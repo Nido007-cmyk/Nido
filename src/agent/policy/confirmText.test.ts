@@ -5,7 +5,10 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { describePolicyConfirmation } from "./confirmText";
+import { confirmVerb, describePolicyConfirmation } from "./confirmText";
+import { SENSITIVE_TOOLS } from "../tools/confirm";
+import { IRREVERSIBLE_TOOLS } from "./irreversibleTools";
+import { LOCAL_TOOLS } from "../tools/manifest";
 import { evaluateAction } from "./policyEngine";
 
 const critical = { risk: "critical" as const, reason: "Tool 'place_call' is irreversible and requires human confirmation." };
@@ -79,5 +82,25 @@ describe("describePolicyConfirmation — el diálogo dice QUÉ se va a hacer", (
       const d = describePolicyConfirmation(decision, { tool, args: { phone: "555", message: "hola" } }, "es");
       expect(d.message).toContain("555");
     }
+  });
+});
+
+describe("confirmVerb: el botón dice lo que va a pasar", () => {
+  const known = new Set(LOCAL_TOOLS.map((t) => t.name));
+  // Las de la lista irreversible que NIDO todavía no tiene no llegan a preguntar.
+  const asking = [...SENSITIVE_TOOLS, ...IRREVERSIBLE_TOOLS].filter((t) => known.has(t));
+
+  it("todas las que preguntan tienen su verbo en los tres idiomas, nunca «Confirmar»", () => {
+    expect(asking.length).toBeGreaterThan(8);
+    for (const tool of asking) {
+      for (const lang of ["es", "en", "pt"] as const) expect(confirmVerb(tool, lang).label, `${tool} ${lang}`).not.toMatch(/^Confirm/);
+    }
+    expect(confirmVerb("otra", "es")).toEqual({ label: "Confirmar", danger: false });
+  });
+
+  it("solo lo que borra o rechaza va en rojo", () => {
+    const red = asking.concat("nido_reject_task").filter((t) => confirmVerb(t, "es").danger);
+    expect(new Set(red)).toEqual(new Set(asking.filter((t) => /^delete_|reject/.test(t)).concat("nido_reject_task")));
+    expect(red).toContain("delete_note");
   });
 });

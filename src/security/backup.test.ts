@@ -191,6 +191,7 @@ vi.mock("../rag/db", () => ({
 
 import * as FileSystem from "expo-file-system/legacy";
 import { validateBackup, exportDatabaseKey } from "./backup";
+import { at } from "../testing/at";
 
 describe("backup.ts — validación (BK-4)", () => {
   beforeEach(() => {
@@ -373,7 +374,7 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-03): respaldos consol
     await createBackup("/mock/nido-backup-T.db");
     expect(kdbx.sql).toContain("PRAGMA wal_checkpoint(TRUNCATE);");
     expect(kdbx.events.indexOf("checkpoint-conocimiento")).toBeGreaterThanOrEqual(0);
-    expect(kdbx.events.indexOf("checkpoint-conocimiento")).toBeLessThan(
+    expect(at(kdbx.events, "checkpoint-conocimiento")).toBeLessThan(
       kdbx.events.indexOf("copia-conocimiento"),
     );
   });
@@ -403,7 +404,7 @@ describe("backup.ts — 0.1.47: los mensajes temporales no van en los respaldos"
     await createBackup("/mock/nido-backup-T.db");
     expect(sqlx.sql).toContain("DELETE FROM p2p_messages WHERE ttl_sec > 0;");
     expect(sqlx.sql).toContain("VACUUM;");
-    expect(sqlx.sql.indexOf("PRAGMA secure_delete = ON;")).toBeLessThan(sqlx.sql.indexOf("VACUUM;"));
+    expect(at(sqlx.sql, "PRAGMA secure_delete = ON;")).toBeLessThan(at(sqlx.sql, "VACUUM;"));
   });
 
   it("una base anterior sin la columna se respalda igual", async () => {

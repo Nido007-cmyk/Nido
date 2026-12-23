@@ -86,6 +86,35 @@ const T: Record<string, Record<ConfirmLang, string>> = {
   },
 } as const;
 
+const same = (es: string, en: string, pt: string, danger = false) => ({ es, en, pt, danger });
+const SAVE = same("Guardar", "Save", "Salvar");
+const VERBS: Record<string, Record<ConfirmLang, string> & { danger: boolean }> = {
+  open_app: same("Abrir", "Open", "Abrir"),
+  create_calendar_event: same("Crear evento", "Create event", "Criar evento"),
+  place_call: same("Abrir el marcador", "Open the dialer", "Abrir o discador"),
+  send_sms: same("Abrir Mensajes", "Open Messages", "Abrir Mensagens"),
+  nido_send_message: same("Enviar", "Send", "Enviar"),
+  nido_pair: same("Emparejar", "Pair", "Emparelhar"),
+  nido_approve_task: same("Aprobar", "Approve", "Aprovar"),
+  nido_reject_task: same("Rechazar", "Reject", "Recusar", true),
+  delete_note: same("Borrar nota", "Delete note", "Apagar nota", true),
+  delete_reminder: same("Borrar recordatorio", "Delete reminder", "Apagar lembrete", true),
+  delete_memory: same("Olvidar", "Forget", "Esquecer", true),
+  remember_fact: SAVE,
+  save_note: SAVE,
+  create_reminder: SAVE,
+};
+
+/**
+ * Lo que dice el botón que acepta: lo que va a pasar («Borrar nota»), no
+ * «Confirmar». `danger`: borra o rechaza, y se pinta en rojo. Una herramienta
+ * sin verbo propio se queda con «Confirmar».
+ */
+export function confirmVerb(tool: string | undefined, lang: ConfirmLang): { label: string; danger: boolean } {
+  const v = VERBS[tool ?? ""];
+  return v ? { label: v[lang], danger: v.danger } : { label: { es: "Confirmar", en: "Confirm", pt: "Confirmar" }[lang], danger: false };
+}
+
 function fill(s: string, vars: Record<string, string>): string {
   let out = s;
   for (const [k, v] of Object.entries(vars)) out = out.split(`{{${k}}}`).join(v);

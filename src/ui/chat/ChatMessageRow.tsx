@@ -24,6 +24,7 @@ import { MarkdownMessage } from "../components/MarkdownMessage";
 import { splitInlineBullets } from "../../services/answerFormat";
 import { ReasoningPeek } from "../components/ReasoningPeek";
 import { splitThinking } from "../../services/thinking";
+import { guideMarkdown } from "../guideText";
 import { cleanCitations } from "../../services/citations";
 import { SourceFootnotes } from "../components/SourceFootnotes";
 import { ProvenanceLine } from "../components/ProvenanceLine";
@@ -31,7 +32,7 @@ import { EvidenceFirstCard } from "../components/EvidenceFirstCard";
 import { sourceAccent } from "../components/sourceColors";
 import { interruptionCause } from "../../diagnostics/crashReport";
 import type { Colors } from "../theme/colors";
-import { kitColors } from "../kit/colors";
+import { kitColors, type KitColors } from "../kit/colors";
 import type { Dispatch, SetStateAction } from "react";
 import type { ChatScreenStyles } from "../ChatScreen.styles";
 import { crashReportOnce } from "./chatScreenModel";
@@ -64,6 +65,46 @@ export interface ChatMessageRowContext {
   copiedMessageId: string | null;
 }
 
+/**
+ * Una acción del pie de la respuesta: solo el icono. El texto sale cuando
+ * hay un estado que contar («Copiado», «Útil», «Parar»), con su color.
+ * «Reportar» lo lleva siempre, sin resaltar.
+ */
+function FooterAction(p: {
+  styles: ChatScreenStyles;
+  k: KitColors;
+  icon: IconName;
+  name: string;
+  hint?: string;
+  state?: string;
+  expanded?: boolean;
+  danger?: boolean;
+  /** El texto no se resalta (reportar, y una respuesta ya reportada). */
+  quiet?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const on = (p.state !== undefined && !p.quiet) || p.expanded === true;
+  const color = !on ? p.k.textSecondary : p.danger ? p.k.dangerText : p.k.accentText;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={p.name}
+      accessibilityHint={p.hint}
+      accessibilityState={p.expanded === undefined ? { selected: on, disabled: p.disabled } : { expanded: p.expanded }}
+      onPress={p.onPress}
+      disabled={p.disabled}
+      hitSlop={4}
+      testID={p.testID}
+      style={[p.styles.footerBtn, on && { backgroundColor: p.danger ? p.k.dangerSoft : p.k.accentSoft }, p.disabled && { opacity: 0.5 }]}
+    >
+      <NidoIcon name={p.icon} size={19} color={color} />
+      {p.state !== undefined && <Text style={[p.styles.footerBtnLabel, { color }]}>{p.state}</Text>}
+    </Pressable>
+  );
+}
+
 export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
   const {
     processing,
@@ -88,6 +129,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
   } = ctx;
   // UI común (fase 2, chat): colores con significado desde los tokens del kit.
   const k = kitColors(colors.id);
+  const foot = { styles, k };
   const showProcessing =
     item.text === "" && processing?.messageId === item.id && processing.status !== "generating";
   const isStreamingThis = generating && item.role === "assistant" && processing?.messageId === item.id;
@@ -179,7 +221,8 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
               <Text style={[styles.userText, { color: k.textOnAccent }]}>{shownText}</Text>
             ) : (
               <MarkdownMessage
-                content={shownText}
+                // Una guía tal cual está escrita: sus apartados se ven como títulos.
+                content={item.guideChunkId ? guideMarkdown(shownText) : shownText}
                 isStreaming={isStreamingThis}
                 citationColors={item.citations?.map((_, i) => sourceAccent(colors, i).solid)}
                 verbatimSpans={
@@ -337,163 +380,65 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
       )}
 
       {item.role === "assistant" && item.text.length > 0 && !item.failed && (
-        <View style={[styles.bubbleFooter, { borderTopColor: colors.border.subtle }]}>
-          <Pressable accessibilityRole="button"
-            onPress={() => rateMessage(item.id, "up")}
-            hitSlop={6}
-            accessibilityLabel={t("chatScreen.rateUp")}
-            accessibilityState={{ selected: item.feedback === "up" }}
-            style={[
-              styles.footerBtn,
-              {
-                backgroundColor:
-                  item.feedback === "up" ? k.accentSoft : colors.bg.subtle,
-                borderColor:
-                  item.feedback === "up" ? k.accent : colors.border.subtle,
-              },
-            ]}
-          >
-            <NidoIcon
-              name="thumb-up"
-              size={16}
-              color={item.feedback === "up" ? k.accentText : colors.text.dim}
-            />
-            {item.feedback === "up" && (
-              <Text
-                style={[
-                  styles.footerBtnLabel,
-                  { color: k.accentText },
-                ]}
-              >
-                {t("chatScreen.rateHelpful", "Helpful")}
-              </Text>
-            )}
-          </Pressable>
-
-          <Pressable accessibilityRole="button"
-            onPress={() => rateMessage(item.id, "down")}
-            hitSlop={6}
-            accessibilityLabel={t("chatScreen.rateDown")}
-            accessibilityState={{ selected: item.feedback === "down" }}
-            style={[
-              styles.footerBtn,
-              {
-                backgroundColor:
-                  item.feedback === "down" ? k.dangerSoft : colors.bg.subtle,
-                borderColor:
-                  item.feedback === "down" ? k.danger : colors.border.subtle,
-              },
-            ]}
-          >
-            <NidoIcon
-              name="thumb-down"
-              size={16}
-              color={item.feedback === "down" ? k.dangerText : colors.text.dim}
-            />
-            {item.feedback === "down" && (
-              <Text
-                style={[
-                  styles.footerBtnLabel,
-                  { color: k.dangerText },
-                ]}
-              >
-                {t("chatScreen.rateUnhelpful", "Unhelpful")}
-              </Text>
-            )}
-          </Pressable>
-
-          {/* Cierre Play (tanda 2): «Reportar» vive en todas las
-              respuestas, no solo tras un pulgar abajo: cualquier
-              contenido de la IA se puede señalar. Si ya se
-              reportó, el botón enseña el estado y no reenvía. */}
-          <Pressable accessibilityRole="button"
-            onPress={() => { if (!item.reported) reportMessage(item.id); }}
-            hitSlop={6}
-            accessibilityLabel={item.reported ? t("chatScreen.reportAnswerDone") : t("chatScreen.reportAnswer")}
-            accessibilityHint={t("chatScreen.reportAnswerHint")}
-            style={[styles.footerBtn, { backgroundColor: colors.bg.subtle, borderColor: colors.border.subtle }]}
-          >
-            <Text style={[styles.footerBtnLabel, { color: colors.text.dim }]}>
-              {item.reported ? t("chatScreen.reportAnswerDone") : t("chatScreen.reportAnswer")}
-            </Text>
-          </Pressable>
-
-          <View style={styles.footerSpacer} />
-
+        <View style={styles.bubbleFooter}>
           {/* 0.1.117 (UI nueva): «Escuchar» lee esta respuesta con
               la voz del teléfono (sin internet); otra vez, para. */}
           {!isStreamingThis && (
-            <Pressable accessibilityRole="button"
-              onPress={() => toggleListen(item.id, shownText)}
+            <FooterAction
+              {...foot}
+              icon={speakingId === item.id ? "stop" : "speaker"}
+              name={speakingId === item.id ? t("chatScreen.stopListeningA11y") : t("chatScreen.listenA11y")}
+              state={speakingId === item.id ? t("chatScreen.stopListening") : undefined}
               disabled={handsFreeActive}
-              hitSlop={6}
-              accessibilityLabel={speakingId === item.id ? t("chatScreen.stopListeningA11y") : t("chatScreen.listenA11y")}
-              accessibilityState={{ selected: speakingId === item.id, disabled: handsFreeActive }}
+              onPress={() => toggleListen(item.id, shownText)}
               testID="chat-listen"
-              style={[
-                styles.footerBtn,
-                {
-                  backgroundColor: speakingId === item.id ? k.accentSoft : colors.bg.subtle,
-                  borderColor: speakingId === item.id ? k.accent : colors.border.subtle,
-                },
-                handsFreeActive ? { opacity: 0.5 } : null,
-              ]}
-            >
-              <NidoIcon name={speakingId === item.id ? "stop" : "play"} size={12} color={speakingId === item.id ? k.accentText : colors.text.dim} />
-              <Text style={[styles.footerBtnLabel, { color: speakingId === item.id ? k.accentText : colors.text.secondary }]}>
-                {speakingId === item.id ? t("chatScreen.stopListening") : t("chatScreen.listen")}
-              </Text>
-            </Pressable>
-          )}
-
-          {split?.thinking && (
-            <Pressable accessibilityRole="button"
-              onPress={() => toggleReasoning(item.id)}
-              hitSlop={6}
-              accessibilityLabel={reasoningShown ? t("chatScreen.hideReasoning") : t("chatScreen.showReasoning")}
-              accessibilityState={{ expanded: reasoningShown }}
-              style={[
-                styles.footerBtn,
-                {
-                  backgroundColor: reasoningShown ? k.accentSoft : colors.bg.subtle,
-                  borderColor: reasoningShown ? k.accent : colors.border.subtle,
-                },
-              ]}
-            >
-              <NidoIcon name="thinking" size={12} color={colors.text.dim} />
-            </Pressable>
-          )}
-
-          <Pressable accessibilityRole="button"
-            onPress={() => copyMessage(item.id, shownText)}
-            hitSlop={6}
-            accessibilityLabel={t("chatScreen.copyResponse")}
-            style={[
-              styles.footerBtn,
-              {
-                backgroundColor:
-                  copiedMessageId === item.id ? k.accentSoft : colors.bg.subtle,
-                borderColor:
-                  copiedMessageId === item.id ? k.accent : colors.border.subtle,
-              },
-            ]}
-          >
-            <NidoIcon
-              name={copiedMessageId === item.id ? "check" : "copy"}
-              size={12}
-              color={copiedMessageId === item.id ? k.accentText : colors.text.dim}
             />
-            {copiedMessageId === item.id && (
-              <Text
-                style={[
-                  styles.footerBtnLabel,
-                  { color: k.accentText },
-                ]}
-              >
-                {t("chatScreen.copied", "Copied")}
-              </Text>
-            )}
-          </Pressable>
+          )}
+          <FooterAction
+            {...foot}
+            icon={copiedMessageId === item.id ? "check" : "copy"}
+            name={t("chatScreen.copyResponse")}
+            state={copiedMessageId === item.id ? t("chatScreen.copied", "Copied") : undefined}
+            onPress={() => copyMessage(item.id, shownText)}
+          />
+          <FooterAction
+            {...foot}
+            icon="thumb-up"
+            name={t("chatScreen.rateUp")}
+            state={item.feedback === "up" ? t("chatScreen.rateHelpful", "Helpful") : undefined}
+            onPress={() => rateMessage(item.id, "up")}
+          />
+          <FooterAction
+            {...foot}
+            icon="thumb-down"
+            name={t("chatScreen.rateDown")}
+            state={item.feedback === "down" ? t("chatScreen.rateUnhelpful", "Unhelpful") : undefined}
+            danger
+            onPress={() => rateMessage(item.id, "down")}
+          />
+          {split?.thinking && (
+            <FooterAction
+              {...foot}
+              icon="thinking"
+              name={reasoningShown ? t("chatScreen.hideReasoning") : t("chatScreen.showReasoning")}
+              expanded={reasoningShown}
+              onPress={() => toggleReasoning(item.id)}
+            />
+          )}
+          {/* Cierre Play (tanda 2): «Reportar» vive en todas las
+              respuestas, no solo tras un pulgar abajo: cualquier
+              contenido de la IA se puede señalar. Una bandera sola
+              no dice qué hace: lleva siempre su palabra. Si ya se
+              reportó, el botón enseña el estado y no reenvía. */}
+          <FooterAction
+            {...foot}
+            icon="flag"
+            name={item.reported ? t("chatScreen.reportAnswerDone") : t("chatScreen.reportAnswer")}
+            hint={t("chatScreen.reportAnswerHint")}
+            state={item.reported ? t("chatScreen.reportAnswerDone") : t("chatScreen.reportAnswer")}
+            quiet
+            onPress={() => { if (!item.reported) reportMessage(item.id); }}
+          />
         </View>
       )}
       </View>
