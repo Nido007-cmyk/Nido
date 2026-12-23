@@ -1,4 +1,4 @@
-# fondo67-114801
+# barra67b-114945
 [ "$GITHUB_SHA" = "fa5412c7abac73df09c72c983a7b744cb90071e1" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,18 +166,26 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-def frente(): sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4)
-def color(q):
-    subprocess.run("adb exec-out screencap -p > /tmp/k.png",shell=True); from PIL import Image; i=Image.open('/tmp/k.png').convert('RGB'); p=i.getpixel((i.width//2,int(i.height*.5))); r=i.getpixel((8,int(i.height*.5))); print('   ['+q+'] sistema:',sh('cmd','uimode','night').strip(),'| fondo de la app:',r,'→','oscura' if sum(r)<200 else 'clara','| delante:',app().split('/')[0]); foto(re.sub(r'\W+','-',norm(q)))
-sh('cmd','uimode','night','no'); time.sleep(2); frente(); color('de dia, delante')
-sh('input','keyevent','3'); time.sleep(2); sh('cmd','uimode','night','yes'); time.sleep(3); frente(); color('cambio a noche estando detras')
-sh('input','keyevent','3'); time.sleep(2); sh('cmd','uimode','night','no'); time.sleep(3); frente(); color('cambio a dia estando detras')
-sh('input','keyevent','4'); time.sleep(1); sh('input','keyevent','4'); time.sleep(2); print('   tras dos atrás:',app()); sh('cmd','uimode','night','yes'); time.sleep(3); frente(); color('cambio a noche tras salir con atras')
-sh('input','keyevent','4'); time.sleep(1); sh('input','keyevent','4'); time.sleep(2); sh('cmd','uimode','night','no'); time.sleep(3); frente(); color('cambio a dia tras salir con atras')
-sh('input','keyevent','26'); time.sleep(2); sh('cmd','uimode','night','yes'); time.sleep(3); sh('input','keyevent','224'); time.sleep(1); sh('wm','dismiss-keyguard'); time.sleep(3); color('cambio a noche con la pantalla apagada')
-sh('cmd','uimode','night','no'); time.sleep(3); color('cambio a dia delante')
-sh('cmd','uimode','night','yes'); time.sleep(3); color('noche delante'); sh('cmd','uimode','night','no'); time.sleep(.3); sh('wm','size','1784x824'); sh('wm','density','320'); time.sleep(4); color('cambio a dia y de tamano a la vez'); sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(3); color('vuelto a tableta')
+from PIL import Image
+def pt(n):
+    D=dump(); H=max([x['b'][3] for x in D] or [1700]); N=[x for x in D if x['t'].split(',')[0]==n and x['b'][1]>H*.8]
+    if N: pulsa(*centro(N[-1]['b']),e=2.2); return True
+    print('  sin pestaña',n); return False
+def pastilla(q):
+    """¿Redonda o cuadrada? Mira la esquina de la pastilla elegida."""
+    subprocess.run("adb exec-out screencap -p > /tmp/k.png",shell=True); i=Image.open('/tmp/k.png').convert('RGB'); w,h=i.size
+    N=[x for x in dump() if x['sel'] and x['b'][1]>h*.8]; b=N[-1]['b']; cx=(b[0]+b[2])//2
+    # la pastilla: 60x32 dp a 320 ppp = 120x64 px, centrada en la pestaña
+    filas=[y for y in range(b[1],b[3]) if sum(abs(i.getpixel((cx-40,y))[k]-i.getpixel((b[0]+3,b[1]+3))[k]) for k in range(3))>18]
+    y0=min(filas) if filas else b[1]; col=i.getpixel((cx-40,y0+20)); esq=i.getpixel((cx-58,y0+2)); print('   ['+q+']',N[-1]['t'],'→','CUADRADA' if sum(abs(col[k]-esq[k]) for k in range(3))<12 else 'redonda',col,esq); foto(re.sub(r'\W+','-',norm(q)))
+sh('cmd','uimode','night','no'); sh('wm','size','824x1784'); sh('wm','density','320'); time.sleep(3); sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4); toca('Abrir NIDO',calla=True,espera=3)
+for n in('Emergencia','Biblioteca'): pt(n); pastilla('gl '+n)
+sh('input','swipe','400','1100','400','1000','300'); time.sleep(1.5); pastilla('gl biblioteca bajada un poco')
+sh('input','swipe','400','1300','400','500','300'); time.sleep(1.5); pastilla('gl biblioteca abajo')
+toca('Documentos',espera=2); pastilla('gl documentos'); toca('Descargas',espera=2); pastilla('gl descargas'); toca('Guías',espera=2); pastilla('gl guias otra vez')
+for n in('NIDO','Ajustes','Biblioteca'): pt(n); pastilla('gl '+n+' 2')
+print('renderer:',sh('getprop','debug.hwui.renderer').strip(),'|',sh('getprop','ro.hardware.egl').strip(),'|',sh('getprop','ro.hardware.vulkan').strip())
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('fondo67-114801')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('barra67b-114945')" 2>&1 | tail -3
