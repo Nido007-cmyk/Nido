@@ -1,4 +1,4 @@
-# nidotab-213612
+# docu-214441
 [ "$GITHUB_SHA" = "d90f544241172291195bac17da1e3c756f71f586" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,32 +166,47 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# La pestaña NIDO entera, en inglés: términos, contactos, código, enlace, negociaciones y paquetes
-def mira(n): 
-    foto(n); print('  ['+n+']',' | '.join(textos(desde=60,hasta=1760,ancho=150))[:1500])
-sh('settings','put','system','font_scale','1.0'); time.sleep(4)
-subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(1); vuelve(); time.sleep(6)
-pestana('nido'); time.sleep(1.5); toca('I understand and accept',espera=2.5,calla=True); mira('01-chats')
-for q in('Contacts','Link','Negotiations','Packs'):
-    toca(q,espera=2.5); mira('02-'+q.lower())
-    if q=='Contacts':
-        desliza(1500,700); mira('03-contacts-abajo'); desliza(700,1500)
-    if q=='Packs':
-        desliza(1500,700); mira('04-packs-abajo'); desliza(700,1500)
-toca('Contacts',espera=2); 
-for b in [x['t'] for x in dump() if x['c'] and x['t'] and 200<x['b'][1]<1750 and x['t'] not in('Chats','Contacts','Link','Negotiations','Packs')][:12]:
-    if re.search('(?i)delete|erase|remove|block|scan|camera',b): print('  (no se toca: '+b[:50]+')'); continue
-    toca(b,espera=2.2,calla=True); d=dump(); print('  >>',b[:60],'→',' | '.join(textos(d,desde=60,hasta=1800,ancho=120))[:900]); foto('05-'+re.sub('[^a-z]+','-',b.lower())[:18])
-    if dialogo(d): toca('Cancel',calla=True)
-    if not any(x['t']=='Contacts' for x in dump()): atras()
-    pestana('nido'); toca('Contacts',espera=1.5,calla=True)
-toca('Link',espera=2)
-for b in [x['t'] for x in dump() if x['c'] and x['t'] and 200<x['b'][1]<1750 and x['t'] not in('Chats','Contacts','Link','Negotiations','Packs')][:8]:
-    toca(b,espera=3,calla=True); d=dump(); print('  >>',b[:60],'→',' | '.join(textos(d,desde=60,hasta=1800,ancho=140))[:900]); foto('06-'+re.sub('[^a-z]+','-',b.lower())[:18])
-    if dialogo(d): toca('Cancel',calla=True) or atras()
-    if not any(x['t']=='Contacts' for x in dump()): atras()
-    pestana('nido'); toca('Link',espera=1.5,calla=True)
+# Documentos: importar txt, md, csv, docx y pdf, preguntar por ellos y borrarlos (en inglés)
+import zipfile
+T={'manual-caldera.txt':"Boiler manual, model Aurora 300.\n\nPressure\nThe normal pressure of the Aurora 300 boiler is between 1.2 and 1.8 bar when cold. If it drops below 0.8 bar, open the blue filling valve until the needle reaches 1.5 bar.\n\nError codes\nError E17 means that the flue is blocked. Turn the boiler off and call the technician, Marta Quiroga, at extension 4471.\n\nMaintenance\nThe filter is cleaned every 6 months with warm water.\n",
+ 'garden-notes.md':"# Garden notes\n\n## Watering\nThe lemon tree gets 12 liters every Tuesday. The rosemary gets water once a month.\n\n## Fertilizer\n- March: 40 grams of potassium\n- June: compost\n",
+ 'expenses.csv':"month,category,amount\nJanuary,rent,900\nJanuary,food,310\nFebruary,rent,900\nFebruary,food,280\nFebruary,bike repair,75\n"}
+for n,t in T.items(): open('/tmp/'+n,'w').write(t)
+with zipfile.ZipFile('/tmp/club-rules.docx','w') as z:
+    z.writestr('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+    z.writestr('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+    P=''.join(f'<w:p><w:r><w:t>{x}</w:t></w:r></w:p>' for x in('Rules of the Cobalto chess club','Fees','The yearly fee is 48 dollars, and members under 18 pay half.','Opening hours','The club opens on Thursdays from 6 to 9 in the evening.','The key is kept by Ramiro Castell.'))
+    z.writestr('word/document.xml',f'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{P}</w:body></w:document>')
+def pdf(path,lineas):
+    c='BT /F1 12 Tf 60 760 Td 16 TL '+' '.join(f'({l}) Tj T*' for l in lineas)+' ET'; O=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',f'<< /Length {len(c)} >>\nstream\n{c}\nendstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+    b='%PDF-1.4\n'; X=[]
+    for i,o in enumerate(O): X.append(len(b)); b+=f'{i+1} 0 obj\n{o}\nendobj\n'
+    x=len(b); b+=f'xref\n0 {len(O)+1}\n0000000000 65535 f \n'+''.join(f'{k:010d} 00000 n \n' for k in X)+f'trailer << /Size {len(O)+1} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF'; open(path,'w').write(b)
+pdf('/tmp/warranty.pdf',['Warranty of the Tundra washing machine','The warranty lasts 30 months from the date of purchase.','It does not cover damage caused by moving the machine.','To claim it, write to the workshop in Hermosillo with the receipt.'])
+F=['manual-caldera.txt','garden-notes.md','expenses.csv','club-rules.docx','warranty.pdf']
+for f in F: subprocess.run(['adb','push','/tmp/'+f,'/sdcard/Download/'+f],capture_output=True)
+sh('content','call','--uri','content://media','--method','scan_volume','--arg','external_primary'); time.sleep(2)
+vuelve()
+def ve(): pestana('biblioteca'); time.sleep(1); toca('My documents',espera=2)
+ve(); foto('01-documentos'); print('  antes:',textos()[:12])
+for f in F:
+    ve(); B=[x['t'] for x in dump() if x['c'] and re.search('(?i)add|import|choose|pick',x['t'])]; print('  botones:',B[:5])
+    if not B: continue
+    toca(B[0],espera=3.5); d=dump(); print('  selector:',[t for t in textos(d,desde=0,hasta=1900,ancho=60)][:14])
+    if not busca(f,parte=True,d=d):
+        toca('Show roots',espera=1.5,calla=True); toca('Downloads',espera=2.5,calla=True)
+    if not toca(f,parte=True,espera=4): print('  NO SALE',f); foto('no-'+f[:8]); atras(); continue
+    for _ in range(40):
+        d=dump(); 
+        if dialogo(d) or any(re.search('(?i)added|imported|ready|saved|failed|could',x['t']) for x in d): break
+        time.sleep(1)
+    print('  tras elegir',f,':',textos(d,desde=0,hasta=1900,ancho=140)[:14]); foto('imp-'+f[:9])
+    if dialogo(d): print('  si',si(4))
+ve(); foto('02-lista'); print('  lista:',textos()[:24])
+nuevo()
+for q in('what is the normal pressure of the aurora 300 boiler','what does error E17 mean','how much water does the lemon tree get','how much is the yearly fee of the cobalto chess club','who keeps the key of the chess club','how long is the warranty of the tundra washing machine','how much did i spend on the bike repair'): di(q,tope=170,ancho=300,n=5)
+foto('03-respuestas')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('nidotab-213612')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('docu-214441')" 2>&1 | tail -3
