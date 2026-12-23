@@ -191,7 +191,7 @@ jobs:
           "$PY" scripts/multilingual/e5_pipeline.py parity \
             --server-q8 http://127.0.0.1:8082 --server-f16 http://127.0.0.1:8083 --st-dir "$W/hf" \
             --queries scripts/multilingual/calibration-queries.json \
-            --corpus assets/corpus/corpus.json assets/corpus/corpus-standard.json \
+            --corpus eval/corpus/corpus.json eval/corpus/corpus-standard.json \
             --out "$W/parity.json"
           cat "$W/parity.json"
 
@@ -202,7 +202,7 @@ jobs:
           "$PY" scripts/multilingual/e5_pipeline.py calibrate \
             --bge http://127.0.0.1:8081 --e5 http://127.0.0.1:8082 \
             --queries scripts/multilingual/calibration-queries.json \
-            --corpus assets/corpus/corpus.json assets/corpus/corpus-standard.json \
+            --corpus eval/corpus/corpus.json eval/corpus/corpus-standard.json \
             --cache-dir "$W/cache" --e5-sha "$E5_SHA256" --e5-repo "$E5_REPO" \
             --e5-revision "$E5_RESOLVED_REVISION" --bge-sha "$BGE_SHA256" --llama-commit "$LLAMA_CPP_COMMIT" \
             --out "$W/calibration-builtin.json" --md "$W/calibration-builtin.md"
@@ -229,7 +229,7 @@ jobs:
           "$PY" scripts/multilingual/e5_pipeline.py calibrate \
             --bge http://127.0.0.1:8081 --e5 http://127.0.0.1:8082 \
             --queries scripts/multilingual/calibration-queries.json \
-            --corpus assets/corpus/corpus.json assets/corpus/corpus-standard.json \
+            --corpus eval/corpus/corpus.json eval/corpus/corpus-standard.json \
             --vital "$W/wiki-vital5.sqlite" \
             --cache-dir "$W/cache" --e5-sha "$E5_SHA256" --e5-repo "$E5_REPO" \
             --e5-revision "$E5_RESOLVED_REVISION" --bge-sha "$BGE_SHA256" --llama-commit "$LLAMA_CPP_COMMIT" \

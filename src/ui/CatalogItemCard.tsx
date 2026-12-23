@@ -22,11 +22,10 @@ import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { spacing, radii } from "./theme/spacing";
-import { getCorpusIndexStatus, onCorpusIndexStatus, type CorpusIndexStatus } from "../rag/corpusIndexStatus";
 import type { ModelSpeedSummary } from "../inference/telemetry";
 import { catalogDescription } from "../models/catalogDescription";
 import { catalogName } from "../models/catalogName";
-import { displayLang, formatInt, type DisplayLang, formatBytes, formatDecimal } from "../utils/safeFormat";
+import { displayLang, type DisplayLang, formatBytes, formatDecimal } from "../utils/safeFormat";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
 
@@ -155,14 +154,6 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
   const present = row?.present ?? false;
   const outdated = !present && (row?.outdated ?? false);
   const effectivelyActive = isCorpus || isSpeech || isPhoto || isReadAloud ? present : isActive;
-
-  // INDEX-FIX 2026-10-11: "en tu base de conocimiento" solo cuando el
-  // paquete está indexado de verdad, no con solo tener el archivo.
-  const [indexStatus, setIndexStatus] = useState<CorpusIndexStatus | null>(() =>
-    isCorpus ? getCorpusIndexStatus() : null
-  );
-  useEffect(() => (isCorpus ? onCorpusIndexStatus(setIndexStatus) : undefined), [isCorpus]);
-  const packIndex = indexStatus?.[item.id];
 
   const [deviceRam, setDeviceRam] = useState(0);
   // F3-14: la foto en vivo de la tarjeta. La insignia es la peor de
@@ -555,29 +546,10 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             </Pressable>
           )}
 
-          {present && isCorpus && packIndex && packIndex.indexed < packIndex.total && (
-            <View style={styles.activeCheckRow}>
-              <ActivityIndicator size="small" color={kc.accent} />
-              <Text style={styles.activeNote}>
-                {t("catalogItemCard.indexingNote", {
-                  done: formatInt(packIndex.indexed, displayLang(i18n.language)),
-                  total: formatInt(packIndex.total, displayLang(i18n.language)),
-                })}
-              </Text>
-            </View>
-          )}
-
-          {present && isCorpus && (!packIndex || packIndex.indexed >= packIndex.total) && (
+          {present && isCorpus && (
             <View style={styles.activeCheckRow}>
               <NidoIcon name="check" size={14} color={kc.accentText} />
-              <Text style={styles.activeNote}>
-                {/* Paquetes que no pasan por el indexado (sqlite-pack, ya
-                    indexados de fábrica) o estado aún no comprobado en esta
-                    sesión: sin estado se dice solo "Descargado". */}
-                {packIndex || item.format === "sqlite-pack"
-                  ? t("catalogItemCard.indexedNote")
-                  : t("catalogItemCard.downloadedNote")}
-              </Text>
+              <Text style={styles.activeNote}>{t("catalogItemCard.indexedNote")}</Text>
             </View>
           )}
 

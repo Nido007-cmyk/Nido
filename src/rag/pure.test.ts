@@ -817,6 +817,19 @@ describe("contextualizeQuery (H-08): la herencia lleva guarda de tema", () => {
     expect(contextualizeQuery("¿Qué es la fotosíntesis?", tras(CITA))).toBe("¿Qué es la fotosíntesis?");
   });
 
+  it("A: «quien es shaquira» tras una quemadura NO hereda la quemadura", () => {
+    // Visto en la tableta emulada: contestaba con la guía de quemaduras.
+    for (const q of ["quien es shaquira", "¿Quién fue marie curie?", "who was marie curie?", "quem foi santos dumont?"]) {
+      expect(contextualizeQuery(q, tras("¿Cómo trato una quemadura?"))).toBe(q);
+    }
+  });
+
+  it("B: «¿Quién es el autor?» no se entiende sin lo de antes, y hereda", () => {
+    const libro = "¿Cuándo se publicó Cien años de soledad?";
+    expect(contextualizeQuery("¿Quién es el autor?", tras(libro))).toBe(`¿Quién es el autor? ${libro}`);
+    expect(contextualizeQuery("who is the author?", tras(libro))).toBe(`who is the author? ${libro}`);
+  });
+
   it("A: el demostrativo no salva a la entidad nueva — «¿Y eso en Portugal?» NO hereda", () => {
     expect(contextualizeQuery("¿Y eso en Portugal?", tras(CITA))).toBe("¿Y eso en Portugal?");
   });

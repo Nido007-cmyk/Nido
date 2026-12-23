@@ -68,10 +68,6 @@ jest.mock("ram-monitor", () => ({
 
 jest.mock("./components/icons/NidoIcon", () => ({ NidoIcon: () => null }));
 
-jest.mock("../rag/corpusIndexStatus", () => ({
-  getCorpusIndexStatus: () => ({}),
-  onCorpusIndexStatus: () => () => {},
-}));
 
 jest.mock("../utils/safeFormat", () => ({
   ...(jest.requireActual("../utils/safeFormat") as object),

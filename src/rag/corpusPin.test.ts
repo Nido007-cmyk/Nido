@@ -5,24 +5,13 @@
  */
 
 /**
- * corpusPin.test.ts — auditoría completa 2026-10-31
- * (F5-05): el corpus empaquetado (assets/corpus/corpus.json, los
- * documentos que seedCorpus siembra en cada arranque) no
- * tenía huella declarada en ningún sitio: alterarlo dejaba
- * verify:manifest-sig en OK (N18 y N19 de la faceta). Viaja
- * dentro del APK firmado, así que el hueco es de atestación y
- * detección en CI, no de inyección remota; esta fijación es la
- * declaración que faltaba. Si el corpus cambia a propósito, se
- * actualizan huella y conteo en el mismo commit que lo cambia.
- *
- * 2026-11-01 (C-01 en la línea de packs, traído por el carril de
- * versión): el corpus crece de 300 a 858 documentos (185 conceptos
- * en es/en/pt, captura verificada contra la API de Wikipedia del
- * 2026-11-01; los 300 publicados quedan byte a byte como prefijo).
- * La huella y el conteo de abajo son los de ese corpus, medidos en
- * las dos copias; la copia hermana de la línea de packs fija además
- * los hashes de los niveles descargables, que aquí se fijan también
- * (no se tocan: son los bytes que las apps publicadas ya descargan).
+ * Los textos fijos con los que se mide la búsqueda (eval/corpus): los 858
+ * artículos que la app trajo hasta la 0.1.156 y los dos conjuntos
+ * descargables. La app ya no los siembra (la sustituye la enciclopedia de
+ * essentials.ts), pero las mediciones de src/eval y las pruebas de
+ * recuperación se comparan entre versiones, y solo valen si no cambian.
+ * assets/packs/ guarda otra copia de los descargables: son los bytes que las
+ * versiones publicadas siguen bajando.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -33,15 +22,17 @@ const BUNDLED_CORPUS_SHA256 =
 const BUNDLED_CORPUS_DOCS = 858;
 
 function sha256OfCorpusFile(file: string): string {
-  return createHash("sha256")
-    .update(readFileSync(new URL(`../../assets/corpus/${file}`, import.meta.url)))
-    .digest("hex");
+  const [here, published] = ["eval/corpus", "assets/packs"].map((dir) =>
+    createHash("sha256").update(readFileSync(new URL(`../../${dir}/${file}`, import.meta.url))).digest("hex"),
+  );
+  expect(published, file).toBe(here);
+  return here;
 }
 
-describe("corpus empaquetado (F5-05)", () => {
+describe("los textos fijos de las mediciones", () => {
   it("su huella y su conteo son los declarados", () => {
     const raw = readFileSync(
-      new URL("../../assets/corpus/corpus.json", import.meta.url),
+      new URL("../../eval/corpus/corpus.json", import.meta.url),
     );
     expect(createHash("sha256").update(raw).digest("hex")).toBe(BUNDLED_CORPUS_SHA256);
     const docs = JSON.parse(raw.toString("utf8")) as unknown[];
@@ -49,7 +40,7 @@ describe("corpus empaquetado (F5-05)", () => {
     expect(docs.length).toBe(BUNDLED_CORPUS_DOCS);
   });
 
-  it("los niveles descargables no se tocan", () => {
+  it("los conjuntos descargables no se tocan, ni aquí ni donde los bajan las versiones publicadas", () => {
     expect(sha256OfCorpusFile("corpus-standard.json")).toBe(
       "2aeff76db48098851e1304fb37dc8013d9facf9214395897e7e05f276f85d2ff",
     );

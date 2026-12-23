@@ -26,6 +26,7 @@ vi.mock("./retrieve", () => ({
 vi.mock("./packs", () => ({
   knowledgePacks: (...a: unknown[]) => knowledgePacksMock(...a),
   resolvePackGuideByKey: (...a: unknown[]) => resolvePackGuideByKeyMock(...a),
+  namesOfGuide: async () => null,
   readPackSource: (...a: unknown[]) => readPackSourceMock(...a),
 }));
 vi.mock("../services/packImporter", () => ({ verifiedImportedPacks: async () => new Map() }));

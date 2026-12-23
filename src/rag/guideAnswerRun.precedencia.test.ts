@@ -39,7 +39,7 @@ vi.mock("./retrieve", () => ({
   retrieve: (...a: unknown[]) => retrieveMock(...a),
   activeRetrievalProfile: () => BGE_SMALL_EN_PROFILE,
 }));
-vi.mock("./packs", () => ({ readPackSource: (...a: unknown[]) => readPackSourceMock(...a) }));
+vi.mock("./packs", () => ({ readPackSource: (...a: unknown[]) => readPackSourceMock(...a), namesOfGuide: async () => null, knowledgePacks: async () => [] }));
 vi.mock("../services/packImporter", () => ({
   verifiedImportedPacks: (...a: unknown[]) => verifiedImportedPacksMock(...a),
 }));
