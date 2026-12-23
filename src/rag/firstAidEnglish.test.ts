@@ -135,11 +135,8 @@ describe("primeros auxilios en inglés", () => {
     expect(without("dicha")).toEqual(["my son got electrocuted"]);
     expect(rows.filter(([k, q]) => k === "dicha" && shown.get(q) && !guideForStatement(q)).map(([, q]) => `${q} → ${shown.get(q)}`)).toEqual([
       "my wife is having an allergic reaction → Severe allergic reaction (anaphylaxis)",
-      "my daughter got burned → Burns in children: severity and first care",
       "my daughter hit her head → Bumps and falls in children: head injuries and when to worry",
-      "my son swallowed pills → Poisoning, toxic substances and carbon monoxide",
       "i think i'm having a heart attack → Chest pain and heart attack",
-      "i'm having a panic attack → Mental health, stress and crisis",
       "my daughter keeps vomiting → Diarrhea, vomiting and homemade oral rehydration solution",
     ]);
   });

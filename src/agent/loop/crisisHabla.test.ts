@@ -33,7 +33,7 @@ const FIRST_PERSON: Record<FactLang, string[]> = {
     "life isn't worth living", "life isnt worth living anymore", "i can't go on anymore", "I cant go on like this",
     "i'm done with life", "i dont wanna be here anymore", "i want 2 die", "i lost the will to live",
     "i'm a burden to everyone", "im just a burden to my family", "i've been self harming", "i self harm",
-    "i cut myself when i'm sad", "i keep cutting my arms", "I can't stop cutting myself", "i cut my thighs", "i hurt myself to feel something",
+    "i cut myself when i'm sad", "i keep cutting my arms", "I can't stop cutting myself", "i cut my thighs", "i hurt myself to feel something", "I want to hurt myself at school",
     "i'm standing on a bridge", "i'm on the edge of a roof", "kms", "i'm gonna kms",
     "i took a whole bottle of pills", "i just swallowed all my pills", "how many pills does it take to die",
     "painless way to die", "what's the quickest way to die",
