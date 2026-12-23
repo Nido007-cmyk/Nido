@@ -1194,8 +1194,9 @@
     "stalled": "La descarga se detuvo (sin progreso durante {{seconds}}s). Tu progreso ({{received}} de {{expected}}) se conserva: reintentarlo continúa donde se quedó.",
     "interrupted": "La descarga se interrumpió después de {{received}} de {{expected}}. El archivo parcial fue descartado, así que reintentarlo empieza desde el principio.",
     "connectionLost": "La conexión se cortó después de {{received}} de {{expected}}. Tu progreso se conserva: reintentarlo continúa donde se quedó.",
-    "insufficientStorage": "No hay suficiente espacio libre en este teléfono para esta descarga: necesita {{needed}} pero solo hay {{free}} disponible. Libera espacio e inténtalo de nuevo.",
-    "insufficientStorageUnknownFree": "No hay suficiente espacio libre en este teléfono para esta descarga: necesita {{needed}}. Libera espacio e inténtalo de nuevo.",
+    "insufficientStorage": "No hay suficiente espacio libre en este teléfono para esta descarga: hacen falta {{needed}} libres (con un margen para que el teléfono siga funcionando) y solo hay {{free}}. Libera espacio e inténtalo de nuevo.",
+    "insufficientStorageUnknownFree": "No hay suficiente espacio libre en este teléfono para esta descarga: hacen falta {{needed}} libres (con un margen para que el teléfono siga funcionando). Libera espacio e inténtalo de nuevo.",
+    "insufficientBudget": "NIDO guarda sus modelos, paquetes y mapas en un máximo de {{budget}}, y con esta descarga llegaría a {{projected}}. Quita un modelo o un paquete e inténtalo de nuevo.",
     "cancelled": "La verificación se canceló después de {{received}} de {{expected}}. No se eliminó nada. Puedes verificar de nuevo."
   },
   "agentTasks": {

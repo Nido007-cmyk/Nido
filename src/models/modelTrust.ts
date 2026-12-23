@@ -129,6 +129,15 @@ export function stagingPathFor(asset: Pick<CatalogModel, "filename">): string {
   return `${assetPath(asset)}.partial`;
 }
 
+/**
+ * La instantánea `.next` de un parcial que se reanuda (D-03), en los builds
+ * sin recorte nativo (DN-1). Si el sistema mata la app a mitad, queda aquí:
+ * la reconciliación, descartar y borrar el modelo la limpian (DN-7).
+ */
+export function resumeSnapshotPathFor(asset: Pick<CatalogModel, "filename">): string {
+  return `${stagingPathFor(asset)}.next`;
+}
+
 /** Resume-token path for paused downloads (see ModelManager). */
 export function resumeTokenPathFor(asset: Pick<CatalogModel, "filename">): string {
   return `${assetPath(asset)}.resume.json`;
@@ -209,6 +218,24 @@ async function reconcileInstallState(catalog: CatalogModel[]): Promise<void> {
     // anterior en `.previous`: vuelve a su sitio antes de juzgar nada.
     if (await restoreAsideIfOrphaned(assetPath(asset)).catch(() => false)) {
       dlog(asset.id, "reconcile: restored the previous file left aside by an interrupted promotion");
+    }
+    // DN-7 (auditoría 2026-12-23): una reanudación que el sistema mató deja
+    // su instantánea `.next` (una copia de todo lo bajado, hasta 5 GB que no
+    // salen en ninguna pantalla). Aquí no corre ninguna descarga todavía:
+    // si el staging desapareció justo al restaurarla y el token la respalda,
+    // la instantánea vuelve a ser el staging; en cualquier otro caso sobra.
+    const snapshotInfo = await FileSystem.getInfoAsync(resumeSnapshotPathFor(asset)).catch(() => null);
+    if (snapshotInfo?.exists && !snapshotInfo.isDirectory) {
+      const snapSize = snapshotInfo.size ?? 0;
+      const stagingBefore = await FileSystem.getInfoAsync(stagingPathFor(asset)).catch(() => null);
+      const tokenBefore = await FileSystem.getInfoAsync(resumeTokenPathFor(asset)).catch(() => null);
+      if (!stagingBefore?.exists && !!tokenBefore?.exists && snapSize > 0 && snapSize <= asset.sizeBytes) {
+        await FileSystem.moveAsync({ from: resumeSnapshotPathFor(asset), to: stagingPathFor(asset) }).catch(() => {}); // silencio-justificado: si no se mueve, el stat de abajo dice que no hay staging y se descarta como intento muerto
+        dlog(asset.id, `reconcile: restored the resume snapshot (${snapSize} bytes) as the staging file`);
+      } else {
+        dlog(asset.id, "reconcile: discarding an orphaned resume snapshot");
+      }
+      await FileSystem.deleteAsync(resumeSnapshotPathFor(asset), { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo; se vuelve a mirar en el próximo arranque
     }
     const stagingInfo = await FileSystem.getInfoAsync(stagingPathFor(asset)).catch(() => null);
     const stagingExists = !!stagingInfo?.exists && !stagingInfo?.isDirectory;

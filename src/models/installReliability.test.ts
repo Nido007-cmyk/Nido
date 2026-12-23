@@ -109,7 +109,7 @@ const createdResumableResumeData: Array<string | undefined> = [];
 
 // C/F1: track every staging/token delete the downloader performs, so tests
 // can prove a successful 206 resume never discards valid staging.
-const hoisted = vi.hoisted(() => ({ deletedPaths: [] as string[], failPromoteMove: false }));
+const hoisted = vi.hoisted(() => ({ deletedPaths: [] as string[], failPromoteMove: false, nativeTruncate: false, copies: 0 }));
 
 // ---------- in-memory filesystem ----------
 const files = new Map<string, Uint8Array>();
@@ -284,6 +284,7 @@ vi.mock("expo-file-system/legacy", () => ({
     files.set(to, b);
   }),
   copyAsync: vi.fn(async ({ from, to }: { from: string; to: string }) => {
+    hoisted.copies++;
     const b = files.get(from);
     if (!b) throw new Error(`copy: not found ${from}`);
     files.set(to, b);
@@ -353,6 +354,17 @@ vi.mock("expo-file-system", () => ({
 
 
 vi.mock("bundled-assets", () => ({ copyBundledAssetToFile: async () => 0 }));
+// DN-1: el recorte nativo (FileHashCore.truncateTo), sobre el mismo disco en memoria.
+vi.mock("./fileTruncate", () => ({
+  canTruncateFiles: async () => hoisted.nativeTruncate,
+  truncateFileTo: async (uri: string, size: number) => {
+    if (!hoisted.nativeTruncate) return null;
+    const b = files.get(uri);
+    if (!b || b.length < size) throw new Error("truncate: missing or shorter");
+    files.set(uri, b.slice(0, size));
+    return size;
+  },
+}));
 vi.mock("../privacy/networkAudit", () => ({
   networkAudit: { log: () => {} },
   sanitizeEndpoint: (u: string) => u,
@@ -365,6 +377,7 @@ import {
   resetDownloadOwnershipForTests,
   stagingPathFor,
   resumeTokenPathFor,
+  resumeSnapshotPathFor,
   resetInstallReconcileForTests,
   DownloadProgress,
 } from "./ModelManager";
@@ -422,6 +435,8 @@ beforeEach(() => {
   createdResumableResumeData.length = 0;
   hoisted.deletedPaths.length = 0;
   hoisted.failPromoteMove = false;
+  hoisted.nativeTruncate = false;
+  hoisted.copies = 0;
   behavior = { kind: "ok" };
   behaviorFor = () => behavior;
   sizeFor = () => serverSize;
@@ -1340,6 +1355,128 @@ describe("resume answered with an error status (D-03)", () => {
     expect(f.canResume).toBe(false);
     expect(files.has(stagingPathFor(asset))).toBe(false);
     expect((await getInstallRecord(asset.id))?.status).toBe("failed");
+  });
+});
+
+describe("DN-1: reanudar con el disco justo, sin copiar lo bajado", () => {
+  it("con el recorte nativo, un 404 al reanudar deja el parcial de antes sin haber copiado nada", async () => {
+    hoisted.nativeTruncate = true;
+    const asset = makeAsset("dl-dn1-trunc", 4096);
+    serverSize = 4096;
+    behavior = { kind: "stallAfter", bytes: 1024 };
+    const mgr = newManager([asset]);
+    expect((await expectDownloadFailure(mgr.downloadCatalogModel(asset))).code).toBe("stalled");
+    const goodPrefix = files.get(stagingPathFor(asset))!;
+
+    behaviorFor = () => ({ kind: "http", status: 404, errorBytes: 512 });
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f.code).toBe("notFound");
+    expect(f.canResume).toBe(true);
+    expect(shaOf(files.get(stagingPathFor(asset))!)).toBe(shaOf(goodPrefix));
+    expect(hoisted.copies).toBe(0);
+    expect(files.has(resumeSnapshotPathFor(asset))).toBe(false);
+
+    behaviorFor = () => ({ kind: "ok", status: 206 });
+    await mgr.downloadCatalogModel(asset);
+    expect(shaOf(files.get(finalPath("dl-dn1-trunc"))!)).toBe(asset.sha256);
+    expect(hoisted.copies).toBe(0);
+  });
+
+  it("con el recorte nativo, reanudar pide sitio solo para lo que falta: entra con espacio para 1×", async () => {
+    hoisted.nativeTruncate = true;
+    const asset = makeAsset("dl-dn1-tight", 4096);
+    serverSize = 4096;
+    behavior = { kind: "stallAfter", bytes: 3072 };
+    const mgr = newManager([asset]);
+    expect((await expectDownloadFailure(mgr.downloadCatalogModel(asset))).code).toBe("stalled");
+    // Libre: lo que falta (1024) + el margen. Antes pedía además los 3072 ya bajados.
+    freeDiskBytes = 1024 + FREE_SPACE_MARGIN_BYTES;
+    behavior = { kind: "ok", status: 206 };
+    await mgr.downloadCatalogModel(asset);
+    expect(shaOf(files.get(finalPath("dl-dn1-tight"))!)).toBe(asset.sha256);
+  });
+
+  it("sin recorte nativo y sin sitio para la copia, reanuda sin ella en vez de negarse", async () => {
+    const asset = makeAsset("dl-dn1-nocopy", 4096);
+    serverSize = 4096;
+    behavior = { kind: "stallAfter", bytes: 3072 };
+    const mgr = newManager([asset]);
+    expect((await expectDownloadFailure(mgr.downloadCatalogModel(asset))).code).toBe("stalled");
+    freeDiskBytes = 1024 + FREE_SPACE_MARGIN_BYTES;
+    behavior = { kind: "ok", status: 206 };
+    await mgr.downloadCatalogModel(asset);
+    expect(shaOf(files.get(finalPath("dl-dn1-nocopy"))!)).toBe(asset.sha256);
+    expect(hoisted.copies).toBe(0);
+  });
+
+  it("el mensaje de espacio dice lo que de verdad hace falta libre, y es más de lo que hay", async () => {
+    const asset = makeAsset("dl-dn1-msg", 4096);
+    serverSize = 4096;
+    behavior = { kind: "stallAfter", bytes: 1024 };
+    const mgr = newManager([asset]);
+    await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    freeDiskBytes = 3072 + FREE_SPACE_MARGIN_BYTES - 1;
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f.code).toBe("insufficientStorage");
+    expect(f.extraVars.neededBytes).toBe(3072 + FREE_SPACE_MARGIN_BYTES);
+    expect(f.extraVars.neededBytes as number).toBeGreaterThan(f.extraVars.freeBytes as number);
+    expect(downloadFailureUserMessage(f)).toMatch(/needs 512 MiB free \(including a margin.*\) and only 512 MiB is available/);
+  });
+
+  it("si lo que no cabe es el tope de 50 GB, lo dice así (no «necesita X y hay Y»)", async () => {
+    const asset = { ...makeAsset("dl-dn1-budget", 4096), sizeBytes: 60 * 1024 ** 3 };
+    const mgr = newManager([asset]);
+    const f = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
+    expect(f.code).toBe("insufficientStorage");
+    expect(f.messageKey()).toBe("downloadErrors.insufficientBudget");
+    expect(downloadFailureUserMessage(f)).toMatch(/within 50 GiB, and this download would bring it to 61 GiB/);
+  });
+});
+
+describe("DN-7: la instantánea .next de una reanudación cortada no se queda", () => {
+  function seedOrphan(asset: CatalogModel, withStaging: boolean, withToken: boolean) {
+    const bytes = serverBytes(asset.sizeBytes, serverSeed).subarray(0, 1024);
+    files.set(resumeSnapshotPathFor(asset), bytes);
+    if (withStaging) files.set(stagingPathFor(asset), bytes);
+    if (withToken) files.set(resumeTokenPathFor(asset), te.encode(JSON.stringify({ resumeData: "1024" })));
+  }
+
+  it("descartar lo bajado la borra", async () => {
+    const asset = makeAsset("dl-dn7-discard", 4096);
+    seedOrphan(asset, true, true);
+    await newManager([asset]).deletePartialDownload(asset);
+    expect(files.has(resumeSnapshotPathFor(asset))).toBe(false);
+  });
+
+  it("borrar el modelo la borra", async () => {
+    const asset = makeAsset("dl-dn7-delete", 4096);
+    seedOrphan(asset, true, true);
+    await newManager([asset]).deleteModel(asset);
+    expect(files.has(resumeSnapshotPathFor(asset))).toBe(false);
+  });
+
+  it("al arrancar, con su staging al lado, sobra y se borra", async () => {
+    const asset = makeAsset("dl-dn7-reconcile", 4096);
+    seedOrphan(asset, true, false);
+    await newManager([asset]).statusOf(asset);
+    expect(files.has(resumeSnapshotPathFor(asset))).toBe(false);
+  });
+
+  it("al arrancar, si la app murió al restaurarla (sin staging, con token), vuelve a ser el staging", async () => {
+    const asset = makeAsset("dl-dn7-restore", 4096);
+    seedOrphan(asset, false, true);
+    await recordInstall(asset.id, { status: "downloading", sizeBytes: asset.sizeBytes, sha256: asset.sha256 });
+    await newManager([asset]).statusOf(asset);
+    expect(files.has(resumeSnapshotPathFor(asset))).toBe(false);
+    expect(files.get(stagingPathFor(asset))?.length).toBe(1024);
+    expect((await getInstallRecord(asset.id))?.status).toBe("paused");
+  });
+
+  it("no cuenta en el espacio de NIDO una vez limpia", async () => {
+    const asset = makeAsset("dl-dn7-measure", 4096);
+    seedOrphan(asset, false, false);
+    await newManager([asset]).statusOf(asset);
+    expect(await measureUsedBytes(new Set())).toBe(0);
   });
 });
 

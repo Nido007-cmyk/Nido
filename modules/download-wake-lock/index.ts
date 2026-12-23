@@ -59,6 +59,8 @@ export function stopDownloadKeepAlive(): void {
 
 interface NidoFileHashNative {
   sha256(id: string, uri: string): Promise<string>;
+  /** DN-1: recorta el fichero a `size` bytes (nunca alarga). Builds anteriores no la traen. */
+  truncate?(uri: string, size: number): Promise<number>;
   cancel(id: string): boolean;
   addListener?(eventName: string): void;
   removeListeners?(count: number): void;
@@ -96,4 +98,19 @@ export async function sha256FileNative(
     sub?.remove();
     opts.signal?.removeEventListener("abort", onAbort);
   }
+}
+
+/** ¿Este build recorta ficheros en nativo? (DN-1: proteger un parcial al reanudar sin copiarlo.) */
+export function canTruncateNatively(): boolean {
+  return typeof hashNative?.truncate === "function";
+}
+
+/**
+ * Deja el fichero en sus primeros `size` bytes, en nativo y fuera de la cola
+ * común de los módulos. Devuelve el tamaño final. Lanza si no se puede (no
+ * está, o es más corto que `size`: nunca alarga).
+ */
+export async function truncateFileNative(uri: string, size: number): Promise<number> {
+  if (!hashNative?.truncate) throw new Error("NidoFileHash.truncate no está en este build");
+  return hashNative.truncate(uri, size);
 }
