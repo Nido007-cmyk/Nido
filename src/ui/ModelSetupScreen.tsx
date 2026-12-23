@@ -1441,6 +1441,13 @@ export function ModelSetupScreen(props: Props) {
               placeholderTextColor={colors.text.muted}
               autoCapitalize="none"
               autoCorrect={false}
+              // SN-7 (auditoría 2026-12-23): aquí se escribe o se pega la
+              // clave de cifrado. Como el campo de la clave de la memoria
+              // (MemoryExportCard): teclado de incógnito (PrivateTextInput),
+              // sin autorrelleno ni oferta de guardarla, sin corrector.
+              autoComplete="off"
+              importantForAutofill="no"
+              spellCheck={false}
               multiline
               accessibilityLabel={t("backup.keyPlaceholder")}
             />
