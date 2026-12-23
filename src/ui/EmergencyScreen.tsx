@@ -35,6 +35,7 @@ import { emergencyFallbackEntries } from "../agent/loop/emergencyTable";
 import { bundledPacksFailed } from "../models/firstRunPacks";
 import { scaledFont } from "./theme/scaledFont";
 import { openAndExpectReturn } from "../utils/systemDialogs";
+import { SPARE } from "./kit/theme";
 
 interface Props {
   /**
@@ -455,7 +456,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderColor: k.borderStrong,
       backgroundColor: colors.bg.surface,
     },
-    countryText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1 },
+    countryText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1, ...SPARE },
     body: { padding: SIDE, gap: 14 },
     card: {
       backgroundColor: colors.bg.surface,
@@ -488,7 +489,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       backgroundColor: colors.bg.surface,
     },
     fallbackChipOn: { borderColor: emergencyRedText(colors), borderWidth: 2 },
-    fallbackChipText: { ...typography.ui.body, color: colors.text.primary },
+    fallbackChipText: { ...typography.ui.body, color: colors.text.primary, ...SPARE },
     fallbackPick: { gap: 10 },
     primaryBtn: {
       minHeight: 48,
@@ -498,10 +499,10 @@ const getStyles = (colors: Colors, typography: Typography) => {
       justifyContent: "center",
       paddingHorizontal: 20,
     },
-    primaryBtnText: { ...typography.ui.titleSm, color: k.buttonPrimaryText },
+    primaryBtnText: { ...typography.ui.titleSm, color: k.buttonPrimaryText, ...SPARE },
     // Lo rojo lleno es siempre llamar, también con la lista de respaldo.
     callBtn: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, borderRadius: 26, backgroundColor: emergencyRed(colors) },
-    callBtnText: { ...typography.ui.titleSm, color: ON_EMERGENCY_RED },
+    callBtnText: { ...typography.ui.titleSm, color: ON_EMERGENCY_RED, ...SPARE },
     bigCall: {
       minHeight: 92,
       borderRadius: 24,
@@ -539,7 +540,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     crisisRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 },
     crisisText: { flex: 1, gap: 2 },
     crisisCall: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: 24, backgroundColor: k.accentSoft },
-    crisisCallText: { ...typography.ui.titleSm, color: k.accentText },
+    crisisCallText: { ...typography.ui.titleSm, color: k.accentText, ...SPARE },
     source: { ...typography.ui.caption, color: colors.text.secondary },
     describe: { gap: 6 },
     askRow: {
@@ -577,7 +578,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     guideIcon: { width: ROOMY.icon, height: ROOMY.icon, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: k.accentSoft },
     guideIconSnug: { width: SNUG.icon, height: SNUG.icon, borderRadius: 12 },
     guideIconUrgent: { backgroundColor: k.dangerSoft },
-    guideText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1 },
+    guideText: { ...typography.ui.titleSm, color: colors.text.primary, flexShrink: 1, ...SPARE },
     practiceBtn: {
       minHeight: 68,
       borderRadius: 18,

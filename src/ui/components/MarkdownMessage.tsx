@@ -15,6 +15,7 @@ import { kitColors } from "../kit/colors";
 import { spacing, radii } from "../theme/spacing";
 import type { VerbatimSpan } from "../../rag/provenance";
 import { shareText } from "../../utils/systemDialogs";
+import { SPARE } from "../kit/theme";
 
 interface Props {
   content: string;
@@ -128,7 +129,7 @@ function CodeBlockView({
           />
           <Text
             style={[
-              typography.mono.xs,
+              typography.mono.xs, SPARE,
               { color: colors.text.secondary, fontWeight: "700" },
             ]}
           >
@@ -144,7 +145,7 @@ function CodeBlockView({
           <NidoIcon name="share" size={14} color={colors.text.secondary} />
           <Text
             style={[
-              typography.ui.caption,
+              typography.ui.caption, SPARE,
               { color: colors.text.secondary, fontWeight: "700" },
             ]}
           >
@@ -336,7 +337,7 @@ const MarkdownLine = React.memo(function MarkdownLine({
       <View style={styles.bulletRow}>
         <Text
           style={[
-            typography.ui.body,
+            typography.ui.body, SPARE,
             { color: kitColors(colors.id).accentText, fontWeight: "800" },
           ]}
         >
@@ -433,6 +434,7 @@ const styles = StyleSheet.create({
   stepNumber: {
     minWidth: 22,
     fontWeight: "800",
+    ...SPARE,
   },
   blank: {
     height: 6,

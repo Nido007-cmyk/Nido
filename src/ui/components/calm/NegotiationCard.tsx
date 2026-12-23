@@ -29,6 +29,7 @@ import { spacing, radii } from "../../theme/spacing";
 import { NidoIcon } from "../icons/NidoIcon";
 import { NidoMascot } from "./NidoMascot";
 import type { TaskProposal } from "../../../p2p/negotiation";
+import { SPARE } from "../../kit/theme";
 
 /** Respuesta pendiente de entrega (del servicio): estado honesto, no éxito. */
 export interface PendingSendInfo {
@@ -292,6 +293,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     scopeText: {
       ...typography.ui.caption,
       color: colors.text.secondary,
+      ...SPARE,
     },
     counterHint: {
       ...typography.ui.caption,
@@ -307,11 +309,13 @@ const getStyles = (colors: Colors, typography: Typography) => {
     metaLabel: {
       ...typography.ui.caption,
       color: colors.text.dim,
+      ...SPARE,
     },
     metaValue: {
       ...typography.ui.caption,
       color: colors.text.secondary,
       fontWeight: "500",
+      ...SPARE,
     },
     // Auditoría de UI 2026-12-15: con tres botones iguales, «Contraproponer»
     // no cabía en su tercio de un teléfono de 360 dp y se partía a media
@@ -338,6 +342,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.body,
       color: colors.text.secondary,
       fontWeight: "500",
+      ...SPARE,
     },
     counterButton: {
       backgroundColor: colors.bg.subtle,
@@ -350,6 +355,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.body,
       color: colors.text.primary,
       fontWeight: "500",
+      ...SPARE,
     },
     acceptButton: {
       backgroundColor: k.accent,
@@ -360,6 +366,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.body,
       color: k.buttonPrimaryText,
       fontWeight: "600",
+      ...SPARE,
     },
     retryRow: {
       flexDirection: "row",
@@ -399,6 +406,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       ...typography.ui.body,
       color: k.buttonPrimaryText,
       fontWeight: "600",
+      ...SPARE,
     },
   });
 };

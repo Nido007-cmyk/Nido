@@ -14,7 +14,7 @@ import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { NidoIcon, type IconName } from "../components/icons/NidoIcon";
-import { radius, space, TOUCH, useKit, type KitColors } from "./theme";
+import { radius, space, SPARE, TOUCH, useKit, type KitColors } from "./theme";
 
 export type ButtonVariant = "primary" | "secondary" | "tertiary" | "danger";
 
@@ -79,7 +79,7 @@ export function Button({
     >
       <View style={[styles.row, loading && styles.hidden]}>
         {icon ? <NidoIcon name={icon} size={20} color={col.fg} goldColor={col.fg} /> : null}
-        <Text style={[kit.text("label"), { color: col.fg }]} numberOfLines={2}>
+        <Text style={[kit.text("label"), SPARE, { color: col.fg }]} numberOfLines={2}>
           {label}
         </Text>
       </View>

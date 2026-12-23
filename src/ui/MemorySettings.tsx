@@ -18,6 +18,7 @@ import { makeSurfaces, MIN_TOUCH } from "./theme/surfaces";
 import { getMemorySettings, setMemorySettings, MemorySettings as MemorySettingsType } from "../models/settings";
 import { clearAllHistory } from "../services/chatHistory";
 import { NidoIcon } from "./components/icons/NidoIcon";
+import { SPARE } from "./kit/theme";
 
 const TURN_OPTIONS = [4, 6, 8, 10] as const;
 const SESSION_OPTIONS = [
@@ -161,7 +162,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     card: { paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
     titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
-    title: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", flexShrink: 1 },
+    title: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", flexShrink: 1, ...SPARE },
     row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: MIN_TOUCH },
     rowLabel: { ...typography.ui.body, color: colors.text.primary, fontWeight: "600" },
     rowValue: { ...typography.ui.caption, color: colors.text.secondary, marginTop: 2 },
@@ -170,11 +171,11 @@ const getStyles = (colors: Colors, typography: Typography) => {
     pillRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
     pill,
     pillSelected: { backgroundColor: k.buttonPrimaryBg },
-    pillText: { ...typography.ui.caption, color: colors.text.secondary },
+    pillText: { ...typography.ui.caption, color: colors.text.secondary, ...SPARE },
     pillTextSelected: { color: k.buttonPrimaryText, fontWeight: "700" },
     clearBtn: ui.dangerButton,
     // Auditoría UI (2026-12-15): «Limpar Todo o Histórico de Conversas» no
     // cabe en una línea junto al icono; ahora envuelve dentro del botón.
-    clearBtnText: { ...ui.dangerButtonText, flexShrink: 1, textAlign: "center" },
+    clearBtnText: { ...ui.dangerButtonText, flexShrink: 1, textAlign: "center", ...SPARE },
   });
 };

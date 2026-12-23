@@ -13,7 +13,7 @@
 import React, { useEffect, useRef } from "react";
 import { AccessibilityInfo, Animated, StyleSheet, Text } from "react-native";
 import { NidoIcon, type IconName } from "../components/icons/NidoIcon";
-import { radius, space, useKit } from "./theme";
+import { radius, space, useKit, SPARE } from "./theme";
 import { motionMs, useReducedMotion } from "./useReducedMotion";
 
 export type ToastTone = "info" | "success" | "error";
@@ -67,5 +67,5 @@ const styles = StyleSheet.create({
     zIndex: 10,
     elevation: 10,
   },
-  text: { flexShrink: 1 },
+  text: { flexShrink: 1, ...SPARE },
 });

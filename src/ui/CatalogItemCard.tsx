@@ -28,6 +28,7 @@ import { catalogName } from "../models/catalogName";
 import { displayLang, type DisplayLang, formatBytes, formatDecimal } from "../utils/safeFormat";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
+import { SPARE } from "./kit/theme";
 
 // MA13 (auditoría 2026-12-15): base 1024 con las unidades de siempre
 // (MB, GB), como el resto de la app, y la coma decimal del idioma.
@@ -697,20 +698,24 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fontSize: scaledFont(typography, 12),
     color: colors.text.secondary,
     fontWeight: "700",
+    ...SPARE,
   },
   metaText: {
     ...typography.ui.caption,
     color: colors.text.dim,
+    ...SPARE,
   },
   metaBullet: {
     ...typography.ui.caption,
     color: colors.text.dim,
+    ...SPARE,
   },
   defaultChipText: {
     ...typography.ui.caption,
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "700",
+    ...SPARE,
   },
   compatRow: {
     flexDirection: "row",
@@ -743,6 +748,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexShrink: 1,
     color: k.accentText,
     fontWeight: "700",
+    ...SPARE,
   },
   compatAmber: {
     backgroundColor: k.warningSoft,
@@ -755,6 +761,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     // (amber.600); accentAmber queda para iconos y titulares.
     color: k.warningText,
     fontWeight: "700",
+    ...SPARE,
   },
   compatRed: {
     backgroundColor: k.dangerSoft,
@@ -765,6 +772,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     flexShrink: 1,
     color: k.dangerText,
     fontWeight: "700",
+    ...SPARE,
   },
   description: {
     ...typography.ui.caption,
@@ -806,6 +814,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     // S-03: texto ámbar menudo — en Daylight, el ámbar corregido.
     color: k.warningText,
     fontWeight: "800",
+    ...SPARE,
   },
   errorText: {
     ...typography.ui.caption,
@@ -836,12 +845,14 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.caption,
     color: k.accentText,
     fontWeight: "700",
+    ...SPARE,
   },
   downloadProgressPct: {
     ...typography.ui.caption,
     color: colors.text.heading,
     fontWeight: "800",
     fontVariant: ["tabular-nums"],
+    ...SPARE,
   },
   progressTrack: {
     height: 8,
@@ -868,6 +879,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fontVariant: ["tabular-nums"],
     flexShrink: 1,
     minWidth: 0,
+    ...SPARE,
   },
   metricsRight: {
     flexDirection: "row",
@@ -879,10 +891,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
     color: k.accentText,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
+    ...SPARE,
   },
   metricBullet: {
     ...typography.ui.caption,
     color: colors.text.dim,
+    ...SPARE,
   },
   metricEtaText: {
     ...typography.ui.caption,
@@ -890,6 +904,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     color: k.warningText,
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
+    ...SPARE,
   },
   actionsRow: {
     flexDirection: "row",
@@ -917,6 +932,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.titleSm,
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
+    ...SPARE,
   },
   disabled: { opacity: 0.4 },
   useBtn: {
@@ -935,6 +951,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.titleSm,
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
+    ...SPARE,
   },
   activeCheckRow: {
     flexDirection: "row",
@@ -948,6 +965,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     ...typography.ui.caption,
     color: k.accentText,
     fontWeight: "600",
+    ...SPARE,
   },
   trashBtn: {
     marginLeft: "auto",
@@ -973,6 +991,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fontSize: scaledFont(typography, 12),
     color: colors.text.dim,
     fontWeight: "700",
+    ...SPARE,
   },
   badgeActive: {
     backgroundColor: k.accentSoft,
@@ -989,6 +1008,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "800",
+    ...SPARE,
   },
   badgeCached: {
     backgroundColor: k.accentSoft,
@@ -999,6 +1019,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "700",
+    ...SPARE,
   },
   badgeDownloading: {
     backgroundColor: k.accentSoft,
@@ -1009,6 +1030,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     fontSize: scaledFont(typography, 12),
     color: k.accentText,
     fontWeight: "800",
+    ...SPARE,
   },
 });
 };

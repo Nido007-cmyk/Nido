@@ -29,7 +29,7 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions } from "react-native"
 import { Pressable } from "./components/Pressable";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
-import { radius, TOUCH } from "./kit/theme";
+import { radius, SPARE, TOUCH } from "./kit/theme";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmShadows, calmSpacing } from "./theme/calm";
@@ -115,7 +115,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     tabSnug: { paddingHorizontal: 6, minWidth: TOUCH },
     // La elegida se ve igual que en el control segmentado del kit.
     tabActive: { backgroundColor: k.bgSurface, borderColor: k.borderElevated, ...calmShadows.whisper },
-    tabText: { ...typography.ui.subtext, color: colors.text.secondary },
+    tabText: { ...typography.ui.subtext, color: colors.text.secondary, ...SPARE },
     tabTextActive: { color: colors.text.primary, fontWeight: "700" },
   });
 };

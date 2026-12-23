@@ -21,6 +21,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme";
 import { scaledFont } from "../theme/scaledFont";
 import { GOAL_RED, MapPin } from "./MapPin";
+import { SPARE } from "../kit/theme";
 
 const LAND = "#F2EFE9";
 const BLUE = "#1A73E8";
@@ -227,7 +228,7 @@ const styles = StyleSheet.create({
   // La punta del pin toca el final de la línea.
   goalPin: { position: "absolute", left: 18, top: 1 },
   northWrap: { width: 40, height: 28, alignItems: "center", justifyContent: "center", gap: 1 },
-  northLetter: { fontWeight: "700", color: GOAL_RED },
+  northLetter: { fontWeight: "700", color: GOAL_RED, ...SPARE },
   northArrow: {
     width: 0,
     height: 0,

@@ -37,6 +37,7 @@ import { catalogName } from "../models/catalogName";
 import { collectionName } from "./library/collections";
 import type { PackGuideDoc, PackGuideEntry } from "../rag/packs";
 import { byLanguage, useGuideSections, type GuideTarget } from "./library/useGuideSections";
+import { SPARE } from "./kit/theme";
 
 export { byLanguage };
 
@@ -268,7 +269,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       marginTop: calmSpacing.cozy,
       paddingHorizontal: calmSpacing.comfortable,
     },
-    langText: { ...typography.ui.body, color: k.accentText, fontWeight: "700" },
+    langText: { ...typography.ui.body, color: k.accentText, fontWeight: "700", ...SPARE },
     guideRow: {
       paddingHorizontal: calmSpacing.comfortable,
       paddingVertical: calmSpacing.cozy,

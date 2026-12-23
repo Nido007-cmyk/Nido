@@ -45,6 +45,7 @@ import {
   type RecoveryAction,
   type RecoveryPhase,
 } from "./keyLossRecovery";
+import { SPARE } from "./kit/theme";
 
 export interface KeyLossRecoveryScreenProps {
   /** The typed contract — consumed, never re-derived. */
@@ -201,7 +202,7 @@ const styles = StyleSheet.create({
     gap: space[2],
     paddingVertical: space[1],
   },
-  dbName: { flexShrink: 1 },
+  dbName: { flexShrink: 1, ...SPARE },
   actions: {
     alignItems: "stretch",
     gap: space[3],

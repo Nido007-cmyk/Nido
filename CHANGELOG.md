@@ -52,7 +52,13 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   NIDO opened in the light theme and stayed there.
 - **Small phones and large text.** No word is cut in half to fit its
   button, the text box keeps its one line, and the five tabs of the NIDO
-  screen fit side by side.
+  screen fit side by side. On some screens a button could also lose its last
+  letter, and "SOS" read "SO"; now every button shows its whole text.
+- **The chat stays where you are reading.** From the second long answer on,
+  NIDO left you at the end of the one before, with the new one below, out of
+  sight. And when you came back to the chat from another tab, it was at its
+  first message. Now you read each answer from its start, and you come back
+  to where you were.
 
 ### Emergency
 
@@ -85,6 +91,11 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   Tecate, with its streets, its places and walking or driving routes, all
   without internet. If you had the San Diego map, NIDO offers the update
   (612 MB).
+- **Search for "hospital" and the nearest one comes first.** The search box of
+  the map put first any name that began the same way: in Tijuana, a park called
+  Hospitality Point, 20 miles away, came before the hospital half a mile away.
+  Now, if you write a kind of place, NIDO lists those, nearest first. It also
+  understands everyday words for them, like "gas station" or "restroom".
 - A long trip is told in hours: "6 hr 26 min" instead of "386 min", on the
   map and in the chat.
 

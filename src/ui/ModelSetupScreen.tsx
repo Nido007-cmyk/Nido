@@ -80,6 +80,7 @@ import { useSecureScreen } from "./useSecureScreen";
 import { fontFamilies } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
 import { pickFiles } from "../utils/systemDialogs";
+import { SPARE } from "./kit/theme";
 
 const modelManager = new ModelManager();
 
@@ -1603,7 +1604,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     gap: 6,
   },
   // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
-  recoveryTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", flexShrink: 1 },
+  recoveryTitle: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700", flexShrink: 1, ...SPARE },
   recoveryDesc: ui.caption,
   guideCard: { gap: 10, paddingHorizontal: 16, paddingBottom: 12 },
   guideBody: ui.caption,
@@ -1620,7 +1621,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  dangerBadgeText: { ...typography.ui.micro, color: k.dangerText, fontWeight: "700" },
+  dangerBadgeText: { ...typography.ui.micro, color: k.dangerText, fontWeight: "700", ...SPARE },
   dangerDesc: ui.caption,
   dangerActionBtn: ui.dangerButton,
   dangerActionBtnText: ui.dangerButtonText,
@@ -1659,15 +1660,15 @@ const getStyles = (colors: Colors, typography: Typography) => {
     justifyContent: "center",
     marginBottom: 4,
   },
-  modalTitle: { ...typography.ui.title, color: colors.text.heading, fontWeight: "700", textAlign: "center" },
-  modalSubtitle: { ...typography.ui.caption, color: colors.text.secondary, textAlign: "center" },
+  modalTitle: { ...typography.ui.title, color: colors.text.heading, fontWeight: "700", textAlign: "center", ...SPARE },
+  modalSubtitle: { ...typography.ui.caption, color: colors.text.secondary, textAlign: "center", ...SPARE },
   consequencesBox: { ...ui.inset, width: "100%", gap: 6, marginVertical: 4 },
   consequencesHeader: ui.sectionLabel,
   consequenceItem: {
     flexDirection: "row",
     gap: 6,
   },
-  consequenceBullet: { color: k.dangerText, fontWeight: "700" },
+  consequenceBullet: { color: k.dangerText, fontWeight: "700", ...SPARE },
   consequenceText: { ...typography.ui.caption, color: colors.text.secondary, flex: 1 },
   modalActions: {
     flexDirection: "row",

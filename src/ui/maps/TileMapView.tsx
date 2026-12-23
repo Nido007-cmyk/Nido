@@ -34,6 +34,7 @@ import { displayLang, type DisplayLang } from "../../utils/safeFormat";
 import { useTheme } from "../theme";
 import { scaledFont } from "../theme/scaledFont";
 import { GOAL_RED, MapPin, pinWidth } from "./MapPin";
+import { SPARE } from "../kit/theme";
 
 /**
  * Mapas sin red: el visor. Pinta las teselas del pack abierto (todas del
@@ -899,10 +900,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 4,
   },
-  tileMissingText: { color: "#5C5648", fontWeight: "700", textAlign: "center" },
+  tileMissingText: { color: "#5C5648", fontWeight: "700", textAlign: "center", ...SPARE },
   scale: { position: "absolute", left: 12, bottom: 12 },
   scaleBar: { height: 4, borderWidth: 1.5, borderTopWidth: 0, borderColor: "#15201A", backgroundColor: "rgba(255,255,255,0.7)" },
-  scaleText: { color: "#15201A", fontWeight: "700", marginTop: 2 },
+  scaleText: { color: "#15201A", fontWeight: "700", marginTop: 2, ...SPARE },
   attribution: {
     position: "absolute",
     right: 0,
@@ -914,5 +915,5 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.85)",
     borderTopLeftRadius: 6,
   },
-  attributionText: { color: "#15201A" },
+  attributionText: { color: "#15201A", ...SPARE },
 });

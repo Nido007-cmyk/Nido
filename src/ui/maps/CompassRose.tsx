@@ -8,6 +8,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { cardinalOf } from "../../maps/heading";
+import { SPARE } from "../kit/theme";
 
 /**
  * Mapas sin red: la rosa de la brújula. Gira al revés que el teléfono para
@@ -121,7 +122,7 @@ const styles = StyleSheet.create({
   tickLayer: { position: "absolute", top: 0, left: 0, alignItems: "center" },
   tick: { width: 2, height: 6, marginTop: 1, backgroundColor: INK, opacity: 0.6 },
   letterBox: { position: "absolute", alignItems: "center", justifyContent: "center" },
-  letter: { fontWeight: "700", color: INK, textAlign: "center", includeFontPadding: false },
+  letter: { fontWeight: "700", color: INK, textAlign: "center", includeFontPadding: false, ...SPARE },
   north: { color: RED },
   needleNorth: {
     width: 0,

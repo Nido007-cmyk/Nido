@@ -37,6 +37,7 @@ import { EmptyState } from "./components/calm/EmptyState";
 import { fontFamilies } from "./theme/typography";
 import type { Typography } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
+import { SPARE } from "./kit/theme";
 
 /** Orden en que la tarjeta enseña los grupos de avisos: primero lo que no se pudo leer. */
 const WARNING_REASON_ORDER: ImportWarningReason[] = [
@@ -486,7 +487,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     importBtnDisabled: { backgroundColor: colors.border.default },
     // Auditoría UI (2026-12-15): texto junto a un icono en fila; sin encogerse, al envolver se salía por la derecha.
-    importBtnText: { color: k.buttonPrimaryText, fontWeight: "700", fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 13), flexShrink: 1 },
+    importBtnText: { color: k.buttonPrimaryText, fontWeight: "700", fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 13), flexShrink: 1, ...SPARE },
     importBtnRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     exportBtnRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     progressText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), textAlign: "center" },
@@ -506,12 +507,12 @@ const getStyles = (colors: Colors, typography: Typography) => {
     warningRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
     warningText: { flex: 1 },
     dismissBtn: { paddingVertical: 2 },
-    dismissText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "600" },
+    dismissText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "600", ...SPARE },
     importAnywayBtn: { alignSelf: "flex-start", paddingVertical: 2 },
-    importAnywayText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "700" },
+    importAnywayText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "700", ...SPARE },
     collectionActions: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
     exportBtn: { backgroundColor: k.accentSoft, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6 },
-    exportBtnText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "600" },
+    exportBtnText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "600", ...SPARE },
     trashBtn: { marginLeft: "auto", padding: 4 },
   });
 };

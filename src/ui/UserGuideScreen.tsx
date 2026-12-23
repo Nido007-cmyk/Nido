@@ -41,6 +41,7 @@ import {
   getToolPermissionsState,
   onToolPermissionsChange,
 } from "../agent/tools/toolPermissions";
+import { SPARE } from "./kit/theme";
 
 interface Props {
   onClose: () => void;
@@ -366,7 +367,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       backgroundColor: k.accentSoft,
       marginTop: 1,
     },
-    stepNumText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
+    stepNumText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700", ...SPARE },
     stepText: { flex: 1 },
     examples: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     example: {
@@ -381,7 +382,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       borderColor: k.accent,
       backgroundColor: k.accentSoft,
     },
-    exampleText: { ...typography.ui.subtext, color: k.accentText, fontWeight: "700", flexShrink: 1 },
+    exampleText: { ...typography.ui.subtext, color: k.accentText, fontWeight: "700", flexShrink: 1, ...SPARE },
     note: { ...ui.note, flexDirection: "row", alignItems: "flex-start", gap: 10 },
     noteText: ui.noteText,
     noteTextFlex: { flex: 1 },

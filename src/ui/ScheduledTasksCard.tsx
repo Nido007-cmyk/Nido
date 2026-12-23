@@ -38,6 +38,7 @@ import { currentRunningTaskId } from "../agent/scheduled/runner";
 import { scheduleTaskReminder } from "../agent/scheduled/runScheduled";
 import { cancelTaskNotification } from "../notify/notifications";
 import { displayLang, formatDateTime } from "../utils/safeFormat";
+import { SPARE } from "./kit/theme";
 
 /** Lunes primero; el valor es el día de la semana de JavaScript (0 = domingo). */
 const WEEK: readonly number[] = [1, 2, 3, 4, 5, 6, 0];
@@ -375,7 +376,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     resultState: { ...typography.ui.caption, fontWeight: "700" },
     resultText: { ...typography.ui.caption, color: colors.text.primary },
     deleteBtn: { alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingRight: 12 },
-    deleteBtnText: { ...typography.ui.caption, color: k.dangerText, fontWeight: "700" },
+    deleteBtnText: { ...typography.ui.caption, color: k.dangerText, fontWeight: "700", ...SPARE },
     form: { gap: 10 },
     input: ui.input,
     inputMultiline: { minHeight: 80, textAlignVertical: "top" },
@@ -390,7 +391,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       backgroundColor: colors.bg.cardElevated,
     },
     dayOn: { backgroundColor: k.buttonPrimaryBg },
-    dayText: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "600" },
+    dayText: { ...typography.ui.caption, color: colors.text.secondary, fontWeight: "600", ...SPARE },
     dayTextOn: { color: k.buttonPrimaryText },
     primary: ui.primaryButton,
     primaryText: ui.primaryButtonText,

@@ -40,6 +40,7 @@ import { fontFamilies } from "./theme/typography";
 import { READING_MAX_DP } from "./theme/layout";
 import type { Typography } from "./theme/typography";
 import { scaledFont } from "./theme/scaledFont";
+import { SPARE } from "./kit/theme";
 
 interface P2PContact {
   pkHex: string;
@@ -505,7 +506,7 @@ export function NegotiationsTab() {
                 style={styles.modalCancel}
                 onPress={() => setShowPropose(false)}
               >
-                <Text>{t("common.cancel")}</Text>
+                <Text style={styles.modalCancelText}>{t("common.cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button"
                 style={styles.modalSend}
@@ -557,7 +558,7 @@ export function NegotiationsTab() {
                 style={styles.modalCancel}
                 onPress={() => setShowTaskModal(false)}
               >
-                <Text>{t("tasks.taskCancel")}</Text>
+                <Text style={styles.modalCancelText}>{t("tasks.taskCancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button"
                 style={styles.modalSend}
@@ -610,6 +611,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       fontFamily: fontFamilies.sans,
       fontSize: scaledFont(typography, 13),
       fontWeight: "600",
+      ...SPARE,
     },
     outgoingCard: {
       backgroundColor: colors.bg.card,
@@ -661,6 +663,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       fontFamily: fontFamilies.sans,
       fontSize: scaledFont(typography, 14),
       marginBottom: 4,
+      ...SPARE,
     },
     activeDesc: {
       color: colors.text.secondary,
@@ -688,6 +691,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
       fontWeight: "600",
       fontFamily: fontFamilies.sans,
       fontSize: scaledFont(typography, 13),
+      ...SPARE,
     },
     taskResultCard: {
       backgroundColor: colors.bg.card,
@@ -713,6 +717,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     proposeButtonText: {
       color: k.buttonPrimaryText,
       fontWeight: "600",
+      ...SPARE,
     },
     modalOverlay: {
       flex: 1,
@@ -780,6 +785,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     modalCancel: {
       padding: 10,
     },
+    modalCancelText: { ...typography.ui.body, color: colors.text.secondary, ...SPARE },
     modalSend: {
       backgroundColor: k.accent,
       borderRadius: 8,

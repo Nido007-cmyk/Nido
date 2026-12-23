@@ -45,6 +45,7 @@ import { getDisabledToolNames, setDisabledToolNames } from "../models/settings";
 import { loadDisabledToolsWithDiagnostic } from "../services/startupBackground";
 import { displayLang, formatDateTime } from "../utils/safeFormat";
 import { AGENT_SWITCHES, agentToolLabel, agentToolDescription } from "./agentToolLabels";
+import { SPARE } from "./kit/theme";
 
 const MAX_LOG_ROWS = 20;
 
@@ -339,8 +340,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
     logRow: { ...ui.inset, gap: 4 },
     logHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
     undoBtn: { alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingRight: 12 },
-    undoBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
-    clearBtnText: { ...typography.ui.caption, color: k.dangerText, fontWeight: "700" },
+    undoBtnText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700", ...SPARE },
+    clearBtnText: { ...typography.ui.caption, color: k.dangerText, fontWeight: "700", ...SPARE },
     rowName: {
       ...typography.ui.caption,
       color: colors.text.primary,
@@ -353,6 +354,7 @@ const getStyles = (colors: Colors, typography: Typography) => {
     rowState: {
       ...typography.ui.caption,
       fontWeight: "700",
+      ...SPARE,
     },
   });
 };

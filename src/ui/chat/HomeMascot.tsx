@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 import { NidoMascot } from "../components/calm/NidoMascot";
 import { NidoIcon } from "../components/icons/NidoIcon";
 import { Pressable } from "../components/Pressable";
-import { fontFace, space, TOUCH, useKit } from "../kit/theme";
+import { fontFace, space, SPARE, TOUCH, useKit } from "../kit/theme";
 import { useMascotUntouched } from "../mascot/lookStore";
 
 const NAP_AFTER_MS = 60_000;
@@ -62,7 +62,7 @@ export function HomeMascot({ onDress, room }: { onDress: () => void; room: numbe
       <NidoMascot role="welcome" size={size} mood={asleep ? "asleep" : "waving"} onTouch={wake} />
       {untouched && (
         <Pressable onPress={onDress} accessibilityRole="button" accessibilityLabel={t("mascot.open")} style={styles.dress} testID="home-dress-mascot">
-          <Text style={[kit.text("label"), fontFace("sans", 700), { color: kit.c.accentText }]}>{t("mascot.dressMe")}</Text>
+          <Text style={[kit.text("label"), fontFace("sans", 700), SPARE, { color: kit.c.accentText }]}>{t("mascot.dressMe")}</Text>
           <NidoIcon name="chev-right" size={14} color={kit.c.accentText} goldColor={kit.c.accentText} />
         </Pressable>
       )}

@@ -23,6 +23,7 @@ import { useTheme } from "../theme";
 import type { Colors } from "../theme/colors";
 import type { Typography } from "../theme/typography";
 import { NidoIcon } from "./icons/NidoIcon";
+import { SPARE } from "../kit/theme";
 
 interface Props {
   provenance: readonly SentenceProvenance[];
@@ -61,6 +62,7 @@ function getStyles(colors: Colors, typography: Typography) {
       color: colors.text.secondary,
       fontWeight: "600",
       flexShrink: 1,
+      ...SPARE,
     },
   });
 }
