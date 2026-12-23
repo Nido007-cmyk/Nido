@@ -43,7 +43,8 @@ import { gateActionClaims } from "../../agent/loop/actionClaims";
 import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsGroundingNet } from "../../agent/loop/agentLoop";
 import { buildToolHandlers, searchPhoneContacts } from "../../agent/tools/handlers";
 import { matchSmallTalk, smallTalkSessionTitle } from "../../agent/loop/smallTalk";
-import { emergencyTableTextForRegion, matchSafetyAnswer, unknownCountryText } from "../../agent/loop/safetyAnswers";
+import { leaveInBox } from "./leaveInBox";
+import { emergencyTableTextForRegion, matchSafetyAnswer, unknownCountryText, withCountryNumber } from "../../agent/loop/safetyAnswers";
 import { agentFallbackText, generationCutNote, toFallbackLang } from "../../agent/loop/fallbackText";
 import { describePolicyConfirmation } from "../../agent/policy/confirmText";
 import { verifyGroundedAnswer, noSourcesAnswer, type GroundingStatus } from "../../rag/grounding";
@@ -267,9 +268,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // como caída. Sin override no se toca: si había un chip y se envió
     // otra cosa, su caída la registra updateInput (text_edited).
     if (override) stagedRef.current = null;
-    updateInput(override?.draft ?? "", "typed");
-    // Lo que quedó en la caja conserva de dónde vino: pegado sigue siendo pegado.
-    if (override?.segments) segmentsRef.current = override.segments;
+    leaveInBox(override, updateInput, segmentsRef);
     setStaged(null);
     setGeneratingNow(true);
     stopRequestedRef.current = false;
@@ -417,8 +416,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // eléctrica, que también mandan llamar.
     if (coHit?.countryUnknown) {
       const chosen = await getChosenEmergencyRegion().catch(() => null); // silencio-justificado: sin región legible se sirve el texto solo, que ya manda llamar
-      const tableHit = chosen ? emergencyTableTextForRegion(uiLang, chosen) : null;
-      if (tableHit) coHit = { ...coHit, text: `${coHit.text}\n\n${tableHit.text}` };
+      coHit = withCountryNumber(coHit, uiLang, chosen);
     }
     // Lote de la casa, L-9 (#115): la precedencia del turno vive en la
     // función pura decidePhotoRoute (vision/photoQuestion), cobrada

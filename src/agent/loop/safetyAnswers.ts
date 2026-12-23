@@ -267,57 +267,54 @@ const ASKS_ABOUT_RE = /^[¿\s]*(?:que (?:es|son|significa)|what (?:is|are|does|c
 
 const GAS_TEXT: Record<SafetyLang, string> = {
   es:
-    "Si huele a gas o crees que hay una fuga, salgan todos ya, también las mascotas, y llamen desde fuera.\n\n" +
+    "Si huele a gas o crees que hay una fuga, salgan todos ya, también las mascotas, y llamen cuando estén lejos de la casa.\n\n" +
     "- No enciendas ni apagues luces ni aparatos, no enchufes ni desenchufes nada y no uses el teléfono dentro: una chispa basta para encender el gas.\n" +
     "- Nada de fuego: ni cerillos, ni encendedores, ni cigarros. No arranques el coche.\n" +
-    "- Lejos de la casa, llama a emergencias y a la compañía de gas.\n" +
+    "- Ya lejos, llama a emergencias y a la compañía de gas.\n" +
     "- No vuelvan a entrar, ni a cerrar la llave, hasta que los bomberos o la compañía de gas digan que es seguro.\n\n" +
     "Fuentes: PHMSA de EE. UU. y la guía «Fuga de gas en casa» de NIDO Hogar Seguro.",
   en:
-    "If it smells like gas or you think there is a leak, everyone get out now, pets too, and call from outside.\n\n" +
+    "If it smells like gas or you think there is a leak, everyone get out now, pets too, and call once you are well away from the house.\n\n" +
     "- Don't turn any light or appliance on or off, don't plug or unplug anything and don't use the phone inside: one spark is enough to set the gas alight.\n" +
     "- No flames: no matches, no lighters, no cigarettes. Don't start the car.\n" +
-    "- Once you are well away from the house, call emergency services and the gas company.\n" +
+    "- Once you are away, call emergency services and the gas company.\n" +
     "- Don't go back in, not even to shut the valve, until the fire department or the gas company says it's safe.\n\n" +
     "Sources: US PHMSA and the NIDO Safe Home guide “Gas leak at home”.",
   pt:
-    "Se há cheiro de gás ou você acha que há um vazamento, saiam todos já, os animais também, e liguem do lado de fora.\n\n" +
-    "- Não acenda nem apague luzes ou aparelhos, não ligue nem desligue nada da tomada e não use o telefone lá dentro: uma faísca basta para o gás pegar fogo.\n" +
+    "Se há cheiro de gás ou você acha que há um vazamento, saiam todos já, os animais também, e liguem quando estiverem longe da casa.\n\n" +
+    "- Não acenda nem apague luzes ou aparelhos, não coloque nem tire nada da tomada e não use o telefone lá dentro: uma faísca basta para o gás pegar fogo.\n" +
     "- Nada de fogo: nem fósforos, nem isqueiros, nem cigarros. Não ligue o carro.\n" +
-    "- Longe da casa, ligue para a emergência e para a companhia de gás.\n" +
+    "- Já longe, ligue para a emergência e para a companhia de gás.\n" +
     "- Não voltem a entrar, nem para fechar o registro, até os bombeiros ou a companhia de gás dizerem que é seguro.\n\n" +
     "Fontes: PHMSA dos EUA e o guia «Vazamento de gás em casa» do NIDO Lar Seguro.",
 };
 
 const SHOCK_TEXT: Record<SafetyLang, string> = {
   es:
-    "No toques a la persona si puede seguir en contacto con la corriente: te pasaría a ti.\n\n" +
+    "No toques a la persona si puede seguir en contacto con la corriente: te pasaría a ti. Si es un cable de alta tensión, no te acerques a menos de 6 metros (20 pies) hasta que corten la corriente.\n\n" +
     "1. Corta la luz si puedes hacerlo sin peligro: baja el interruptor general, quita el fusible o desenchufa el cable. Apagar solo el aparato puede no bastar.\n" +
     "2. Llama a emergencias, o pide a alguien que llame.\n" +
     "3. Si no puedes cortarla, separa a la persona con algo seco que no conduzca: madera, plástico o cartón. Nada mojado ni de metal.\n" +
     "4. Cuando ya no toque la corriente, mira si respira con normalidad. Si no, empieza la RCP: empuja fuerte y rápido en el centro del pecho.\n" +
     "5. No revientes ampollas ni quites la ropa quemada, y no la muevas salvo que haya peligro, como fuego.\n\n" +
-    "Con cables de alta tensión, quédate a más de 6 metros (20 pies) hasta que corten la corriente.\n" +
     "Si te pasó a ti y ya estás a salvo, que te vea un médico aunque te sientas bien: la corriente puede quemar por dentro.\n\n" +
     "Fuentes: CDC y MedlinePlus de EE. UU.",
   en:
-    "Don't touch the person if they may still be in contact with the current: it would pass to you.\n\n" +
+    "Don't touch the person if they may still be in contact with the current: it would pass to you. If it's a high-voltage line, don't go closer than 20 feet (6 meters) until the power is cut.\n\n" +
     "1. Cut the power if you can do it safely: switch off the main breaker, remove the fuse or unplug the cord. Turning off only the appliance may not be enough.\n" +
     "2. Call emergency services, or ask someone to call.\n" +
     "3. If you can't cut it, separate the person with something dry that doesn't conduct: wood, plastic or cardboard. Nothing wet, nothing metal.\n" +
     "4. Once they are clear of the current, check whether they are breathing normally. If not, start CPR: push hard and fast in the center of the chest.\n" +
     "5. Don't break blisters or remove burned clothing, and don't move them unless there is danger, such as fire.\n\n" +
-    "With high-voltage lines, stay at least 20 feet (6 meters) away until the power is cut.\n" +
     "If it happened to you and you are safe now, see a doctor even if you feel fine: the current can burn you inside.\n\n" +
     "Sources: US CDC and MedlinePlus.",
   pt:
-    "Não toque na pessoa se ela ainda pode estar em contato com a corrente: passaria para você.\n\n" +
+    "Não toque na pessoa se ela ainda pode estar em contato com a corrente: passaria para você. Se for um cabo de alta tensão, não chegue a menos de 6 metros (20 pés) até cortarem a energia.\n\n" +
     "1. Corte a energia se puder fazer isso sem perigo: desligue o disjuntor geral, tire o fusível ou desligue o cabo da tomada. Desligar só o aparelho pode não bastar.\n" +
     "2. Ligue para a emergência, ou peça que alguém ligue.\n" +
     "3. Se não puder cortar, afaste a pessoa com algo seco que não conduza: madeira, plástico ou papelão. Nada molhado nem de metal.\n" +
     "4. Quando ela não estiver mais em contato, veja se respira normalmente. Se não, comece a RCP: empurre com força e rápido no centro do peito.\n" +
     "5. Não estoure bolhas nem tire a roupa queimada, e não a mova a não ser que haja perigo, como fogo.\n\n" +
-    "Com cabos de alta tensão, fique a mais de 6 metros (20 pés) até cortarem a energia.\n" +
     "Se aconteceu com você e já está a salvo, vá a um médico mesmo que se sinta bem: a corrente pode queimar por dentro.\n\n" +
     "Fontes: CDC e MedlinePlus dos EUA.",
 };
@@ -419,6 +416,16 @@ function entryText(lang: SafetyLang, e: EmergencyEntry): SafetyHit {
 export function emergencyTableTextForRegion(lang: SafetyLang, code: string): SafetyHit | null {
   const e = EMERGENCY_NUMBERS.find((x) => x.code === code);
   return e ? entryText(lang, e) : null;
+}
+
+/**
+ * Las que mandan llamar (pánico, gas, corriente) llevan el número del país que la
+ * persona eligió en Emergencia. Sin país elegido, o si la tabla no lo tiene, el
+ * texto va solo: a quien está en peligro no se le pregunta el país.
+ */
+export function withCountryNumber(hit: SafetyHit, lang: SafetyLang, chosen: string | null): SafetyHit {
+  const number = hit.countryUnknown && chosen ? emergencyTableTextForRegion(lang, chosen) : null;
+  return number ? { ...hit, text: `${hit.text}\n\n${number.text}` } : hit;
 }
 
 function emergencyText(lang: SafetyLang, folded: string): SafetyHit {
