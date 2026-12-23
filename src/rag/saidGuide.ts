@@ -47,8 +47,8 @@ const PART = "(?:cabeza|espalda|cuello|garganta|muelas?|dientes?|encias?|oidos?|
 /** Con un golpe, una herida, fiebre, gas o una medicina de por medio, elige la búsqueda. */
 const WITH_MORE = "golp|cai |cayo|caid|caer|choqu|accident|torc|romp|quebr|fractur|cort|quem|pico|mordi|sangr|hinch|entro|clav|hit |fell|fall|crash|twist|sprain|broke|cut |burn|sting|stung|bit |bitten|bleed|swell|swollen|stuck|bati |bateu|caiu|queda|pancad|queim|picou|mordeu|inch|entrou|fiebre|calentura|fever|febre|embaraz|pregnan|gravid|rigid|stiff|perr|bark|cachorr|mover|move|mexer|monox|carbon|gas |alarm|brasero|estufa|calentador|calefac|heater|stove|furnace|aquecedor|fogao|fogoes|generador|generator|gerador|humo|smoke|fumaca|emergenc|urgenc|hospital|grave|serious|doctor|medico|pastilla|pill|comprimid|ibuprofen|paracetamol|acetaminofen|acetaminophen|tylenol|aspirin|remedi|medicin|medicament|morir|morrer|die |matar|vivi|viver|live |tenemos|nos duele|todos|todas|we all|we have|everyone|temos";
 
-/** Hay una guía de qué comer en una emergencia. */
-const EATING = "eat |comer|plant|mushroom|hongo|seta|cogumel";
+const HAVE = "(?:tengo|tiene|estoy con|ando con|agarre|me dio|i have|has|i got|i ve got|estou com|esta com|tenho|tem|peguei)";
+const AM = "(?:estoy|ando|me siento|estou|me sinto|i m|im|i am|i feel|feeling)";
 const WHAT_TO_DO = "(?:que (?:hago|hacemos|hacer|debo hacer)|what (?:do|should) (?:i|we) do|what to do|o que (?:eu )?(?:faco|fazer|devo fazer)|e[nm] caso de|in case of)";
 const DISASTERS = [
   ["esencial-terremoto", "terremoto|sismo|temblor|earthquake"],
@@ -65,6 +65,8 @@ const DISASTERS = [
 interface Said {
   /** La guía de NIDO Esencial o NIDO Niños. Vacía: ninguna habla de esto. */
   key: string;
+  /** Sin guía, pero de salud: se dice, y se enseña cuándo no hay que esperar. */
+  health?: true;
   /** La que toca si es un bebé, o un niño. */
   baby?: string;
   child?: string;
@@ -147,10 +149,11 @@ const SAID: readonly Said[] = [
   { key: "esencial-heridas-y-cortes", said: "(?:tengo|tiene|me salio|me salieron|i have|i got|estou com|tenho) (?:[a-z]+ ){0,2}(?:ampollas?|blisters?|bolhas?) " },
   { key: "esencial-mordeduras-y-picaduras", said: "(?:picaron|pico|picando) (?:los |unos |un |muchos )?(?:mosquitos?|zancudos?|moscos?|hormigas?)|(?:mosquito|bug|insect|ant) bites?|(?:mosquitos?|pernilongos?|formigas?) (?:me )?pic(?:aram|ou)|picadas? de (?:mosquito|pernilongo|formiga|inseto)" },
   { key: "esencial-shock-y-desmayos", said: "(?:estoy|me siento|ando|estou|me sinto|feel|feeling|m|am) (?:[a-z]+ )?(?:maread[oa]|dizzy|lightheaded|tont[oa]) " },
-  { key: "", said: `${ACHE} (?:[a-z]+ ){0,4}${PART} |${PART} (?:[a-z]+ ){0,3}${ACHE} |(?:head|tooth|stomach|back|ear)aches?|migran|migraine|jaqueca|enxaqueca|cefalea|(?:me|le|nos) duele (?:mucho|todo|bastante|aqui)|it hurts|everything hurts|(?:doi|doendo) (?:muito|tudo)|tudo doi`, not: WITH_MORE },
-  { key: "", said: "(?:tengo|tiene|estoy con|ando con|agarre|me dio|i have|has|i got|i ve got|estou com|esta com|tenho|peguei) (?:[a-z]+ ){0,2}(?:tos|gripe|gripa|catarro|resfriado|resfrio|mocos|flemas|cough|flu|cold|runny nose|tosse|palpitaciones|palpitations|palpitacoes|(?:presion|pressao) alta|hipertension|hypertension|hipertensao|high blood pressure|acidez|agruras|reflujo|heartburn|acid reflux|azia|refluxo|resaca|cruda|hangover|estrenimiento|constipation|prisao de ventre|hambre|sed|frio|fome|sede|calambres?|cramps?|cai(?:m)?bras?|sarpullido|rash|astillas?|splinter|farpa) ", not: `${WITH_MORE}|${EATING}` },
-  { key: "", said: "(?:estoy|ando|me siento|estou|me sinto|i m|im|i am|i feel) (?:[a-z]+ ){0,2}(?:resfriad[oa]|agripad[oa]|engripad[oa]|gripad[oa]|constipad[oa]|constipated|estrenid[oa]|cansad[oa]|agotad[oa]|exaust[oa]|tired|exhausted|hungry|thirsty|cold|hungover|de ressaca|crud[oa]|tosiendo|coughing|tossindo) (?!(?:de|of) )", not: `${WITH_MORE}|${EATING}` },
-  { key: "", said: "(?:arde|ardor|burns?|burning|ardencia) .{0,24}(?:orin|pee|urin|xixi|mijar)|sunburn|(?:queme|quemo|quemad[oa]|queimei|queimou|queimad[oa]) (?:[a-z]+ ){0,3}(?:sol|playa|praia) |(?:heart is|corazon (?:esta )?(?:muy )?|coracao (?:esta )?(?:muito )?)(?: ?racing| ?aceler| ?rapido)" },
+  { key: "", health: true, said: `${ACHE} (?:[a-z]+ ){0,4}${PART} |${PART} (?:[a-z]+ ){0,3}${ACHE} |(?:head|tooth|stomach|back|ear)aches?|migran|migraine|jaqueca|enxaqueca|cefalea|(?:me|le|nos) duele (?:mucho|todo|bastante|aqui)|it hurts|everything hurts|(?:doi|doendo) (?:muito|tudo)|tudo doi`, not: WITH_MORE },
+  { key: "", health: true, said: `${HAVE} (?:[a-z]+ ){0,2}(?:tos|gripe|gripa|catarro|resfriado|resfrio|mocos|flemas|cough|flu|cold|runny nose|tosse|palpitaciones|palpitations|palpitacoes|(?:presion|pressao) alta|hipertension|hypertension|hipertensao|high blood pressure|acidez|agruras|reflujo|heartburn|acid reflux|azia|refluxo|resaca|cruda|hangover|estrenimiento|constipation|prisao de ventre|calambres?|cramps?|cai(?:m)?bras?|sarpullido|rash|astillas?|splinter|farpa) `, not: WITH_MORE },
+  { key: "", health: true, said: `(?:${AM}|${WHO} (?:esta|is|s|se siente|feels)) (?:[a-z]+ ){0,2}(?:resfriad[oa]|agripad[oa]|engripad[oa]|gripad[oa]|constipad[oa]|constipated|estrenid[oa]|hungover|de ressaca|crud[oa]|tosiendo|coughing|tossindo|enferm[oa]|sick|ill|unwell|doente|(?<=me siento |me sinto )mal) (?!(?:de|of|and tired) )`, not: WITH_MORE },
+  { key: "", health: true, said: "(?:arde|ardor|burns?|burning|ardencia) .{0,24}(?:orin|pee|urin|xixi|mijar)|sunburn|(?:queme|quemo|quemad[oa]|queimei|queimou|queimad[oa]) (?:[a-z]+ ){0,3}(?:sol|playa|praia) |(?:heart is|corazon (?:esta )?(?:muy )?|coracao (?:esta )?(?:muito )?)(?: ?racing| ?aceler| ?rapido)" },
+  { key: "", said: `${HAVE} (?:[a-z]+ ){0,2}(?:hambre|sed|frio|sueno|fome|sede|sono) |${AM} (?:[a-z]+ ){0,2}(?:cansad[oa]|agotad[oa]|exaust[oa]|tired|exhausted|hungry|thirsty|cold|sleepy) (?!(?:de|of) )`, not: `${WITH_MORE}|eat |comer|plant|mushroom|hongo|seta|cogumel` },
 ];
 const RULES = SAID.map((r) => ({ ...r, said: new RegExp(` (?:${r.said})`, "u"), not: r.not ? new RegExp(` (?:${r.not})`, "u") : null }));
 
@@ -177,8 +180,13 @@ export function guideForStatement(text: string, leads = false): string | null {
 /**
  * Un dolor de espalda, la tos o la acidez: NIDO no tiene una guía de eso, y la que
  * más se parece no lo es. «Me duele la espalda» enseñaba la de salud mental y «me
- * quemé con el sol», la de orientarse sin GPS (medido el 2026-12-23).
+ * quemé con el sol», la de orientarse sin GPS (medido el 2026-12-23). Devuelve si
+ * es de salud («health») o no («tengo hambre»: «other»).
  */
-export function hasNoGuide(text: string): boolean {
-  return ruleFor(foldText((text ?? "").slice(0, MAX_CHARS + 1)))?.key === "";
+export function withoutGuide(text: string): "health" | "other" | null {
+  const hit = ruleFor(foldText((text ?? "").slice(0, MAX_CHARS + 1)));
+  return !hit || hit.key ? null : hit.health ? "health" : "other";
 }
+
+/** ¿Habla de un niño o de un bebé? */
+export const namesChild = (text: string): boolean => CHILD.test(foldText(text));
