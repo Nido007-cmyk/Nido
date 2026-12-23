@@ -149,3 +149,11 @@ it("cada pieza, cada conjunto y cada opción tienen nombre en los tres idiomas",
     }
   }
 });
+
+it("las cantidades que se dicen de la mascota salen de aquí", () => {
+  // Si esto cambia, cambian también el CHANGELOG, el README y lo que se publica.
+  const n = (part: keyof typeof MASCOT_PARTS) => (MASCOT_PARTS[part] as readonly string[]).filter((x) => x !== "none").length;
+  expect({ sets: SET_ORDER.length, outfit: n("outfit"), hat: n("hat"), object: n("object"), face: n("face"), sprout: n("sprout"), extra: n("extra"), light: n("light"), eyes: n("eyes"), wool: n("wool") }).toEqual({
+    sets: 13, outfit: 30, hat: 18, object: 11, face: 11, sprout: 6, extra: 2, light: 5, eyes: 5, wool: 5,
+  });
+});

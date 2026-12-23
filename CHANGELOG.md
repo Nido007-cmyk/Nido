@@ -21,10 +21,10 @@ wrong on your phone, tell us and we will fix it:
   waves, hops when you touch it, and falls asleep if nobody writes. If
   your phone removes animations, it stays still.
 - **You choose what it wears.** In "Dress me", on the home screen, or in
-  Settings, "Your mascot": its clothes, its hat, what it carries, its
-  face, its leaves, its light, its eyes and its wool. There are 13
-  ready-made outfits, or you go piece by piece: about 169 million
-  combinations.
+  Settings, "Your mascot". There are 13 ready-made outfits, or you go
+  piece by piece: 30 garments, 18 hats, 11 things to carry, 11 faces, 6
+  kinds of leaves, glasses or a neck warmer, and 5 colors each for its
+  light, its eyes and its wool.
 - All of it comes inside the app. Nothing is downloaded and no account is
   needed.
 
