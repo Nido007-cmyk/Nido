@@ -64,6 +64,10 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
   sight. And when you came back to the chat from another tab, it was at its
   first message. Now you read each answer from its start, and you come back
   to where you were.
+- **Nothing covers what you read.** The button that takes you to the end of
+  the chat floated over the text: in the choking guide it could hide the
+  "not" of "Do not hit their back". It now sits under NIDO's picture, where
+  there are no words.
 
 ### Emergency
 
@@ -75,8 +79,9 @@ will fix it: <https://github.com/Nido007-cmyk/Nido/issues>.
 - **A guide opens at its first step.** From the Emergency tab, tapping
   "Choking" left you at the end of the guide, with the first steps above,
   out of sight. Now you read it from the top, also when it is the second or
-  third one you open. And if you open that chat another day, the guide
-  keeps its headings; it came back as one long block.
+  third one you open. The card above it that repeated its first lines is
+  gone, so the steps start right away. And if you open that chat another
+  day, the guide keeps its headings; it came back as one long block.
 - "Go to the Library", when your country's numbers are missing, now goes to
   the downloads. It opened the guide reader, where nothing is downloaded.
 

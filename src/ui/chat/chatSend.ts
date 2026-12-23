@@ -1751,6 +1751,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
               // mayor rango de la recuperación (en la foto, la crecida
               // sobre el texto seguro del atragantamiento).
               servedFixedText: assistantText === healthSafeText(uiLang),
+              servedText: assistantText,
             })
           : null;
 

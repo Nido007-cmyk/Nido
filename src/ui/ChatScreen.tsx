@@ -22,7 +22,7 @@ import { VaultOfferBanner } from "./VaultOfferBanner";
 import { RestoreHealthBanner } from "./RestoreHealthBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
-import { readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
+import { readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
@@ -1855,7 +1855,7 @@ export function ChatScreen({
         )}
 
         {/* 0.1.108: la lista vive en su propio flex para que el botón
-            de ir al final flote sobre ella, abajo a la derecha. */}
+            de ir al final flote sobre ella, abajo, en la columna de NIDO. */}
         <View style={styles.flex}>
         <FlatList
           style={styles.flex}
@@ -1910,6 +1910,7 @@ export function ChatScreen({
         />
         <ScrollToBottomButton
           visible={awayFromBottom}
+          left={toBottomLeft(gutter)}
           onPress={goToBottom}
           accessibilityLabel={t("chatScreen.scrollToBottom")}
         />

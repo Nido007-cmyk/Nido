@@ -39,6 +39,19 @@ export function isAwayFromBottom(distanceToBottom: number): boolean {
   return distanceToBottom >= AWAY_FROM_BOTTOM_PX;
 }
 
+/** La columna de NIDO en la conversación: el margen del mensaje, su avatar y el hueco hasta el texto. */
+export const NIDO_COLUMN = { inset: 4, avatar: 36, gap: 9 } as const;
+export const TO_BOTTOM_SIZE = 48;
+
+/**
+ * El botón de ir al final va en la columna de NIDO, donde no hay texto. A la
+ * derecha tapaba palabras de la guía que se estaba leyendo: «Do not hit their
+ * back» se veía «Do _ hit their back» (2026-12-23).
+ */
+export function toBottomLeft(gutter: number): number {
+  return gutter + NIDO_COLUMN.inset + (NIDO_COLUMN.avatar - TO_BOTTOM_SIZE) / 2;
+}
+
 /** La última pregunta de la conversación, o -1: desde ella se lee su respuesta. */
 export function lastQuestionIndex(messages: ReadonlyArray<{ role: string }>): number {
   for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === "user") return i;
