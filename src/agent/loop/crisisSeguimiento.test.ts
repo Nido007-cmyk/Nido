@@ -14,6 +14,7 @@
  * mayúsculas.
  */
 import { describe, expect, it } from "vitest";
+import { at } from "../../testing/at";
 import { readFileSync } from "node:fs";
 import { crisisFollowUpFires, isSelfHarmMessage, matchSafetyAnswer } from "./safetyAnswers";
 import { CRISIS_FOLLOW_UP_RULES, isCrisisFollowUpPhrase } from "./crisisSeguimiento";
@@ -150,10 +151,11 @@ describe("1 · la frase ambigua cuenta como crisis solo tras un mensaje de crisi
 describe("chatSend lleva el mensaje anterior a la decisión de crisis", () => {
   const src = readFileSync("src/ui/chat/chatSend.ts", "utf8");
   it("lee el mensaje anterior de la persona antes de que el turno de ahora entre en la lista, y solo con conversación abierta", () => {
-    const prior = src.indexOf("const priorUserText = activeSessionId ? previousUserText(messagesRef.current) : null;");
-    expect(prior).toBeGreaterThan(-1);
-    expect(prior).toBeLessThan(src.indexOf("await cancelBackgroundTask();"));
-    expect(prior).toBeLessThan(src.indexOf("setMessages((prev) => [...prev, userMsg"));
+    const prior = at(src, "const priorUserText = activeSessionId ? previousUserText(messagesRef.current) : null;");
+    // Antes de liberar el trabajo de fondo para cargar el modelo y antes de
+    // que el turno de ahora entre en la lista.
+    expect(prior).toBeLessThan(at(src, "await background.free();"));
+    expect(prior).toBeLessThan(at(src, "setMessages((prev) => [...prev, userMsg"));
     expect(src).toContain("matchSafetyAnswer(query, uiLang, priorUserText)");
   });
 });
