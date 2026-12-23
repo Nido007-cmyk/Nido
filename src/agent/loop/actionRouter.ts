@@ -1375,6 +1375,9 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   // título y se pregunta para cuándo.
   if (!dueAt) text = text.replace(VAGUE_LATER_LEAD_RE, "").replace(VAGUE_LATER_TAIL_RE, "").trim();
   text = text.replace(/^(?:(?:para|de|que|that|to|for|about|sobre|do|da)\s+)+/i, "").trim();
+  // 2026-12-23 (tablet): «Avísame en 20 minutos.» dejaba «.» como título
+  // cuando la fecha se llevaba todo lo demás. Un signo suelto no es contenido.
+  if (!/[\p{L}\p{N}]/u.test(text)) text = "";
 
   // F6 (auditoría 2026-10-10): "recuérdame mañana" dejaba el texto vacío
   // tras quitar la fecha. Sin texto no hay recordatorio: que decida el modelo.
@@ -1391,8 +1394,12 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
         ? (/alarme/i.test(m[1]) ? "Alarme" : /alarma/i.test(m[1]) ? "Alarma" : "Alarm")
         // «despiértame a las 7», «wake me up at 6», «me acorda às 7»: el
         // aviso se llama como lo que es (antes, la frase entera con la hora).
-        : /despi|despert/i.test(m[1]) ? "Despertar" : /wake/i.test(m[1]) ? "Wake up" : /acord/i.test(m[1]) ? "Acordar" : null;
-      const title = alarmWord ?? trimmed.replace(/(?<![.!])[.!]+$/, "").trim();
+        : /despi|despert/i.test(m[1]) ? "Despertar" : /wake/i.test(m[1]) ? "Wake up" : /acord/i.test(m[1]) ? "Acordar"
+        // 2026-12-23 (tablet): «avísame en 20 minutos», «me avisas a las 3»,
+        // «let me know at 5»: sin tarea, el aviso se llama «Aviso» o
+        // «Reminder». Antes se guardaba la frase entera como título.
+        : /let\s+me\s+know/i.test(m[1]) ? "Reminder" : "Aviso";
+      const title = alarmWord;
       return recurrenceRequested ? { text: title, dueAt, recurrenceRequested: true } : { text: title, dueAt };
     }
     // 0.1.32: hay fecha pero no qué recordar → se pregunta (no al modelo).
@@ -1819,7 +1826,9 @@ const TIMER_FORMS: Array<{ re: RegExp }> = [
   { re: /^(?:coloca|coloque|inicia|inicie|come[çc]a|comece|ativa|ative|liga|ligue|cria|crie|faz|fa[çc]a|defina|programe|ajuste|p[õo]e|ponha|bota|bote|marca|marque)\s+(?:(?:um|o)\s+)?(?:temporizador|cron[ôo]metro|timer)\s+(?:(?:de|para|em|por)\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },
   // «avísame en 5 minutos»: no dice de qué, así que es una cuenta atrás.
   // Antes el aviso se llamaba «avísame en 5 minutos».
-  { re: /^(?:av[íi]same|notif[íi]came|al[ée]rtame|notify\s+me|alert\s+me|let\s+me\s+know|me\s+avis[ae]|avisa-me)\s+(?:en|in|em|dentro\s+de|daqui\s+a)\s+(.+)$/i },
+  // 2026-12-23 (tablet): también «me avisas en 20 minutos», que acababa
+  // en un recordatorio con la frase entera de título.
+  { re: /^(?:av[íi]same|notif[íi]came|al[ée]rtame|notify\s+me|alert\s+me|let\s+me\s+know|me\s+avis(?:a|e|as)|avisa-me)\s+(?:en|in|em|dentro\s+de|daqui\s+a)\s+(.+)$/i },
   // 0.1.42 (barrido): «cuenta 3 minutos», «cronometra 5 minutos».
   { re: /^(?:cuenta(?:\s+(?:atr[aá]s|regresiva)(?:\s+de)?)?|cronometra|count(?:\s+down)?(?:\s+from)?|conta(?:gem\s+regressiva(?:\s+de)?)?)\s+(\d+\s*(?:segundos?|seconds?|minutos?|minutes?|min|horas?|hours?))(?:\s+(?:para|de|for)\s+(.+))?$/i },
   { re: /^(?:temporizador|cron[ôo]metro)\s+(?:de\s+)?(.+?)(?:\s+(?:para|de)\s+(.+))?$/i },

@@ -689,7 +689,10 @@
         "micDenied": "I can't listen without permission to use the microphone.",
         "micDeniedSettings": "I can't listen without permission to use the microphone. You can turn it on in the app settings.",
         "listenFailed": "I couldn't hear you properly, so I'll close the conversation.",
-        "languageMissing": "The phone's dictation is missing your language, so I'm closing the conversation. You can download NIDO's in Settings, under Voice."
+        "languageMissing": "The phone's dictation is missing your language, so I'm closing the conversation. You can download NIDO's in Settings, under Voice.",
+        "languageMissingMemory": "The phone's dictation lacks your language and NIDO's doesn't fit in memory right now, so I'm closing the conversation. Close other apps and try again.",
+        "languageMissingSuspended": "The phone's dictation lacks your language and NIDO's is paused after two failures until the next version, so I'm closing the conversation.",
+        "languageMissingFailed": "The phone's dictation lacks your language and NIDO's failed this time, so I'm closing the conversation. Try again."
       }
     },
     "voiceNotice": {
@@ -697,7 +700,8 @@
       "suspended": "The NIDO voice failed twice, so the system voice reads until you restart NIDO.",
       "failed": "The NIDO voice could not open this time, so the system voice read it.",
       "noVoice": "You do not have the NIDO voice for this language, so the system voice read it. You can download it in Voice.",
-      "unreadable": "The NIDO voice couldn't read this text, possibly because of its language, so the system voice read it."
+      "unreadable": "The NIDO voice couldn't read this text, possibly because of its language, so the system voice read it.",
+      "otherScript": "This reply is in a script the NIDO voice can't read, so the phone's voice reads it if it has that language. If it doesn't, you may hear nothing."
     }
   },
   "aboutScreen": {
@@ -1417,6 +1421,11 @@
     "fallbackMessage": "The phone's Android recognizer takes over: say it again. If Whisper fails twice in a row, dictation will use Android directly until the next version of the app.",
     "fallbackMemoryTitle": "Not enough memory to transcribe with Whisper",
     "fallbackMemoryMessage": "Right now the phone has no free memory to transcribe with Whisper (a model is working). The phone's Android recognizer takes over: say it again.",
+    "fallbackNoSpaceTitle": "No space left to record",
+    "fallbackNoSpaceMessage": "The phone has no free space to record the audio Whisper transcribes. The phone's recognizer takes over: say it again. Free up some space to use NIDO's dictation again.",
+    "languageHeldMemoryMessage": "You already have NIDO's dictation, but it doesn't fit in memory right now, and the phone's recognizer lacks your language. Close other apps and tap the microphone again.",
+    "languageHeldSuspendedMessage": "You already have NIDO's dictation, but it failed twice in a row and is paused until the next app version, and the phone's recognizer lacks your language. You can type your question.",
+    "languageHeldFailedMessage": "NIDO's dictation failed this time and the phone's recognizer lacks your language. Tap the microphone again.",
     "micDeniedTitle": "Microphone permission needed",
     "micDeniedMessage": "NIDO can't listen without the microphone. You can turn it on in the app settings.",
     "silence": "I didn't hear anything. Tap the microphone and speak right away.",

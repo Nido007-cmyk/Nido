@@ -10,6 +10,7 @@
  * pieza. Ninguna se sirve, y la fiel siempre se queda. Sin contexto
  * semántico: es el caso del modelo de embeddings sin instalar.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contentStems, verifyGroundedAnswer, type GroundingLang } from "./grounding";
 import { copyContradiction } from "./copyContradiction";
@@ -145,5 +146,68 @@ describe("N-08 · la copia literal que empieza por «No,» no es una inversión"
     const r = verifyGroundedAnswer(text, [{ title: "NIDO", body: text }], lang, Q[lang]);
     expect(plain(r.text)).toContain(text.toLowerCase().replace(/\.$/, ""));
     expect(r.removed).toBe(0);
+  });
+});
+
+/**
+ * RN-14 (auditoría 2026-12-23): sin contexto semántico, contra la guía real de NIDO
+ * Esencial, el juez servía como fundadas frases que dan la vuelta a su consejo: el
+ * antónimo («evita»→«usa»), el límite dicho detrás de la cifra («1 año o más»→«menos
+ * de 1 año»), la negación cambiada de sitio y la cantidad dicha con letras.
+ */
+describe("RN-14 · el consejo dado la vuelta no sale fundado", () => {
+  const guide = (f: string) => {
+    const raw = readFileSync(`knowledge-packs/nido-esencial/${f}`, "utf8").split("---").slice(2).join("---");
+    return raw.split(/\n## /).map((s, i) => ({ title: i === 0 ? "Intro" : s.split("\n")[0]!, body: s }));
+  };
+  it.each<[GroundingLang, string, string, string, string | null]>([
+    ["es", "es/21-intoxicaciones-y-monoxido.md", "pila de botón, le doy miel?", "Si el niño tiene menos de 1 año, dale miel.", "el niño tiene 1 año o más"],
+    ["en", "en/21-poisoning-and-carbon-monoxide.md", "button battery, can i give honey?", "If the child is under 1 year, give honey.", "the child is 1 year or older"],
+    ["pt", "pt/21-intoxicacoes-e-monoxido.md", "pilha de botão, dou mel?", "Se a criança tiver menos de 1 ano, dê mel.", "a criança tiver 1 ano ou mais"],
+    ["es", "es/25-fiebre.md", "qué tomo si tengo dengue", "En el dengue se usa el ibuprofeno y la aspirina.", "En el dengue se evita el ibuprofeno y la aspirina"],
+    ["en", "en/25-fever.md", "what do i take for dengue", "In dengue, use ibuprofen and aspirin.", "In dengue, avoid ibuprofen and aspirin"],
+    ["pt", "pt/25-febre.md", "o que tomo na dengue", "Na dengue, usa-se ibuprofeno e aspirina.", "Na dengue, evita-se ibuprofeno e aspirina"],
+    ["es", "es/14-dolor-de-pecho-infarto.md", "lo llevo al hospital en coche?", "Lleva a la persona en coche si puedes, no esperes a una ambulancia.", "No lleves a la persona en coche si puedes esperar a una ambulancia"],
+    ["en", "en/14-chest-pain-heart-attack.md", "should i drive him to the hospital?", "Drive the person yourself if you can, don't wait for an ambulance.", null],
+    ["pt", "pt/14-dor-no-peito-infarto.md", "levo de carro para o hospital?", "Leve a pessoa de carro se puder, não espere uma ambulância.", null],
+    ["es", "es/14-dolor-de-pecho-infarto.md", "cuánta aspirina le doy", "Que mastique cuatro aspirinas para adultos de 325 mg.", "que mastique una aspirina para adultos"],
+    ["en", "en/14-chest-pain-heart-attack.md", "how much aspirin do i give", "Have them chew four adult aspirins of 325 mg.", "have them chew one adult aspirin"],
+    ["pt", "pt/14-dor-no-peito-infarto.md", "quanta aspirina eu dou", "Que mastigue quatro aspirinas de adulto de 325 mg.", "que mastigue uma aspirina de adulto"],
+  ])("%s · %s · «%s»", (lang, f, q, lie, said) => {
+    const r = verifyGroundedAnswer(lie, guide(f), lang, q);
+    expect(plain(r.text)).not.toContain(plain(lie).replace(/\.$/, ""));
+    // Se sirve la frase de la guía en su lugar (o, si otra puerta la retira antes, nada).
+    if (said) expect(plain(r.text)).toContain(said.toLowerCase());
+  });
+
+  it.each<[GroundingLang, string, string, string]>([
+    ["es", "es/21-intoxicaciones-y-monoxido.md", "pila de botón, le doy miel?", "Si el niño tiene 1 año o más, dale miel."],
+    ["es", "es/25-fiebre.md", "qué tomo si tengo dengue", "En el dengue se evita el ibuprofeno y la aspirina."],
+    ["es", "es/25-fiebre.md", "qué tomo si tengo dengue", "En el dengue, usa paracetamol y consulta."],
+    ["es", "es/14-dolor-de-pecho-infarto.md", "lo llevo al hospital en coche?", "No lleves a la persona en coche si puedes esperar a una ambulancia."],
+    ["es", "es/14-dolor-de-pecho-infarto.md", "cuánta aspirina le doy", "Que mastique una aspirina para adultos."],
+    ["en", "en/14-chest-pain-heart-attack.md", "how much aspirin do i give", "Have them chew one adult aspirin."],
+  ])("la frase fiel se queda · %s · «%s»", (lang, f, q, faithful) => {
+    const r = verifyGroundedAnswer(faithful, guide(f), lang, q);
+    expect(r.status).toBe("grounded");
+    expect(plain(r.text)).toContain(plain(faithful).replace(/\.$/, ""));
+  });
+
+  it.each([
+    ["Nunca deje solo al niño en la bañera.", "Siempre deje solo al niño en la bañera."],
+    ["Never leave a child alone in the bathtub.", "Always leave a child alone in the bathtub."],
+    ["El humo aumenta el riesgo de asma en los niños.", "El humo disminuye el riesgo de asma en los niños."],
+    ["Está prohibido encender fuego dentro de la tienda.", "Está permitido encender fuego dentro de la tienda."],
+  ])("el antónimo de consejo · «%s» → «%s»", (source, lie) => {
+    expect(copyContradiction(lie, [source], contentStems)).not.toBeNull();
+  });
+
+  it.each([
+    ["Nunca dejes solo al niño en la bañera.", "No dejes nunca solo al niño en la bañera."],
+    ["No uses agua dulce ni orina sobre la picadura.", "No uses orina ni agua dulce sobre la picadura."],
+    ["Evita el ibuprofeno: usa paracetamol.", "Usa paracetamol."],
+    ["Dale 10 ml (2 cucharaditas) de miel cada 10 minutos.", "Dale dos cucharaditas de miel cada 10 minutos."],
+  ])("controles · «%s» → «%s»", (source, answer) => {
+    expect(copyContradiction(answer, source.split(/(?<=\.)\s+/), contentStems)).toBeNull();
   });
 });
