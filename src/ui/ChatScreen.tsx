@@ -24,7 +24,7 @@ import { VaultOfferBanner } from "./VaultOfferBanner";
 import { RestoreHealthBanner } from "./RestoreHealthBanner";
 import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
-import { distanceToBottomPx, isAwayFromBottom, readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
+import { distanceToBottomPx, isAwayFromBottom, lastQuestionIndex, readingGutter, showIdeasOnStart } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
@@ -400,6 +400,31 @@ export function ChatScreen({
     // the reply cut off at the bottom of the list.
     requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated }));
   }, []);
+  // La respuesta se lee desde el principio (2026-12-22): cuando es más larga
+  // que la pantalla, la pregunta se queda arriba y el resto se baja leyendo.
+  // Ir siempre al final enseñaba las últimas líneas de una guía de
+  // emergencia y escondía su primer paso. Una respuesta que cabe se ve
+  // entera: Android no deja desplazar más allá del final.
+  const asking = useRef(false);
+  const followAnswer = useCallback(
+    (animated = false) => {
+      if (!asking.current) return scrollToBottom(animated);
+      requestAnimationFrame(() => {
+        const index = lastQuestionIndex(messagesRef.current);
+        try {
+          if (index >= 0) listRef.current?.scrollToIndex({ index, viewOffset: 8, animated });
+        } catch {
+          // silencio-justificado: la lista acaba de cambiar (chat nuevo) y ya no tiene esa fila; no hay nada que seguir
+        }
+      });
+    },
+    [scrollToBottom],
+  );
+  const startAsking = useCallback(() => {
+    asking.current = true;
+    followBottom.current = true;
+    scrollToBottom(true);
+  }, [scrollToBottom]);
   // 0.1.108: el botón flotante de ir al final se alimenta de la
   // MISMA cuenta que followBottom (ChatScreen.pure, umbral de
   // 120 px): el estado solo cambia al cruzar el umbral, con espejo
@@ -421,6 +446,7 @@ export function ChatScreen({
     }
   }, []);
   const goToBottom = useCallback(() => {
+    asking.current = false;
     followBottom.current = true;
     awayFromBottomRef.current = false;
     setAwayFromBottom(false);
@@ -1231,6 +1257,7 @@ export function ChatScreen({
     await stopAndAwaitGeneration();
     await cancelBackgroundTask();
     const page = await getMessagesPage(id);
+    asking.current = false; // Una conversación de antes se abre por el final.
     followBottom.current = true;
     setMessages(page.messages.map(recordToMessage));
     earlierRef.current = page.hasEarlier ? page.cursor : null;
@@ -1338,12 +1365,11 @@ export function ChatScreen({
     if (generating) return;
     // H-1: ni se envía mientras el dictado graba o transcribe.
     if (dictatingRef.current) return;
-    followBottom.current = true;
-    scrollToBottom(true);
+    startAsking();
     sendTaskRef.current = send().finally(() => {
       sendTaskRef.current = null;
     });
-  }, [send, scrollToBottom, generating]);
+  }, [send, startAsking, generating]);
 
   // Programa bounty, tanda 2 (emergencia primero, pieza 06 de Field
   // Atlas): lo de emergencia no hace cola. Si lo tecleado durante una
@@ -1396,14 +1422,13 @@ export function ChatScreen({
       pending.resolve({ kind: "none" });
       return;
     }
-    followBottom.current = true;
-    scrollToBottom(true);
+    startAsking();
     sendTaskRef.current = send().finally(() => {
       sendTaskRef.current = null;
       handsFreeOutcomeRef.current = { before: pending.before, resolve: pending.resolve };
       setHandsFreeTick((n) => n + 1);
     });
-  }, [handsFreeTick, send, generating, scrollToBottom]);
+  }, [handsFreeTick, send, generating, startAsking]);
   useEffect(() => {
     const waiting = handsFreeOutcomeRef.current;
     if (!waiting || generating) return;
@@ -1458,12 +1483,11 @@ export function ChatScreen({
       setStaged(null);
       return;
     }
-    followBottom.current = true;
-    scrollToBottom(true);
+    startAsking();
     sendTaskRef.current = send({ text: cur.runText, draft: cur.draft }).finally(() => {
       sendTaskRef.current = null;
     });
-  }, [staged, send, scrollToBottom, i18n]);
+  }, [staged, send, startAsking, i18n]);
 
   // Cambio de idioma o de modo (Investigación): el chip preparado cae.
   // 0.1.43: el motivo registrado es el que cambió (si cambian los dos a
@@ -1499,8 +1523,7 @@ export function ChatScreen({
       updateInput(plan.question, "typed");
       // Pequeño delay para que setInput se aplique antes de send()
       setTimeout(() => {
-        followBottom.current = true;
-        scrollToBottom(true);
+        startAsking();
         sendTaskRef.current = send().finally(() => {
           sendTaskRef.current = null;
         });
@@ -1872,8 +1895,9 @@ export function ChatScreen({
           // final call actually completes. Snap instantly while generating;
           // animate only for the normal (new message / not streaming) case.
           onContentSizeChange={() => {
-            if (followBottom.current) scrollToBottom(!generating);
+            if (followBottom.current) followAnswer(!generating);
           }}
+          onScrollToIndexFailed={() => scrollToBottom()}
           // The list gets shorter when the keyboard opens; keep the end in view.
           onLayout={() => {
             if (followBottom.current) scrollToBottom();

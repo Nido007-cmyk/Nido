@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { at } from "../testing/at";
 
 // FIX 2026-10-09 (CR2-PATH, CR2-MULTIDB): tests para rotateAllDatabaseKeys.
 // Verifica que:
@@ -150,8 +151,8 @@ describe("rotateAllDatabaseKeys — S5: la rotación cierra las bases vivas ante
     expect(result.ok).toBe(true);
     const firstRekey = liveEvents.findIndex((e) => e.startsWith("rekey:"));
     expect(liveEvents.indexOf("close:memory")).toBeGreaterThanOrEqual(0);
-    expect(liveEvents.indexOf("close:memory")).toBeLessThan(firstRekey);
-    expect(liveEvents.indexOf("close:knowledge")).toBeLessThan(firstRekey);
+    expect(at(liveEvents, "close:memory")).toBeLessThan(firstRekey);
+    expect(at(liveEvents, "close:knowledge")).toBeLessThan(firstRekey);
     expect(liveEvents.indexOf("open:memory")).toBeGreaterThan(firstRekey);
     expect(liveEvents.indexOf("open:knowledge")).toBeGreaterThan(firstRekey);
   });

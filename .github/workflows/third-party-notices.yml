@@ -12,8 +12,13 @@
 
 name: Third-party notices
 
+# Solo en main (2026-12-22): la rama chore/avisos-terceros sale de la punta que
+# lo dispara. Con cualquier rama, el PR de avisos heredaba todo su trabajo: el
+# #745 llegó a llevar 28 commits y 266 ficheros de una rama de pruebas. Los
+# avisos de una rama de trabajo se ponen al día cuando entra en main.
 on:
   push:
+    branches: [main]
     paths:
       - 'package-lock.json'
       - 'scripts/third-party-notices.mjs'
@@ -29,7 +34,7 @@ permissions:
 
 jobs:
   notices:
-    if: github.actor != 'dependabot[bot]' && github.ref_type == 'branch'
+    if: github.actor != 'dependabot[bot]' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
