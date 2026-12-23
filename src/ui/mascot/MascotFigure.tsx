@@ -17,12 +17,13 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, PixelRatio, StyleSheet, View, type ImageStyle } from "react-native";
-import { FACES, freeArms, layersOf, LIGHT_COLOR, REACH, splitOption, TWO_HANDED, type LayerGroup, type MascotFace, type MascotLook, type Side } from "../../mascot/look";
+import { FACES, freeArms, layersOf, LIGHT_COLOR, RAISING, REACH, splitOption, TWO_HANDED, type LayerGroup, type MascotFace, type MascotLook, type Side } from "../../mascot/look";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useReducedMotion } from "../kit/useReducedMotion";
 import { useScreenReader } from "../kit/useScreenReader";
+import { armStep } from "./armSteps";
 import { MASCOT_GLOW, MASCOT_LAYERS, MASCOT_SHADOW, type LayerName } from "./layers.generated";
-import { BROW_AT, EYE_AT, GRID, LIGHT_AT, SHOULDERS, SPROUT_AT } from "./measures.generated";
+import { BROW_AT, EYE_AT, GRID, LIGHT_AT, SPROUT_AT } from "./measures.generated";
 import { placed, type Box, type Point } from "./placed";
 
 /** Qué está haciendo. */
@@ -118,23 +119,26 @@ const hop = (m: Motion) =>
 /** Ladea el cuerpo y vuelve: lo que hace cuando no tiene una mano libre. */
 const tilt = (m: Motion, side: 1 | -1, ms = 420) => Animated.sequence([go(m.lean, side, ms), Animated.delay(260), go(m.lean, 0, ms)]);
 
+/** Arranca sin tirón y llega frenando. */
+const raise = Easing.bezier(0.42, 0, 0.24, 1);
+
 const greet = (m: Motion, arms: readonly Side[]) => {
   if (arms.length === 0) return Animated.sequence([tilt(m, 1, 300), tilt(m, -1, 300)]);
   return Animated.sequence([
-    Animated.parallel([go(m.left, 1, 330, Easing.out(Easing.back(1.3))), go(m.lean, 0.5, 330)]),
-    ...[1, -1, 1, -1].map((to) => go(m.wag, to, 190)),
-    go(m.wag, 0, 130),
-    Animated.delay(160),
-    Animated.parallel([go(m.left, 0, 340), go(m.lean, 0, 340)]),
+    Animated.parallel([go(m.left, 1, 540, raise), go(m.lean, 0.5, 540)]),
+    ...[1, -1, 1, -1].map((to) => go(m.wag, to, 200)),
+    go(m.wag, 0, 140),
+    Animated.delay(120),
+    Animated.parallel([go(m.left, 0, 540), go(m.lean, 0, 540)]),
   ]);
 };
 
 const celebrate = (m: Motion, arms: readonly Side[]) =>
   Animated.sequence([
-    Animated.parallel(arms.map((s) => go(m[s], 1, 220, Easing.out(Easing.back(1.4))))),
+    Animated.parallel(arms.map((s) => go(m[s], 1, 380, raise))),
     hop(m),
     hop(m),
-    Animated.parallel(arms.map((s) => go(m[s], 0, 320))),
+    Animated.parallel(arms.map((s) => go(m[s], 0, 440))),
   ]);
 
 /** Dónde queda lo que lleva: a ratos lo mira. */
@@ -258,26 +262,21 @@ function useGroupStyles(m: Motion, k: number, look: MascotLook, face: MascotFace
       const b = spec.brows?.[side] ?? { up: 0, turn: 0 };
       return { transform: [...lift(REACH.face, rise), { translateY: -b.up * k }, ...around(BROW_AT[side], k, [{ rotate: `${b.turn}deg` }])] };
     };
-    // En reposo el brazo se mece con la respiración; al levantarlo sale girando
-    // y le toma el relevo el brazo pintado arriba, que llega girando también.
-    const low = (side: Side) => {
-      const s = side === "left" ? 1 : -1;
-      const at = SHOULDERS[`rest-${side}`];
+    // El brazo sube y baja pasando por sus posturas pintadas, siempre entero: se ve
+    // una cada vez, y cada una gira lo justo para empalmar con la siguiente.
+    const arm = (side: Side, step: number) => {
+      const { at, shown, turn, reach, x, y } = armStep(side, step);
+      const lifted = (range: { input: number[]; output: number[] }, scale = 1) => m[side].interpolate({ inputRange: range.input, outputRange: range.output.map((v) => v * scale), extrapolate: "clamp" });
+      // Caído, se mece al respirar; arriba, saluda.
+      const own = step === 0 ? m.breath.interpolate({ inputRange: [0, 1], outputRange: [0, side === "left" ? 2 : -2] }) : step === RAISING.length - 1 ? Animated.multiply(m.wag, 13) : null;
+      const angle = own ? Animated.add(lifted(turn), own) : lifted(turn);
       return {
-        opacity: m[side].interpolate({ inputRange: [0, 0.4, 0.55, 1], outputRange: [1, 1, 0, 0], extrapolate: "clamp" }),
+        opacity: lifted(shown),
         transform: [
-          { translateY: px(m.breath, 0, -3) },
-          ...around(at, k, [{ rotate: Animated.add(m.breath.interpolate({ inputRange: [0, 1], outputRange: [0, 2 * s] }), m[side].interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, 48 * s, 48 * s] })).interpolate({ inputRange: [-90, 90], outputRange: ["-90deg", "90deg"] }) }]),
+          { translateX: lifted(x, k) },
+          { translateY: Animated.add(lifted(y, k), px(m.breath, 0, -3)) },
+          ...around(at, k, [{ rotate: angle.interpolate({ inputRange: [-90, 90], outputRange: ["-90deg", "90deg"] }) }, { scale: lifted(reach) }]),
         ],
-      };
-    };
-    const high = (side: Side) => {
-      const s = side === "left" ? 1 : -1;
-      const at = SHOULDERS[`up-${side}`];
-      const turn = Animated.add(m[side].interpolate({ inputRange: [0, 0.4, 1], outputRange: [-52 * s, -52 * s, 0] }), Animated.multiply(m.wag, 13));
-      return {
-        opacity: m[side].interpolate({ inputRange: [0, 0.4, 0.55, 1], outputRange: [0, 0, 1, 1], extrapolate: "clamp" }),
-        transform: [{ translateY: px(m.breath, 0, -3) }, ...around(at, k, [{ rotate: turn.interpolate({ inputRange: [-90, 90], outputRange: ["-90deg", "90deg"] }) }])],
       };
     };
     const shade = (side: Side) => ({ opacity: m[side].interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), transform: breathe });
@@ -312,10 +311,16 @@ function useGroupStyles(m: Motion, k: number, look: MascotLook, face: MascotFace
       chest: { transform: glowing },
       hat: { transform: lift(REACH.face, rise) },
       held: { transform: [{ translateY: px(m.breath, 0, -4) }] },
-      "arm-left": low("left"),
-      "arm-right": low("right"),
-      "arm-left-up": high("left"),
-      "arm-right-up": high("right"),
+      "arm-left": arm("left", 0),
+      "arm-right": arm("right", 0),
+      "arm-left-lift1": arm("left", 1),
+      "arm-right-lift1": arm("right", 1),
+      "arm-left-lift2": arm("left", 2),
+      "arm-right-lift2": arm("right", 2),
+      "arm-left-lift3": arm("left", 3),
+      "arm-right-lift3": arm("right", 3),
+      "arm-left-up": arm("left", 4),
+      "arm-right-up": arm("right", 4),
       "shade-left": shade("left"),
       "shade-right": shade("right"),
       glow: {

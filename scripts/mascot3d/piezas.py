@@ -5,7 +5,8 @@
 Pinta todas las piezas de NIDO y su guardarropa, cada una en su PNG de 720 px y con el mismo encuadre.
 Las dos mangas (o las dos manos, o los dos ojos) salen juntas: empaqueta.py las separa por la mitad.
 
-Uso: python piezas.py salida/ [--solo prefijo,prefijo] [--carril 0/2] [--px 720] [--muestras 48]
+Uso: python piezas.py salida/ [--solo prefijo,prefijo] [--posturas rest,up] [--carril 0/2] [--px 720] [--muestras 48]
+Con --posturas pinta solo las mangas y las manos de esas posturas.
 """
 import json
 import os
@@ -23,6 +24,7 @@ import cara as K
 
 OUT = str(M.OUT)
 SOLO = [p for p in M.opt("--solo", "").split(",") if p]
+POSTURAS = [p for p in M.opt("--posturas", "").split(",") if p]
 CARRIL = [int(x) for x in str(M.opt("--carril", "0/1")).split("/")]
 
 WOOL = {"cream": "#efe6d6", "cinnamon": "#deb88c", "rose": "#f3cfc6", "gray": "#bfc4c8", "cocoa": "#a87d5c"}
@@ -51,7 +53,10 @@ EXTRA = {"glasses": "gafas", "neckwarmer": "bufandita"}
 SPROUT = {"leaves": "hojas", "autumn": "otono", "daisy": "margarita", "blossom": "cerezo", "clover": "trebol", "star": "estrella"}
 LIGHT = {"amber": ("#e8892a", "#ffe9bf"), "mint": ("#2fa585", "#d6fbea"), "sky": ("#3d8fd1", "#dbefff"), "rose": ("#dc5f8b", "#ffe0ea"), "violet": ("#8763d6", "#ebe0ff")}
 MOUTH = {"smile": "sonrisa", "open": "abierta", "small": "o", "side": "lado", "tongue": "lengua", "sleep": "dormida", "sad": "triste"}
-POSE = {"rest": "lado", "up": "arriba", "front": "frente"}
+# Del brazo caído al brazo en alto hay tres posturas en medio: la app las enseña una tras otra.
+POSE = {"rest": "lado", "lift1": "sube1", "lift2": "sube2", "lift3": "sube3", "up": "arriba", "front": "frente"}
+# El brazo que se levanta va por detrás del cuerpo: se pinta entero, con su hombro, y el cuerpo solo le da sombra.
+SUELTAS = ("lift1", "lift2", "lift3", "up")
 
 
 def quita(obs):
@@ -60,8 +65,15 @@ def quita(obs):
             bpy.data.objects.remove(ob, do_unlink=True)
 
 
-def pinta(sc, name, ver, hueco=(), presentes=()):
+# Dónde caben los brazos en cualquier postura (izquierda, derecha, abajo, arriba): pintar solo ahí tarda la mitad.
+BRAZOS = (0.03, 0.97, 0.10, 0.62)
+
+
+def pinta(sc, name, ver, hueco=(), presentes=(), zona=None):
     """Pinta `ver`. `hueco` recorta. `presentes` no se ven pero dan sombra; todo lo demás desaparece."""
+    sc.render.use_border = zona is not None
+    if zona:
+        sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = zona
     ver, hueco, presentes = set(ver), set(hueco), set(presentes)
     for ob in sc.objects:
         if ob.type in ("MESH", "CURVE", "CURVES"):
@@ -86,7 +98,9 @@ def lista():
             L.append((f"outfit-{g}-{k}", "outfit", (f, c, g, k)))
     # La mano entera va debajo de la manga; su parte de delante, encima (larga o corta, según la manga).
     for corte in ("under", "long", "short", "bare"):
-        L += [(f"hand-{k}-{corte}-{p}", "hand", (c, p, corte)) for k, c in WOOL.items() for p in POSE]
+        L += [(f"hand-{k}-{corte}-{p}", "hand", (c, p, corte)) for k, c in WOOL.items() for p in POSTURAS or POSE]
+    if POSTURAS:
+        return [x for x in L if x[1] in ("outfit", "hand") and x[2][0] != "bufanda"]
     L += [(f"light-{k}", "light", c) for k, c in LIGHT.items()]
     L += [(f"hat-{k}", "hat", f) for k, f in HAT.items()]
     L += [(f"object-{k}", "object", o) for k, o in OBJECT.items()]
@@ -133,10 +147,13 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     sc = R.estudio()
     bpy.data.objects["pecho"].data.energy = 0.8
+    sc.render.use_persistent_data = True
     medidas(sc)
     todo = [x for x in lista() if not SOLO or any(x[0].startswith(p) for p in SOLO)]
     todo = [x for i, x in enumerate(todo) if i % CARRIL[1] == CARRIL[0]]
-    todo = [x for x in todo if not os.path.exists(f"{OUT}/{x[0]}.png") or (x[1] == "outfit" and x[2][0] != "bufanda" and not all(os.path.exists(f"{OUT}/sleeve-{x[2][2]}-{x[2][3]}-{p}.png") for p in POSE))]
+    falta = lambda x: not os.path.exists(f"{OUT}/{x[0]}.png")  # noqa: E731
+    mangas_de = lambda x: [f"sleeve-{x[2][2]}-{x[2][3]}-{p}" for p in POSTURAS or POSE] if x[1] == "outfit" and x[2][0] != "bufanda" else []  # noqa: E731
+    todo = [x for x in todo if (falta(x) and not (POSTURAS and x[1] == "outfit")) or any(falta((m,)) for m in mangas_de(x))]
     # Lo que está siempre: el cuerpo de serie, el gorro de serie y una prenda lisa, para las sombras y los recortes.
     pose("rest")
     cuerpo, gorro = R.cuerpo(), R.gorro()
@@ -157,16 +174,18 @@ def main():
             c0, c1 = (punto2d(sc, R.en(x, R.LUZ["z"], R.LUZ["off"])) for x in (0, R.LUZ["r"]))
             json.dump({"at": c0, "r": round(c1[0] - c0[0], 2)}, open(f"{OUT}/luz-{g}.json", "w"))
             quita(manos)
-            pinta(sc, name, torso, cuerpo, gorro)
+            if not POSTURAS:
+                pinta(sc, name, torso, cuerpo, gorro)
             if mangas:
                 quita(mangas)
-                for p in POSE:
+                for p in POSTURAS or POSE:
                     pose(p)
                     ya = set(bpy.data.objects)
                     t2, m2, h2 = R.ROPA[f](c)
                     m2 = list(m2)
                     quita([o for o in bpy.data.objects if o not in ya and o not in m2])
-                    pinta(sc, f"sleeve-{g}-{k}-{p}", m2, [*cuerpo, *(torso if p != "front" else fino)], ())
+                    quien = [*cuerpo, *(torso if p != "front" else fino)]
+                    pinta(sc, f"sleeve-{g}-{k}-{p}", m2, *(((), quien) if p in SUELTAS else (quien, ())), zona=BRAZOS)
                     quita(m2)
                 pose("rest")
         elif tipo == "hand":
@@ -175,7 +194,8 @@ def main():
             h = R.manos(R.BRAZO + (0.03 if corte == "bare" else 0), c, 0.0 if corte == "bare" else 0.56)
             h += P.fuzz(h, c, length=0.018)
             tapa = manguera(corte) if corte in ("long", "short") else []
-            pinta(sc, name, h, [*cuerpo, *(lisa if corte == "bare" else fino), *tapa], ())
+            quien = [*cuerpo, *(lisa if corte == "bare" else fino)]
+            pinta(sc, name, h, *((tapa, quien) if p in SUELTAS else ([*quien, *tapa], ())), zona=BRAZOS)
             pose("rest")
         elif tipo == "light":
             ob = R.luz(0.10, R.tela("x", "#ffffff"), cal=d)[:1]

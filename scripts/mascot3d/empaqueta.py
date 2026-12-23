@@ -9,7 +9,7 @@ Uso: python empaqueta.py <carpeta con los PNG de piezas.py>
 Escribe:
 - assets/mascot/*.webp: cada pieza recortada a lo que ocupa, y las muestras del editor (thumb-*).
 - src/ui/mascot/layers.generated.ts: dónde va cada una en la cuadrícula de 720.
-- src/ui/mascot/measures.generated.ts: los hombros, los ojos y las cejas, la copa de cada sombrero y el
+- src/ui/mascot/measures.generated.ts: los hombros, las manos, los ojos y las cejas, la copa de cada sombrero y el
   sitio de la luz en cada prenda.
 - src/ui/mascot/avatar.generated.ts: las piezas en reposo a 96 px, para componer de una vez el
   NIDO pequeño de la cabecera y de cada mensaje.
@@ -266,7 +266,7 @@ def main():
     for n, im in pieces.items():
         layers[n] = save(n, im)
         # En pequeño está quieto: sin brazos levantados ni la sombra de los brazos, que a ese tamaño no se ve.
-        if "-up-" in n or n.startswith("shade-arm"):
+        if re.search(r"-(lift\d|up)-", n) or n.startswith("shade-arm"):
             continue
         small[n] = tiny(small_size(im, SMALL))
     base = light["base"]["at"]
@@ -383,6 +383,7 @@ def main():
     pt = lambda p: f"{{ x: {p[0]}, y: {p[1]} }}"  # noqa: E731
     out = [HEAD, "/** El lado de la cuadrícula en la que están pintadas todas las piezas. */", f"export const GRID = {GRID};", ""]
     out += ["/** Los hombros, en cada postura: ahí gira el brazo. */", "export const SHOULDERS = {", *[f'  "{k}": {pt(v)},' for k, v in marks["shoulder"].items()], "} as const;", ""]
+    out += ["/** El centro de la mano, en cada postura: por ahí se empalman al subir el brazo. */", "export const HANDS = {", *[f'  "{k}": {pt(v)},' for k, v in marks["hand"].items()], "} as const;", ""]
     out += ["/** Los ojos y las cejas: desde aquí crecen y giran. */", *[f'export const {k} = {{ left: {pt(v["left"])}, right: {pt(v["right"])} }} as const;' for k, v in (("EYE_AT", eye_at), ("BROW_AT", brow_at))], ""]
     out += ["/** Cuánto se mueve el brote con cada sombrero. */", "export const SPROUT_AT: Readonly<Record<string, { x: number; y: number }>> = {", *[f'  "{k}": {pt(v)},' for k, v in marks["sprout"].items()], "};", ""]
     out += ["/** El sitio de la luz: `base` es donde está pintada; en cada prenda, su centro y su tamaño. */", "export const LIGHT_AT: Readonly<Record<string, { x: number; y: number; scale: number }>> = {", *[f'  "{k}": {{ x: {v["at"][0]}, y: {v["at"][1]}, scale: {round(v["r"] / light["base"]["r"], 4)} }},' for k, v in sorted(light.items())], "};", ""]

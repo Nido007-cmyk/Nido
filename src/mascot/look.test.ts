@@ -67,6 +67,10 @@ describe("las piezas", () => {
     expect(layersOf(map).at(-1)).toEqual({ name: "object-map", group: "held" });
     expect(freeArms({ ...OFFICIAL_LOOK, object: "mug" })).toEqual(["left"]);
     expect(freeArms(OFFICIAL_LOOK)).toEqual(["left", "right"]);
+    // Lo que lleva en la mano se queda en ella aunque salude con la otra.
+    const mug = layersOf({ ...OFFICIAL_LOOK, object: "mug" }, "smile", ["left"]);
+    expect(mug.at(-1)).toEqual({ name: "object-mug", group: "arm-right" });
+    expect(mug.filter((l) => /-(?:lift\d|up)-/.test(l.name)).every((l) => l.name.endsWith("-left"))).toBe(true);
   });
 
   it("la bufanda deja los brazos al aire, y sin sombrero no hay sombra en la frente", () => {
