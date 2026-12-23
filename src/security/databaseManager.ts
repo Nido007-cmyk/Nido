@@ -45,6 +45,7 @@ interface SQLiteDatabase {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
   closeAsync(): Promise<void>;
 }
+import { closeOrWarn } from "../utils/closeOrWarn";
 import { getDatabaseKeyHex } from "../privacy/keyManager";
 import {
   assertDbHandleShape,
@@ -378,14 +379,9 @@ export async function closeDatabase(): Promise<void> {
   const old = dbPromise;
   dbPromise = null;
   openEpoch = -1;
-  if (old) {
-    try {
-      const db = await old;
-      await db.closeAsync();
-    } catch {
-      /* best-effort */
-    }
-  }
+  // Una apertura que falló no deja nada que cerrar.
+  const db = await old?.catch(() => null); // silencio-justificado: quien la pidió ya recibió ese error
+  if (db) await closeOrWarn(db, "la memoria");
 }
 
 /**

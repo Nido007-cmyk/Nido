@@ -108,7 +108,7 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
             setBusy(true);
             try {
               const { rotateAllDatabaseKeys } = await import("../security/keyRotation");
-              const SQLite = await import("expo-sqlite");
+              const { openSqlite } = await import("../utils/openSqlite");
               const { applyDatabaseKey } = await import("../privacy/keyManager");
 
               // FIX 2026-10-09 (CR2-PATH, CR2-MULTIDB): no hardcodear el path.
@@ -124,12 +124,7 @@ export function BackupScreen({ onClose }: { onClose: () => void }) {
               });
               const result = await rotateAllDatabaseKeys(
                 async (path: string, dekHex: string) => {
-                  const slash = path.lastIndexOf("/");
-                  const db = await SQLite.openDatabaseAsync(
-                    path.slice(slash + 1),
-                    { useNewConnection: true },
-                    path.slice(0, slash)
-                  );
+                  const db = await openSqlite(path);
                   await applyDatabaseKey(db as any, dekHex, "rekey");
                   return {
                     exec: async (sql: string) => { await (db as any).execAsync(sql); },

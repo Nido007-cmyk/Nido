@@ -485,10 +485,9 @@ async function createBackupInner(destinationUri: string, tmpDest: string): Promi
  */
 async function stripDisappearingMessages(copyUri: string): Promise<void> {
   const dek = await getDatabaseKeyHex().catch(() => null);
-  const SQLite = await import("expo-sqlite");
+  const { openSqlite } = await import("../utils/openSqlite");
   const { applyDatabaseKey } = await import("../privacy/keyManager");
-  const slash = copyUri.lastIndexOf("/");
-  const db = await SQLite.openDatabaseAsync(copyUri.slice(slash + 1), { useNewConnection: true }, copyUri.slice(0, slash));
+  const db = await openSqlite(copyUri);
   try {
     if (dek) await applyDatabaseKey(db as never, dek, "backup-strip");
     try {
@@ -1366,14 +1365,9 @@ export async function validateBackup(uri: string, keyHex?: string): Promise<Back
       const { getDatabaseKeyHex, applyDatabaseKey } = await import("../privacy/keyManager");
       const dekHex = await getDatabaseKeyHex().catch(() => null);
       dekPresent = !!dekHex;
-      const SQLite = await import("expo-sqlite");
+      const { openSqlite } = await import("../utils/openSqlite");
       if (dekHex) {
-        const slash = uri.lastIndexOf("/");
-        const db = await SQLite.openDatabaseAsync(
-          uri.slice(slash + 1),
-          { useNewConnection: true },
-          uri.slice(0, slash)
-        );
+        const db = await openSqlite(uri);
         try {
           await applyDatabaseKey(db as any, dekHex, "backup-validate");
         } catch {
@@ -2082,15 +2076,10 @@ export async function restoreBackupWithKey(
   const tempKnowledge = knowledgeBackupUriFor(tempMain);
   const temps = [tempMain, tempKnowledge];
 
-  const SQLite = await import("expo-sqlite");
+  const { openSqlite } = await import("../utils/openSqlite");
   const rekeyCopy = async (from: string, to: string, label: string): Promise<void> => {
     await FileSystem.copyAsync({ from, to });
-    const slash = to.lastIndexOf("/");
-    const db = await SQLite.openDatabaseAsync(
-      to.slice(slash + 1),
-      { useNewConnection: true },
-      to.slice(0, slash),
-    );
+    const db = await openSqlite(to);
     try {
       // Lanza (y cierra) si la clave no abre el archivo.
       await applyDatabaseKey(db as any, backupKey, label);

@@ -42,7 +42,8 @@
  * Todo es local: sin red, sin cuenta, sin dependencias nuevas.
  */
 import * as FileSystem from "expo-file-system/legacy";
-import * as SQLite from "expo-sqlite";
+import type * as SQLite from "expo-sqlite";
+import { openSqlite } from "../utils/openSqlite";
 import { pickFiles } from "../utils/systemDialogs";
 import { promoteVerified } from "../models/promoteVerified";
 import { assetPath, ensureInstallReconciled, packFileState, sha256OfFile } from "../models/modelTrust";
@@ -68,11 +69,10 @@ export type MapImportOutcome =
 /** Lee la tabla `metadata` de un fichero de mapa, con el mismo manejo de rutas que packImporter. */
 async function readMapMeta(uri: string): Promise<Record<string, string> | null> {
   const path = uri.replace(/^file:\/\//, "");
-  const slash = path.lastIndexOf("/");
-  if (slash < 0) return null;
+  if (!path.includes("/")) return null;
   let db: SQLite.SQLiteDatabase | null = null;
   try {
-    db = await SQLite.openDatabaseAsync(path.slice(slash + 1), { useNewConnection: true }, path.slice(0, slash));
+    db = await openSqlite(path);
     const rows = await db.getAllAsync<{ name: string; value: string }>("SELECT name, value FROM metadata");
     return Object.fromEntries(rows.map((r) => [String(r.name), String(r.value)]));
   } catch {
