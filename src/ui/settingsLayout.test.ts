@@ -109,7 +109,7 @@ describe("Ajustes por grupos (0.1.55)", () => {
 });
 
 describe("pulido 2026-12-08 (P3): el registro de red vive en Diagnóstico y avanzado", () => {
-  const heading = (g: string) => at(SETTINGS, `{t("settingsGroups.${g}")}</Text>`);
+  const heading = (g: string) => at(SETTINGS, `<SettingsGroup heading={searching ? null : t("settingsGroups.${g}")}>`);
   const checkAt = at(SETTINGS, 'match(t("settingsMore.checkSection")');
 
   it("la sección sigue existiendo una sola vez, con sus dos tarjetas", () => {

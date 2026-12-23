@@ -2636,7 +2636,8 @@
     "openBackupKey": "Ver minha chave ou trocá-la",
     "aboutSection": "Sobre o NIDO",
     "aboutDesc": "Versão, privacidade, limites, código aberto e licenças.",
-    "openAbout": "Abrir Sobre"
+    "openAbout": "Abrir Sobre",
+    "eraseSection": "Apagar tudo"
   },
   "answering": {
     "title": "NIDO está respondendo…",

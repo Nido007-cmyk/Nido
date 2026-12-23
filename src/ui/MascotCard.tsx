@@ -30,7 +30,7 @@ export function MascotCard({ onPress }: { onPress?: () => void }) {
       <NidoMascot role="guide" size={76} playful={false} />
       <View style={styles.text}>
         <Text style={[kit.text("bodyLg"), styles.title, { color: kit.c.textPrimary }]}>{t("mascot.title")}</Text>
-        <Text style={[kit.text("label"), { color: kit.c.textSecondary }]}>{t("mascot.openDesc")}</Text>
+        <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("mascot.openDesc")}</Text>
       </View>
       <NidoIcon name="chev-right" size={16} color={kit.c.textTertiary} />
     </Pressable>
@@ -38,7 +38,7 @@ export function MascotCard({ onPress }: { onPress?: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: space[3], borderRadius: radius.lg, borderWidth: 1, paddingVertical: space[3], paddingHorizontal: space[4], marginBottom: space[2] },
+  card: { flexDirection: "row", alignItems: "center", gap: space[3], borderRadius: radius.lg, borderWidth: 1, paddingVertical: space[3], paddingHorizontal: space[4], marginTop: space[4], marginHorizontal: space[4] },
   text: { flex: 1, gap: 2 },
   title: { fontWeight: "bold" },
 });

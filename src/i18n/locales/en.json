@@ -2636,7 +2636,8 @@
     "openBackupKey": "See my key or rotate it",
     "aboutSection": "About NIDO",
     "aboutDesc": "Version, privacy, limits, open source and licenses.",
-    "openAbout": "Open About"
+    "openAbout": "Open About",
+    "eraseSection": "Erase everything"
   },
   "answering": {
     "title": "NIDO is answering…",
