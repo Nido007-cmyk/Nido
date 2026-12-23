@@ -139,6 +139,17 @@ CREATE TABLE IF NOT EXISTS agent_reminder_clock (
   reminder_id   TEXT PRIMARY KEY,
   minute_of_day INTEGER NOT NULL CHECK (minute_of_day BETWEEN 0 AND 1439)
 );
+-- SN-5 (auditoría 2026-12-23): el día pedido de un recordatorio que se
+-- repite (día de la semana 0-6 con 0 = domingo, día del mes, mes 0-11), en la
+-- hora local de cuando se pidió. Tabla aparte (aditiva), como la de la hora:
+-- due_at es un instante, y tras un cambio de zona su día local puede ser
+-- otro (el lunes 00:30 de Madrid es domingo en Nueva York).
+CREATE TABLE IF NOT EXISTS agent_reminder_day (
+  reminder_id TEXT PRIMARY KEY,
+  weekday     INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6),
+  month_day   INTEGER NOT NULL CHECK (month_day BETWEEN 1 AND 31),
+  month       INTEGER NOT NULL CHECK (month BETWEEN 0 AND 11)
+);
 
 -- Task store (scheduled tasks)
 CREATE TABLE IF NOT EXISTS scheduled_tasks (

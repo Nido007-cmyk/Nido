@@ -15,9 +15,10 @@ import {
   getDueReminders,
   completeReminder,
   listReminders,
+  backfillReminderDay,
   snapshot as memorySnapshot,
 } from "../agent/memory/memoryStore";
-import { dateWithReminderClock } from "../agent/memory/reminderRepeat";
+import { dateWithReminderClock, dateWithReminderSchedule, reminderDayFromRow } from "../agent/memory/reminderRepeat";
 import {
   initNotifications,
   notifyNow,
@@ -199,7 +200,27 @@ export async function runStartupRoutines(): Promise<void> {
           // instante due_at tenga en la zona actual: tras un cambio
           // de zona, el aviso se quedaba en otra hora del reloj
           // mientras la lista seguía enseñando la pedida.
-          await scheduleReminderNotification(r.id, r.text, dateWithReminderClock(new Date(r.due_at), r.minute_of_day), r.repeat, { restoring: true });
+          // SN-5: y con el DÍA pedido (de la semana, del mes), no con el
+          // día local que el instante tenga en la zona actual: el lunes
+          // 00:30 de Madrid ya no pasa a domingo en Nueva York. Los de
+          // antes de esta versión, sin día guardado, lo reciben ahora con
+          // la lectura local de hoy (la de siempre).
+          const day = reminderDayFromRow(r.req_weekday, r.req_month_day, r.req_month);
+          if (!day && r.repeat !== "day") {
+            try {
+              await backfillReminderDay(r.id, dateWithReminderClock(new Date(r.due_at), r.minute_of_day));
+            } catch (e) {
+              // Sin día guardado se programa como hasta ahora; se reintenta en el próximo arranque.
+              console.warn(`[startup] no se pudo guardar el día pedido de un recordatorio: ${e instanceof Error ? e.message : String(e)}`);
+            }
+          }
+          await scheduleReminderNotification(
+            r.id,
+            r.text,
+            dateWithReminderSchedule(new Date(r.due_at), r.repeat, r.minute_of_day, day),
+            r.repeat,
+            { restoring: true }
+          );
         } else if (new Date(r.due_at).getTime() > nowMs) {
           await scheduleReminderNotification(r.id, r.text, new Date(r.due_at), null, { restoring: true });
         }

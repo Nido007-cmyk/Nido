@@ -47,6 +47,8 @@ import {
   listReminders,
   completeReminder,
   deleteReminder,
+  moveReminder,
+  backfillReminderDay,
 } from "./memoryStore";
 
 let tmpDirs: string[] = [];
@@ -146,5 +148,60 @@ describe("recordatorio diario de las 2:30 y el cambio de hora", () => {
     const db = await getMemoryDb();
     const rows = await db.getAllAsync("SELECT * FROM agent_reminder_clock WHERE reminder_id = ?;", [r.id]);
     expect(rows).toEqual([]);
+  });
+});
+
+/**
+ * SN-5 (auditoría 2026-12-23): el día pedido se guarda con el recordatorio
+ * y completar uno semanal tras un cambio de zona avanza al día pedido,
+ * no al que el instante tenga en la zona nueva.
+ */
+describe("SN-5: el día pedido sobrevive a un cambio de zona", () => {
+  const inTz = async <T,>(tz: string, fn: () => Promise<T>): Promise<T> => {
+    const prev = process.env.TZ;
+    process.env.TZ = tz;
+    try {
+      return await fn();
+    } finally {
+      process.env.TZ = prev;
+    }
+  };
+
+  it("guardar un semanal anota día de la semana, día del mes y mes; listReminders los trae", async () => {
+    const r = await saveReminder({ text: "riego", dueAt: new Date(2026, 11, 21, 0, 30).toISOString(), repeat: "week" });
+    const listed = (await listReminders(50)).find((x) => x.id === r.id)!;
+    expect([listed.req_weekday, listed.req_month_day, listed.req_month]).toEqual([1, 21, 11]);
+  });
+
+  it("«cada lunes 00:30» de Madrid, completado en Nueva York, sigue en lunes 00:30", async () => {
+    const r = await saveReminder({ text: "basura", dueAt: new Date(2026, 11, 21, 0, 30).toISOString(), repeat: "week" });
+    await inTz("America/New_York", async () => {
+      // En Nueva York el instante guardado es el domingo 20 a las 18:30.
+      await completeReminder(r.id, new Date(2026, 11, 21, 1, 0));
+      const next = await dueOf(r.id);
+      expect([next.getDay(), next.getDate(), next.getHours(), next.getMinutes()]).toEqual([1, 28, 0, 30]);
+    });
+  });
+
+  it("mover un semanal rehace su día pedido; borrarlo lo quita", async () => {
+    const r = await saveReminder({ text: "clase", dueAt: new Date(2026, 11, 21, 9, 0).toISOString(), repeat: "week" });
+    await moveReminder(r.id, new Date(2026, 11, 24, 9, 0).toISOString()); // jueves
+    const listed = (await listReminders(50)).find((x) => x.id === r.id)!;
+    expect(listed.req_weekday).toBe(4);
+    await deleteReminder(r.id);
+    const db = await getMemoryDb();
+    expect(await db.getAllAsync("SELECT * FROM agent_reminder_day WHERE reminder_id = ?;", [r.id])).toEqual([]);
+  });
+
+  it("backfillReminderDay rellena uno sin día y no pisa uno que ya lo tiene", async () => {
+    const r = await saveReminder({ text: "pago", dueAt: new Date(2026, 11, 1, 8, 0).toISOString(), repeat: "month" });
+    const db = await getMemoryDb();
+    await db.runAsync("DELETE FROM agent_reminder_day WHERE reminder_id = ?;", [r.id]);
+    await backfillReminderDay(r.id, new Date(2026, 11, 1, 8, 0));
+    let listed = (await listReminders(50)).find((x) => x.id === r.id)!;
+    expect(listed.req_month_day).toBe(1);
+    await backfillReminderDay(r.id, new Date(2026, 11, 5, 8, 0));
+    listed = (await listReminders(50)).find((x) => x.id === r.id)!;
+    expect(listed.req_month_day).toBe(1);
   });
 });
