@@ -172,7 +172,8 @@ describe("cableado — ChatScreen ya no carga el modelo al pulsar enviar", () =>
     const firstRequire = send.indexOf("await requireChatModel()");
     expect(firstRequire).toBeGreaterThan(-1);
     for (const marker of [
-      "matchSafetyAnswer(query, uiLang)",
+      // 2026-12-23: con el mensaje anterior de la persona detrás.
+      "matchSafetyAnswer(query, uiLang, priorUserText)",
       "answerKnowledgeQueryWithCategory(query, kbLocale)",
       "matchSmallTalk(query, uiLang)",
       "answerFromPackFacts(query, uiLang)",

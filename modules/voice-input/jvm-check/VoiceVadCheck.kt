@@ -156,6 +156,45 @@ fun main() {
     check("sin voz a los 3 s si así se pide (${ms} ms)", v == VoiceVad.Verdict.NO_SPEECH && ms in 3000..3100)
   }
 
+  // 11. H-10: un ruido fuerte y constante (-25 dBFS, por encima del tope
+  //     de calibración más el margen) no es voz: a los 8 s se para sin
+  //     voz. Antes todo era «voz» y no paraba hasta el tope de 30 s.
+  for (bg in listOf(-25.0, -15.0)) {
+    val vad11 = VoiceVad()
+    run(vad11, bytes(noise(12000, bg, rnd))).let { (v, ms) ->
+      check("ruido constante a $bg dBFS: sin voz (${v})", v == VoiceVad.Verdict.NO_SPEECH)
+      check("ruido constante a $bg dBFS: a los 8 s y no antes (${ms} ms)", ms in 8000..8100)
+      check("ruido constante a $bg dBFS: no oyó voz", !vad11.heardSpeech)
+      check("ruido constante a $bg dBFS: el fondo sube a su nivel (${vad11.noiseFloorDb})", kotlin.math.abs(vad11.noiseFloorDb - bg) < 3.0)
+    }
+  }
+
+  // 12. H-10: con ese ruido, quien habla por encima se oye y la frase
+  //     termina poco después de callar, no a los 30 s.
+  val vad12 = VoiceVad()
+  run(vad12, bytes(noise(500, -25.0, rnd), speech(1500, -5.0, -25.0, rnd), noise(10000, -25.0, rnd))).let { (v, ms) ->
+    check("ruido fuerte y frase: fin de frase (${v})", v == VoiceVad.Verdict.SILENCE)
+    check("ruido fuerte y frase: oyó voz", vad12.heardSpeech)
+    check("ruido fuerte y frase: termina antes de 3 s tras la voz (${ms} ms)", ms in 2000..5000)
+  }
+
+  // 13. H-10: el ruido que llega a mitad de la escucha (se enciende un
+  //     ventilador) tampoco se toma por voz.
+  run(VoiceVad(), bytes(noise(1000, -70.0, rnd), noise(9000, -25.0, rnd))).let { (v, ms) ->
+    check("ruido que empieza a mitad: sin voz (${v}, ${ms} ms)", v == VoiceVad.Verdict.NO_SPEECH && ms in 8000..8100)
+  }
+
+  // 14. H-10: la voz que fluctúa no se toma por ruido constante aunque
+  //     dure mucho más que el rato de comprobación, en silencio o con
+  //     ruido moderado de fondo.
+  for (bg in listOf(-70.0, -35.0)) {
+    val vad14 = VoiceVad()
+    run(vad14, bytes(noise(500, bg, rnd), speech(6000, -12.0, bg, rnd), noise(3000, bg, rnd))).let { (v, ms) ->
+      check("voz de 6 s con fondo a $bg dBFS: no se corta a media frase (${v}, ${ms} ms)", v == VoiceVad.Verdict.SILENCE && ms in 7650..7900)
+      check("voz de 6 s con fondo a $bg dBFS: oyó voz", vad14.heardSpeech)
+    }
+  }
+
   if (failures > 0) {
     println("check-voice-vad: FAIL ($failures de $checks)")
     kotlin.system.exitProcess(1)

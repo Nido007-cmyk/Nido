@@ -280,6 +280,7 @@ import { getInstallRecord } from "./installState";
 import { DownloadFailure, downloadFailureUserMessage } from "./downloadErrors";
 import { checkStorageForDownload, FREE_SPACE_MARGIN_BYTES, type StorageCheckInput } from "./storageBudget";
 import type { CatalogModel } from "./manifest";
+import * as FileSystem from "expo-file-system/legacy";
 
 const DOC = "file:///docs/";
 const finalPath = (id: string) => `${DOC}models/${id}.gguf`;
@@ -395,7 +396,12 @@ describe("F5-6: la puerta cobra la instantánea .next de la reanudación", () =>
     if (!tight.ok) expect(tight.reason).toBe("budget");
   });
 
-  it("reanudar con espacio para 1× pero no 2× se rechaza ANTES de empezar y el parcial se conserva", async () => {
+  // DN-1 (auditoría 2026-12-23): cobrar la copia a la puerta dejaba una
+  // descarga grande sin poder reanudarse con el disco justo (pedía libre
+  // todo lo ya bajado otra vez). Ahora la instantánea solo se hace si cabe
+  // también ella; si no, la reanudación entra sin ella (y con el recorte
+  // nativo no hace falta ninguna copia: installReliability.test.ts, DN-1).
+  it("DN-1: reanudar con espacio para 1× pero no 2× entra sin instantánea y termina; con 2×, la hace", async () => {
     const asset = makeAsset("e-snapshot", 4096);
     serverSize = 4096;
     behavior = { kind: "stallAfter", bytes: 1024 };
@@ -408,16 +414,22 @@ describe("F5-6: la puerta cobra la instantánea .next de la reanudación", () =>
     // la copia de la instantánea (1024 más).
     freeDiskBytes = FREE_SPACE_MARGIN_BYTES + 3072 + 1024 - 1;
     behavior = { kind: "ok" };
-    const createdBefore = resumablesCreated;
-    const f2 = await expectDownloadFailure(mgr.downloadCatalogModel(asset));
-    expect(f2.code).toBe("insufficientStorage");
-    expect(f2.kind).toBe("resource");
-    expect(resumablesCreated).toBe(createdBefore); // rechazada antes de tocar la red
-    expect(files.get(stagingPathFor(asset))?.length).toBe(1024); // el parcial bueno sigue ahí
-
-    // Con espacio para las dos copias, la reanudación entra y termina.
-    freeDiskBytes = FREE_SPACE_MARGIN_BYTES + 3072 + 1024 + 4096;
+    const copy = vi.mocked(FileSystem.copyAsync);
+    copy.mockClear();
     await mgr.downloadCatalogModel(asset);
     expect(shaOf(files.get(finalPath(asset.id))!)).toBe(asset.sha256);
+    expect(copy).not.toHaveBeenCalled();
+
+    // Con espacio para las dos copias, la instantánea se hace (D-03).
+    const other = makeAsset("e-snapshot-2", 4096);
+    const mgr2 = newManager([other]);
+    freeDiskBytes = 8 * 1024 ** 3;
+    behavior = { kind: "stallAfter", bytes: 1024 };
+    await expectDownloadFailure(mgr2.downloadCatalogModel(other));
+    freeDiskBytes = FREE_SPACE_MARGIN_BYTES + 3072 + 1024 + 4096;
+    behavior = { kind: "ok" };
+    await mgr2.downloadCatalogModel(other);
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(shaOf(files.get(finalPath(other.id))!)).toBe(other.sha256);
   });
 });

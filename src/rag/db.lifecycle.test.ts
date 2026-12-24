@@ -189,7 +189,7 @@ vi.mock("../privacy/keyManager", async () => {
 // DbLifecycleEndedError reales) con el driver falso inyectado.
 import { setSecureDbTestDriver, DbLifecycleEndedError } from "../security/secureDatabase";
 import { makeFakeFsDriver } from "../security/secureDbTestHarness";
-import { getDb, writeTransaction, resetDatabase } from "./db";
+import { getDb, writeTransaction, resetDatabase, closeDb } from "./db";
 import { getMemoryDb, clearMemoryDb, saveFact } from "../agent/memory/memoryStore";
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -393,5 +393,44 @@ describe("base de memoria (nido_memory.db) — mismo contrato", () => {
     // El wipe actual elimina el fichero vía driver.remove (no SQLite.deleteDatabaseAsync).
     expect(fx.removedPaths).toContain(`${fx.DOC}SQLite/nido_memory.db`);
     fx.sabotage.close = false;
+  });
+});
+
+// ---------------------------------------------------------------------------
+// SN-3 (auditoría 2026-12-23): cierre estricto de la base de conocimiento
+// ---------------------------------------------------------------------------
+describe("SN-3: closeDb estricto", () => {
+  it("si no se deja cerrar, lanza DbCloseError y la conexión sigue siendo la de la app", async () => {
+    const db = await getDb();
+    const opensBefore = fx.opens.length;
+    fx.sabotage.close = true;
+    const err = await closeDb({ strict: true }).catch((e: unknown) => e);
+    fx.sabotage.close = false;
+    expect((err as Error).name).toBe("DbCloseError");
+    expect(fx.closes.length).toBeGreaterThan(1);
+    expect(await getDb()).toBe(db);
+    expect(fx.opens.length).toBe(opensBefore);
+  });
+
+  it("espera al write en vuelo; este termina bien y el cierre va detrás", async () => {
+    await getDb();
+    fx.armWriteHold();
+    const inFlight = writeTransaction(async (d) => {
+      await d.runAsync("INSERT INTO chunks (chunk_id) VALUES ('en-vuelo')");
+    });
+    await fx.holdEngaged();
+    const closesBefore = fx.closes.length;
+    let closed = false;
+    const closing = closeDb({ strict: true }).then(() => {
+      closed = true;
+    });
+    await tick();
+    await tick();
+    expect(closed).toBe(false);
+    expect(fx.closes.length).toBe(closesBefore);
+    fx.releaseWriteHold();
+    await closing;
+    await expect(inFlight).resolves.toBeUndefined();
+    expect(fx.closes.length).toBe(closesBefore + 1);
   });
 });

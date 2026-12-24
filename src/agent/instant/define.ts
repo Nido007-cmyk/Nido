@@ -15,6 +15,7 @@
  * definición: la contesta el modelo con sus fuentes.
  */
 import { guideForWord } from "../../rag/guideWords";
+import { CRISIS_WITHOUT_LINE_TEXT } from "../loop/crisisHabla";
 import { allowed, typos } from "./spelling";
 import { LANGS, plain, strip, tr, type Lang } from "./text";
 
@@ -53,6 +54,26 @@ const ASK: Record<Lang, RegExp[]> = {
 
 const FEELING =
   /^(?:miedo|dolor|amor|tristeza|soledad|ansiedad|depresion|panico|estres|duelo|muerte|suicidio|insomnio|enojo|ira|verguenza|culpa|fear|pain|love|sadness|loneliness|anxiety|depression|panic|stress|grief|death|suicide|insomnia|anger|shame|guilt|medo|dor|solidao|ansiedade|depressao|luto|morte|insonia|raiva|vergonha)$/;
+
+/**
+ * Auditoría del móvil 2026-12-23 (RN-10): el suicidio y la autolesión no se
+ * contestan al momento con el artículo a secas. Quien lo pregunta puede estar
+ * en crisis: delante va el texto fijo de crisis con las líneas de apoyo, y del
+ * artículo se quita toda frase que enumere métodos o diga que las líneas no
+ * sirven (las guías de comunicación responsable piden dar ayuda y no dar
+ * métodos). Los textos que trae la app ya vienen corregidos (fixes.json); esto
+ * guarda también lo que una versión futura de la enciclopedia traiga.
+ */
+const SENSITIVE_TOPIC = /\b(?:suicid\w*|autoles\w*|self harm|automutil\w*|autolesao)\b/;
+const METHOD_SENTENCE =
+  /ahorcamiento|ahorcar|hanging|enforcamento|enforcar|armas? de fuego|firearms?|armas? de fogo|armas? brancas|armas? blancas|plaguicidas?|pesticid|envenenamiento|poisoning|envenenamento|m[eé]todos? de suicidio|methods? of suicide|m[eé]todos? de suic[ií]dio|(?:l[ií]neas?|linhas?|hotlines?|helplines?)[^.]*(?:efic[aá]cia|eficacia|effective|evidence|dados)/i;
+function sensitiveBody(body: string): string {
+  const kept = body
+    .split("\n")
+    .map((para) => (para.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) ?? [para]).filter((x) => !METHOD_SENTENCE.test(x)).join("").trim())
+    .filter((para) => para.length > 0);
+  return kept.join("\n");
+}
 
 /** «Mi dentista», «your number»: eso no lo tendría ninguna biblioteca. */
 const PERSONAL = /\b(?:mi|mis|tu|tus|su|sus|yo|nuestr[oa]s?|my|your|you|his|her|our|their|meus?|minhas?|seus?|suas?|voce|noss[oa]s?)\b/;
@@ -250,7 +271,10 @@ export async function define(query: string, uiLang: Lang, deps: DefineDeps): Pro
   if (await deps.inOwnDocuments(q.topic.split(" "))) return null;
   const [{ t: best, near, misspelled: guessed }] = hits;
   const called = best.title.replace(/\s*\([^)]*\)$/, "");
-  const out = [guessed ? `${tr(q.lang, `Creo que preguntas por ${called}.`, `I think you mean ${called}.`, `Acho que você quer saber de ${called}.`)}\n\n${best.body}` : best.body];
+  const sensitive = SENSITIVE_TOPIC.test(foldName(best.title));
+  const body = sensitive ? sensitiveBody(best.body) : best.body;
+  const out = [guessed ? `${tr(q.lang, `Creo que preguntas por ${called}.`, `I think you mean ${called}.`, `Acho que você quer saber de ${called}.`)}\n\n${body}` : body];
+  if (sensitive) out.unshift(CRISIS_WITHOUT_LINE_TEXT[q.lang]);
   // «Mercurio»: el planeta y el elemento se llaman igual.
   const others = hits.slice(1).filter((h) => h.near <= Math.max(1, near) && foldName(h.t.title) === foldName(best.title));
   if (others.length > 0) {

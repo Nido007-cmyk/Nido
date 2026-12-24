@@ -335,7 +335,7 @@
       "ocrFailed": "“{{name}}” não pôde ser lido nem com o reconhecimento de texto (OCR).",
       "unsupported": "“{{name}}” é um tipo de arquivo que o NIDO não consegue importar: arquivos compactados e documentos do Office não podem ser lidos como texto."
     },
-    "hint": "Importe suas próprias notas em .txt, .md, .csv, .json ou .pdf, ou imagens de texto impresso, indexadas apenas neste aparelho, nunca enviadas a lugar nenhum. As páginas digitalizadas dos PDFs e as imagens são lidas com reconhecimento de texto (OCR) no próprio aparelho, e PDFs protegidos por senha não são aceitos.",
+    "hint": "Importe suas próprias notas em .txt, .md, .csv, .tsv, .json, .html, .xml, .log ou .pdf, ou imagens de texto impresso, indexadas apenas neste aparelho, nunca enviadas a lugar nenhum. As páginas digitalizadas dos PDFs e as imagens são lidas com reconhecimento de texto (OCR) no próprio aparelho, e PDFs protegidos por senha não são aceitos.",
     "importFailedTitle": "Falha na importação",
     "exportFailedTitle": "Falha na exportação",
     "removeConfirmTitle": "Remover esta coleção?",
@@ -689,7 +689,10 @@
         "micDenied": "Sem permissão para usar o microfone não consigo te ouvir.",
         "micDeniedSettings": "Sem permissão para usar o microfone não consigo te ouvir. Você pode ativá-la nas configurações do app.",
         "listenFailed": "Não consegui te ouvir direito, então vou encerrar a conversa.",
-        "languageMissing": "Falta o seu idioma no ditado do telefone, então encerro a conversa. O do NIDO se baixa em Ajustes, em Voz."
+        "languageMissing": "Falta o seu idioma no ditado do telefone, então encerro a conversa. O do NIDO se baixa em Ajustes, em Voz.",
+        "languageMissingMemory": "Falta o seu idioma no ditado do telefone e o do NIDO agora não cabe na memória, então encerro a conversa. Feche outros apps e tente de novo.",
+        "languageMissingSuspended": "Falta o seu idioma no ditado do telefone e o do NIDO está pausado por duas falhas até a próxima versão, então encerro a conversa.",
+        "languageMissingFailed": "Falta o seu idioma no ditado do telefone e o do NIDO falhou desta vez, então encerro a conversa. Tente de novo."
       }
     },
     "voiceNotice": {
@@ -697,7 +700,8 @@
       "suspended": "A voz NIDO falhou duas vezes, então a voz do sistema lê até você reiniciar o NIDO.",
       "failed": "A voz NIDO não abriu desta vez, então a voz do sistema leu.",
       "noVoice": "Você não tem a voz NIDO deste idioma, então a voz do sistema leu. Você pode baixá-la em Voz.",
-      "unreadable": "A voz NIDO não conseguiu ler este texto, talvez pelo idioma, então leu a voz do sistema."
+      "unreadable": "A voz NIDO não conseguiu ler este texto, talvez pelo idioma, então leu a voz do sistema.",
+      "otherScript": "Esta resposta está em uma escrita que a voz NIDO não lê, então a voz do telefone lê se tiver esse idioma. Se não tiver, pode não sair som."
     }
   },
   "aboutScreen": {
@@ -1160,8 +1164,10 @@
     "sendMessageMessage": "Enviar para “{{to}}” via NIDO (criptografado)?\n\n“{{text}}”",
     "placeCallTitle": "Chamada telefônica",
     "placeCallMessage": "Abrir o discador com {{phone}}? Mais um toque inicia a chamada.",
+    "placeCallMessageNamed": "Abrir o discador para ligar para {{name}} ({{phone}})? Mais um toque inicia a chamada.",
     "sendSmsTitle": "Mensagem de texto (SMS)",
     "sendSmsMessage": "Abrir o Mensagens para {{phone}} com este texto pronto para enviar?\n\n“{{text}}”",
+    "sendSmsMessageNamed": "Abrir o Mensagens para {{name}} ({{phone}}) com este texto pronto para enviar?\n\n“{{text}}”",
     "pairTitle": "Emparelhar contato NIDO",
     "pairMessage": "Emparelhar com “{{name}}”?\nImpressão digital: {{fingerprint}}\n\nConfirme apenas se você escaneou este código pessoalmente.",
     "pairInvalidCode": "Este código não parece um código de emparelhamento NIDO válido.",
@@ -1207,8 +1213,9 @@
     "stalled": "A transferência parou (sem progresso por {{seconds}}s). Seu progresso ({{received}} de {{expected}}) foi mantido: tentar de novo continua de onde parou.",
     "interrupted": "A transferência foi interrompida após {{received}} de {{expected}}. O arquivo parcial foi descartado, então tentar de novo começa do início.",
     "connectionLost": "A conexão caiu após {{received}} de {{expected}}. Seu progresso foi mantido: tentar de novo continua de onde parou.",
-    "insufficientStorage": "Não há espaço livre suficiente neste telefone para esta transferência: ela precisa de {{needed}}, mas apenas {{free}} estão disponíveis. Libere espaço e tente novamente.",
-    "insufficientStorageUnknownFree": "Não há espaço livre suficiente neste telefone para esta transferência: ela precisa de {{needed}}. Libere espaço e tente novamente.",
+    "insufficientStorage": "Não há espaço livre suficiente neste telefone para esta transferência: são necessários {{needed}} livres (com uma margem para o telefone continuar funcionando) e só há {{free}}. Libere espaço e tente novamente.",
+    "insufficientStorageUnknownFree": "Não há espaço livre suficiente neste telefone para esta transferência: são necessários {{needed}} livres (com uma margem para o telefone continuar funcionando). Libere espaço e tente novamente.",
+    "insufficientBudget": "O NIDO guarda seus modelos, pacotes e mapas em no máximo {{budget}}, e com esta transferência chegaria a {{projected}}. Remova um modelo ou um pacote e tente novamente.",
     "cancelled": "A verificação foi cancelada após {{received}} de {{expected}}. Nada foi excluído. Você pode verificar novamente."
   },
   "agentTasks": {
@@ -1417,6 +1424,11 @@
     "fallbackMessage": "Segue o reconhecedor do Android do telefone: diga de novo. Se o Whisper falhar duas vezes seguidas, o ditado usará o Android diretamente até a próxima versão do app.",
     "fallbackMemoryTitle": "Não há memória para transcrever com o Whisper",
     "fallbackMemoryMessage": "Agora o telefone não tem memória livre para transcrever com o Whisper (há um modelo trabalhando). Segue o reconhecedor do Android do telefone: diga de novo.",
+    "fallbackNoSpaceTitle": "Não há espaço para gravar",
+    "fallbackNoSpaceMessage": "O telefone não tem espaço livre para gravar o áudio que o Whisper transcreve. Segue o reconhecedor do telefone: diga de novo. Libere espaço para voltar a usar o ditado do NIDO.",
+    "languageHeldMemoryMessage": "Você já tem o ditado do NIDO, mas agora ele não cabe na memória, e falta o seu idioma no reconhecedor do telefone. Feche outros apps e toque no microfone de novo.",
+    "languageHeldSuspendedMessage": "Você já tem o ditado do NIDO, mas ele falhou duas vezes seguidas e está pausado até a próxima versão do app, e falta o seu idioma no reconhecedor do telefone. Você pode digitar a sua pergunta.",
+    "languageHeldFailedMessage": "O ditado do NIDO falhou desta vez e falta o seu idioma no reconhecedor do telefone. Toque no microfone de novo.",
     "micDeniedTitle": "Falta a permissão de microfone",
     "micDeniedMessage": "O NIDO não consegue ouvir sem o microfone. Você pode ativá-la nas configurações do app.",
     "silence": "Não ouvi nada. Toque no microfone e fale em seguida.",
@@ -1544,7 +1556,9 @@
       "noKey": "Não há uma chave de criptografia ativa neste telefone.",
       "noDatabases": "Os bancos de dados não foram encontrados.",
       "staging": "Não foi possível preparar a troca de chave. Nada foi alterado.",
-      "storeFailed": "Não foi possível salvar a nova chave; a anterior foi mantida."
+      "storeFailed": "Não foi possível salvar a nova chave; a anterior foi mantida.",
+      "storeFailedPending": "Não foi possível salvar a nova chave e uma das suas bases não voltou à anterior. Nada se perdeu: feche o NIDO e abra de novo para concluir a troca.",
+      "busy": "Uma base de dados estava em uso e não pôde ser fechada a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
     },
     "keyNeedsLockTitle": "Para ver sua chave, você precisa de um bloqueio de tela",
     "keyNeedsLockBody": "Seu telefone não tem PIN, padrão nem digital, então qualquer pessoa com ele na mão poderia ler a chave. Defina um bloqueio de tela nas configurações do Android e volte aqui para vê-la. Criar backups continua funcionando como sempre. Só a chave fica oculta.",
@@ -1558,7 +1572,8 @@
       "keyFormat": "A chave do backup deve ter 64 caracteres hexadecimais.",
       "noDeviceKey": "Este telefone não tem uma chave de criptografia disponível. Use “Restaurar com a chave do backup”.",
       "wrongKey": "A chave não abre este backup. Verifique se é a chave que você guardou ao criá-lo.",
-      "authCancelled": "Autenticação cancelada."
+      "authCancelled": "Autenticação cancelada.",
+      "busy": "Uma base de dados estava em uso e não pôde ser fechada a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
     },
     "createNow": "Criar backup agora",
     "showKey": "Ver minha chave de criptografia",
@@ -2762,7 +2777,7 @@
     "qwen2_5-7b-instruct-q4km": "Potente. Um raciocínio forte para tarefas complexas. Precisa de mais recursos (~4,7 GB).",
     "lfm2_5-8b-a1b-q4km": "O maior modelo que oferecemos e o melhor em perguntas difíceis. Muito rápido nos nossos testes, mas pensa um pouco antes de começar a responder: dê margem a ele. Para celulares potentes (~5,2 GB).",
     "gemma-4-e4b-it-q4_0": "Local e privado. O modelo do Google para dispositivos. Equilíbrio entre desempenho e privacidade (~5,2 GB).",
-    "gemma-4-e2b-it-q4_0": "O modelo menor do Google para dispositivos, para telefones intermediários (6 GB de RAM ou mais). Mais leve que o Gemma 4 E4B (~2,8 GB).",
+    "gemma-4-e2b-it-q4_0": "O modelo menor do Google para dispositivos, para telefones intermediários. Cabe a partir de uns 6 GB de RAM: num telefone de 6 GB exatos carrega com menos contexto. Mais leve que o Gemma 4 E4B (~2,8 GB).",
     "lfm2-vl-450m-q4_0": "Responde a perguntas sobre uma foto em celulares pequenos, em espanhol e inglês.",
     "lfm2-vl-450m-mmproj-q8_0": "Os olhos do modelo pequeno de fotos: baixe junto com esse modelo para que ele possa ver as suas fotos.",
     "gemma-4-e4b-it-mmproj": "Trabalha junto com o modelo Gemma para que ele possa responder a perguntas sobre fotos em espanhol, inglês e português.",

@@ -1083,6 +1083,46 @@ const UNMARKED_WHEN_RE = /^(?:(?:y|e|and|oye|hey|ei|nido)[,\s]+)*(?:cu[aá]ndo|c
 const ASKS_ADVICE_RE =
   /^\s*¿?(?:(?:y|e|and)\s+)?(?:qu[eé] (?:hago|debo hacer|puedo hacer|deber[ií]a hacer)|what (?:do|should|can|must) i do|o que (?:eu )?(?:fa[çc]o|devo fazer|posso fazer))(?!\p{L})/iu;
 
+/**
+ * Auditoría IN-12 (2026-12-23): preguntas de CUIDADO. «¿Es grave la fiebre de
+ * mi hija?», «¿cuánto ibuprofeno le doy?», «¿cuándo la llevo al médico?»,
+ * «¿puedo tomar amoxicilina con mi alergia a la penicilina?» comparten
+ * palabras con un hecho guardado, y la sonda las contestaba repitiendo el
+ * hecho («Tu hija tiene fiebre desde ayer.»), sin guía ni puerta de salud. Lo
+ * guardado no responde a una pregunta de gravedad, dosis, cuándo ir o si se
+ * puede tomar algo: pasa como contexto al flujo normal (chatSend). Las reglas
+ * buscan en cualquier sitio de la frase, con huecos acotados (sin retroceso
+ * cuadrático), y van con el mismo número por idioma.
+ */
+const CARE_RULES: { lang: MemoryQueryLang; re: RegExp }[] = [
+  // Gravedad o preocupación.
+  { lang: "es", re: /(?<!\p{L})(?:(?:es|est[aá]|son)(?: (?:muy|tan|algo))? (?:grave|graves|peligros[oa]s?|preocupante|normal|malo|mala)|debo preocuparme|me tengo que preocupar|hay que preocuparse)(?!\p{L})/iu },
+  // Dosis: «cuánto/cuántas … le doy/tomo».
+  { lang: "es", re: /(?<!\p{L})cu[aá]nt[oa]s?(?!\p{L})[^?¿.!]{0,60}?(?<!\p{L})(?:doy|damos|da|tomo|toma|tomar|dar|darle|darles)(?!\p{L})/iu },
+  // ¿Se puede tomar, dar, comer…?
+  { lang: "es", re: /(?<!\p{L})(?:puedo|podemos|puede|pueden|debo|deber[ií]a|se puede|es seguro|est[aá] bien|hay peligro (?:en|si)) (?:tomar|tomarme|darle|darles|dar|comer|beber|usar|mezclar|ponerle|aplicar)(?!\p{L})/iu },
+  // ¿Qué le doy / qué tomo?
+  { lang: "es", re: /(?<!\p{L})qu[eé] (?:le |les |me |te )?(?:doy|damos|tomo|puedo (?:tomar|dar|darle)|debo (?:tomar|dar|darle)|le (?:puedo |debo )?dar)(?!\p{L})/iu },
+  // ¿Cuándo lo llevo / debo ir?
+  { lang: "es", re: /(?<!\p{L})cu[aá]ndo (?:(?:lo|la|le|los|las) )?(?:llevo|llevamos|debo (?:llevar|ir)|deber[ií]a (?:llevar|ir)|tengo que (?:llevar|ir)|hay que (?:llevar|ir))(?!\p{L})/iu },
+  { lang: "en", re: /(?<!\p{L})(?:(?:is|are|isn['’]t)(?: [\p{L}'’]+){0,4} (?:dangerous|serious|bad|normal|safe|worrying|an emergency)|should i (?:worry|be worried))(?!\p{L})/iu },
+  { lang: "en", re: /(?<!\p{L})how (?:much|many)(?!\p{L})[^?.!]{0,60}?(?<!\p{L})(?:give|take|dose)(?!\p{L})/iu },
+  { lang: "en", re: /(?<!\p{L})(?:(?:can|could|should|may|must) (?:i|we|she|he|they|my [\p{L}'’]+) (?:take|give|eat|drink|use|mix)|is it (?:ok|okay|safe|fine) to (?:take|give|eat|drink|use|mix))(?!\p{L})/iu },
+  { lang: "en", re: /(?<!\p{L})what (?:should|can|do|could) (?:i|we) (?:give|take)(?!\p{L})/iu },
+  { lang: "en", re: /(?<!\p{L})when (?:should|must) (?:i|we) (?:take|bring|go|see)(?!\p{L})/iu },
+  { lang: "pt", re: /(?<!\p{L})(?:(?:é|está|esta|são)(?: (?:muito|tão|meio))? (?:grave|graves|perigos[oa]s?|preocupante|normal)|devo me preocupar|preciso me preocupar)(?!\p{L})/iu },
+  { lang: "pt", re: /(?<!\p{L})quant[oa]s?(?!\p{L})[^?.!]{0,60}?(?<!\p{L})(?:dou|damos|dar|tomo|tomar|toma)(?!\p{L})/iu },
+  { lang: "pt", re: /(?<!\p{L})(?:posso|podemos|pode|podem|devo|deveria|é seguro) (?:tomar|dar|comer|beber|usar|misturar|passar)(?!\p{L})/iu },
+  { lang: "pt", re: /(?<!\p{L})o que (?:eu )?(?:dou|damos|tomo|posso (?:tomar|dar)|devo (?:tomar|dar))(?!\p{L})/iu },
+  { lang: "pt", re: /(?<!\p{L})quando (?:(?:o|a) )?(?:levo|levamos|devo (?:levar|ir)|tenho que (?:levar|ir)|preciso (?:levar|ir))(?!\p{L})/iu },
+];
+
+/** IN-12: ¿pregunta por gravedad, dosis, cuándo ir o si se puede tomar algo? */
+export function isCareQuestion(text: string): boolean {
+  const t = (text ?? "").trim();
+  return t.length > 0 && CARE_RULES.some((r) => r.re.test(t));
+}
+
 export function asksSomething(text: string): boolean {
   const t = (text ?? "").trim();
   if (/^¿/.test(t) || /\?$/.test(t) || UNMARKED_Q_RE.test(t)) return true;
@@ -1112,7 +1152,7 @@ const FIRST_PERSON_RE =
 export function memoryFullCoverageHit(userText: string, mem: MemoryQueryData): boolean {
   const t = (userText ?? "").trim();
   if (!t || !mem.facts.length) return false;
-  if (!asksSomething(t)) return false;
+  if (!asksSomething(t) || isCareQuestion(t)) return false;
   const { score, tokenCount } = scoreMemoryFacts(mem, t);
   return tokenCount >= 2 && score === tokenCount;
 }
@@ -1234,7 +1274,7 @@ export function isGenericMemoryQuestionShape(userText: string): boolean {
   // «mi» tras des-fusionar), igual que isMemoryStyleQuery.
   const t = unfuseMi((userText ?? "").trim());
   if (!t) return false;
-  return asksSomething(t) && FIRST_PERSON_RE.test(t) && !ASKS_ADVICE_RE.test(t);
+  return asksSomething(t) && FIRST_PERSON_RE.test(t) && !ASKS_ADVICE_RE.test(t) && !isCareQuestion(t);
 }
 
 /**

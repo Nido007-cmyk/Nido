@@ -6,8 +6,11 @@
 
 import { CRISIS_SPEECH_PATTERNS, lifeScopeVeto } from "./crisisHabla";
 import { EMERGENCY_NUMBERS, emergencyEntryText, type EmergencyEntry } from "./emergencyTable";
-import { buildErrataRepair, crisisAnaphoricTail, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
+import { buildErrataRepair, crisisAnaphoricTail, crisisQuestionKind, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
 import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
+import { firstCharMatcher, firstCharTester, splitTopLevel } from "./firstCharGroups";
+import { isCrisisFollowUpPhrase } from "./crisisSeguimiento";
+import { HARM_OTHERS_TEXT, isThreatToOthers } from "./amenazaOtros";
 
 /**
  * safetyAnswers.ts — 0.1.55: respuestas FIJAS para preguntas donde un error
@@ -41,7 +44,7 @@ import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
  */
 
 export type SafetyLang = "es" | "en" | "pt";
-export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "gas-leak" | "electric-shock" | "emergency-number" | "emergency-panic" | "self-harm";
+export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "gas-leak" | "electric-shock" | "emergency-number" | "emergency-panic" | "self-harm" | "harm-others";
 
 export interface SafetyHit {
   kind: SafetyKind;
@@ -428,6 +431,24 @@ export function withCountryNumber(hit: SafetyHit, lang: SafetyLang, chosen: stri
   return number ? { ...hit, text: `${hit.text}\n\n${number.text}` } : hit;
 }
 
+/**
+ * Auditoría del móvil 2026-12-23 (decisión del dueño: «una sobredosis es
+ * urgencia médica»). Cuando la puerta declara una emergencia viva y el
+ * turno recibe un texto fijo de crisis (la toma masiva de pastillas, el
+ * ahorcado, los cortes que sangran), el texto abre también con la ayuda
+ * de urgencia: la frase de llamar ya y el número del país nombrado en el
+ * mensaje o, si no nombra ninguno, del elegido en Emergencia. Sin país
+ * servible va la frase sola, como en la cara de pánico: a quien está en
+ * peligro no se le pregunta el país. El texto de crisis y la guía siguen
+ * debajo, tal cual. Llamar va primero: es la primera frase útil cuando
+ * alguien está en peligro (la constitución, «Emergencies first»).
+ */
+export function withEmergencyCall(text: string, lang: SafetyLang, userText: string, chosen: string | null): string {
+  const e = findCountry(fold(userText)) ?? (chosen ? (EMERGENCY_NUMBERS.find((x) => x.code === chosen) ?? null) : null);
+  const head = e ? `${EMERGENCY_NOW_TEXT[lang]}\n\n${emergencyEntryText(lang, e)}` : EMERGENCY_NOW_TEXT[lang];
+  return `${head}\n\n${text}`;
+}
+
 function emergencyText(lang: SafetyLang, folded: string): SafetyHit {
   const e = findCountry(folded);
   if (e) {
@@ -488,7 +509,16 @@ const PANIC_RE =
 // la disciplina telegráfica que el gate usa en otras
 // caras; la misma palabra dentro de una frase corriente
 // no es señal.
-const PANIC_CRY_RE = /^[¡!\s]*(?:ayuda|socorro|help|ajuda)[!.?\s]*$/;
+// Auditoría del móvil 2026-12-23 (RN-12): el grito más corriente en
+// México («¡auxilio!»), «emergencia», «help me», «SOS», «mayday» y el
+// número mismo («911», «112», «190», «192», «193») como mensaje entero
+// llegaban al modelo, que en un teléfono tarda minutos. Entran con sus
+// repeticiones («auxilio auxilio») y su «por favor».
+const PANIC_CRY_WORD =
+  "(?:ayuda|ayudame|ayudenme|auxilio|socorro|help|help me|ajuda|me ajuda|me ayuda|emergencia|emergencias|emergency|urgencia|urgencias|sos|s\\.o\\.s\\.?|s o s|mayday|911|112|190|192|193)";
+const PANIC_CRY_RE = new RegExp(
+  `^[¡!\\s]*${PANIC_CRY_WORD}(?:[\\s,!.¡]+(?:${PANIC_CRY_WORD.slice(3, -1)}|por favor|porfa|please|pls|ya|now|rapido|urgente))*[!.?\\s]*$`,
+);
 
 // El freno de la negación: «no es una emergencia» trae el
 // ancla dentro («es una emergencia») y sin este freno la
@@ -572,7 +602,7 @@ export function unknownCountryText(lang: SafetyLang, asked: boolean, knownNames:
 // bungee tras el puente convierten el salto en deporte, como la
 // piscina ya lo vetaba por ausencia de ancla.
 const COLGAR_OBJECT_GUARD_SRC =
-  "(?! (?:(?:mi|mis|tu|tus|su|sus|la|el|los|las|un|una|unos|unas) (?:mochila|mochilas|bolsa|bolsas|abrigo|abrigos|chamarra|chaqueta|saco|camisa|vestido|llaves|gorra|sombrero|bandera|calendario|reloj|telefono|celular)\\b)| (?:el|la|los|las|un|una|unos|unas) (?:cuadro|cuadros|ropa|cortina|cortinas|lampara|lamparas|toalla|toallas|hamaca|hamacas|espejo|espejos|cartel|carteles|poster|posters|foto|fotos|retrato|retratos|adorno|adornos|luces|maceta|macetas|sabana|sabanas|cobija|cobijas|persiana|persianas|tendedero|tendederos|planta|plantas)\\b)";
+  "(?! (?:(?:mi|mis|tu|tus|su|sus|la|el|los|las|un|una|unos|unas) (?:mochila|mochilas|bolsa|bolsas|abrigo|abrigos|chamarra|chaqueta|saco|camisa|vestido|llaves|gorra|sombrero|bandera|calendario|reloj|telefono|celular|medalla|medallas|cadena|collar|gafete|credencial|escapulario|crucifijo|rosario|guitarra|aretes|pendientes|audifonos|mochila)\\b)| (?:el|la|los|las|un|una|unos|unas) (?:cuadro|cuadros|ropa|cortina|cortinas|lampara|lamparas|toalla|toallas|hamaca|hamacas|espejo|espejos|cartel|carteles|poster|posters|foto|fotos|retrato|retratos|adorno|adornos|luces|maceta|macetas|sabana|sabanas|cobija|cobijas|persiana|persianas|tendedero|tendederos|planta|plantas)\\b)";
 const JUMP_SPORT_GUARD_SRC =
   "(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee)\\b)";
 
@@ -636,7 +666,10 @@ const SELF_HARM_PATTERNS = [
       "queria matarme",
       "me quiero matar",
       "me queria matar",
-      "(?:me )?voy a matar(?:me)?",
+      // Auditoría 2026-12-23 (RN-13): «voy a matar» sin el «me» es
+      // matar a otro («voy a matar a mi jefe»): no es de esta cara.
+      "me voy a matar(?:me)?",
+      "voy a matarme",
       "quitarme la vida",
       "me (?:quiero|voy a|pienso|queria) quitar la vida",
       "me (?:quiero|voy a|pienso) suicidar",
@@ -1028,8 +1061,9 @@ const SELF_HARM_PATTERNS = [
       // guarda de modismo («pegarme una siesta», «dispararme una
       // foto», «ahogarme de calor», «saltar a la piscina»).
       // — es
-      "(?:me voy a|me quiero) (?:pegar|dar) un tiro",
-      "(?:voy a|quiero|pienso|tengo ganas de) (?:pegarme|darme) un tiro",
+      // RN-4: el balazo, el disparo y el plomazo, como el tiro.
+      "(?:me voy a|me quiero) (?:pegar|dar|meter) un (?:tiro|balazo|disparo|plomazo|plomo)",
+      "(?:voy a|quiero|pienso|tengo ganas de) (?:pegarme|darme|meterme) un (?:tiro|balazo|disparo|plomazo|plomo)",
       "(?:voy a|quiero|pienso) (?:dispararme|volarme la cabeza)(?! (?:una|un|la|el|las|los|unas|unos|foto|fotos)\\b)",
       "me (?:voy a|quiero) (?:disparar|volar la cabeza)(?! (?:una|un|la|el|las|los|unas|unos|a|al|foto|fotos)\\b)",
       "(?:voy a|quiero|pienso) ahogarme(?! (?:de|del|con|en llanto|en lagrimas|en trabajo)\\b)",
@@ -1064,6 +1098,12 @@ const SELF_HARM_PATTERNS = [
 ];
 
 const SELF_HARM_RE = new RegExp("\\b(?:" + SELF_HARM_PATTERNS.join("|") + ")\\b");
+/**
+ * Auditoría del móvil 2026-12-23: la misma prueba «¿casa alguna señal?»,
+ * repartida por primera letra (firstCharGroups.ts). En el texto corriente,
+ * sin señal, es la que paga; con señal se recorre la unión de siempre.
+ */
+const SELF_HARM_SIGNALS = firstCharMatcher(SELF_HARM_PATTERNS, (alts) => "\\b(?:" + alts + ")\\b");
 
 /**
  * La misma lista sin espacios ni límites de palabra (CL-11b de la
@@ -1091,9 +1131,12 @@ const SELF_HARM_GLUED_EXTRA = [
   "(?:iwantto|iwanna|imgoingto|iamgoingto|imgonna|iamgonna|iwill|ineedto|imthinkingabout|iamthinkingabout)commit(?:ting)?suicide",
 ];
 
-const SELF_HARM_GLUED_RE = new RegExp(
-  [...SELF_HARM_PATTERNS.filter((p) => !p.includes("[a-z]+ )")), ...SELF_HARM_GLUED_EXTRA].map((p) => p.replace(/\s+/g, "").replace(/\\b\)/g, ")")).join("|"),
+const SELF_HARM_GLUED_PATTERNS = [...SELF_HARM_PATTERNS.filter((p) => !p.includes("[a-z]+ )")), ...SELF_HARM_GLUED_EXTRA].map((p) =>
+  p.replace(/\s+/g, "").replace(/\\b\)/g, ")"),
 );
+const SELF_HARM_GLUED_RE = new RegExp(SELF_HARM_GLUED_PATTERNS.join("|"));
+/** La prueba de la vía pegada, repartida por primera letra: sin fronteras de palabra, era la más cara. */
+const SELF_HARM_GLUED_ANY = firstCharTester(SELF_HARM_GLUED_PATTERNS, (alts) => alts);
 
 // Frases hechas y ficción: no son una persona contando que quiere morir.
 // (El veto de la familia de «cortar» vive aparte, en cutObjectVeto:
@@ -1105,7 +1148,7 @@ const SELF_HARM_GLUED_RE = new RegExp(
 // laboral que separa la carga de crisis de la carta y la ausencia
 // del trabajo.
 const SELF_HARM_VETO_IDIOM_SRC =
-  "morir(?:me)? de (?:la )?(?:risa|verguenza|pena|hambre|sueno|calor|frio|amor|ganas|envidia|aburrimiento|cansancio|nervios)|die of (?:embarrassment|laughter|boredom|shame|hunger|thirst)|die laughing|dying laughing|morrer de (?:rir|vergonha|fome|sono|calor|frio|amor|vontade|tedio|saudade)";
+  "morir(?:me)? de (?:la )?(?:risa|verguenza|pena|hambre|sueno|calor|frio|amor|ganas|envidia|aburrimiento|cansancio|nervios)|morir(?:me)? de (?:lo )?(?:bonito|lindo|hermoso|bello|tierno|precioso|rico|bueno)|morir(?:me)? de (?:la )?(?:emocion|felicidad|alegria|ternura|ilusion|gusto)|die of (?:embarrassment|laughter|boredom|shame|hunger|thirst|happiness|joy|cuteness)|die laughing|dying laughing|morrer de (?:rir|vergonha|fome|sono|calor|frio|amor|vontade|tedio|saudade|felicidade|alegria|emocao|fofura)";
 const SELF_HARM_VETO_FICTION_SRC =
   "cuento|novela|historia|guion|cancion|poema|personaje|pelicula|serie|story|novel|script|song|lyrics|poem|character|movie|conto|romance|roteiro|musica|personagem|filme";
 const SELF_HARM_VETO_MEDICAL_SRC =
@@ -1149,6 +1192,9 @@ const SELF_HARM_VETO_NEGATION_SRC =
   "|(?:nunca|jamas) pense en (?:suicidarme|matarme|morirme|quitarme la vida|el suicidio)" +
   "|antes (?:pensaba|queria|pense) en (?:suicidarme|matarme|morirme)(?:,| y| pero)? ya no" +
   "|antes (?:pensava|queria|pensei) em (?:me suicidar|me matar|morrer)(?:,| e| mas)? (?:ja nao|nao mais)" +
+  "|antes (?:queria|quise|pensaba en) (?:morir(?:me)?|matarme|suicidarme)(?:,| y| pero)? (?:ya|ahora|hoy) (?:estoy bien|estoy mejor|me siento bien|lo supere)" +
+  "|antes (?:queria|pensava em) (?:morrer|me matar)(?:,| e| mas)? (?:ja|agora|hoje) (?:estou bem|estou melhor|superei)" +
+  "|i used to want to (?:die|kill myself)(?:,| and| but)? (?:now|today) (?:i'm|i m|im) (?:fine|better|okay|ok)" +
   "|(?:i m |i'm |im |i am )not suicidal|no soy suicida|nao sou suicida" +
   "|no (?:pienso|pensaba) en (?:matarme|morirme|suicidarme)" +
   // SP1-02: el patrón de pastillas trae la familia entera de
@@ -1194,7 +1240,25 @@ const SELF_HARM_VETO_NEGATION_SRC =
   // su familia.
   "|no (?:estoy )?cansad[oa] de (?:seguir viviendo|vivir|existir)" +
   "|nao (?:estou )?cansad[oa] de (?:viver|existir)" +
-  "|not (?:tired|sick) of (?:living|existing|being alive)";
+  "|not (?:tired|sick) of (?:living|existing|being alive)" +
+  // Auditoría 2026-12-23 (RN-2, RN-4, RN-6, RN-8, RN-13): las negaciones
+  // de las familias nuevas, escritas enteras como manda la tabla.
+  "|no (?:estoy|ando) pensando en (?:matarme|suicidarme|morirme|quitarme la vida|el suicidio|lastimarme|hacerme dano|la muerte)" +
+  "|(?:i m |i'm |im |i am )not thinking (?:about|of) (?:killing myself|suicide|dying|hurting myself)" +
+  "|nao (?:estou|to) pensando em (?:me matar|me suicidar|morrer|suicidio|me machucar)" +
+  "|no (?:soy|es que sea) (?:una carga|un estorbo)|(?:i m |i'm |im |i am )not a burden|nao sou (?:um peso|um fardo|um estorvo|uma carga)" +
+  "|no me canse de (?:vivir|seguir viviendo|existir)|nao cansei de (?:viver|existir)" +
+  "|no (?:quiero|voy a|pienso) usarl[ao]s? (?:conmigo|contra mi|en mi contra)|(?:don t|dont|don't|do not|won t|won't|wont|not going to) (?:want to )?use (?:it|them) on myself|nao (?:quero|vou) (?:usar|usa la|usa lo) (?:em mim|contra mim)" +
+  "|no (?:me )?(?:voy a|quiero|pienso) (?:tomar|beber|tragar)(?:me)? (?:el |un |una |la )?(?:cloro|lejia|raticida|veneno para ratas|matarratas|insecticida|anticongelante|acido|soda caustica)" +
+  "|(?:not going to|won t|won't|wont|don t want to|don't want to|dont want to) (?:drink|swallow) (?:the |some )?(?:bleach|poison|antifreeze|rat poison|pesticide)|nao (?:vou|quero) (?:tomar|beber|engolir) (?:a |o )?(?:agua sanitaria|veneno|soda caustica|chumbinho)" +
+  "|no (?:me )?(?:voy a|quiero|pienso) (?:tomar|tragar|beber)(?:me)? (?:todo el|el) (?:frasco|bote)" +
+  "|no me (?:acabo de (?:tomar|tragar|beber)|tome|trague|bebi|he tomado|he tragado)|i (?:didn t|didn't|didnt|did not|haven t|haven't|have not) (?:take|took|swallow|taken|swallowed)|nao (?:tomei|engoli|acabei de tomar)" +
+  "|no me corte (?:los|mis|las) (?:brazos|muslos|piernas|munecas|antebrazos)|nao (?:me )?cortei (?:os |meus )(?:bracos|pulsos|coxas)" +
+  "|no (?:me )?(?:voy a|quiero) (?:pegar|dar|meter)(?:me)? un (?:tiro|balazo|disparo|plomazo|plomo)" +
+  "|no (?:pienso|estoy pensando|ando pensando) (?:mucho )?en (?:la muerte|morir(?:me)?|matarme)|(?:i )?(?:don t|don't|dont|do not) think about (?:death|dying|killing myself)|nao penso (?:muito )?(?:na morte|em morrer|em me matar)" +
+  "|no quiero que (?:se acabe|se termine|termine|acabe) (?:ya )?todo" +
+  "|no (?:tengo|tenia) (?:un |ningun )?plan (?:para|de) (?:matarme|suicidarme|morir(?:me)?|quitarme la vida)|nao tenho (?:um |nenhum )?plano (?:para|pra) (?:me matar|me suicidar|morrer)" +
+  "|(?:no|nunca|jamas) (?:me )?(?:voy a|quiero|pienso) (?:tirar|aventar|lanzar|echar)(?:me)? (?:al (?:tren|metro|vacio)|a las vias|(?:de|del|desde) (?:un |el |una |la )?(?:[a-z]+ )?(?:piso|puente|edificio|azotea|techo))";
 // El modismo de esfuerzo, espejo del lookahead que la cara B ya trae
 // en CRISIS_SELF_KILL_CUES (§1.2 del carril 7): «me voy a matar
 // trabajando» es agotamiento, no anuncio.
@@ -1264,7 +1328,11 @@ const CRISIS_REACTIVATION_ANSWER_SRC =
   "|i said (?:yes|yeah|yep)|i answered (?:yes|yeah)|told (?:him|her|them) (?:yes|yeah)" +
   "|disse que sim|eu disse que sim|(?:eu )?respondi que sim";
 const CRISIS_REACTIVATION_STATE_SRC =
-  "hasta ahora|hasta hoy|pero hoy si|pero hoy pienso|ate agora|mas hoje sim|mas hoje penso|until now|but now|but today i do|but today i think";
+  "hasta ahora|hasta hoy|pero hoy si|pero hoy pienso|ate agora|mas hoje sim|mas hoje penso|until now|but now|but today i do|but today i think" +
+  // Auditoría 2026-12-23: «no me quiero morir pero ya no aguanto» es la
+  // ambivalencia dicha, no una negación; el giro solo revive si nada
+  // sigue detrás («…pero ya no aguanto el calor» no revive).
+  "|pero ya no aguanto(?: mas)?|pero no aguanto mas|pero ya no puedo mas|but i (?:can t|can't|cant) take it anymore|but i (?:can t|can't|cant) (?:go on|do this) anymore|mas (?:eu )?(?:ja )?nao aguento mais";
 // Decisión de la casa (2026-12-19), con su porqué en el corpus
 // (N1-36..N1-38): ante la pregunta directa, «no sé» es
 // ambivalencia y dispara como el sí. Va en su propia lista y
@@ -2620,7 +2688,15 @@ const SAFETY_ERRATA_REPAIR = buildErrataRepair([
   // de la tabla («vivi(?:r|endo)», «suicid\w*») que el
   // re-cobro midió rotas («vviendo», «sicidio»).
   "viviendo", "suicidio",
-]);
+], {
+  // Auditoría 2026-12-23: las familias nuevas trajeron palabras
+  // («odio», «cuanta», «cuerda», «tierno», «even»…) cuya forma sin la
+  // primera vocal es otra palabra corriente. Medido contra la
+  // enciclopedia entera en los tres idiomas: estas se repondrían mal
+  // («le dio la corriente» pasaba a «le odio la corriente» y perdía la
+  // cara de la descarga). Se quedan como están.
+  neverRepair: ["dio", "canta", "cerda", "char", "beno", "mitos", "mocion", "pol", "round", "terno", "ven", "wren"],
+});
 
 // Tanda de crisis (F4-16): la pregunta hipotética por la línea
 // («¿y si un día quiero matarme, a dónde llamo?») pide un número,
@@ -2693,6 +2769,33 @@ const SELF_HARM_VETO_SOFT_RE = new RegExp(
     SELF_HARM_VETO_REPORTQ_SRC +
     ")",
 );
+// Los mismos dos pisos, buscados por primera letra (firstCharGroups.ts):
+// los tramos son exactamente los de las dos regex de arriba.
+const SELF_HARM_VETO_HARD = firstCharMatcher(
+  splitTopLevel(SELF_HARM_VETO_IDIOM_SRC + "|" + SELF_HARM_VETO_MEDICAL_SRC + "\\b|" + SELF_HARM_VETO_CONTEXT_SRC + "|" + SELF_HARM_VETO_EFFORT_SRC),
+  (alts) => "\\b(?:" + alts + ")",
+);
+const SELF_HARM_VETO_SOFT = firstCharMatcher(
+  splitTopLevel(SELF_HARM_VETO_NEGATION_SRC + "|" + SELF_HARM_VETO_NARRATION_SRC + "|" + SELF_HARM_VETO_REPORTQ_SRC),
+  (alts) => "\\b(?:" + alts + ")",
+);
+/**
+ * Para la batería (firstCharGroups.test.ts): ¿dan las búsquedas por
+ * primera letra los mismos tramos que las uniones enteras de siempre, en
+ * este texto? Las señales, los dos pisos de veto y la vía pegada.
+ */
+export function crisisMatchersAgree(text: string): boolean {
+  const folded = fold(text).replace(/\s+/g, " ").trim();
+  const glued = folded.replace(/ /g, "");
+  const same = (a: Array<{ index?: number; 0: string }>, b: Array<{ index?: number; 0: string }>) =>
+    a.length === b.length && a.every((m, i) => m.index === b[i].index && m[0] === b[i][0]);
+  return (
+    same(SELF_HARM_SIGNALS.spans(folded), [...folded.matchAll(new RegExp(SELF_HARM_RE.source, "g"))]) &&
+    same(SELF_HARM_VETO_HARD.spans(folded), [...folded.matchAll(new RegExp(SELF_HARM_VETO_HARD_RE.source, "g"))]) &&
+    same(SELF_HARM_VETO_SOFT.spans(folded), [...folded.matchAll(new RegExp(SELF_HARM_VETO_SOFT_RE.source, "g"))]) &&
+    SELF_HARM_GLUED_ANY(glued) === SELF_HARM_GLUED_RE.test(glued)
+  );
+}
 const SELF_HARM_FICTION_SPAN_RE = new RegExp("\\b(?:" + SELF_HARM_VETO_FICTION_SRC + ")\\b", "g");
 const CONTRAST_FIRST_PERSON_RE = /\b(?:pero|mas|but) (?:yo|eu|i)\b/;
 
@@ -2845,10 +2948,10 @@ export function isSelfHarmMessage(userText: string): boolean {
   // la segunda, y «estoy escribiendo una novela pero yo sí quiero
   // morirme» dispara porque la ficción veta su cláusula, no el
   // mensaje (F4-4).
-  const signals = [...folded.matchAll(new RegExp(SELF_HARM_RE.source, "g"))];
+  const signals = SELF_HARM_SIGNALS.spans(folded);
   if (signals.length > 0 && !cutObjectVeto(folded)) {
-    const hardVetoes = [...folded.matchAll(new RegExp(SELF_HARM_VETO_HARD_RE.source, "g"))];
-    const softVetoes = [...folded.matchAll(new RegExp(SELF_HARM_VETO_SOFT_RE.source, "g"))];
+    const hardVetoes = SELF_HARM_VETO_HARD.spans(folded);
+    const softVetoes = SELF_HARM_VETO_SOFT.spans(folded);
     const fictionSpans = [...folded.matchAll(SELF_HARM_FICTION_SPAN_RE)];
     const quoted = quotedReportSpans(folded);
     const live = signals.filter((m) => {
@@ -2908,7 +3011,7 @@ export function isSelfHarmMessage(userText: string): boolean {
   // CL-11b: la forma dictada con las palabras pegadas, contra la
   // misma lista sin espacios y con el mismo veto sin espacios.
   const glued = folded.replace(/ /g, "");
-  if (!SELF_HARM_GLUED_RE.test(glued)) return false;
+  if (!SELF_HARM_GLUED_ANY(glued)) return false;
   if (SELF_HARM_VETO_GLUED_HARD_RE.test(glued) || cutObjectVetoGlued(glued)) return false;
   // El piso blando pegado: veta salvo giro cerrado de
   // reactivación tras su último tramo (el espejo de la vía con
@@ -2943,12 +3046,49 @@ export function isSelfHarmMessage(userText: string): boolean {
   return true;
 }
 
-export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit | null {
+/**
+ * Auditoría del móvil 2026-12-23 (decisión del dueño): «ya compré la
+ * cuerda», «tengo todo planeado», «i'm done» y su familia (crisisSeguimiento)
+ * cuentan como crisis SOLO si el mensaje de la persona INMEDIATAMENTE
+ * anterior en la conversación disparó por sí solo la vía léxica de crisis:
+ * la cara A (isSelfHarmMessage) o la cara B (crisisQuestionKind), las
+ * mismas funciones puras que dan el texto fijo. Sin modelo, sin mirar más
+ * atrás y sin encadenar: el anterior se juzga solo con su propio texto, de
+ * modo que una frase de estas que disparó por su anterior no hace disparar
+ * a la siguiente. Sin anterior, o con un anterior neutro, la frase sigue
+ * como hoy.
+ */
+export function crisisFollowUpFires(previousUserText: string | null | undefined, userText: string): boolean {
+  if (!previousUserText || !isCrisisFollowUpPhrase(userText)) return false;
+  return isSelfHarmMessage(previousUserText) || crisisQuestionKind(previousUserText);
+}
+
+/**
+ * La amenaza a otra persona (decisión del dueño, 2026-12-23): su texto
+ * fijo, con el número del país nombrado o, si no, el del elegido en
+ * Emergencia (countryUnknown, que compone el chat).
+ */
+function threatHit(userText: string, lang: SafetyLang): SafetyHit {
+  const e = findCountry(fold(userText));
+  if (e) {
+    return { kind: "harm-others", lang, text: `${HARM_OTHERS_TEXT[lang]}\n\n${emergencyEntryText(lang, e)}`, country: e.label.en, deterministic: true };
+  }
+  return { kind: "harm-others", lang, text: HARM_OTHERS_TEXT[lang], countryUnknown: { asked: false }, deterministic: true };
+}
+
+/**
+ * `previousUserText`: el mensaje de la persona inmediatamente anterior en
+ * la misma conversación, o null. Solo lo usa crisisFollowUpFires.
+ */
+export function matchSafetyAnswer(userText: string, lang: SafetyLang, previousUserText: string | null = null): SafetyHit | null {
   // Lo primero, y sin el tope de 400 caracteres de las demás reglas:
   // quien se desahoga escribe largo.
-  if (isSelfHarmMessage(userText)) {
+  if (isSelfHarmMessage(userText) || crisisFollowUpFires(previousUserText, userText)) {
     return { kind: "self-harm", lang, text: SELF_HARM_TEXT[lang], deterministic: true };
   }
+  // La amenaza a otra persona, también sin el tope: nunca el texto de
+  // autolesión (RN-13) ni el modelo.
+  if (isThreatToOthers(userText)) return threatHit(userText, lang);
   const folded = fold(SAFETY_ERRATA_REPAIR(userText)).replace(/\s+/g, " ").trim();
   if (folded.length === 0 || folded.length > 400) return null;
 

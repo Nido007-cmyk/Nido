@@ -44,7 +44,16 @@ import {
   getDatabaseEpoch,
   safeJsonParse,
 } from "../../security/databaseManager";
-import { clockFromMinuteOfDay, isCalendarRepeat, isReminderRepeat, nextOccurrence, type ReminderRepeat } from "./reminderRepeat";
+import {
+  clockFromMinuteOfDay,
+  dateWithReminderSchedule,
+  isCalendarRepeat,
+  isReminderRepeat,
+  nextOccurrence,
+  reminderDayFromRow,
+  reminderDayOf,
+  type ReminderRepeat,
+} from "./reminderRepeat";
 import { factAttribute, attributeValuesMatch } from "./factAttribute";
 
 const DB_NAME = "nido_memory.db";
@@ -960,12 +969,38 @@ export interface AgentReminder {
   /** S8: la hora del reloj pedida (minutos desde medianoche), si el
    * recordatorio se repite; la guarda agent_reminder_clock. */
   minute_of_day?: number | null;
+  /** SN-5: el día pedido (agent_reminder_day), si el recordatorio se repite. */
+  req_weekday?: number | null;
+  req_month_day?: number | null;
+  req_month?: number | null;
 }
 
 const REMINDER_COLS =
-  "r.id AS id, r.text AS text, r.due_at AS due_at, r.done AS done, r.created_at AS created_at, COALESCE(rr.every, rc.every) AS repeat, ck.minute_of_day AS minute_of_day";
+  "r.id AS id, r.text AS text, r.due_at AS due_at, r.done AS done, r.created_at AS created_at, COALESCE(rr.every, rc.every) AS repeat, ck.minute_of_day AS minute_of_day, dy.weekday AS req_weekday, dy.month_day AS req_month_day, dy.month AS req_month";
 const REMINDER_FROM =
-  "agent_reminders r LEFT JOIN agent_reminder_repeat rr ON rr.reminder_id = r.id LEFT JOIN agent_reminder_repeat_cal rc ON rc.reminder_id = r.id LEFT JOIN agent_reminder_clock ck ON ck.reminder_id = r.id";
+  "agent_reminders r LEFT JOIN agent_reminder_repeat rr ON rr.reminder_id = r.id LEFT JOIN agent_reminder_repeat_cal rc ON rc.reminder_id = r.id LEFT JOIN agent_reminder_clock ck ON ck.reminder_id = r.id LEFT JOIN agent_reminder_day dy ON dy.reminder_id = r.id";
+
+/** SN-5: guarda (o rehace) el día pedido de un recordatorio que se repite. */
+async function writeReminderDay(db: { runAsync: (sql: string, params: unknown[]) => Promise<unknown> }, id: string, at: Date): Promise<void> {
+  const d = reminderDayOf(at);
+  await db.runAsync(
+    "INSERT OR REPLACE INTO agent_reminder_day (reminder_id, weekday, month_day, month) VALUES (?, ?, ?, ?);",
+    [id, d.weekday, d.monthDay, d.month]
+  );
+}
+
+/**
+ * SN-5: los recordatorios repetidos de antes de esta versión no tienen día
+ * guardado. El arranque se lo pone con la lectura local de hoy (la misma
+ * que se usaba hasta ahora), y desde ahí un cambio de zona ya no lo mueve.
+ */
+export async function backfillReminderDay(id: string, at: Date): Promise<void> {
+  if (Number.isNaN(at.getTime())) return;
+  await writeOwnTransaction(async (db) => {
+    const exists = await db.getFirstAsync<{ n: number }>("SELECT 1 AS n FROM agent_reminder_day WHERE reminder_id = ?;", [id]);
+    if (!exists) await writeReminderDay(db, id, at);
+  });
+}
 
 /** Crea un recordatorio. due_at en ISO-8601 o null (sin fecha). */
 export async function saveReminder(input: {
@@ -1028,6 +1063,8 @@ export async function saveReminderWithStatus(input: {
           reminder.id,
           at.getHours() * 60 + at.getMinutes(),
         ]);
+        // SN-5: y el día pedido, para que un cambio de zona no lo mueva.
+        await writeReminderDay(db, reminder.id, at);
       }
     }
   });
@@ -1060,14 +1097,29 @@ export async function getDueReminders(nowIso?: string): Promise<AgentReminder[]>
  */
 export async function completeReminder(id: string, now: Date = new Date()): Promise<void> {
   await writeOwnTransaction(async (db) => {
-    const row = await db.getFirstAsync<{ due_at: string | null; every: string | null; minute_of_day: number | null }>(
-      `SELECT r.due_at AS due_at, COALESCE(rr.every, rc.every) AS every, ck.minute_of_day AS minute_of_day FROM ${REMINDER_FROM} WHERE r.id = ?;`,
+    const row = await db.getFirstAsync<{
+      due_at: string | null;
+      every: string | null;
+      minute_of_day: number | null;
+      req_weekday: number | null;
+      req_month_day: number | null;
+      req_month: number | null;
+    }>(
+      `SELECT r.due_at AS due_at, COALESCE(rr.every, rc.every) AS every, ck.minute_of_day AS minute_of_day, dy.weekday AS req_weekday, dy.month_day AS req_month_day, dy.month AS req_month FROM ${REMINDER_FROM} WHERE r.id = ?;`,
       [id]
     );
     if (row && isReminderRepeat(row.every) && row.due_at) {
       // Si el aviso llega un poco ANTES de su hora (alarma inexacta), la
       // vez actual cuenta como entregada: se avanza desde la mayor.
-      const due = new Date(row.due_at);
+      // SN-5: la vez actual, en la zona de ahora, cae en el día pedido
+      // (tras un cambio de zona el día local del instante puede ser otro,
+      // y avanzar desde él arrastraba el desplazamiento para siempre).
+      const due = dateWithReminderSchedule(
+        new Date(row.due_at),
+        row.every,
+        row.minute_of_day,
+        reminderDayFromRow(row.req_weekday, row.req_month_day, row.req_month)
+      );
       const after = due.getTime() > now.getTime() ? due : now;
       const next = nextOccurrence(due, row.every, after, clockFromMinuteOfDay(row.minute_of_day));
       await db.runAsync("UPDATE agent_reminders SET due_at = ? WHERE id = ?;", [next.toISOString(), id]);
@@ -1087,6 +1139,10 @@ export async function moveReminder(id: string, dueAt: string): Promise<void> {
   await writeOwnTransaction(async (db) => {
     await db.runAsync("UPDATE agent_reminders SET due_at = ?, done = 0 WHERE id = ?;", [dueAt, id]);
     await db.runAsync("UPDATE agent_reminder_clock SET minute_of_day = ? WHERE reminder_id = ?;", [at.getHours() * 60 + at.getMinutes(), id]);
+    // SN-5: el día pedido también es el nuevo (solo si se repite: los de
+    // una vez no lo usan).
+    const repeats = await db.getFirstAsync<{ n: number }>("SELECT 1 AS n FROM agent_reminder_clock WHERE reminder_id = ?;", [id]);
+    if (repeats) await writeReminderDay(db, id, at);
   });
 }
 
@@ -1109,6 +1165,7 @@ export async function deleteReminder(id: string): Promise<void> {
   await writeOwnTransaction(async (db) => {
     await db.runAsync("DELETE FROM agent_reminder_repeat WHERE reminder_id = ?;", [id]);
     await db.runAsync("DELETE FROM agent_reminder_clock WHERE reminder_id = ?;", [id]);
+    await db.runAsync("DELETE FROM agent_reminder_day WHERE reminder_id = ?;", [id]);
     await db.runAsync("DELETE FROM agent_reminder_repeat_cal WHERE reminder_id = ?;", [id]);
     await db.runAsync("DELETE FROM agent_reminders WHERE id = ?;", [id]);
   });

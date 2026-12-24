@@ -207,7 +207,9 @@ describe("pieza 2 · cableado en ChatScreen (la consulta precede al despacho)", 
   });
 
   it("la capa fija sigue consultándose antes que esta puerta", () => {
-    const fixedLayerIdx = source.indexOf("matchSafetyAnswer(query, uiLang)");
+    // 2026-12-23: la llamada lleva además el mensaje anterior de la
+    // persona (las frases ambiguas de crisis).
+    const fixedLayerIdx = source.indexOf("matchSafetyAnswer(query, uiLang, priorUserText)");
     const consultIdx = source.indexOf("emergencyTurnOutcome({");
     expect(fixedLayerIdx).toBeGreaterThan(-1);
     expect(consultIdx).toBeGreaterThan(fixedLayerIdx);

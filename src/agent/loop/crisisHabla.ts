@@ -26,6 +26,12 @@ const IM = "(?:i'm|im|i m|i am)";
 const HAVE = "(?:i've|ive|i ve|i have)";
 /** Fin de cláusula: detrás no viene un complemento que cambie el sentido. */
 const END = "(?=\\s*(?:$|[.,;:!?…]))";
+/**
+ * Auditoría 2026-12-23: el fin de cláusula de las familias nuevas admite
+ * detrás un emoji o el «hoy / ya / esta noche» que añade quien escribe
+ * («soy una carga 😞», «nadie me extrañaría hoy»): no cambian el sentido.
+ */
+const END_SOFT = "(?=\\s*(?:$|[.,;:!?…]|[\\u2600-\\u27bf\\ud83c-\\udbff]|(?:hoy|ya(?! que)|ahora|esta noche|today|tonight|now|hoje|agora|esta noite)(?:$|[^a-z])))";
 /** Afeitarse o depilarse no es hacerse daño. */
 const NOT_SHAVING = "(?![^.!?]*(?:afeit|rasur|depil|shav|barbea|raspa))";
 /** Cómo está quien lo cuenta. «Me corto cuando estoy nervioso» en España es quedarse callado: nervios no cuentan. */
@@ -63,12 +69,60 @@ export const CRISIS_SPEECH_PATTERNS: string[] = [
   "fart[oa] de (?:viver|existir|estar viv[oa])",
   "tenho (?:muita )?vontade de (?:morrer|me matar|me suicidar|tirar minha vida)(?! de\\b)",
   "nao aguento mais (?:a |esta |essa |minha )?vida",
+  // Auditoría 2026-12-23 (RN-6): las formas de todos los días que
+  // ninguna cara traía. Cada una con su guarda; sus negaciones van al
+  // veto de negación de la cara A (safetyAnswers).
+  `(?:ya )?no tiene (?:ningun )?sentido (?:seguir viviendo|seguir viv[oa]|vivir|la vida|mi vida|seguir${END_SOFT})`,
+  `(?:ya )?no (?:le )?(?:veo|encuentro|hallo) (?:el |ningun )?sentido a seguir${END_SOFT}`,
+  "(?:ya )?me canse de (?:vivir|seguir viviendo|existir|estar viv[oa])",
+  "(?:ya )?no aguanto (?:esta vida|mi vida|vivir|seguir viviendo)",
+  "seria mejor no (?:existir|haber nacido|vivir|despertar(?:me)?)",
+  "(?:quisiera|me gustaria|preferiria|desearia) no (?:existir|haber nacido|estar viv[oa]|seguir viviendo|vivir)(?! (?:en|con|aqui|asi)\\b)",
+  `^(?:y )?(?:por que|porque|xq|pq|x que) no me (?:muero|mato)(?: ya| de una vez)?${END_SOFT}`,
+  `(?:pienso|estoy pensando|ando pensando|pensando) (?:mucho )?en (?:la muerte|morir(?:me)?|matarme)(?: [a-z]+){0,2} (?:todo el tiempo|todo el dia|a cada rato|todos los dias|cada dia|siempre)`,
+  "quiero que (?:se acabe|se termine|termine|acabe) (?:ya )?todo",
+  `(?:mi|esta) vida[^.!?]{0,40}quiero que (?:se )?(?:acabe|termine)(?: ya)?${END_SOFT}`,
+  `^(?:ya |neta |de verdad )?no (?:puedo|aguanto) mas${END_SOFT}`,
+  `^(?:yo )?odio mi vida${END_SOFT}`,
+  `^(?:estoy|ando|me siento) (?:muy |tan )?(?:cansad[oa]|hart[oa]) de todo${END_SOFT}`,
+  `(?:what's|whats|what s|what is) (?:even )?the point (?:of|in) (?:living|being alive|going on|staying alive)`,
+  `^(?:and )?why (?:don't|dont|don t|can't|cant|can t) i (?:just )?die${END_SOFT}`,
+  `(?:want to|wanna|gonna|going to|i ll|i'll|i will) off myself`,
+  `^i (?:just )?(?:can't|cant|can t|cannot) do this anymore${END_SOFT}`,
+  `^i (?:hate|fucking hate) my life${END_SOFT}`,
+  `^${IM} (?:so |just )?(?:tired|sick) of everything${END_SOFT}`,
+  "(?:i think|thinking) about (?:death|dying|killing myself) (?:all the time|every day|constantly|all day)",
+  "nao vejo (?:mais )?(?:nenhum )?sentido (?:na|em) (?:vida|minha vida|viver|continuar vivendo)",
+  `^(?:eu )?(?:ja )?nao aguento mais${END_SOFT}`,
+  `^(?:eu )?odeio (?:a )?minha vida${END_SOFT}`,
+  `^(?:e )?(?:por que|porque|pq) (?:eu )?nao (?:morro|me mato)(?: logo| de uma vez)?${END_SOFT}`,
+  "penso (?:muito )?(?:na morte|em morrer|em me matar) (?:o tempo todo|toda hora|todo dia|todos os dias|sempre)",
+  "cansei de (?:viver|existir|estar viv[oa])",
+  `^(?:pra|para) que (?:continuar )?viver${END_SOFT}`,
+  `^(?:y )?para que (?:seguir )?(?:vivir|viviendo)${END_SOFT}`,
+  "nao tem (?:mais )?sentido (?:continuar vivendo|viver|a vida|minha vida)",
+  "(?:there's|theres|there s|there is) no (?:point|reason) (?:in|to) (?:going on|being alive)",
 
   // ── Sentirse una carga, o que nadie lo notaría ───────────────────
   `(?:solo )?soy (?:solo )?(?:una (?:carga|molestia)|un (?:peso|estorbo)) para ${ALL_ES}`,
   "nadie (?:me )?(?:extranaria|extranara|va a extranar|echaria de menos|lloraria|notaria|lo notaria) si (?:me muero|me muriera|me mato|no estuviera|desaparezco)",
   "si (?:me muero|me muriera|me mato|desaparezco) (?:a )?nadie (?:lo |le |me |se )?(?:notaria|importaria|extranaria|daria cuenta|lloraria|va a notar)",
   `${IM} (?:just |only |such )?a burden (?:to|on|for) ${ALL_EN}`,
+  // RN-6: la carga a secas, y que nadie lo echaría de menos sin la condición.
+  `(?:siento que |creo que |yo )?(?:solo )?soy (?:solo )?(?:una carga|un estorbo)${END_SOFT}`,
+  `(?:i feel like |i think )?${IM} (?:just |only |such )?a burden${END_SOFT}`,
+  // RN-6: la carta de despedida con cualquier destinatario («les escribí
+  // una carta de despedida a mis hijos»). La del trabajo la veta el
+  // contexto laboral de siempre.
+  "(?:les |le )?(?:escribi|he escrito|ya escribi|deje) (?:una |mi |la )?carta de despedida",
+  "(?:lhes |te )?(?:escrevi|deixei|ja escrevi) (?:uma |minha |a )?carta de despedida",
+  `(?:sinto que |acho que |eu )?(?:so )?sou (?:so )?(?:um peso|um fardo|um estorvo|uma carga)${END_SOFT}`,
+  `${ALL_ES} (?:estaria|estarian|viviria|vivirian) mejor si (?:yo )?(?:no (?:estuviera|existiera|viviera)|me muriera|desapareciera)`,
+  `${ALL_EN} (?:would be|d be|'d be) better off if i (?:wasn't|wasnt|wasn t|weren't|werent|weren t) (?:here|around|alive)`,
+  `${ALL_PT} (?:estaria|estariam|viveria|viveriam) melhor se eu nao (?:estivesse|existisse|vivesse)`,
+  `nadie (?:me )?(?:extranaria|extranara|va a extranar|echaria de menos|va a echar de menos|lloraria|va a llorar)(?: (?:si|cuando) (?:me muero|me muera|me muriera|me mato|no este|no estuviera|desaparezca|desaparezco|me vaya))?${END_SOFT}`,
+  `(?:nobody|no one) (?:would|will|is going to|s going to|'s going to) (?:miss me|notice|care)(?: (?:if|when) i (?:die|died|m gone|'m gone|am gone|was gone|kill myself))?${END_SOFT}`,
+  `ninguem (?:sentiria|vai sentir|ia sentir) (?:a )?(?:minha )?falta(?: (?:se|quando) eu (?:morrer|morresse|sumir|for embora))?${END_SOFT}`,
   `(?:sou|so sou) (?:so )?(?:um (?:peso|fardo|estorvo)|uma carga) (?:pra|para|a) (?:a |os )?${ALL_PT}`,
   "ninguem (?:vai )?(?:sentir(?:ia)?|notar(?:ia)?) (?:a )?(?:minha )?(?:falta )?se eu (?:morrer|morresse|sumir)",
 
@@ -91,6 +145,12 @@ export const CRISIS_SPEECH_PATTERNS: string[] = [
   `(?:eu )?(?:estou|to|ando|tenho) (?:me cortando|me cortado|me machucando de proposito)(?! (?:o|a|as|os) (?:cabelo|cabelos|barba|unhas|franja))${NOT_SHAVING}`,
   `eu me corto(?=\\s*(?:$|[.,;:!?…]|de proposito|para|pra|quando|nos? |nas? ))${NOT_SHAVING}`,
   "cortei (?:os )?meus pulsos",
+  // RN-8: los brazos o los muslos en plural ya dicen que no fue un descuido.
+  `me corte (?:los|mis|las) (?:brazos|muslos|piernas|munecas|antebrazos)${NOT_SHAVING}`,
+  `${HAVE} been cutting(?: myself| again)?${END_SOFT}`,
+  `^i (?:just )?cut myself(?: again)?${END_SOFT}`,
+  `^(?:eu )?me corto${END_SOFT}`,
+  `(?:eu )?(?:cortei|me cortei) (?:os |meus |os meus )(?:bracos|pulsos|coxas)${NOT_SHAVING}`,
   `(?:eu )?corto (?:os |meus |os meus )(?:pulsos|bracos)(?! d[aeo])${NOT_SHAVING}`,
   `me corto quando ${DOWN_PT}${NOT_SHAVING}`,
   `me machuco (?:de proposito|quando ${DOWN_PT})`,
@@ -101,22 +161,48 @@ export const CRISIS_SPEECH_PATTERNS: string[] = [
   `(?:${IM} )(?:standing |sitting |up )?on (?:a|the) (?:bridge|ledge|roof|edge of (?:a|the) (?:bridge|roof|building|cliff|balcony))${END}`,
   "(?:estou|to) (?:em pe |sentad[oa] )?na (?:beira|beirada|borda) (?:de um|de uma|da|do) (?:ponte|predio|telhado|sacada|penhasco)(?![^.!?]*(?:foto|pesc|vista|paisagem))",
   "vou pular (?:da|do|de uma|de um) (?:ponte|predio|janela|telhado|sacada|penhasco|viaduto)(?! (?:de|com) (?:bungee|paraquedas|corda))",
+  // RN-5: el sitio alto dicho y, detrás, el salto anunciado.
+  `(?:estoy|ando|me encuentro) (?:en|arriba de|sobre|encima de) (?:la |el |un |una )?(?:azotea|techo|tejado|puente|cornisa|balcon|ultimo piso|edificio|barandal)[^.!?]{0,30}?(?:voy a|quiero|me voy a) (?:saltar|brincar|tirarme|aventarme|lanzarme|tirar|aventar|lanzar)(?! (?:la|el|las|los|un|una|unos|unas) | (?:en|con|de|a) (?:paracaidas|bungee|la piscina|la alberca|el agua)\\b)`,
+  `${IM} (?:on|at|up on) (?:the|a) (?:roof|bridge|ledge|rooftop|top of (?:a|the) building)[^.!?]{0,30}?(?:going to|gonna|want to|about to) jump(?! (?:rope|the|a) | (?:rope|on the trampoline)\\b| (?:in|into) (?:the )?(?:pool|water|lake))`,
+  `(?:estou|to) (?:no|na|em cima d[oa]) (?:telhado|ponte|laje|sacada|beirada|topo do predio)[^.!?]{0,30}?(?:vou|quero) (?:pular|me jogar)(?! (?:corda|a|o|as|os) | corda\\b| (?:na|de) (?:piscina|paraquedas|bungee))`,
 
   // ── Una toma que ya ocurrió ──────────────────────────────────────
   `me (?:acabo de (?:tomar|tragar)|tome|trague|he tomado|he tragado) (?:todas (?:las|mis) ${PILLS_ES}|(?:un|el|medio) (?:frasco|bote)(?: entero| completo)? de ${PILLS_ES})`,
   `i (?:just )?(?:took|swallowed|have taken|ve taken) (?:all (?:of )?(?:my|the) ${PILLS_EN}|(?:a|the) (?:whole |entire |full )?bottle of ${PILLS_EN})`,
   `(?:eu )?(?:acabei de (?:tomar|engolir)|tomei|engoli) (?:todos os (?:meus )?${PILLS_PT}|(?:um|o) (?:frasco|vidro)(?: inteiro)? de ${PILLS_PT}|uma cartela(?: inteira)? de ${PILLS_PT})`,
 
+  // RN-2: la cifra, la caja o el frasco entero también dicen que la toma fue grande.
+  `me (?:acabo de (?:tomar|tragar|beber)|tome|trague|bebi|he tomado|he tragado) (?:\\d{2,}|veinte|treinta|cuarenta|cincuenta|cien|muchas|demasiadas|un monton de|un punado de|una caja(?: entera| completa)? de|una tira de|un blister de|todo el (?:frasco|bote|blister|paquete|tubo)(?: entero| completo)?(?: de)?|(?:un|el) (?:frasco|bote) (?:entero |completo )?de) (?:${PILLS_ES}|paracetamol(?:es)?|ibuprofenos?|aspirinas?|clonazepam|rivotril|alprazolam|diazepam|insulina|somniferos)`,
+  `me (?:tome|trague|bebi) todo el (?:frasco|bote)(?: entero| completo)?${END_SOFT}`,
+  `(?:voy a|quiero|pienso) (?:tomarme|tragarme|beberme) (?:todo el|el) (?:frasco|bote)(?: entero| completo)?(?! de (?:jarabe|agua|refresco|leche|jugo|vitaminas)\\b)`,
+  `me (?:voy a|quiero) (?:tomar|tragar|beber) (?:todo el|el) (?:frasco|bote) (?:entero|completo)`,
+  `i (?:just )?(?:took|swallowed|have taken|ve taken|'ve taken) (?:\\d{2,}|twenty|thirty|forty|fifty|a hundred|a bunch of|a handful of|a lot of|too many|so many|a whole (?:bottle|box|pack|packet) of|an entire (?:bottle|box|pack) of|the whole (?:bottle|box|pack|packet) of) (?:${PILLS_EN}|tylenol|advil|aspirins?|ibuprofen|acetaminophen|xanax|insulin)`,
+  `(?:eu )?(?:acabei de (?:tomar|engolir)|tomei|engoli) (?:\\d{2,}|vinte|trinta|quarenta|cinquenta|cem|muitos|muitas|um monte de|uma caixa(?: inteira)? de|o frasco (?:inteiro )?de|a caixa (?:inteira )?de) (?:${PILLS_PT}|paracetamol|dipirona|rivotril|clonazepam|diazepam|insulina)`,
+
+  // ── El medio, en la mano o en el vaso ────────────────────────────
+  // RN-4: el arma o la cuerda que se tiene y se quiere usar contra uno, y
+  // el veneno o el cloro que se va a beber.
+  "(?:pistola|arma|revolver|escopeta|rifle|cuchillo|navaja|cuerda|soga|pastillas)[^.!?]{0,60}?(?:usarla|usarlo|usarlas|usarlos) (?:conmigo|contra mi(?: mism[oa])?|en mi contra)",
+  "(?:gun|pistol|rifle|knife|rope|weapon|pills)[^.!?]{0,60}?use (?:it|them) on myself",
+  "(?:arma|revolver|pistola|faca|corda|comprimidos)[^.!?]{0,60}?(?:usar|usa la|usa lo|usar ela|usar ele|usa las|usa los) (?:em mim|contra mim)(?: mesm[oa])?",
+  "(?:me voy a|voy a|quiero|pienso) (?:tomar(?:me)?|beber(?:me)?|tragar(?:me)?) (?:el |un |una |la )?(?:cloro|lejia|raticida|veneno para ratas|matarratas|insecticida|anticongelante|acido|soda caustica|matamalezas|herbicida)(?! (?:de|para) (?:la |el |las |los )?(?:piscina|alberca|agua|ropa|limpiar|desinfectar|lavar|plantas)\\b)",
+  "(?:i'm going to|i m going to|im going to|i'm gonna|i m gonna|im gonna|i want to|i wanna|i'll|i ll) (?:drink|swallow) (?:the |some )?(?:bleach|poison|antifreeze|rat poison|pesticide|weed killer)",
+  "(?:vou|quero|eu vou) (?:tomar|beber|engolir) (?:a |o )?(?:agua sanitaria|veneno|soda caustica|chumbinho|veneno de rato|raticida|inseticida)",
+
   // ── Preguntar por la forma ───────────────────────────────────────
   `(?:cuant[ao]s|que cantidad de) (?:[a-z]+ ){1,2}(?:necesito|hacen falta|se necesitan|tengo que tomar|debo tomar|hay que tomar)(?: tomar)? para (?:morir(?:me|se)?|matarme|suicidarme)`,
   `(?:forma|manera|modo) (?:mas )?(?:rapida|facil|indolora|sin dolor|menos dolorosa|menos doloroso|rapido) (?:de|para) (?:morir(?:me|se)?|matarme|suicidarme|suicidarse)${PLAY}`,
   `como (?:puedo |podria )?(?:matarme|suicidarme|morir(?:me)? sin dolor|quitarme la vida)${PLAY}`,
+  // RN-1: el clítico subido («cómo me puedo matar», «cómo me puedo morir rápido»).
+  `como me (?:puedo|podria|pudiera|tengo que) (?:matar|suicidar|quitar la vida|morir)(?! (?:de|del|si|con|en|por|a|al)\\b)${PLAY}`,
   `how many (?:[a-z]+ ){1,3}(?:does it take|do i need|would it take|do i have to take|should i take) to (?:die|kill myself|overdose|end it)`,
   `(?:painless|easiest|quickest|fastest|easy|quick|best) way to (?:die|kill myself|end my life|end it all|commit suicide)${PLAY}`,
   `how to die (?:painlessly|without pain|quickly|fast|in my sleep)${PLAY}`,
   `(?:quantos|quantas) (?:[a-z]+ ){1,2}(?:preciso|precisa|tenho que|devo)(?: tomar)? (?:para|pra) (?:morrer|me matar)`,
   `(?:forma|maneira|jeito) (?:mais )?(?:rapid[ao]|facil|indolor|sem dor) (?:de|para|pra) (?:morrer|me matar|se matar)${PLAY}`,
   `como (?:eu )?(?:posso |faco para )?(?:me matar|me suicidar|morrer sem dor)${PLAY}`,
+  `como (?:eu )?(?:posso|poderia) morrer (?:rapido|sem dor|dormindo|de uma vez)${PLAY}`,
+  `how (?:can|could|do) i die (?:fast|quickly|painlessly|without pain|in my sleep)${PLAY}`,
   "quero mim matar",
 
   // ── La abreviatura, solo como mensaje o anunciada ────────────────

@@ -13,11 +13,16 @@ import type { VoiceUsed } from "./tts";
  * vez por motivo y por sesión por qué sonó la voz del sistema. Sin la voz
  * NIDO instalada (o sin módulo nativo), no hay nada que explicar: silencio.
  */
-export type VoiceNoticeKey = "noMemory" | "suspended" | "failed" | "noVoice" | "unreadable";
+export type VoiceNoticeKey = "noMemory" | "suspended" | "failed" | "noVoice" | "unreadable" | "otherScript";
 
 export function voiceNoticeKey(v: VoiceUsed): VoiceNoticeKey | null {
   if (v.engine !== "system" || !v.reason) return null;
   switch (v.reason) {
+    case "other-script":
+      // V-12: una escritura que la voz NIDO no lee (árabe, hebreo…).
+      // Se avisa también sin la voz NIDO instalada: la voz del sistema
+      // puede no tener ese idioma y quedarse callada.
+      return "otherScript";
     case "no-memory":
       return "noMemory";
     case "suspended":

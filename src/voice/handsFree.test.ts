@@ -10,6 +10,7 @@ import {
   __resetHandsFreeForTests,
   HANDS_FREE_MAX_MISSES,
   isHandsFreeActive,
+  isCourtesyOnly,
   isStopPhrase,
   normalizeUtterance,
   startHandsFree,
@@ -82,6 +83,8 @@ describe("frases de parada", () => {
   it.each([
     "Terminar", "¡Basta!", "adiós", "vale, terminar", "Terminar, gracias", "Stop", "goodbye", "That's all",
     "ok bye", "tchau", "pode parar", "Chega", "eso es todo", "salir", "parar",
+    // H-9: las órdenes largas que quedan en lugar de las palabras sueltas.
+    "cerrar", "end conversation", "terminar a conversa",
     // V-3: «ya está» es frase de parada aunque «ya» sea también relleno.
     "ya está", "bueno, ya está", "ya está, gracias",
   ])("«%s» cierra la conversación", (t) => {
@@ -99,6 +102,10 @@ describe("frases de parada", () => {
     // «sal» puede ser la sal de una receta que se está dictando, y «para»
     // es demasiado común como palabra entera. «parar» y «salir» siguen.
     "para.", "nido, para", "sal", "sal, por favor",
+    // H-9 (resto): «fin», «cierra», «end» y «pare» sueltas son también
+    // respuestas corrientes («¿cómo acaba?», «¿abro o cierro?», «que pare»)
+    // y no cierran; las órdenes largas sí («cerrar», «end conversation»).
+    "fin", "Fin.", "cierra", "cierra, por favor", "end", "End.", "pare", "pare, gracias",
   ])("«%s» no la cierra", (t) => {
     expect(isStopPhrase(t)).toBe(false);
   });
@@ -210,6 +217,41 @@ describe("el bucle de la conversación", () => {
     expect(log.filter((l) => l === "listen")).toHaveLength(1);
   });
 
+  it("H-8: Terminar mientras piensa corta también la respuesta en curso", async () => {
+    const { deps } = fakes(["hola"]);
+    deps.stopThinking = vi.fn();
+    deps.submit = vi.fn(() => new Promise<HandsFreeTurn>(() => {}));
+    const s = startHandsFree(deps);
+    await vi.waitFor(() => expect(deps.submit).toHaveBeenCalled());
+    s.end();
+    await expect(s.done).resolves.toBe("user");
+    expect(deps.stopThinking).toHaveBeenCalledTimes(1);
+  });
+
+  it("H-8: al pasar a segundo plano o salir del chat la respuesta sigue (no se corta)", async () => {
+    for (const reason of ["background", "unmount"] as const) {
+      __resetHandsFreeForTests();
+      const { deps } = fakes(["hola"]);
+      deps.stopThinking = vi.fn();
+      deps.submit = vi.fn(() => new Promise<HandsFreeTurn>(() => {}));
+      const s = startHandsFree(deps);
+      await vi.waitFor(() => expect(deps.submit).toHaveBeenCalled());
+      s.end(reason);
+      await expect(s.done).resolves.toBe(reason);
+      expect(deps.stopThinking, reason).not.toHaveBeenCalled();
+    }
+  });
+
+  it("H-8: Terminar mientras escucha o habla no corta ningún turno", async () => {
+    const { deps } = fakes([]);
+    deps.stopThinking = vi.fn();
+    const s = startHandsFree(deps);
+    await vi.waitFor(() => expect(deps.listen).toHaveBeenCalled());
+    s.end();
+    await s.done;
+    expect(deps.stopThinking).not.toHaveBeenCalled();
+  });
+
   it("una frase de parada se despide y cierra sin enviarla", async () => {
     const { deps } = fakes(["Terminar, gracias"]);
     const s = startHandsFree(deps);
@@ -242,6 +284,14 @@ describe("el bucle de la conversación", () => {
       const { deps } = fakes([{ events: [{ type: "error", code, message: "no es-US" }], text: null }]);
       await expect(startHandsFree(deps).done).resolves.toBe("failed");
       expect(deps.spoken).toEqual(["[languageMissing]"]);
+    }
+  });
+
+  it("VN-16: con el dictado de NIDO descargado pero sin dictar, el aviso dice por qué", async () => {
+    for (const [held, notice] of [["memory", "languageMissingMemory"], ["suspended", "languageMissingSuspended"], ["failed", "languageMissingFailed"]] as const) {
+      const { deps } = fakes([{ events: [{ type: "error", code: "13", message: "no es-US", whisperHeld: held }], text: null }]);
+      await expect(startHandsFree(deps).done).resolves.toBe("failed");
+      expect(deps.spoken).toEqual([`[${notice}]`]);
     }
   });
 
@@ -338,6 +388,15 @@ describe("cableado en la pantalla del chat", () => {
     // Con un turno en curso no se envía nada.
     expect(block).toMatch(/if \(generating \|\| inputValueRef\.current !== pending\.text\)/);
   });
+
+  it("H-8: Terminar mientras piensa corta el turno con la parada normal (y lo que aún no entró ya no entra)", () => {
+    const src = read("ui", "ChatScreen.tsx");
+    const block = src.slice(src.indexOf("const stopHandsFreeTurn"), src.indexOf("const handsFree = useHandsFree"));
+    expect(block).toContain("handsFreeSubmitRef.current = null");
+    expect(block).toContain('pending.resolve({ kind: "stopped" })');
+    expect(block).toContain("void stopGeneration()");
+    expect(src).toMatch(/useHandsFree\(\{[^}]*stopTurn: stopHandsFreeTurn/);
+  });
 });
 
 describe("un ruido largo no congela las manos libres (auditoría 2026-12-21)", () => {
@@ -346,5 +405,27 @@ describe("un ruido largo no congela las manos libres (auditoría 2026-12-21)", (
     expect(isStopPhrase("you ".repeat(20_000))).toBe(false);
     expect(isStopPhrase(`${"you ".repeat(5_000)}stop listening${" please".repeat(5_000)}`)).toBe(true);
     expect(performance.now() - t).toBeLessThan(2_000); // antes: minutos
+  });
+});
+
+describe("V-11 (auditoría del 23 dic): un «gracias» suelto no entra como mensaje", () => {
+  it("se reconoce en los tres idiomas, y no dentro de una frase", () => {
+    for (const t of ["Gracias.", "¡Muchas gracias!", "Gracias, NIDO.", "Thank you.", "Thanks", "Obrigado.", "Muito obrigada"]) expect(isCourtesyOnly(t), t).toBe(true);
+    for (const t of ["Gracias por la receta, ¿y el postre?", "Thank you, now set an alarm", "Obrigado, e amanhã?", "Nido", "ok", ""]) expect(isCourtesyOnly(t), t).toBe(false);
+  });
+
+  it("en el modo conversación cuenta como silencio: no se manda y se vuelve a escuchar", async () => {
+    const { deps } = fakes(["Gracias.", "¿Qué hora es?"]);
+    const session = startHandsFree(deps);
+    await vi.waitFor(() => expect(deps.submitted).toEqual(["¿Qué hora es?"]));
+    session.end();
+    await session.done;
+  });
+
+  it("dos «gracias» seguidos cierran como dos silencios", async () => {
+    const { deps } = fakes(["Gracias.", "Thank you."]);
+    const session = startHandsFree(deps);
+    expect(await session.done).toBe("silence");
+    expect(deps.submitted).toEqual([]);
   });
 });

@@ -21,10 +21,11 @@ import { readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { at } from "../testing/at";
 import { dropUnrelated } from "./aboutness";
 import { BGE_SMALL_EN_PROFILE, BGE_SMALL_EN_SHA256 } from "./embeddingProfile";
 import { essentialChunkId } from "./essentialIds";
-import { guideAnswerProvenance, WITHOUT_GUIDE } from "./guideAnswer";
+import { CHILD_IF_NO_SIGNS, CHILD_SIGNS_FIRST, guideAnswerProvenance, WITHOUT_GUIDE } from "./guideAnswer";
 import { fitsWithoutStandingOut } from "./guideFit";
 import { guideTitleOf } from "./packSource";
 import { foldText } from "./packFacts";
@@ -154,6 +155,13 @@ describe("primeros auxilios en inglés", () => {
     expect(guideTitleOf(adult.chunks[0].title)).toBe("Warning signs: when to go to the emergency department");
     const child = (await answerFromGuide("my son has a cough", "en")).answer!;
     expect(guideTitleOf(child.chunks[0].title)).toBe("When to take a child to emergency care");
+    // Auditoría 2026-12-23 (punto 3, decisión del dueño): con un niño, los
+    // signos de peligro primero; «esperar unos días» solo al final y solo si
+    // no se ve ninguno. Y no se abre diciendo que no hay guía.
+    expect(child.text.startsWith(CHILD_SIGNS_FIRST.en)).toBe(true);
+    expect(child.text).not.toContain(WITHOUT_GUIDE.en);
+    expect(child.text).toContain(CHILD_IF_NO_SIGNS.en);
+    expect(at(child.text, CHILD_IF_NO_SIGNS.en)).toBeGreaterThan(at(child.text, "IMCI"));
     // Lo que dice NIDO y lo que dice la guía, cada frase con su origen.
     const origins = guideAnswerProvenance(adult.text);
     expect(origins.find((s) => s.text === WITHOUT_GUIDE.en)?.origin.kind).toBe("fixed");
@@ -200,5 +208,26 @@ describe("primeros auxilios en inglés", () => {
       "how do I treat a burn → Burns",
       "what should I do in an earthquake → Earthquake",
     ]);
+  });
+});
+
+describe("auditoría 2026-12-23 · un niño con una molestia sin guía, en los tres idiomas", () => {
+  it.each([
+    ["mi hijo tiene tos", "es", "AIEPI"],
+    ["a minha filha está com tosse", "pt", "AIDPI"],
+    ["my daughter has a rash", "en", "IMCI"],
+  ] as const)("«%s»: signos primero, la cita al final", async (q, lang, signs) => {
+    const { answerFromGuide } = await import("./guideAnswerRun");
+    const a = (await answerFromGuide(q, lang)).answer!;
+    expect(a.text.startsWith(CHILD_SIGNS_FIRST[lang])).toBe(true);
+    expect(a.text).not.toContain(WITHOUT_GUIDE[lang]);
+    expect(at(a.text, CHILD_IF_NO_SIGNS[lang])).toBeGreaterThan(at(a.text, signs));
+    const origins = guideAnswerProvenance(a.text);
+    expect(origins.find((s) => s.text === CHILD_SIGNS_FIRST[lang])?.origin.kind).toBe("fixed");
+    expect(origins.find((s) => s.text === CHILD_IF_NO_SIGNS[lang])?.origin.kind).toBe("fixed");
+  });
+  it("un adulto sigue igual: la frase de siempre delante", async () => {
+    const { answerFromGuide } = await import("./guideAnswerRun");
+    expect((await answerFromGuide("me duele la espalda", "es")).answer!.text.startsWith(WITHOUT_GUIDE.es)).toBe(true);
   });
 });

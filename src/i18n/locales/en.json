@@ -335,7 +335,7 @@
       "ocrFailed": "“{{name}}” could not be read even with text recognition (OCR).",
       "unsupported": "“{{name}}” is a file type NIDO can't import: archives and Office documents can't be read as text."
     },
-    "hint": "Import your own .txt, .md, .csv, .json, or .pdf notes, or images of printed text, indexed on this device only, never uploaded anywhere. Scanned PDF pages and images are read with on-device text recognition (OCR), and password-protected PDFs aren't supported.",
+    "hint": "Import your own .txt, .md, .csv, .tsv, .json, .html, .xml, .log, or .pdf notes, or images of printed text, indexed on this device only, never uploaded anywhere. Scanned PDF pages and images are read with on-device text recognition (OCR), and password-protected PDFs aren't supported.",
     "importFailedTitle": "Import failed",
     "exportFailedTitle": "Export failed",
     "removeConfirmTitle": "Remove this collection?",
@@ -689,7 +689,10 @@
         "micDenied": "I can't listen without permission to use the microphone.",
         "micDeniedSettings": "I can't listen without permission to use the microphone. You can turn it on in the app settings.",
         "listenFailed": "I couldn't hear you properly, so I'll close the conversation.",
-        "languageMissing": "The phone's dictation is missing your language, so I'm closing the conversation. You can download NIDO's in Settings, under Voice."
+        "languageMissing": "The phone's dictation is missing your language, so I'm closing the conversation. You can download NIDO's in Settings, under Voice.",
+        "languageMissingMemory": "The phone's dictation lacks your language and NIDO's doesn't fit in memory right now, so I'm closing the conversation. Close other apps and try again.",
+        "languageMissingSuspended": "The phone's dictation lacks your language and NIDO's is paused after two failures until the next version, so I'm closing the conversation.",
+        "languageMissingFailed": "The phone's dictation lacks your language and NIDO's failed this time, so I'm closing the conversation. Try again."
       }
     },
     "voiceNotice": {
@@ -697,7 +700,8 @@
       "suspended": "The NIDO voice failed twice, so the system voice reads until you restart NIDO.",
       "failed": "The NIDO voice could not open this time, so the system voice read it.",
       "noVoice": "You do not have the NIDO voice for this language, so the system voice read it. You can download it in Voice.",
-      "unreadable": "The NIDO voice couldn't read this text, possibly because of its language, so the system voice read it."
+      "unreadable": "The NIDO voice couldn't read this text, possibly because of its language, so the system voice read it.",
+      "otherScript": "This reply is in a script the NIDO voice can't read, so the phone's voice reads it if it has that language. If it doesn't, you may hear nothing."
     }
   },
   "aboutScreen": {
@@ -1160,8 +1164,10 @@
     "sendMessageMessage": "Send to “{{to}}” via NIDO (encrypted)?\n\n“{{text}}”",
     "placeCallTitle": "Phone call",
     "placeCallMessage": "Open the dialer with {{phone}}? One more tap starts the call.",
+    "placeCallMessageNamed": "Open the dialer to call {{name}} ({{phone}})? One more tap starts the call.",
     "sendSmsTitle": "Text message (SMS)",
     "sendSmsMessage": "Open Messages to {{phone}} with this text ready to send?\n\n“{{text}}”",
+    "sendSmsMessageNamed": "Open Messages to {{name}} ({{phone}}) with this text ready to send?\n\n“{{text}}”",
     "pairTitle": "Pair NIDO contact",
     "pairMessage": "Pair with “{{name}}”?\nFingerprint: {{fingerprint}}\n\nOnly confirm if you scanned this code in person.",
     "pairInvalidCode": "This code doesn't look like a valid NIDO pairing code.",
@@ -1207,8 +1213,9 @@
     "stalled": "The download stalled (no progress for {{seconds}}s). Your progress ({{received}} of {{expected}}) is kept: retrying resumes where it stopped.",
     "interrupted": "The download was interrupted after {{received}} of {{expected}}. The partial file was discarded, so retrying starts from the beginning.",
     "connectionLost": "The connection was lost after {{received}} of {{expected}}. Your progress is kept: retrying resumes where it stopped.",
-    "insufficientStorage": "There isn't enough free space on this phone for this download: it needs {{needed}} but only {{free}} is available. Free up space and try again.",
-    "insufficientStorageUnknownFree": "There isn't enough free space on this phone for this download: it needs {{needed}}. Free up space and try again.",
+    "insufficientStorage": "There isn't enough free space on this phone for this download: it needs {{needed}} free (including a margin so the phone keeps working) and only {{free}} is available. Free up space and try again.",
+    "insufficientStorageUnknownFree": "There isn't enough free space on this phone for this download: it needs {{needed}} free (including a margin so the phone keeps working). Free up space and try again.",
+    "insufficientBudget": "NIDO keeps its models, packs and maps within {{budget}}, and this download would bring it to {{projected}}. Remove a model or a pack and try again.",
     "cancelled": "Verification was cancelled after {{received}} of {{expected}}. Nothing was deleted. You can verify again."
   },
   "agentTasks": {
@@ -1417,6 +1424,11 @@
     "fallbackMessage": "The phone's Android recognizer takes over: say it again. If Whisper fails twice in a row, dictation will use Android directly until the next version of the app.",
     "fallbackMemoryTitle": "Not enough memory to transcribe with Whisper",
     "fallbackMemoryMessage": "Right now the phone has no free memory to transcribe with Whisper (a model is working). The phone's Android recognizer takes over: say it again.",
+    "fallbackNoSpaceTitle": "No space left to record",
+    "fallbackNoSpaceMessage": "The phone has no free space to record the audio Whisper transcribes. The phone's recognizer takes over: say it again. Free up some space to use NIDO's dictation again.",
+    "languageHeldMemoryMessage": "You already have NIDO's dictation, but it doesn't fit in memory right now, and the phone's recognizer lacks your language. Close other apps and tap the microphone again.",
+    "languageHeldSuspendedMessage": "You already have NIDO's dictation, but it failed twice in a row and is paused until the next app version, and the phone's recognizer lacks your language. You can type your question.",
+    "languageHeldFailedMessage": "NIDO's dictation failed this time and the phone's recognizer lacks your language. Tap the microphone again.",
     "micDeniedTitle": "Microphone permission needed",
     "micDeniedMessage": "NIDO can't listen without the microphone. You can turn it on in the app settings.",
     "silence": "I didn't hear anything. Tap the microphone and speak right away.",
@@ -1544,7 +1556,9 @@
       "noKey": "There's no active encryption key on this phone.",
       "noDatabases": "The databases weren't found.",
       "staging": "Couldn't prepare the key change. Nothing was changed.",
-      "storeFailed": "Couldn't save the new key; the previous one was kept."
+      "storeFailed": "Couldn't save the new key; the previous one was kept.",
+      "storeFailedPending": "Couldn't save the new key, and one of your databases didn't go back to the previous one. Nothing is lost: close NIDO and open it again to finish the change.",
+      "busy": "A database was in use and couldn't be closed in time. Nothing was changed. Wait for NIDO to finish what it is doing and try again."
     },
     "keyNeedsLockTitle": "A screen lock is needed to show your key",
     "keyNeedsLockBody": "Your phone has no PIN, pattern or fingerprint set, so anyone holding it could read the key. Set a screen lock in Android settings, then come back here to see it. Creating backups keeps working as always. Only the key stays hidden.",
@@ -1558,7 +1572,8 @@
       "keyFormat": "The backup key must be 64 hexadecimal characters.",
       "noDeviceKey": "This phone has no encryption key available. Use “Restore with the backup's key”.",
       "wrongKey": "The key doesn't open this backup. Check that it's the key you saved when you created it.",
-      "authCancelled": "Authentication cancelled."
+      "authCancelled": "Authentication cancelled.",
+      "busy": "A database was in use and couldn't be closed in time. Nothing was changed. Wait for NIDO to finish what it is doing and try again."
     },
     "createNow": "Create backup now",
     "showKey": "View my encryption key",
@@ -2762,7 +2777,7 @@
     "qwen2_5-7b-instruct-q4km": "Powerful. Strong reasoning for complex tasks. Needs more resources (~4.7GB).",
     "lfm2_5-8b-a1b-q4km": "The biggest model we offer, and the best at hard questions. Very fast in our tests, but it thinks for a while before it starts answering, so give it room. For powerful phones (~5.2GB).",
     "gemma-4-e4b-it-q4_0": "Private Local. Google's on-device model. Balanced performance and privacy (~5.2GB).",
-    "gemma-4-e2b-it-q4_0": "Google's smaller on-device model, for mid-range phones (6 GB of RAM or more). Lighter than Gemma 4 E4B (~2.8GB).",
+    "gemma-4-e2b-it-q4_0": "Google's smaller on-device model, for mid-range phones. It fits from about 6 GB of RAM: on a phone with exactly 6 GB it loads with a shorter context. Lighter than Gemma 4 E4B (~2.8GB).",
     "lfm2-vl-450m-q4_0": "Answers questions about a photo on small phones, in Spanish and English.",
     "lfm2-vl-450m-mmproj-q8_0": "The eyes of the small photo model: download it together with that model so it can see your photos.",
     "gemma-4-e4b-it-mmproj": "Works together with the Gemma model so it can answer questions about photos in Spanish, English and Portuguese.",

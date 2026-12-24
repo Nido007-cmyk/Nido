@@ -609,6 +609,23 @@ export const WITHOUT_GUIDE: Record<GroundingLang, string> = {
   pt: "O NIDO não tem um guia sobre isso e não vai inventar um conselho de saúde. Um farmacêutico ou o seu médico podem dizer o que tomar e quanto. Marque uma consulta se não melhorar em alguns dias, se piorar ou se isso preocupar você. O que o NIDO tem é quando não se deve esperar.",
 };
 const SOURCE: Record<GroundingLang, string> = { es: "Fuentes de la guía", en: "Guide sources", pt: "Fontes do guia" };
+/**
+ * Auditoría 2026-12-23, punto 3 (decisión del dueño: «elige la más
+ * recomendable»): con un niño, lo de esperar unos días no va delante de los
+ * signos de peligro. Primero la guía de cuándo ir a urgencias con un niño; al
+ * final, y solo «si no ves ninguno de estos signos», la cita si no mejora.
+ * Tampoco se abre diciendo que no hay guía justo antes de enseñar una.
+ */
+export const CHILD_SIGNS_FIRST: Record<GroundingLang, string> = {
+  es: "NIDO no va a inventarte un consejo de salud para un niño. Mira primero estos signos de peligro.",
+  en: "NIDO won't make up health advice for a child. Check these danger signs first.",
+  pt: "O NIDO não vai inventar um conselho de saúde para uma criança. Veja primeiro estes sinais de perigo.",
+};
+export const CHILD_IF_NO_SIGNS: Record<GroundingLang, string> = {
+  es: "Si no ves ninguno de estos signos, un farmacéutico o su pediatra pueden decirte qué darle y cuánto. Pide cita si no mejora en unos días, si empeora o si te preocupa.",
+  en: "If you don't see any of these signs, a pharmacist or the child's doctor can tell you what to give and how much. See a doctor if it doesn't get better in a few days, if it gets worse or if it worries you.",
+  pt: "Se você não vir nenhum destes sinais, um farmacêutico ou o pediatra podem dizer o que dar e quanto. Marque uma consulta se não melhorar em alguns dias, se piorar ou se isso preocupar você.",
+};
 
 /**
  * La línea de fuentes es texto fijo de NIDO, no de la guía: el título de la
@@ -725,6 +742,8 @@ export function guideAnswerProvenance(text: string): SentenceProvenance[] {
     Object.values(MORE_SHORT).includes(p) ||
     Object.values(CALL).includes(p) ||
     Object.values(WITHOUT_GUIDE).includes(p) ||
+    Object.values(CHILD_SIGNS_FIRST).includes(p) ||
+    Object.values(CHILD_IF_NO_SIGNS).includes(p) ||
     Object.values(SOURCE).some((s) => p.startsWith(`${s}: `));
   const out: SentenceProvenance[] = [];
   for (const para of text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)) {
