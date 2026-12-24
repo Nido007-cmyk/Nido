@@ -399,3 +399,30 @@ describe("2026-12-24: el título de una sección partida en dos trozos no se rep
     expect(composeShortGuideAnswer(doc, "es").match(/^Cómo$/gm)).toHaveLength(1);
   });
 });
+
+describe("2026-12-24: el borde de esa deduplicación, fijado tal cual es", () => {
+  // joinGuideParts solo recibe { body, i }, y la parte del pack
+  // (PackSourcePart en packSource.ts) solo trae id, body y used: nada
+  // marca dónde acaba una sección y empieza otra. Dos secciones
+  // DISTINTAS con el mismo título en trozos seguidos son, con esos
+  // datos, indistinguibles de una sección larga partida en dos, así
+  // que el segundo título cae igual; el cuerpo de la segunda sección
+  // se conserva entero. Es el precio de la cura del caso real (la
+  // sección partida) y queda fijado aquí a propósito, no por descuido:
+  // si un día el pack trae una marca de sección, este es el caso que
+  // hay que dar la vuelta. Y dentro de una misma parte no se toca
+  // nada: la parte va literal, como manda la cabecera de guideAnswer.
+  it("dos secciones distintas con el mismo título: cae el segundo título, no el cuerpo", () => {
+    expect(
+      joinGuideParts([
+        { body: "Primeros auxilios\n- Revisa la respiración.", i: 0 },
+        { body: "Primeros auxilios\n- Llama al número de emergencias.", i: 1 },
+      ]),
+    ).toBe("Primeros auxilios\n- Revisa la respiración.\n\n- Llama al número de emergencias.");
+  });
+  it("dentro de una misma parte no se deduplica: la parte va literal", () => {
+    expect(joinGuideParts([{ body: "Vendajes\nVendajes\n- Uno limpio, sin apretar.", i: 0 }])).toBe(
+      "Vendajes\nVendajes\n- Uno limpio, sin apretar.",
+    );
+  });
+});
