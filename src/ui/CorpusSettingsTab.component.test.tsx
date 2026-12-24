@@ -17,6 +17,7 @@ jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k
 jest.mock("./MultilingualSearchCard", () => ({ MultilingualSearchCard: () => null }));
 jest.mock("./PersonalDocumentsManager", () => ({ PersonalDocumentsManager: () => null }));
 jest.mock("./ImportedPacksSection", () => ({ ImportedPacksSection: () => null }));
+jest.mock("./PackLicenceSection", () => ({ PackLicenceSection: () => null }));
 jest.mock("./CatalogItemCard", () => ({ CatalogItemCard: ({ item }: { item: { id: string } }) => {
   const { Text } = require("react-native");
   return <Text>{item.id}</Text>;

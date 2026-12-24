@@ -334,6 +334,28 @@ export function buildLexicalQuery(query: string): LexicalQuery | null {
 }
 
 /**
+ * 2026-12-24 (idea de BOAR): las palabras de la pregunta que pueden ser
+ * raras: de 4 letras o más, sin las vacías, sin acentos y en minúsculas,
+ * como las indexa la búsqueda léxica. Cuáles lo son de verdad lo dice
+ * isRareCount con lo que cuenta cada índice.
+ */
+export function rareWordCandidates(query: string): string[] {
+  const out: string[] = [];
+  for (const t of tokenize(query)) {
+    if (t.length < 4 || LEXICAL_STOPWORDS.has(t) || /^\d+$/.test(t) || out.includes(t)) continue;
+    out.push(t);
+    if (out.length >= MAX_LEXICAL_TERMS) break;
+  }
+  return out;
+}
+
+/** Rara: está en algún pasaje y en pocos (20 como suelo, 500 como techo, una de cada mil en medio). */
+export function isRareCount(count: number, totalPassages: number): boolean {
+  if (!(count >= 1)) return false;
+  return count <= Math.max(20, Math.min(500, totalPassages / 1000));
+}
+
+/**
  * How many content terms a lexical hit must contain. OR-matching alone
  * would accept a document that shares one incidental word with the
  * question ("black" → "Black Sea" for "black holes"), so short queries
@@ -898,7 +920,9 @@ export function fuseRetrievalResults(
   topK: number,
   weights: { lexical: number; semantic: number } = { lexical: 0.5, semantic: 0.5 },
   /** Absolute floor for semantic raw scores (the embedding model's; bge's by default). */
-  minRawScore: number = MIN_SEMANTIC_SIMILARITY
+  minRawScore: number = MIN_SEMANTIC_SIMILARITY,
+  /** Palabras raras de la pregunta (rareWordCandidates + isRareCount): sus mejores pasajes no se quedan fuera. */
+  rareWords: readonly string[] = []
 ): RetrievedChunk[] {
   const byId = new Map<string, RetrievedChunk>();
   const normalize = (chunks: RetrievedChunk[], weight: number, isSemantic: boolean) => {
@@ -960,6 +984,47 @@ export function fuseRetrievalResults(
     if (out.length >= topK) break;
   }
 
+  // 2026-12-24 (idea de BOAR, «palabras raras que conservan su pasaje»):
+  // un nombre poco común de la pregunta («Glamsterdam», «EIP-7251») que la
+  // búsqueda por vectores confunde con uno común perdía sus propios pasajes
+  // frente a los del común (Ámsterdam). Cada palabra rara aporta sus
+  // RARE_LIFT mejores pasajes por la puntuación fusionada; los que no
+  // entraron sustituyen a los más flojos que no son de una palabra rara ni
+  // del usuario, con el cupo por artículo de siempre. Sin palabras raras,
+  // nada cambia.
+  const lifted = new Set<string>();
+  if (rareWords.length > 0 && topK > 0) {
+    const RARE_LIFT = 2;
+    const picks: RetrievedChunk[] = [];
+    for (const w of rareWords) {
+      let n = 0;
+      for (const c of sorted) {
+        if (n >= RARE_LIFT) break;
+        if (!tokenize(`${c.title} ${c.body}`).includes(w)) continue;
+        n++;
+        if (!lifted.has(c.chunkId)) {
+          lifted.add(c.chunkId);
+          picks.push(c);
+        }
+      }
+    }
+    for (const p of picks) {
+      if (out.some((c) => c.chunkId === p.chunkId)) continue;
+      const key = articleKey(p);
+      if ((perTitle.get(key) ?? 0) >= MAX_CHUNKS_PER_ARTICLE) continue;
+      if (out.length >= topK) {
+        let i = out.length - 1;
+        while (i >= 0 && (lifted.has(out[i].chunkId) || out[i].sourceKind === "user")) i--;
+        if (i < 0) continue;
+        const [gone] = out.splice(i, 1);
+        perTitle.set(articleKey(gone), (perTitle.get(articleKey(gone)) ?? 1) - 1);
+      }
+      perTitle.set(key, (perTitle.get(key) ?? 0) + 1);
+      out.push(p);
+    }
+    out.sort((a, b) => b.score - a.score);
+  }
+
   // R-03 (physical round 0.1.68): personal-corpus reserve. A chunk from
   // the user's own documents that passed its gates (it is in the fusion
   // inputs at all only because it did) must not be crowded out of the
@@ -1007,6 +1072,8 @@ export function fuseRetrievalResults(
   // puerta lo tiraba después. El ruido de CL-12 era del corpus de la
   // casa, que sigue bajo la vara.
   return out.filter((c) => {
+    // El pasaje de una palabra rara de la pregunta ya es la prueba de que viene a cuento.
+    if (lifted.has(c.chunkId)) return true;
     if (c.rawScore !== undefined) return c.rawScore >= minRawScore;
     return c.termCoverage === undefined || c.termCoverage > 0.5 || c.sourceKind === "user";
   });

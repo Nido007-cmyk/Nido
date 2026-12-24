@@ -24,6 +24,7 @@ import { readImportedPacks } from "../models/importedPacksRegistry";
 import { PACK_MAX_CHUNKS, PACK_MAX_FACTS, PACK_MAX_GUIDES, PACK_MAX_REGIONS } from "../models/packImport";
 import { buildLexicalQuery, cosineSimilarityInt8, countMatchedTerms, distinctFloor, DISTINCT_BG_TO, EXACT_SEARCH_MAX_ROWS, exactVectorSearch, dropUnfoundedCorpus, filterByMinScore, filterByTermCoverage, MIN_SEMANTIC_SIMILARITY, MIN_SEMANTIC_SIMILARITY_SINGLE_TERM, normalizeCorpusScores, pruneSemanticByMargin, pruneVectorHits } from "./pure";
 import type { RetrievedChunk } from "./retrieve.types";
+import { PACK_LICENCE_KEYS, packLicenceFromMeta, type PackLicence } from "./packLicence";
 import { guideTitleOf, markUsedPart, MAX_SOURCE_PARTS, parsePackChunkId, runAround, sectionLikePattern, type PackSourceDoc } from "./packSource";
 import { BGE_SMALL_EN_PROFILE, packSemanticFloor, type EmbeddingProfile } from "./embeddingProfile";
 import { packIndexIfReady, releaseAllIndexes, searchPackIndex } from "./vectorIndex";
@@ -180,6 +181,25 @@ export async function listPackGuides(packId: string): Promise<PackGuideEntry[]> 
       "SELECT id, key, lang, title, category, region, sources, verified FROM guides ORDER BY id",
     )
     .catch(() => [] as PackGuideEntry[]);
+}
+
+/**
+ * La licencia y las fuentes que trae el propio paquete instalado (su
+ * tabla meta), para enseñarlas junto a él. null si el paquete ya no está
+ * o no dice nada. Solo lectura, sin internet y sin cargar ningún motor.
+ */
+export async function readPackLicence(packId: string): Promise<PackLicence | null> {
+  const pack = (await knowledgePacks()).find((p) => p.id === packId);
+  if (!pack) return null;
+  const open = await openPack(pack);
+  if (!open) return null;
+  const rows = await open.db
+    .getAllAsync<{ key: string; value: string }>(
+      `SELECT key, value FROM meta WHERE key IN (${PACK_LICENCE_KEYS.map(() => "?").join(", ")})`,
+      [...PACK_LICENCE_KEYS],
+    )
+    .catch(() => [] as Array<{ key: string; value: string }>);
+  return packLicenceFromMeta(rows);
 }
 
 /**
@@ -451,6 +471,32 @@ async function exactSearcherFor(
 }
 
 /** Lexical and semantic candidates from every installed pack, scored like the built-in ones. */
+/**
+ * 2026-12-24 (idea de BOAR, palabras raras): en cuántos pasajes de los
+ * paquetes instalados sale cada palabra, y cuántos pasajes tienen en
+ * total. Un paquete que no se puede abrir o leer no cuenta.
+ */
+export async function countPackPassages(words: readonly string[]): Promise<{ counts: Map<string, number>; total: number }> {
+  const counts = new Map<string, number>(words.map((w) => [w, 0]));
+  let total = 0;
+  if (words.length === 0) return { counts, total };
+  for (const pack of await knowledgePacks()) {
+    try {
+      const open = await openPack(pack);
+      if (!open) continue;
+      const all = await open.db.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM chunks");
+      total += all?.n ?? 0;
+      for (const w of words) {
+        const r = await open.db.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM chunks_fts WHERE chunks_fts MATCH ?", [`"${w.replace(/"/g, "")}"`]);
+        counts.set(w, (counts.get(w) ?? 0) + (r?.n ?? 0));
+      }
+    } catch (e) {
+      console.warn(`[packs] no pude contar palabras en ${pack.id}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  return { counts, total };
+}
+
 export async function searchPacks(
   query: string,
   queryVec: Float32Array | null,

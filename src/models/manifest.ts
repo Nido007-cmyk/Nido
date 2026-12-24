@@ -483,7 +483,8 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // the commit itself).
     revision: "6d70da17e749a471ccb62ade694486011a75cda3",
     license: "MIT",
-    description: "Powerful. Best for complex reasoning and detailed analysis. Slower, uses more storage (~2.4GB).",
+    description:
+      "Good at hard questions and detailed explanations. It is slower and takes more space, so it suits questions that can wait (~2.4GB).",
     required: false,
     // Retired from new picks (2026-12-09): the heaviest KV cache in the
     // catalog (see the arch note below) and the slowest chat model we
@@ -722,7 +723,8 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // match the sha256/sizeBytes above (LFS oid verified via the HF API).
     revision: "9eadc66189c7641e1ddd226b8267a9119b2ce2d4",
     license: "Apache-2.0",
-    description: "Fast. Perfect for daily tasks. Light and quick, stays on your device (~1.0GB).",
+    description:
+      "Quick and light, good for everyday questions (~1.0GB).",
     required: true,
     // RAM pre-flight profile (verified against config.json): 28 layers,
     // GQA with 2 KV heads, head dim 128. Declared so estimateContextBytes
@@ -753,7 +755,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "41ba88dbac95fed2528c92514c131d73eb5a174b",
     license: "Apache-2.0",
     description:
-      "Light. The fastest on-device chat, for phones with less RAM (~0.4GB). Best for quick everyday questions; weaker at complex reasoning.",
+      "The smallest and quickest, for phones with little memory. Good for short everyday questions, weaker with hard ones (~0.4GB).",
     required: false,
     // RAM pre-flight profile (verified against config.json): 24 layers,
     // GQA with 2 KV heads, head dim 64.
@@ -788,7 +790,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "41ba88dbac95fed2528c92514c131d73eb5a174b",
     license: "Apache-2.0",
     description:
-      "The light model saved with a bit more detail, for testing. Still being checked on real phones; not a standard choice.",
+      "A test copy of the smallest model, saved with a bit more detail. Not a standard choice while we check it.",
     required: false,
     // Same arch as the Q4 0.5B (verified against config.json): 24 layers,
     // GQA with 2 KV heads, head dim 64.
@@ -830,7 +832,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "50968a4468ef4233ed78cd7c3de230dd1d61a56b",
     license: "Apache-2.0",
     description:
-      "New generation of the light model: follows instructions better than Qwen2.5-0.5B at the same size (~0.4GB). Optional download while it is evaluated on real devices.",
+      "The newer small model: it does what you ask better than the smallest one, at about the same size (~0.4GB). Optional while we check it on phones.",
     required: false,
     // RAM pre-flight profile (verified against Qwen/Qwen3-0.6B
     // config.json): 28 layers, GQA with 8 KV heads, head dim 128.
@@ -852,7 +854,8 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // match the sha256/sizeBytes above (LFS oid verified via the HF API).
     revision: "8911e8a47f92bac19d6f5c64a2e2095bd2f7d031",
     license: "Apache-2.0",
-    description: "Powerful. Strongest reasoning for complex tasks. Needs more resources (~4.7GB).",
+    description:
+      "For hard questions that need careful thinking. Needs a powerful phone with plenty of memory and space (~4.7GB).",
     required: false,
     // RAM pre-flight profile (verified against Qwen/Qwen2.5-7B-Instruct
     // config.json): 28 layers, GQA with 4 KV heads, head dim 128. Its
@@ -920,7 +923,8 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // match the sha256/sizeBytes above (LFS oid verified via the HF API).
     revision: "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
     license: "Apache-2.0",
-    description: "Private Local. Google's on-device model. Balanced performance and privacy (~5.2GB).",
+    description:
+      "Google's model made for phones, balanced for everyday questions. For powerful phones (~5.2GB).",
     required: false,
     // RAM pre-flight profile (verified against google/gemma-4-E4B-it):
     // 42 text layers, 2 KV heads, head dim 320. This is an UPPER BOUND:
@@ -958,7 +962,7 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "6938c58e698502037401a5f19f6905f2fb2f7dee",
     license: "Apache-2.0",
     description:
-      "Google's smaller on-device model, for mid-range phones. It fits from about 6 GB of RAM: on a phone with exactly 6 GB it loads with a shorter context. Lighter than Gemma 4 E4B (~2.8GB).",
+      "Google's smaller model made for phones, for mid-range phones. It fits from about 6 GB of memory; on a phone with exactly 6 GB it keeps less of the conversation in mind. Lighter than Gemma 4 E4B (~2.8GB).",
     required: false,
     // RAM pre-flight profile (verified against google/gemma-4-E2B-it
     // config.json): 35 text layers, 1 KV head; 28 sliding layers with
