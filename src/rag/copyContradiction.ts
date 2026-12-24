@@ -22,11 +22,13 @@
 export interface CopyContradiction {
   /** Índice, en la lista recibida, de la frase que la respuesta contradice. */
   sourceIndex: number;
-  kind: "limite" | "eje" | "antes-despues" | "orden" | "papeles" | "identificador" | "polaridad";
+  kind: "limite" | "eje" | "antes-despues" | "orden" | "papeles" | "identificador" | "polaridad" | "cantidad";
 }
 
 const COPY_MIN = 0.75;
 const SOURCE_MIN = 0.5;
+/** Con la fuente larga, la respuesta tiene que estar entera dentro de ella. */
+const LONG_COPY_MIN = 1;
 
 function fold(text: string): string {
   return text
@@ -46,6 +48,16 @@ const EXCLUSIVE: ReadonlyArray<ReadonlyArray<RegExp>> = [
   [/\b(?:excepto|salvo|menos|except|excluding|exceto)\b/, /\b(?:incluid[oa]s?|incluyendo|incluso|including|inclusive|incluindo)\b/],
   [/\b(?:adultos?|adultas?|adults?)\b/, /\b(?:nin[oa]s?|bebes?|children|child|kids?|babies|baby|infants?|criancas?)\b/],
   [/\b(?:hombres?|men|man|homens?|homem)\b/, /\b(?:mujer(?:es)?|women|woman|mulher(?:es)?)\b/],
+  // RN-14 (auditoría 2026-12-23): los antónimos de consejo. «En el dengue se
+  // evita el ibuprofeno» no es «se usa»; «siempre» no es «nunca».
+  [
+    /\b(?:evit\w*|avoid\w*)\b/,
+    /\b(?:usa|usan|usar|use|usen|uses|using|utiliz\w*|toma|toman|tomar|take|takes|dale|darle|dar|give|gives|recomiend\w*|recomend\w*|recommend\w*)\b/,
+  ],
+  [/\b(?:siempre|always|sempre)\b/, /\b(?:nunca|never|jamas|jamais)\b/],
+  [/\b(?:aument\w*|increas\w*|raises?|eleva|elevan|elevam)\b/, /\b(?:disminu\w*|reduc\w*|reduz\w*|decreas\w*|lowers?|diminu\w*)\b/],
+  [/\b(?:permitid[oa]s?|permite|permiten|allowed|permitted)\b/, /\b(?:prohibid[oa]s?|prohibe|prohiben|forbidden|prohibited|proibid[oa]s?|proibe)\b/],
+  [/\b(?:segur[oa]s?|safe)\b/, /\b(?:peligros[oa]s?|dangerous|unsafe|perigos[oa]s?)\b/],
   [
     /\d\s*(?:a\.?\s?m\b)|\b(?:de|por) la manana\b|\bda manha\b|\bin the morning\b/,
     /\d\s*(?:p\.?\s?m\b)|\b(?:de|por) la (?:tarde|noche)\b|\bda (?:tarde|noite)\b|\b(?:in the (?:afternoon|evening)|at night)\b/,
@@ -67,12 +79,27 @@ const AFTER_RE = /\b(?:despues de(?:l| las?)?|tras|after|depois d[eoa]s?|apos)\b
 
 const UPPER = "por encima de(?:l)?|encima de(?:l)?|mas de|mayor(?:es)? (?:de|que)|above|over|more than|older than|greater than|higher than|acima d[eoa]s?|mais de|maior(?:es)? (?:de|que)";
 const LOWER = "por debajo de(?:l)?|debajo de(?:l)?|menos de|menor(?:es)? (?:de|que)|below|under|less than|younger than|lower than|fewer than|abaixo d[eoa]s?";
-const BOUND_RE = new RegExp(`\\b(?:(${UPPER})|(${LOWER}))\\s+(?:(?:el|la|los|las|the|o|a|os|as)\\s+)?([a-z0-9.,]+)`, "g");
+const BOUND_RE = new RegExp(`\\b(?:(${UPPER})|(${LOWER}))\\s+(?:(?:el|la|los|las|the|o|a|os|as)\\s+)?([a-z0-9.,]+)(?=\\s+([^\\s,.;:()]+)|)`, "g");
+/** RN-14: el límite dicho detrás de la cifra, «1 año o más», «38 °C or more», «1 ano ou mais». */
+const POSTFIX_BOUND_RE =
+  /\b(\d[\d.,]*|un|una|uno|one|um|uma|dos|two|dois|duas|tres|three)\s+(?:([^\s,.;:()]+)\s+)?(?:old\s+|de edad\s+|de idade\s+)?(?:o|or|ou)\s+(?:(mas|more|mais|mayor(?:es)?|older|greater|maior(?:es)?|superior(?:es)?)|(menos|less|fewer|younger|menor(?:es)?|inferior(?:es)?))\b/g;
 const ONE_WORDS: Record<string, string> = { un: "1", una: "1", uno: "1", one: "1", um: "1", uma: "1", dos: "2", two: "2", dois: "2", duas: "2", tres: "3", three: "3" };
 const key = (w: string) => ONE_WORDS[w] ?? w.replace(/[.,]+$/, "");
+/** La unidad del límite, sin plural: «año» y «años» son la misma. */
+const unitKey = (w: string | undefined) => (w ? w.replace(/(?:es|s)$/, "").slice(0, 4) : undefined);
 
-function bounds(f: string): Array<{ side: "up" | "down"; of: string }> {
-  return [...f.matchAll(BOUND_RE)].map((m) => ({ side: m[1] ? "up" : "down", of: key(m[3]!) }));
+interface Bound {
+  side: "up" | "down";
+  of: string;
+  unit?: string;
+  /** Dicho detrás de la cifra («1 año o más»). */
+  post?: true;
+}
+
+function bounds(f: string): Bound[] {
+  const out: Bound[] = [...f.matchAll(BOUND_RE)].map((m) => ({ side: m[1] ? "up" : "down", of: key(m[3]!), unit: unitKey(m[4]) }));
+  for (const m of f.matchAll(POSTFIX_BOUND_RE)) out.push({ side: m[3] ? "up" : "down", of: key(m[1]!), unit: unitKey(m[2]), post: true });
+  return out;
 }
 
 const NEG_RE = /\b(?:no|nunca|jamas|tampoco|not|never|nao|cannot|nem)\b|n't\b/g;
@@ -115,15 +142,28 @@ export function copyContradiction(
 
   let best: { hit: CopyContradiction; cover: number } | null = null;
   let sound = -1;
+  const counted = countedOf(sentence, stems);
+  let allCounted: Counted[] | undefined;
+  const seen = new Map<string, Set<string>>();
   sources.forEach((src, sourceIndex) => {
-    const s = fold(src).replace(/[.!?]+$/, "");
-    if (!s) return;
-    const sStems = new Set(stems(src));
-    const kind = judgePair(a, s, sentence, src, aStems, sStems, stems);
-    if (kind === null) return;
-    const cover = [...aStems].filter((w) => sStems.has(w)).length / aStems.size;
-    if (kind === "conforme") sound = Math.max(sound, cover);
-    else if (best === null || cover > best.cover) best = { hit: { sourceIndex, kind }, cover };
+    // RN-14: la frase entera y sus trozos («En el dengue se evita el ibuprofeno y
+    // la aspirina (aumentan el riesgo de sangrado): usa paracetamol»). Lo que se
+    // sirve en su lugar es siempre la frase entera de la guía.
+    for (const unit of sourceUnits(src)) {
+      const s = fold(unit).replace(/[.!?]+$/, "");
+      if (!s) continue;
+      const sStems = new Set(stems(unit));
+      let kind = judgePair(a, s, sentence, unit, aStems, sStems, stems);
+      if (kind === null || kind === "conforme") kind = movedNegation(a, s, stems, seen) ?? kind;
+      if (kind === null) continue;
+      const cover = [...aStems].filter((w) => sStems.has(w)).length / aStems.size;
+      if (kind === "conforme") sound = Math.max(sound, cover);
+      else if (best === null || cover > best.cover) best = { hit: { sourceIndex, kind }, cover };
+    }
+    if (counted.length > 0 && countConflict(sentence, counted, src, () => (allCounted ??= sources.flatMap((x) => countedOf(x, stems))), stems)) {
+      const cover = [...aStems].filter((w) => new Set(stems(src)).has(w)).length / aStems.size;
+      if (best === null || cover > best.cover) best = { hit: { sourceIndex, kind: "cantidad" }, cover };
+    }
   });
   const found = best as { hit: CopyContradiction; cover: number } | null;
   if (found === null) return identifierSwap(a, sources, aStems, stems);
@@ -151,6 +191,8 @@ function judgePair(
   }
   let coreA = aStems;
   let coreS = sStems;
+  // La paridad de lo que queda: «nunca» es a la vez la pieza del eje y una negación.
+  let sameCoreParity = negations(a) % 2 === negations(s) % 2;
   if (swapped.length > 0) {
     let ta = a;
     let ts = s;
@@ -160,23 +202,32 @@ function judgePair(
     }
     coreA = new Set(stems(ta));
     coreS = new Set(stems(ts));
+    sameCoreParity = negations(ta) % 2 === negations(ts) % 2;
   }
   const shared = [...coreA].filter((w) => coreS.has(w)).length;
   if (shared === 0) return null;
   const coverA = shared / coreA.size;
   const coverS = shared / coreS.size;
+  const sameParity = negations(a) % 2 === negations(s) % 2;
+  // RN-14: la fuente es una frase larga de la que la respuesta copia un trozo
+  // («Si el niño tiene menos de 1 año, dale miel» de «Si puede ser una pila… y
+  // el niño tiene 1 año o más… dale 10 ml de miel»): solo se juzga el límite
+  // dado la vuelta sobre la misma cifra y la misma unidad.
+  if (coverA >= LONG_COPY_MIN && coverS < SOURCE_MIN && shared >= 3) {
+    if (!sameParity) return null;
+    const longS = bounds(s);
+    return bounds(a).some((b) => !!b.unit && longS.some((x) => x.of === b.of && x.unit === b.unit && x.side !== b.side)) ? "limite" : null;
+  }
   if (coverA < COPY_MIN || coverS < SOURCE_MIN) return null;
   if (shared < 2 && !(coverA === 1 && coverS === 1)) return null;
-
-  const sameParity = negations(a) % 2 === negations(s) % 2;
 
   // 1. El límite dado la vuelta sobre la misma cifra.
   const boundsS = bounds(s);
   for (const b of bounds(a)) {
-    const twins = boundsS.filter((x) => x.of === b.of);
+    const twins = boundsS.filter((x) => x.of === b.of && (!(x.post || b.post) || (!!x.unit && x.unit === b.unit)));
     if (twins.length > 0) {
       if (sameParity && twins.every((x) => x.side !== b.side)) return "limite";
-    } else if (/^\d/.test(b.of) && sameParity) {
+    } else if (/^\d/.test(b.of) && sameParity && !b.post) {
       // «durante 20 minutos» no es «durante menos de 20 minutos». Con un
       // tope ya puesto en la fuente («hasta 20», «10 a 20») no se juzga.
       const at = new RegExp(`(?:^|[^\\d.,])${b.of.replace(/[.]/g, "\\.")}(?![\\d.,]*\\d)`).exec(s);
@@ -191,7 +242,7 @@ function judgePair(
   }
 
   // 2. La pieza de un eje de valores que se excluyen.
-  if (swapped.length > 0 && sameParity) return "eje";
+  if (swapped.length > 0 && sameCoreParity) return "eje";
 
   // 3. Antes/después con lo mismo detrás.
   const aB = BEFORE_RE.exec(a);
@@ -246,6 +297,145 @@ function judgePair(
     return null;
   }
   return sameParity ? "conforme" : null;
+}
+
+/** La frase de la guía y, si los tiene, sus trozos entre «;», «:» y paréntesis. */
+function sourceUnits(src: string): string[] {
+  const parts = src.split(/[;:()]/).map((p) => p.trim()).filter((p) => p.split(/\s+/).length >= 3);
+  return parts.length > 1 ? [src, ...parts] : [src];
+}
+
+/** Palabras vacías para la negación movida: no cuentan como lo negado. */
+const NEG_SKIP = new Set("se te le lo la les los me nos you it to be do does did a o the el los las an un una um uma".split(" "));
+const NEG_WORDS = new Set(["no", "not", "nunca", "never", "nao", "jamas", "jamais", "nem"]);
+/** Raíz floja de un verbo o un nombre: «lleva», «lleves» y «llevar» son la misma. */
+const loose = (w: string) => w.slice(0, 4);
+function looseWords(f: string, stems: (t: string) => string[]): string[] {
+  return f
+    .replace(/n't\b/g, " not")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => (NEG_WORDS.has(w) || stems(w).length > 0 ? w : ""));
+}
+/** Lo que niega cada negación, fuera de las condiciones («si no hay humo» es otra cosa). */
+function negatedTargets(f: string): Set<string> | null {
+  const out = new Set<string>();
+  for (const clause of f.replace(/n't\b/g, " not").split(/[,;:()]/)) {
+    const ws = clause.split(/[^a-z0-9]+/).filter(Boolean);
+    let inCondition = false;
+    for (let i = 0; i < ws.length; i++) {
+      if (/^(?:si|if|unless|cuando|when|quando|caso)$/.test(ws[i]!)) inCondition = true;
+      // «No uses orina ni agua dulce»: con la negación repartida no se juzga.
+      if (/^(?:ni|nor|nem)$/.test(ws[i]!)) return null;
+      if (!NEG_WORDS.has(ws[i]!)) continue;
+      // «se não houver» es la condición portuguesa; «no se mueve», un pronombre.
+      if (inCondition || ws[i - 1] === "se") return null;
+      // Lo negado es la palabra que sigue, sea o no vacía («no uses», «don't give»).
+      const next = ws.slice(i + 1, i + 4).find((w) => !NEG_SKIP.has(w) && !NEG_WORDS.has(w));
+      if (next) out.add(loose(next));
+    }
+  }
+  return out;
+}
+
+/**
+ * RN-14: la negación cambiada de sitio. «No lleves a la persona en coche si puedes
+ * esperar a una ambulancia» servido como «Lleva a la persona en coche si puedes, no
+ * esperes a una ambulancia»: las mismas palabras, las mismas negaciones, y lo
+ * contrario.
+ */
+function movedNegation(a: string, s: string, stems: (t: string) => string[], seen: Map<string, Set<string>>): "polaridad" | null {
+  const na = negations(a);
+  if (na === 0 || na !== negations(s)) return null;
+  const lemmas = (f: string) => new Set(looseWords(f, stems).filter((w) => w && !NEG_WORDS.has(w)).map(loose));
+  let la = seen.get(a);
+  if (!la) seen.set(a, (la = lemmas(a)));
+  const ls = lemmas(s);
+  const shared = [...la].filter((w) => ls.has(w)).length;
+  if (shared < 4 || shared / la.size < 0.8 || shared / ls.size < 0.6) return null;
+  const ta = negatedTargets(a);
+  const ts = negatedTargets(s);
+  if (!ta || !ts || ta.size === 0 || ts.size === 0) return null;
+  const nowDenied = [...ta].some((w) => !ts.has(w) && ls.has(w));
+  const nowAllowed = [...ts].some((w) => !ta.has(w) && la.has(w));
+  return nowDenied && nowAllowed ? "polaridad" : null;
+}
+
+/** Las cifras dichas con letras, para contarlas como cifras (RN-14: «cuatro aspirinas»). */
+const COUNT_WORDS: Record<string, number> = {
+  un: 1, una: 1, uno: 1, one: 1, um: 1, uma: 1,
+  dos: 2, two: 2, dois: 2, duas: 2, tres: 3, three: 3, cuatro: 4, four: 4, quatro: 4,
+  cinco: 5, five: 5, seis: 6, six: 6, siete: 7, seven: 7, sete: 7, ocho: 8, eight: 8, oito: 8,
+  nueve: 9, nine: 9, nove: 9, diez: 10, ten: 10, dez: 10, once: 11, eleven: 11, onze: 11, doce: 12, twelve: 12, doze: 12,
+  veinte: 20, twenty: 20, vinte: 20,
+};
+const COUNT_LINK = new Set(["para", "de", "for", "of", "pra", "do", "da", "del"]);
+const RANGE_LINK = new Set(["a", "to", "y", "e", "and", "o", "or", "ou"]);
+interface Counted {
+  lo: number;
+  hi: number;
+  noun: string;
+  /** Lo que dice de qué: «para adultos», «infantiles», «adult». */
+  what: string;
+}
+const countWords = (t: string) => fold(t).replace(/n't\b/g, " not").split(/[^a-z0-9]+/).filter(Boolean);
+const countValue = (w: string | undefined): number | null =>
+  w === undefined ? null : /^\d{1,4}$/.test(w) ? Number(w) : w in COUNT_WORDS ? COUNT_WORDS[w]! : null;
+
+/** «una aspirina para adultos», «2 a 4 aspirinas infantiles», «four adult aspirins». */
+function countedOf(text: string, stems?: (t: string) => string[]): Counted[] {
+  const ws = countWords(text);
+  const isContent = (w: string | undefined) => !!w && !/^\d/.test(w) && countValue(w) === null && w.length >= 3 && (!stems || stems(w).length > 0);
+  const out: Counted[] = [];
+  for (let i = 0; i < ws.length; i++) {
+    let lo = countValue(ws[i]);
+    if (lo === null) continue;
+    let j = i + 1;
+    let hi = lo;
+    if (RANGE_LINK.has(ws[j]!) && countValue(ws[j + 1]) !== null && /^\d/.test(ws[i]!)) {
+      hi = countValue(ws[j + 1])!;
+      j += 2;
+    }
+    if (hi < lo) [lo, hi] = [hi, lo];
+    const noun = ws[j];
+    if (!isContent(noun)) continue;
+    let k = j + 1;
+    if (COUNT_LINK.has(ws[k]!)) k++;
+    const what = ws[k];
+    if (!isContent(what)) continue;
+    out.push({ lo, hi, noun: loose(noun!), what: loose(what!) });
+  }
+  return out;
+}
+
+/**
+ * RN-14: la cantidad cambiada de algo que la guía cuenta. «Que mastique cuatro
+ * aspirinas para adultos» cuando la guía dice «una aspirina para adultos»: la
+ * misma cosa, contada de otra manera. Solo si la respuesta es casi copia de la
+ * frase y ninguna frase de las fuentes cuenta lo mismo.
+ */
+function countConflict(
+  sentence: string,
+  counted: readonly Counted[],
+  src: string,
+  allCounted: () => Counted[],
+  stems: (t: string) => string[],
+): boolean {
+  const norm = (t: string) => countWords(t).map((w) => (COUNT_WORDS[w] !== undefined && w.length > 2 ? String(COUNT_WORDS[w]) : w)).join(" ");
+  const aStems = new Set(stems(norm(sentence)));
+  const sStems = new Set(stems(norm(src)));
+  const shared = [...aStems].filter((w) => sStems.has(w)).length;
+  if (shared < 3 || shared / aStems.size < COPY_MIN) return false;
+  const parity = negations(fold(sentence)) % 2;
+  // El trozo de la guía que cuenta esa cosa, con la misma polaridad que la respuesta.
+  const here = sourceUnits(src)
+    .filter((u) => negations(fold(u)) % 2 === parity)
+    .flatMap((u) => countedOf(u, stems));
+  return counted.some((c) => {
+    const same = (x: Counted) => x.noun === c.noun && x.what === c.what;
+    if (!here.some(same)) return false;
+    return !allCounted().some((x) => same(x) && x.lo <= c.lo && c.hi <= x.hi);
+  });
 }
 
 /** ¿El primer lado de A es el segundo de S, y al revés? */

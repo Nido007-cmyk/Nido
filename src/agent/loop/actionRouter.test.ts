@@ -338,9 +338,10 @@ describe("TESTFIX-2026-10-08: tiempos relativos y hora suelta", () => {
   });
 
   it("'en 0 minutos' no crea recordatorio en el pasado", () => {
-    const r = extractReminderAction("recuérdame en 0 minutos algo");
-    expect(r).not.toBeNull();
-    expect(r!.dueAt).toBeNull();
+    // I-06 (auditoría del 19 dic): ni en el pasado ni guardado sin fecha
+    // con «en 0 minutos» en el título; se dice que esa hora no vale.
+    expect(extractReminderAction("recuérdame en 0 minutos algo")).toBeNull();
+    expect(reminderInvalidWhen("recuérdame en 0 minutos algo")).toBe(true);
   });
 
   it("sin tiempo → dueAt null (pregunta de seguimiento honesta)", () => {
@@ -383,12 +384,27 @@ describe("0.1.20 (P3-11) — verbos de aviso crean recordatorio", () => {
     expect(new Date(r!.dueAt!).getHours()).toBe(15);
   });
 
-  it("«avísame cuando sean las 3» → aviso con la frase como título", () => {
+  it("«avísame cuando sean las 3» → aviso llamado «Aviso»", () => {
+    // 2026-12-23 (tablet): el título era la frase entera.
     const r = extractReminderAction("avísame cuando sean las 3");
     expect(r).not.toBeNull();
     expect(r!.dueAt).not.toBeNull();
     expect(new Date(r!.dueAt!).getHours()).toBe(15);
-    expect(r!.text).toBe("avísame cuando sean las 3");
+    expect(r!.text).toBe("Aviso");
+  });
+
+  it("2026-12-23 (tablet): «avísame en 20 minutos» no guarda la frase entera", () => {
+    for (const q of ["Avísame en 20 minutos", "Avísame en 20 minutos.", "Avisame en 20 minutos!", "avísame en veinte minutos", "Me avisas en 20 minutos", "me avisa às 3"]) {
+      expect(extractReminderAction(q)?.text, q).toBe("Aviso");
+    }
+    expect(extractReminderAction("let me know at 5")?.text).toBe("Reminder");
+    // Con tarea, el título sigue siendo la tarea.
+    expect(extractReminderAction("avísame en 20 minutos que saque la ropa")?.text).toBe("saque la ropa");
+  });
+
+  it("2026-12-23 (tablet): «me avisas en 20 minutos» es una cuenta atrás, como «avísame en 20 minutos»", () => {
+    expect(extractTimerAction("Me avisas en 20 minutos")).toEqual({ label: null, durationMs: 20 * 60_000 });
+    expect(extractTimerAction("Avísame en 20 minutos")).toEqual({ label: null, durationMs: 20 * 60_000 });
   });
 
   it("«despiértame a las 7» → recordatorio a las 7", () => {
@@ -594,7 +610,9 @@ describe("N-01 (auditoría 2026-11-01) — el «que» complementante no es una p
   });
 
   it("la costura con recordar: el mismo marco CON evento en primera persona sí crea aquí", () => {
-    const r = extractReminderAction("Recuérdame que tengo la cita el 15 de marzo");
+    // Fecha fija: con el reloj real, la semana siguiente a un 15 de marzo
+    // esa fecha ya pasó y se pregunta (IN-4, auditoría 2026-12-23).
+    const r = extractReminderAction("Recuérdame que tengo la cita el 15 de marzo", new Date(2026, 0, 10, 10, 0));
     expect(r).not.toBeNull();
     expect(r!.text).toBe("tengo la cita");
     const d = new Date(r!.dueAt!);

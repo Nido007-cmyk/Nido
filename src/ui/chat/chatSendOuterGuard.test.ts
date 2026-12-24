@@ -35,9 +35,36 @@ describe("I-09 · si el guardado del turno falla, el borrador vuelve a la caja",
     const persistAt = body.indexOf("await persistMessage(sessionId, \"user\", shownQuery, userMsg.id);");
     expect(persistAt).toBeGreaterThan(-1);
     const after = body.slice(persistAt, persistAt + 1400);
-    expect(after).toContain("if (!override && input) updateInput(input, \"typed\");");
+    expect(after).toContain("if (!override && boxBeforeSend.draft) leaveInBox(boxBeforeSend, updateInput, segmentsRef);");
     expect(after).toContain("throw e;");
-    expect(at(after, "updateInput(input, \"typed\")")).toBeLessThan(at(after, "throw e;"));
+    expect(at(after, "leaveInBox(boxBeforeSend")).toBeLessThan(at(after, "throw e;"));
+  });
+
+  it("IN-9: vuelve con sus tramos, guardados antes de vaciar la caja (lo pegado sigue cercado)", () => {
+    const savedAt = body.indexOf("const boxBeforeSend = { draft: inputValueRef.current || input, segments: segmentsRef.current };");
+    expect(savedAt).toBeGreaterThan(-1);
+    expect(savedAt).toBeLessThan(body.indexOf("segmentsRef.current = [];"));
+    expect(body).not.toContain("updateInput(input, \"typed\")");
+  });
+});
+
+describe("IN-12 · una pregunta de cuidado no se contesta con lo guardado", () => {
+  it("la urgencia o la pregunta de cuidado no pasan por la sonda: van al chat con lo guardado como contexto", () => {
+    const care = body.indexOf("const careTurn = ");
+    const probe = body.indexOf("isGenericMemoryQuestionShape(query) && memoryGateHit(query, snap)");
+    expect(care).toBeGreaterThan(-1);
+    expect(care).toBeLessThan(probe);
+    expect(body.slice(care, care + 220)).toContain("(turnIsEmergency || isCareQuestion(query))");
+    // La sonda que promueve a «recordar» va en la otra rama (else if).
+    expect(body.slice(care, probe)).toContain("} else if (");
+    expect(body).toContain("careContextBlock(careContextFacts(query, snap), uiLang)");
+    expect(body).toContain("const systemPrompt = careContext ? `${baseSystemPrompt}\\n\\n${careContext}` : baseSystemPrompt;");
+  });
+
+  it("la advertencia de alergia se añade al final, tras el juez y la tarjeta, y se guarda con el mensaje", () => {
+    const note = at(body, "const careNote = await careWarning;");
+    expect(note).toBeGreaterThan(at(body, "const evidenceFirst ="));
+    expect(note).toBeLessThan(at(body, "await finishAssistantMessage(sessionId, assistantId, assistantText, provenance);"));
   });
 });
 

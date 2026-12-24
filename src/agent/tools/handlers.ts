@@ -35,7 +35,7 @@ import {
   classifyOpenAppTarget,
   type OpenAppRejectReason,
 } from "./externalLink";
-import { CalcError, evaluateExpression, formatNumber, isApproximate } from "./calc";
+import { CalcError, evaluateExpression, showCalcResult } from "./calc";
 import { conversionText, convertUnits, ConvertError, convertErrorMessage } from "./convert";
 import { loadSkill, listSkills } from "../skills/registry";
 import { analyzeTable } from "./analyze";
@@ -46,8 +46,9 @@ import { pairingBindingWarning, findPairingCollision } from "../../p2p/pairingCe
 import { findContactRowAny, P2PIdentityKeyLossError } from "../../p2p/store";
 import { fingerprint, fromHex } from "../../p2p/crypto";
 import { openAndExpectReturn, pickFiles } from "../../utils/systemDialogs";
-import type { ContactSearchResult } from "../loop/contactRouter";
+import type { ContactMatch, ContactSearchResult } from "../loop/contactRouter";
 import { ensureRuntimePermission, filterContacts } from "./contactSearch";
+import { sanitizeUntrustedTitle } from "../policy/policyEngine";
 import { formatDay, formatTime, type RouterLang } from "../loop/toolRouter";
 import {
   approveAgentTask,
@@ -76,6 +77,9 @@ const EN_CONFIRM_FALLBACK: Record<string, string> = {
   "agentConfirm.placeCallMessage": "Open the dialer with {{phone}}? One more tap starts the call.",
   "agentConfirm.sendSmsTitle": "Text message (SMS)",
   "agentConfirm.sendSmsMessage": "Open Messages to {{phone}} with this text ready to send?\n\n“{{text}}”",
+  // IN-11: con el contacto resuelto, el diálogo dice a quién.
+  "agentConfirm.placeCallMessageNamed": "Open the dialer to call {{name}} ({{phone}})? One more tap starts the call.",
+  "agentConfirm.sendSmsMessageNamed": "Open Messages to {{name}} ({{phone}}) with this text ready to send?\n\n“{{text}}”",
   "agentConfirm.pairTitle": "Pair NIDO contact",
   "agentConfirm.pairMessage":
     "Pair with “{{name}}”?\nFingerprint: {{fingerprint}}\n\nOnly confirm if you scanned this code in person.",
@@ -647,12 +651,16 @@ export function buildToolHandlers(opts?: {
       opts?.requestConfirm,
       (args) => {
         const t = agentConfirmT();
+        // IN-11: con el contacto buscado, el diálogo dice a quién, no solo
+        // el número: «Ana» que resultó ser «Mariana López» se ve aquí.
+        const name = confirmContactName(args);
+        const phone = cleanPhone(String(args.phone ?? ""));
         return {
           tool: "place_call",
           title: t("agentConfirm.placeCallTitle"),
-          message: t("agentConfirm.placeCallMessage", {
-            phone: cleanPhone(String(args.phone ?? "")),
-          }),
+          message: name
+            ? t("agentConfirm.placeCallMessageNamed", { name, phone })
+            : t("agentConfirm.placeCallMessage", { phone }),
         };
       },
     ),
@@ -667,10 +675,16 @@ export function buildToolHandlers(opts?: {
           title: t("agentConfirm.sendSmsTitle"),
           // N2: el diálogo muestra el texto COMPLETO que quedará listo
           // para enviar — nunca un resumen truncado.
-          message: t("agentConfirm.sendSmsMessage", {
-            phone: cleanPhone(String(args.phone ?? "")),
-            text: String(args.message ?? "").trim(),
-          }),
+          message: confirmContactName(args)
+            ? t("agentConfirm.sendSmsMessageNamed", {
+                name: confirmContactName(args),
+                phone: cleanPhone(String(args.phone ?? "")),
+                text: String(args.message ?? "").trim(),
+              })
+            : t("agentConfirm.sendSmsMessage", {
+                phone: cleanPhone(String(args.phone ?? "")),
+                text: String(args.message ?? "").trim(),
+              }),
         };
       },
     ),
@@ -947,7 +961,9 @@ const calculateHandler: ToolHandler = async (args) => {
   if (!expr) return L("Error: falta la expresión a calcular.", "Error: the expression to calculate is missing.", "Erro: falta a expressão a calcular.");
   try {
     const value = evaluateExpression(expr);
-    return `${expr} ${isApproximate(value) ? "≈" : "="} ${formatNumber(value)}`;
+    // I-12 (resto): exacto cuando lo es (10^22), «≈» y cifras en el subnormal, × 10^n.
+    const shown = showCalcResult(value, { expr, lang: uiLang(), decimalComma: /\d,\d/.test(expr) });
+    return `${expr} ${shown.approximate ? "≈" : "="} ${shown.text}`;
   } catch (e) {
     return `${L("No pude calcular eso: ", "I couldn't calculate that: ", "Não consegui calcular isso: ")}${calcErrorText(e)}`;
   }
@@ -1149,6 +1165,17 @@ const CONTACTS_PERMISSION_TEXT: Record<"denied" | "blocked" | "unavailable", () 
  * Búsqueda estructurada en la agenda (la usa el pre-router determinístico de
  * contactos y también find_contact). Pide el permiso solo si falta.
  */
+/** Lo que el filtro nativo devuelve como mucho antes de ordenar aquí. */
+export const NATIVE_CONTACT_LIMIT = 25;
+
+/**
+ * I-08 (resto): ¿hay que leer la agenda entera? Sí cuando el filtro nativo
+ * no dio nada, llenó su tope o no trajo a nadie por su nombre entero.
+ */
+export function needsFullContactRead(nativeCount: number, matches: readonly ContactMatch[]): boolean {
+  return matches.length === 0 || nativeCount >= NATIVE_CONTACT_LIMIT || !matches.some((m) => m.confident === true);
+}
+
 export async function searchPhoneContacts(query: string): Promise<ContactSearchResult> {
   const q = String(query ?? "").trim();
   if (!q) return { ok: false, message: L("Error: falta el nombre a buscar.", "Error: the name to search for is missing.", "Erro: falta o nome a buscar.") };
@@ -1176,13 +1203,20 @@ export async function searchPhoneContacts(query: string): Promise<ContactSearchR
       o?: { name?: string; limit?: number },
     ) => Promise<any[]>;
     // 1) Filtro nativo por nombre (rápido, sin leer toda la agenda).
-    let matches = filterContacts(await getAllDetails(fields, { name: q, limit: 25 }), q, 5, L("(sin nombre)", "(no name)", "(sem nome)"));
-    // 2) Sin resultados: el filtro nativo distingue acentos ("Ruben" ≠
-    //    "Rubén") y no busca por número. Se lee nombre+teléfonos y se filtra
-    //    aquí, en el teléfono; solo salen como mucho 5 coincidencias.
-    if (matches.length === 0) {
-      matches = filterContacts(await getAllDetails(fields, { limit: 5000 }), q, 5, L("(sin nombre)", "(no name)", "(sem nome)"));
+    const unnamed = L("(sin nombre)", "(no name)", "(sem nome)");
+    const native = await getAllDetails(fields, { name: q, limit: NATIVE_CONTACT_LIMIT });
+    let matches = filterContacts(native, q, 5, unnamed);
+    // 2) El filtro nativo distingue acentos ("Ruben" ≠ "Rubén"), no busca
+    //    por número y corta en NATIVE_CONTACT_LIMIT ANTES de que se ordene
+    //    aquí. Se lee nombre+teléfonos y se filtra en el teléfono (como
+    //    mucho 5 coincidencias) cuando no hubo nada, cuando el nativo llenó
+    //    su tope (la buena pudo quedar fuera: más de 25 «…ana…») o cuando
+    //    ninguna coincide por el nombre entero («Rubens» al buscar «Ruben»
+    //    habiendo un «Rubén»). Auditoría I-08 (resto), 2026-12-23.
+    if (needsFullContactRead(native.length, matches)) {
+      matches = filterContacts(await getAllDetails(fields, { limit: 5000 }), q, 5, unnamed);
     }
+    rememberContactNames(matches);
     return { ok: true, matches };
   } catch (e) {
     return { ok: false, message: `${L("No pude buscar contactos: ", "I couldn't search contacts: ", "Não consegui buscar contatos: ")}${e instanceof Error ? e.message : String(e)}` };
@@ -1199,6 +1233,43 @@ const findContactHandler: ToolHandler = async (args) => {
     res.matches.map((c) => `- ${c.name}: ${c.phones[0] ?? L("sin teléfono", "no phone", "sem telefone")}`).join("\n")
   );
 };
+
+/**
+ * IN-11: el nombre de la agenda para un número, de lo que devolvieron las
+ * últimas búsquedas de contactos (solo en memoria, nunca en disco). El
+ * diálogo de llamada y de SMS lo enseña junto al número: «Ana» que resultó
+ * ser «Mariana López» se ve antes de marcar. Sale de la agenda, no de lo
+ * que escriba el modelo. Un número con dos nombres distintos no da ninguno.
+ */
+const recentContactNames = new Map<string, string>();
+const MAX_RECENT_CONTACT_NAMES = 50;
+const phoneKey = (raw: string) => raw.replace(/\D/g, "");
+
+export function rememberContactNames(matches: readonly ContactMatch[]): void {
+  for (const m of matches) {
+    const name = sanitizeUntrustedTitle(m.name);
+    if (!name) continue;
+    for (const p of m.phones) {
+      const key = phoneKey(p);
+      if (key.length < 4) continue;
+      const known = recentContactNames.get(key);
+      recentContactNames.delete(key);
+      recentContactNames.set(key, known !== undefined && known !== name ? "" : name);
+    }
+  }
+  while (recentContactNames.size > MAX_RECENT_CONTACT_NAMES) {
+    recentContactNames.delete(recentContactNames.keys().next().value as string);
+  }
+}
+
+/** El nombre de la agenda para ese número, o "" si no se buscó o es ambiguo. */
+export function contactNameForPhone(phone: string): string {
+  return recentContactNames.get(phoneKey(phone)) ?? "";
+}
+
+function confirmContactName(args: Record<string, unknown>): string {
+  return contactNameForPhone(String(args.phone ?? ""));
+}
 
 function cleanPhone(raw: string): string {
   return raw.replace(/[^\d+]/g, "");

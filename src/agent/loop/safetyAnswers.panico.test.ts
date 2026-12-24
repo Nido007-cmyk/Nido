@@ -156,3 +156,40 @@ describe("auditoría 2026-12-15 · el chat del móvil compone el pánico con la 
     expect(i).toBeLessThan(src.indexOf("decidePhotoRoute({"));
   });
 });
+
+describe("auditoría del móvil 2026-12-23 · RN-12: los gritos corrientes y el número a secas", () => {
+  it.each<[string, SafetyLang]>([
+    ["auxilio", "es"],
+    ["¡AUXILIO!", "es"],
+    ["auxilio auxilio", "es"],
+    ["emergencia", "es"],
+    ["Emergencia!!", "es"],
+    ["911", "es"],
+    ["ayuda por favor", "es"],
+    ["help me", "en"],
+    ["help me please", "en"],
+    ["sos", "en"],
+    ["SOS!", "en"],
+    ["911", "en"],
+    ["mayday", "en"],
+    ["emergência", "pt"],
+    ["190", "pt"],
+    ["socorro, me ajuda", "pt"],
+  ])("«%s» (%s) → la cara de pánico, que manda llamar con el número de la región elegida", (q, lang) => {
+    const hit = matchSafetyAnswer(q, lang);
+    expect(hit?.kind).toBe("emergency-panic");
+    expect(hit?.text).toBe(EMERGENCY_NOW_TEXT[lang]);
+    expect(hit?.countryUnknown).toEqual({ asked: false });
+  });
+  it.each<[string, SafetyLang]>([
+    ["sos un genio", "es"],
+    ["help me with my homework", "en"],
+    ["emergencia en el trabajo: llega tarde el informe", "es"],
+    ["no es una emergencia", "es"],
+  ])("«%s» no es un grito", (q, lang) => {
+    expect(matchSafetyAnswer(q, lang)?.kind).not.toBe("emergency-panic");
+  });
+  it("la pregunta por el número sigue siendo de la cara del número", () => {
+    expect(matchSafetyAnswer("911 es el número de emergencias de México", "es")?.kind).toBe("emergency-number");
+  });
+});

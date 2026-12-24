@@ -71,6 +71,7 @@ import { DailySummaryCard } from "./DailySummaryCard";
 import { SecurityStatusCard } from "./SecurityStatusCard";
 import { NetworkAuditCard } from "./NetworkAuditCard";
 import { AgentPermissionsCard } from "./AgentPermissionsCard";
+import { AGENT_SWITCHES, agentToolLabel } from "./agentToolLabels";
 import { SkillsCard } from "./SkillsCard";
 import { ScheduledTasksCard } from "./ScheduledTasksCard";
 import { CrashReportCard } from "./CrashReportCard";
@@ -932,6 +933,12 @@ export function ModelSetupScreen(props: Props) {
   };
   /** Los modelos y las voces también se buscan por su nombre. */
   const namesOf = (...kinds: AssetKind[]) => MODEL_CATALOG.filter((m) => kinds.includes(m.kind)).map((m) => catalogName(t, m)).join(" ");
+  /**
+   * Auditoría IN-7 (2026-12-23): cada interruptor de las herramientas del agente
+   * («Mandar en el teléfono», «Preparar una llamada»…) se busca por su nombre.
+   * Sus etiquetas se leen con una clave dinámica y no entraban en la lista.
+   */
+  const agentToolNames = AGENT_SWITCHES.map((name) => agentToolLabel(t, name)).join(" ");
 
   // Optional mode: Settings Screen
   return (
@@ -977,7 +984,7 @@ export function ModelSetupScreen(props: Props) {
               <PersonalitySettings />
             </AccordionSection>
           )}
-          {match(t("settingsMore.agentSection"), t("settingsSearch.words.agent"), t("agentPermissions.toolsTitle"), t("agentPermissions.historyTitle"), t("agentPermissions.clearTitle"), t("skillsCard.title")) && (
+          {match(t("settingsMore.agentSection"), t("settingsSearch.words.agent"), t("agentPermissions.toolsTitle"), t("agentPermissions.historyTitle"), t("agentPermissions.clearTitle"), t("skillsCard.title"), agentToolNames) && (
             <AccordionSection key={`102-${searchKey}`} defaultOpen={searching} icon="eye" title={t("settingsMore.agentSection")}>
               <AgentPermissionsCard />
               <SkillsCard />
