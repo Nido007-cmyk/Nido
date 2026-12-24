@@ -1,4 +1,4 @@
-# p160ces-155259
+# cap160es-160201
 [ "$GITHUB_SHA" = "4afe57761f1178a6ddfc9b5f10aef1f628868e15" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,41 +166,20 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Pasada de pulido 3: preguntas (los arreglos de creativas en español y respuestas largas)
-import lib
+# Permitir capturas (la app las bloquea por defecto) y comprobar con una foto
 LG='es'
-MU={'á':(33,'a'),'é':(33,'e'),'í':(33,'i'),'ó':(33,'o'),'ú':(33,'u'),'ñ':(42,'n')}
-def cmds(s):
-    out=[]; buf=''
-    for ch in s:
-        if ch in MU:
-            if buf: out.append("input text '"+buf.replace("'","").replace(' ','%s')+"'"); buf=''
-            k,b=MU[ch]; out.append(f'input keycombination 57 {k}'); out.append(f"input text '{b}'")
-        else: buf+=ch
-    if buf: out.append("input text '"+buf.replace("'","").replace(' ','%s')+"'")
-    return out
-def escribe2(s,c=None):
-    for k in range(3):
-        c=caja()
-        if not c: return False
-        pulsa(*centro(c['b']),e=.4)
-        for _ in range(12):
-            if teclado(): break
-            time.sleep(.4)
-        time.sleep(.5); sh('input','keycombination','113','29'); sh('input','keyevent','67'); time.sleep(.3)
-        sh('; '.join(cmds(s))); time.sleep(.8); c=caja()
-        if c and c['t'].strip()==s.strip(): return True
-    print('   caja:',repr(c['t'] if c else None)); return False
-lib.escribe=escribe2
-vuelve(); time.sleep(2); toca('Ahora no',calla=True); toca('Not now',calla=True)
-Q=dict(es=['Dame tres ideas para un día de lluvia con niños.','Sugiéreme tres juegos para un día de lluvia con niños.','Explícame cómo purificar el agua.'],
-       en=['Give me three ideas for a rainy day with kids.','Suggest three games for a rainy day with kids.','What should I do if someone is choking?'])[LG]
-for q in Q:
-    nuevo(); t0=time.time(); di(q,tope=420,ancho=300,n=6); print('   tardó',round(time.time()-t0),'s'); foto()
-    if 'team.nido.app' not in app(): print('   ¡LA APP NO ESTÁ DELANTE!'); vuelve()
-o=subprocess.run(['adb','logcat','-d','-b','crash'],capture_output=True,text=True,errors='replace').stdout.strip()
-print('== cierres:', o[-3000:] if o else 'ninguno')
+vuelve(); time.sleep(2)
+pestana('ajustes'); arriba(3); escribe(dict(en='screenshots',es='capturas')[LG]); time.sleep(2)
+if teclado(): sh('input','keyevent','111'); time.sleep(1)
+print(textos()[:15])
+S=[x for x in dump() if x['cls'].endswith('Switch') or 'Switch' in x['cls']]; print('interruptores:',[(x['t'],x['b']) for x in S][:5])
+L=dict(en='Allow screenshots',es='Permitir capturas de pantalla')[LG]
+toca(L,parte=True,espera=2,calla=True)
+d=dump(); print('tras tocar:',[x['t'] for x in d if x['t']][:20])
+for q in ('Allow','Permitir','OK','Aceptar','Continue','Continuar'): 
+    if toca(q,calla=True,espera=1.5): print('   confirmado con',q); break
+toca('Clear the search',calla=True); toca('Borrar la búsqueda',calla=True); pestana('chat'); time.sleep(1); foto('k-prueba')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('p160ces-155259')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cap160es-160201')" 2>&1 | tail -3
