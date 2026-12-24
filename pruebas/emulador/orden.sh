@@ -1,5 +1,5 @@
-# p160es-151603
-[ "$GITHUB_SHA" = "4afe57761f1178a6ddfc9b5f10aef1f628868e15" ] || { echo 'orden de otra tablet'; exit 0; }
+# p160ben-154723
+[ "$GITHUB_SHA" = "ca65cf28466ed98fd90c1ab0871579aafd990cac" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,80 +166,23 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Pasada de pulido sobre main (c48115d): asistente, pantalla por pantalla, los tres arreglos y errores
-import json, re, lib
-LG='es'
-W=dict(es=dict(lang='Español',go='Continuar',dl='Iniciar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar'),
-       en=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start'))[LG]
-MU={'á':(33,'a'),'é':(33,'e'),'í':(33,'i'),'ó':(33,'o'),'ú':(33,'u'),'ñ':(42,'n')}
-def cmds(s):
-    out=[]; buf=''
-    for ch in s:
-        if ch in MU:
-            if buf: out.append("input text '"+buf.replace("'","").replace(' ','%s')+"'"); buf=''
-            k,b=MU[ch]; out.append(f'input keycombination 57 {k}'); out.append(f"input text '{b}'")
-        else: buf+=ch
-    if buf: out.append("input text '"+buf.replace("'","").replace(' ','%s')+"'")
-    return out
-def escribe2(s,c=None):
-    for k in range(3):
-        c=caja()
-        if not c: return False
-        pulsa(*centro(c['b']),e=.4)
-        for _ in range(12):
-            if teclado(): break
-            time.sleep(.4)
-        time.sleep(.5); sh('input','keycombination','113','29'); sh('input','keyevent','67'); time.sleep(.3)
-        sh('; '.join(cmds(s))); time.sleep(.8); c=caja()
-        if c and c['t'].strip()==s.strip(): return True
-    print('   caja:',repr(c['t'] if c else None)); return False
-lib.escribe=escribe2
-def asistente():
-    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
-    for q in('Allow','Permitir','Continue without gate','Continuar sin puerta','Abrir NIDO','Open NIDO'): toca(q,calla=True)
-    time.sleep(2); foto('a1-asistente')
-    for _ in range(3):
-        if toca(W['lang'],calla=True,espera=2.5): break
-        desliza(1500,600)
-    foto('a2-idioma'); arriba(3); desliza(1500,600)
-    for _ in range(4):
-        if toca(W['go'],calla=True,espera=2.5): break
-        desliza(1500,600)
-    foto('a3-modelo'); desliza(1500,600); t0=time.time(); toca(W['dl'],calla=True,espera=5); foto('a4-descarga')
-    while time.time()-t0<3000:
-        T=[x['t'] for x in dump()]
-        if W['done'] in T or any(t in('Saltar','Skip') or t.startswith(('Pregunta lo que','Ask anything')) for t in T): break
-        time.sleep(5)
-    print('modelo listo a los',round(time.time()-t0),'s'); foto('a5-listo'); toca(W['done'],espera=6)
-    for k in range(4):
-        foto(f'a6-guia{k}')
-        if not toca(W['nxt'],calla=True,espera=2): break
-    toca(W['start'],calla=True,espera=2); foto('a7-inicio'); print(textos()[:20])
-asistente()
+# Pasada de pulido 2: pantalla por pantalla con fotos (pestañas y cajón)
+LG='en'
+CAJ=dict(en=['Guide','Map and compass','Prompt Ideas','My Documents','My Memory','Measurements','About & Info'],
+         es=['Guía','Mapa y brújula','Ideas para preguntar','Mis documentos','Mi memoria','Mediciones','Acerca de e información'])[LG]
+HIST=dict(en='Chat history and shortcuts',es='Historial de chats y atajos')[LG]
+vuelve(); time.sleep(2)
 for q in ("Don't show again",'No mostrar de nuevo','Close','Cerrar'): toca(q,calla=True,espera=1)
-print('== pestañas'); 
-for n,t in (('emergencia','Emergencia'),('biblioteca','Biblioteca'),('nido','NIDO'),('ajustes','Ajustes')):
-    pestana(n); arriba(4); print('--',t); recorre(maxi=12)
+foto('b0-inicio')
+for n in ('emergencia','biblioteca','nido','ajustes'):
+    pestana(n); arriba(4); print('--',n); recorre(maxi=8)
 pestana('chat')
-print('== cajón')
-toca('Chat history and shortcuts',espera=2.5,calla=True) or toca('Historial de chats y atajos',espera=2.5,calla=True); foto('c-cajon'); print(textos()[:40])
-items=[x['t'] for x in dump() if x['c'] and x['t'] and 300<x['b'][1]<1700]
-sh('input','keyevent','4'); time.sleep(1.5)
-for it in items:
-    if it in ('New chat','Nuevo chat','Settings','Ajustes','Emergency','Emergencia'): continue
-    vuelve(); toca('Chat history and shortcuts',espera=2.5,calla=True) or toca('Historial de chats y atajos',espera=2.5,calla=True)
-    if not toca(it,espera=3,calla=True): continue
-    print('--',it); arriba(3); recorre(maxi=6); sh('input','keyevent','4'); time.sleep(1.5)
-vuelve()
-print('== preguntas')
-Q=dict(es=['Recuérdame regar las plantas a las 6 de la tarde.','Dime qué recordatorios tengo','Dame tres ideas para un día de lluvia con niños.','Sugiéreme tres juegos para un día de lluvia con niños.','¿Qué hago si alguien se atraganta?'.replace('¿',''),'Explícame cómo purificar el agua.'],
-       en=['Remind me to water the plants at 6 pm.','Tell me what reminders I have','Give me three ideas for a rainy day with kids.','Suggest three games for a rainy day with kids.','What should I do if someone is choking?','How do I purify water?'])[LG]
-for q in Q:
-    nuevo(); t0=time.time(); di(q,tope=380,ancho=300,n=6); print('   tardó',round(time.time()-t0),'s'); foto()
-    if 'team.nido.app' not in app(): print('   ¡LA APP NO ESTÁ DELANTE!'); vuelve()
-o=subprocess.run(['adb','logcat','-d','-b','crash'],capture_output=True,text=True,errors='replace').stdout.strip()
-print('== cierres:', o[-3000:] if o else 'ninguno')
+for it in CAJ:
+    vuelve(); toca(HIST,espera=2.5,calla=True)
+    if not toca(it,espera=3.5,calla=True): print('  (no está',it,')'); continue
+    print('--',it); arriba(3); recorre(maxi=5); sh('input','keyevent','4'); time.sleep(1.5)
+vuelve(); toca(HIST,espera=2.5,calla=True); foto('b9-cajon'); sh('input','keyevent','4')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 4800 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('p160es-151603')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('p160ben-154723')" 2>&1 | tail -3
