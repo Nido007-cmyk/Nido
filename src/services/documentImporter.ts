@@ -557,6 +557,30 @@ function reconstructDocBody(bodies: readonly string[]): string {
   return out;
 }
 
+/**
+ * 2026-12-24 (idea de BOAR, ficha 776): el texto que NIDO guardó de una
+ * importación, documento a documento, para poder leerlo en la Biblioteca.
+ * Agrupa los trozos por documento en su orden de inserción y los cose con
+ * reconstructDocBody, igual que el registro de huellas. El nombre es el
+ * del archivo de origen; sin él, el título.
+ */
+export function docsFromChunks(rows: readonly { doc_id: string; title: string; body: string; source: string | null }[]): Array<{ name: string; text: string }> {
+  const byDoc = new Map<string, Array<{ title: string; body: string; source: string | null }>>();
+  for (const r of rows) {
+    const arr = byDoc.get(r.doc_id);
+    if (arr) arr.push(r);
+    else byDoc.set(r.doc_id, [r]);
+  }
+  return [...byDoc.values()].map((parts) => ({
+    name: (parts[0].source ?? "").trim() || parts[0].title,
+    text: reconstructDocBody(parts.map((p) => p.body)).trim(),
+  }));
+}
+
+export async function readCollectionText(collectionId: string): Promise<Array<{ name: string; text: string }>> {
+  return docsFromChunks(await listCollectionChunks(collectionId));
+}
+
 /** Marca en meta de que el registro perezoso ya corrió (la clave lleva la versión de la normalización). */
 const REGISTRY_MARK_KEY = "import_fp_registry_v1";
 
