@@ -124,3 +124,54 @@ describe("un mapa de una versión anterior que no llega hasta aquí", () => {
   });
 });
 
+
+describe("la brújula desde el chat (idea de BOAR #160)", () => {
+  const compass = (deg: number, shaky = false) => deps({ heading: async () => ({ ok: true, deg, shaky }) });
+
+  it("entiende hacia dónde queda un rumbo, en los tres idiomas", () => {
+    expect(readMapQuestion("¿Hacia dónde queda el norte?", "es")).toEqual({ kind: "heading", want: "n", lang: "es" });
+    expect(readMapQuestion("de qué lado está el sur", "es")).toEqual({ kind: "heading", want: "s", lang: "es" });
+    expect(readMapQuestion("Which way is north?", "es")).toEqual({ kind: "heading", want: "n", lang: "en" });
+    expect(readMapQuestion("where's west", "en")).toEqual({ kind: "heading", want: "w", lang: "en" });
+    expect(readMapQuestion("pra qual lado fica o norte?", "pt")).toEqual({ kind: "heading", want: "n", lang: "pt" });
+    expect(readMapQuestion("Qual é o lado do leste?", "pt")).toEqual({ kind: "heading", want: "e", lang: "pt" });
+  });
+
+  it("entiende «hacia dónde estoy mirando», también en femenino en portugués", () => {
+    expect(readMapQuestion("¿hacia dónde estoy mirando?", "es")).toEqual({ kind: "heading", want: null, lang: "es" });
+    expect(readMapQuestion("which way am I facing", "en")).toEqual({ kind: "heading", want: null, lang: "en" });
+    expect(readMapQuestion("pra onde estou virada?", "pt")).toEqual({ kind: "heading", want: null, lang: "pt" });
+    expect(readMapQuestion("pra onde eu estou virado", "pt")).toEqual({ kind: "heading", want: null, lang: "pt" });
+  });
+
+  it("«el norte de México» o «o Norte Shopping» no son la brújula", () => {
+    expect(readMapQuestion("¿dónde está el norte de México?", "es")?.kind).not.toBe("heading");
+    expect(readMapQuestion("onde fica o Norte Shopping", "pt")?.kind).not.toBe("heading");
+    expect(readMapQuestion("where is north carolina", "en")?.kind).not.toBe("heading");
+  });
+
+  it("mirando al oeste, el norte queda a la derecha y el sur a la izquierda", async () => {
+    const n = await answerMapQuestion(readMapQuestion("¿hacia dónde queda el norte?", "es")!, compass(270));
+    expect(n.text).toContain("El norte queda **a tu derecha** (estás mirando al oeste).");
+    const s = await answerMapQuestion(readMapQuestion("¿hacia dónde queda el sur?", "es")!, compass(270));
+    expect(s.text).toContain("El sur queda **a tu izquierda**");
+    const e = await answerMapQuestion(readMapQuestion("which way is east", "en")!, compass(270));
+    expect(e.text).toContain("East is **behind you** (you're facing west).");
+  });
+
+  it("dice hacia dónde se mira, y pide el ocho si la brújula está poco segura", async () => {
+    const a = await answerMapQuestion(readMapQuestion("¿hacia dónde estoy mirando?", "es")!, compass(40, true));
+    expect(a.text).toContain("Estás mirando **al noreste**.");
+    expect(a.text).toContain("dibujando un ocho");
+    const pt = await answerMapQuestion(readMapQuestion("pra onde estou virada", "pt")!, compass(180));
+    expect(pt.text).toContain("Você está olhando para **o sul**.");
+    expect(pt.text).not.toContain("oito");
+  });
+
+  it("sin brújula lo dice, sin pedir la ubicación", async () => {
+    const locate = vi.fn(async () => ({ ok: true as const, ...HERE, accuracyM: 5 }));
+    const a = await answerMapQuestion(readMapQuestion("¿dónde está el norte?", "es")!, deps({ locate, heading: async () => ({ ok: false, why: "no-compass" }) }));
+    expect(a.text).toContain("no tiene brújula");
+    expect(locate).not.toHaveBeenCalled();
+  });
+});

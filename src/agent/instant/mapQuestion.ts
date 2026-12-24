@@ -11,12 +11,18 @@
  * el mapa los pone mapTurn.ts.
  */
 import { formatDistance } from "../../maps/distance";
+import { signedDelta } from "../../maps/heading";
 import { kindAsked } from "../../maps/kindWords";
 import type { Place } from "../../maps/places";
 import { LANGS, plain, strip, tr, type Lang } from "./text";
 
+/** Los cuatro rumbos que se pueden preguntar: «¿dónde está el norte?». */
+export type AskedCardinal = "n" | "e" | "s" | "w";
+
 export type MapQuestion =
   | { kind: "where"; lang: Lang }
+  /** La brújula desde el chat: hacia dónde queda un rumbo, o hacia dónde se mira (`want` null). */
+  | { kind: "heading"; want: AskedCardinal | null; lang: Lang }
   | { kind: "open"; lang: Lang }
   | { kind: "nearest"; poi: string; asked: string; lang: Lang }
   | {
@@ -47,6 +53,28 @@ const OPEN: Record<Lang, RegExp> = {
   en: /^(?:(?:open|show|show me|launch|go to|see) )?(?:the |my )?(?:maps?|compass|offline maps?)$/,
   pt: /^(?:(?:abr[ae]|mostr[ae](?:-me)?|quero ver|ver) )?(?:o |a )?(?:mapas?|bussola)$/,
 };
+/**
+ * La brújula desde el chat (idea de BOAR #160, escrita a nuestra manera):
+ * «¿hacia dónde queda el norte?», «which way is north», «pra qual lado
+ * fica o norte?», y «¿hacia dónde estoy mirando?». Frases enteras: «el
+ * norte de México» o «o Norte Shopping» no son la brújula y siguen su camino.
+ */
+const CARD: Record<Lang, Record<string, AskedCardinal>> = {
+  es: { norte: "n", sur: "s", este: "e", oriente: "e", oeste: "w", poniente: "w" },
+  en: { north: "n", south: "s", east: "e", west: "w" },
+  pt: { norte: "n", sul: "s", leste: "e", este: "e", oeste: "w" },
+};
+const HEADING_ASK: Record<Lang, RegExp> = {
+  es: /^(?:(?:hacia |para |por )?donde (?:queda|esta|cae)|(?:hacia |para |de |por )?(?:que|cual) lado (?:queda|esta|cae)|en que direccion (?:queda|esta)) (?:el )?(norte|sur|este|oeste|oriente|poniente)(?: desde aqui)?$/,
+  en: /^(?:(?:which|what) (?:way|direction)s?(?: is)?|wheres?(?: is)?) (north|south|east|west)(?: from here)?$/,
+  pt: /^(?:(?:pra|para) (?:onde|que lado|qual lado) fica|onde fica|de que lado fica|(?:pra|para) onde e|qual e o lado d[oe]) (?:o )?(norte|sul|leste|este|oeste)(?: daqui)?$/,
+};
+const HEADING_FACING: Record<Lang, RegExp> = {
+  es: /^(?:(?:hacia |para |a )?donde (?:estoy mirando|miro|estoy viendo|apunta el telefono)|(?:hacia |para )?(?:que|cual) (?:lado|direccion) (?:estoy mirando|miro|estoy viendo)|en que direccion (?:estoy mirando|miro))$/,
+  en: /^(?:(?:which|what) (?:way|direction) am i (?:facing|looking|pointing|heading)|where am i (?:facing|looking))$/,
+  pt: /^(?:(?:pra|para) (?:onde|que lado|qual lado) (?:eu )?(?:estou|to|tou) (?:virad[oa]|olhando)|(?:em )?qual direcao (?:eu )?(?:estou|to|tou) (?:olhando|virad[oa]))$/,
+};
+
 /** «farmacia cerca», «la farmacia más cercana», «hay una farmacia por aquí». */
 const NEAR: Record<Lang, RegExp[]> = {
   es: [
@@ -95,6 +123,9 @@ export function readMapQuestion(raw: string, uiLang: Lang): MapQuestion | null {
     const s = strip(p, l);
     if (WHERE[l].test(s)) return { kind: "where", lang: l };
     if (OPEN[l].test(s)) return { kind: "open", lang: l };
+    const asked = HEADING_ASK[l].exec(s);
+    if (asked) return { kind: "heading", want: CARD[l][asked[1]], lang: l };
+    if (HEADING_FACING[l].test(s)) return { kind: "heading", want: null, lang: l };
     for (const re of NEAR[l]) {
       const m = re.exec(s);
       const poi = m ? poiFor(m[1], l) : null;
@@ -121,6 +152,50 @@ const TOWARDS: Record<Lang, readonly string[]> = {
 };
 export function towards(bearing: number, l: Lang): string {
   return TOWARDS[l][Math.round((((bearing % 360) + 360) % 360) / 45) % 8];
+}
+
+/** «el noroeste», para «estás mirando al noroeste». */
+const FACING: Record<Lang, readonly string[]> = {
+  es: ["al norte", "al noreste", "al este", "al sureste", "al sur", "al suroeste", "al oeste", "al noroeste"],
+  en: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
+  pt: ["o norte", "o nordeste", "o leste", "o sudeste", "o sul", "o sudoeste", "o oeste", "o noroeste"],
+};
+const CARD_NAME: Record<Lang, Record<AskedCardinal, string>> = {
+  es: { n: "El norte", e: "El este", s: "El sur", w: "El oeste" },
+  en: { n: "North", e: "East", s: "South", w: "West" },
+  pt: { n: "O norte", e: "O leste", s: "O sul", w: "O oeste" },
+};
+const CARD_DEG: Record<AskedCardinal, number> = { n: 0, e: 90, s: 180, w: 270 };
+
+/** Dónde queda un rumbo respecto de hacia dónde se mira. `rel` en grados, positivo a la derecha. */
+export function sideOf(rel: number, l: Lang): string {
+  const a = Math.abs(rel);
+  const right = rel > 0;
+  const side = right ? tr(l, "a tu derecha", "to your right", "à sua direita") : tr(l, "a tu izquierda", "to your left", "à sua esquerda");
+  if (a <= 22.5) return tr(l, "delante de ti", "straight ahead", "bem à sua frente");
+  if (a <= 67.5) return tr(l, `delante, ${side}`, `ahead, ${side}`, `à frente, ${side}`);
+  if (a <= 112.5) return side;
+  if (a <= 157.5) return tr(l, `detrás, ${side}`, `behind you, ${side}`, `atrás, ${side}`);
+  return tr(l, "detrás de ti", "behind you", "atrás de você");
+}
+
+/**
+ * La respuesta de la brújula. `deg` es el rumbo del borde de arriba del
+ * teléfono. Con la brújula poco segura se pide el ocho para calibrarla.
+ */
+export function headingText(want: AskedCardinal | null, deg: number, shaky: boolean, l: Lang): string {
+  const facing = FACING[l][Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+  const facingLine = tr(l, `estás mirando ${facing}`, `you're facing ${facing}`, `você está olhando para ${facing}`);
+  const lines: string[] = [];
+  if (want === null) {
+    lines.push(tr(l, `Estás mirando **${facing}**.`, `You're facing **${facing}**.`, `Você está olhando para **${facing}**.`));
+  } else {
+    const where = sideOf(signedDelta(deg, CARD_DEG[want]), l);
+    lines.push(`${CARD_NAME[l][want]} ${tr(l, "queda", "is", "fica")} **${where}** (${facingLine}).`);
+  }
+  lines.push(tr(l, "Sostén el teléfono plano, con la parte de arriba hacia donde miras.", "Hold the phone flat, with its top pointing where you're looking.", "Segure o telefone deitado, com a parte de cima para onde você olha."));
+  if (shaky) lines.push(tr(l, "La brújula está poco segura: mueve el teléfono dibujando un ocho y pregúntame otra vez.", "The compass isn't sure right now: move the phone in a figure eight and ask me again.", "A bússola está pouco segura: mexa o telefone desenhando um oito e pergunte de novo."));
+  return lines.join("\n");
 }
 
 export interface FoundPlace extends Place {

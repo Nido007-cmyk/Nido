@@ -305,6 +305,20 @@ describe("routeBetween: de un punto cualquiera a otro", () => {
     expect(await routeBetween(net, { lat: LAT0 + 0.5, lon: LON0 }, at(4, 4), "foot")).toEqual({ status: "off-network" });
   });
 
+  it("un destino a 700 m de la calle (un aeropuerto) se busca más lejos y hay ruta en coche", async () => {
+    // Tijuana: el punto del aeropuerto está en medio de la pista, a más de
+    // 400 m de la calle; antes salía «fuera de la red» sin mirar a 1 km.
+    const airport = { lat: LAT0 + 4 * STEP + 0.0063, lon: LON0 + 2 * STEP };
+    const out = await routeBetween(net, at(0, 0), airport, "car");
+    expect(out.status).toBe("ready");
+    const start = await routeBetween(net, airport, at(0, 0), "car");
+    expect(start.status).toBe("ready");
+  });
+
+  it("a más de 1 km de toda calle sigue siendo fuera de la red, también en coche", async () => {
+    expect(await routeBetween(net, at(0, 0), { lat: LAT0 + 4 * STEP + 0.0125, lon: LON0 }, "car")).toEqual({ status: "off-network" });
+  });
+
   it("si la calle más cercana es un patio cerrado, sale por la de al lado", async () => {
     // Un tramo suelto, sin unir a nada, entre la Calle 0 y la Calle 1.
     const parts = grid();

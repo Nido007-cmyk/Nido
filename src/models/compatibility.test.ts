@@ -98,7 +98,8 @@ describe("etiqueta de compatibilidad", () => {
     for (const t of texts) {
       // Antes: «6 GB de RAM o más», como si en 6 GB cupiera entero.
       expect(t).not.toMatch(/6 GB (of RAM or more|de RAM o más|de RAM ou mais)/);
-      expect(t).toMatch(/shorter context|menos contexto/);
+      // En palabras llanas (BOAR #180): «recuerda menos de la conversación».
+      expect(t).toMatch(/less of the conversation|menos de la conversación|menos da conversa/);
     }
   });
 

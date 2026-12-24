@@ -2772,19 +2772,19 @@
     "gemma-4-e4b-it-mmproj": "Fotos, los ojos de Gemma 4"
   },
   "catalogDescriptions": {
-    "phi-3_5-mini-instruct-q4km": "Potente. El mejor para razonar a fondo y analizar con detalle. Más lento y ocupa más espacio (~2,4 GB).",
+    "phi-3_5-mini-instruct-q4km": "Bueno con preguntas difíciles y explicaciones detalladas. Es más lento y ocupa más espacio, así que va bien para preguntas que pueden esperar (~2,4 GB).",
     "bge-small-en-v1_5-q8": "Encuentra los pasajes que responden a tu pregunta, en inglés. Es el modelo de búsqueda habitual.",
     "multilingual-e5-small-q8": "Encuentra los pasajes que responden a tu pregunta, en español, portugués e inglés.",
     "whisper-base": "Convierte tu voz en texto cuando dictas, en español, inglés y portugués. Funciona sin conexión.",
     "whisper-small-q5": "Opcional, para teléfonos de 6 GB de memoria o más. En español y portugués comete cerca de la mitad de errores; en inglés cambia poco. Tarda unas cinco veces más. Si falta memoria, NIDO usa el normal.",
-    "qwen2_5-1_5b-instruct-q4km": "Rápido. Ideal para el día a día. Ligero y ágil, se queda en tu dispositivo (~1,0 GB).",
-    "qwen2_5-0_5b-instruct-q4km": "Ligero. El chat más rápido en el dispositivo, para teléfonos con menos RAM (~0,4 GB). Mejor para preguntas rápidas del día a día; más flojo en razonamientos complejos.",
-    "qwen2_5-0_5b-instruct-q5km": "El modelo ligero guardado con un poco más de detalle, para pruebas. Todavía se está comprobando en teléfonos reales; no es una opción habitual.",
-    "qwen3-0_6b-q4km": "Nueva generación del modelo ligero: sigue mejor las instrucciones que Qwen2.5-0.5B con un tamaño parecido (~0,4 GB). Descarga opcional mientras se evalúa en dispositivos reales.",
-    "qwen2_5-7b-instruct-q4km": "Potente. Un razonamiento fuerte para tareas complejas. Necesita más recursos (~4,7 GB).",
+    "qwen2_5-1_5b-instruct-q4km": "Rápido y ligero, va bien para las preguntas de cada día (~1,0 GB).",
+    "qwen2_5-0_5b-instruct-q4km": "El más pequeño y rápido, para teléfonos con poca memoria. Va bien con preguntas cortas del día a día y flojea con las difíciles (~0,4 GB).",
+    "qwen2_5-0_5b-instruct-q5km": "Una copia de prueba del modelo más pequeño, guardada con un poco más de detalle. No es una opción habitual mientras la comprobamos.",
+    "qwen3-0_6b-q4km": "El modelo pequeño más nuevo: hace lo que le pides mejor que el más pequeño, con un tamaño parecido (~0,4 GB). Opcional mientras lo comprobamos en teléfonos.",
+    "qwen2_5-7b-instruct-q4km": "Para preguntas difíciles que piden pensar con calma. Necesita un teléfono potente, con bastante memoria y espacio (~4,7 GB).",
     "lfm2_5-8b-a1b-q4km": "El modelo más grande que ofrecemos y el mejor en preguntas difíciles. Muy rápido en nuestras pruebas, pero piensa un rato antes de empezar a responder: dale margen. Para teléfonos potentes (~5,2 GB).",
-    "gemma-4-e4b-it-q4_0": "Local y privado. El modelo de Google para dispositivos. Equilibrio entre rendimiento y privacidad (~5,2 GB).",
-    "gemma-4-e2b-it-q4_0": "El modelo pequeño de Google para dispositivos, para teléfonos de gama media. Cabe desde unos 6 GB de RAM: en un teléfono de 6 GB justos carga con menos contexto. Más ligero que Gemma 4 E4B (~2,8 GB).",
+    "gemma-4-e4b-it-q4_0": "El modelo de Google hecho para teléfonos, equilibrado para las preguntas de cada día. Para teléfonos potentes (~5,2 GB).",
+    "gemma-4-e2b-it-q4_0": "El modelo pequeño de Google hecho para teléfonos, para la gama media. Cabe desde unos 6 GB de memoria; en un teléfono de 6 GB justos recuerda menos de la conversación. Más ligero que Gemma 4 E4B (~2,8 GB).",
     "lfm2-vl-450m-q4_0": "Responde preguntas sobre una foto en teléfonos pequeños, en español e inglés.",
     "lfm2-vl-450m-mmproj-q8_0": "Los ojos del modelo pequeño de fotos: descárgalo junto con ese modelo para que pueda ver tus fotos.",
     "gemma-4-e4b-it-mmproj": "Trabaja junto con el modelo Gemma para que pueda responder preguntas sobre fotos en español, inglés y portugués.",
@@ -3266,6 +3266,10 @@
     "surprise": "Sorpréndeme",
     "reset": "Como de fábrica",
     "notSaved": "No se pudo guardar el cambio.",
+    "hide": {
+      "title": "Esconder a NIDO",
+      "desc": "No sale en el chat ni en el resto de la app. Aquí lo puedes volver a encender."
+    },
     "parts": {
       "sets": "Conjuntos",
       "outfit": "Ropa",
