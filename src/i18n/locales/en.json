@@ -2915,7 +2915,8 @@
       "outside": "You are outside this map. Tap a starting point on it to see the route by street.",
       "waiting": "To see the route now, tap a starting point on the map.",
       "useGps": "Start from my position",
-      "steps": "See the steps"
+      "steps": "See the steps",
+      "lostTarget": "Guidance to “{{place}}” stopped: that place is outside the map “{{map}}” that was opened."
     },
     "title": "Map and compass",
     "offline": "Works offline: the map comes from the downloaded pack and your position from the phone's GPS. Your position is not sent or saved, unless you send it to a contact yourself.",
@@ -2984,7 +2985,8 @@
       "tileUnavailable": "Tile unavailable",
       "tapHint": "Tap a spot on the map to go there.",
       "goHere": "Go here",
-      "clearPoint": "Remove the point"
+      "clearPoint": "Remove the point",
+      "outsideOld": "You are outside the version of the map “{{map}}” that you have. The new version does reach this place: update the map to see it."
     },
     "packs": {
       "title": "Maps to download",
@@ -3015,7 +3017,8 @@
       "addNotPack": "That file is not a NIDO map pack. Nothing was installed.",
       "addDamaged": "That file could not be read; it may be damaged. Nothing was installed.",
       "addTooLarge": "That file is too large to be a NIDO map. Nothing was installed.",
-      "addFailed": "The map could not be added. Check that the phone has free space and try again. Your maps are as they were."
+      "addFailed": "The map could not be added. Check that the phone has free space and try again. Your maps are as they were.",
+      "readyLater": "The map “{{name}}” is ready. It is not opened now so guidance is not cut off: you will find it in the list of maps."
     },
     "credits": {
       "title": "Map data",
@@ -3168,8 +3171,10 @@
         "u-turn": "Make a U-turn",
         "u-turnNamed": "Make a U-turn onto {{street}}",
         "arrive": "You arrive at the destination",
-        "arriveNamed": "You arrive at {{street}}"
-      }
+        "arriveNamed": "You arrive at {{street}}",
+        "offRoad": "Leave the street: {{street}} is {{distance}} away in a straight line"
+      },
+      "graphFailed": "The street network of this map could not be read: the arrow guides you in a straight line."
     },
     "permission": {
       "settingsTitle": "Precise location is needed",
@@ -3183,7 +3188,8 @@
       "pin": "Point on the map",
       "title": "Where do you want to go?",
       "hintStreets": "Type the name of a place or a street.",
-      "loading": "Searching the map."
+      "loading": "Searching the map.",
+      "streetsFailed": "The street network of this map could not be read. For now, search finds no streets and guidance goes in a straight line. To try again, close the map and open it again."
     },
     "share": {
       "button": "Share",
@@ -3202,7 +3208,8 @@
       "open": "See on the map",
       "point": "Meeting point",
       "otherMap": "That point is on the map “{{map}}”, which you have not downloaded yet. You will find it further down, with the maps.",
-      "noMap": "That point ({{point}}) is not on any of NIDO's maps."
+      "noMap": "That point ({{point}}) is not on any of NIDO's maps.",
+      "oldMap": "That point is outside the version of the map “{{map}}” that you have. The new version does cover it: update the map to see it."
     }
   },
   "downloadingNotice": {
