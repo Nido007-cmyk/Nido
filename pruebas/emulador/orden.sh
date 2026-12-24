@@ -1,4 +1,4 @@
-# voz868b-210756
+# voz868c-210915
 [ "$GITHUB_SHA" = "88a5fc3b60ff39c4c03a4fb3fd703403380f1ce0" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,19 +166,24 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-toca('Clear search',calla=True); pestana('chat'); time.sleep(1.5)
-print('tts:',sh('settings','get','secure','tts_default_synth').strip())
-r=di('What is the capital of France?',tope=150,n=1)
-subprocess.run(['adb','logcat','-c'])
-L=busca('Read the answer aloud'); print('leer:',len(L))
-if L:
-    pulsa(*centro(L[-1]['b']),e=1.2); foto('w1-aviso'); d=dump()
-    print('  pantalla:',[t for t in textos(d,desde=0,hasta=1900,ancho=200) if re.search(r'(?i)voice|hear',t)][:5])
-    time.sleep(1.5); foto('w2-aviso2'); print('  pantalla2:',[t for t in textos(desde=0,hasta=1900,ancho=200) if re.search(r'(?i)voice|hear',t)][:5])
+def lee(et):
+    subprocess.run(['adb','logcat','-c'])
+    L=busca('Read the answer aloud'); print(et,'leer:',len(L))
+    if not L: return
+    pulsa(*centro(L[-1]['b']),e=2.5); foto(et); d=dump()
+    print('  pantalla:',[t for t in textos(d,desde=0,hasta=1900,ancho=220) if re.search(r'(?i)voice|hear|Stop',t)][:5])
+    print('  sonando:',re.findall(r'(?i)state:started[^\n]{0,80}',sh('dumpsys','audio'))[:2])
     lg=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout
-    print('  registro:',[l[-110:] for l in lg.split('\n') if 'TextToSpeech' in l][:3])
-
+    print('  registro:',[l[-100:] for l in lg.split('\n') if 'TextToSpeech' in l][:3])
+    time.sleep(5)
+lee('x1-con-motor')
+print('== sin motor de voz')
+print(sh('pm','disable-user','--user','0','com.google.android.tts').strip())
+subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(3)
+lee('x2-sin-motor')
+time.sleep(1.5); foto('x3-sin-motor-luego'); print('  luego:',[t for t in textos(desde=0,hasta=1900,ancho=220) if re.search(r'(?i)voice|hear|Stop',t)][:5])
+print(sh('pm','enable','com.google.android.tts').strip())
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('voz868b-210756')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('voz868c-210915')" 2>&1 | tail -3
