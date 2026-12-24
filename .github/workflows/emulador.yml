@@ -21,7 +21,7 @@ permissions:
   checks: write
 
 env:
-  VERSION: v0.1.159-alpha
+  VERSION: c48115d2f961d7ca42cb67b92918ee362cf3e39f
 
 jobs:
   # El APK publicado es solo arm64. Traducido a x86_64 por el emulador, ONNX
@@ -176,3 +176,4 @@ jobs:
 # construcción: 15:15 la letra al doble
 # construcción: 03:15 video con la 0.1.159 publicada
 # construcción: 10:24 pruebas de la 0.1.159: fotos, voz, giro, pantalla partida
+# construcción: 14:57 main c48115d con los tres arreglos, pasada en inglés
