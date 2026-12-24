@@ -25,9 +25,9 @@ import { ModelManager } from "../models/ModelManager";
 import { formatBytes } from "../models/downloadErrors";
 import { catalogDescription } from "../models/catalogDescription";
 import { catalogName } from "../models/catalogName";
-import { displayLang } from "../utils/safeFormat";
+import { displayLang, formatInt } from "../utils/safeFormat";
 import type { CatalogModel } from "../models/manifest";
-import { useGeo, type HeadingState } from "../maps/useGeo";
+import { useGeo, type CompassState, type HeadingState } from "../maps/useGeo";
 import { derivedSource, useSource, type Source } from "../maps/source";
 import { openMapPack, type OpenMapPack } from "../maps/mbtiles";
 import { mapPackBounds, mapPacks, packCovers, rankMapPacks } from "../maps/mapPacks";
@@ -63,7 +63,7 @@ type OpenState =
   | { kind: "none" }
   | { kind: "opening"; id: string }
   | { kind: "open"; pack: OpenMapPack }
-  | { kind: "failed"; id: string };
+  | { kind: "failed"; id: string; reason: "missing" | "untrusted" | "not-a-map-pack" | "error" };
 
 const STATUS_KEY: Record<GeoStatus, string> = {
   checking: "mapScreen.status.checking",
@@ -72,6 +72,7 @@ const STATUS_KEY: Record<GeoStatus, string> = {
   "approximate-only": "mapScreen.status.approximateOnly",
   "gps-off": "mapScreen.status.gpsOff",
   "no-gps": "mapScreen.status.noGps",
+  unavailable: "mapScreen.status.unavailable",
   searching: "mapScreen.status.searching",
   "last-known": "mapScreen.status.lastKnown",
   live: "mapScreen.status.live",
@@ -85,17 +86,27 @@ const TAP_REACH = 24;
 /** Las distancias de la lista se rehacen al moverse esto, no con cada temblor del GPS. */
 const STEADY_M = 10;
 
+/** B-2 y B-4: lo que dice la brújula mientras no hay lectura. */
+function roseState(hasCompass: boolean, compass: CompassState | undefined): "waiting" | "none" | "failed" {
+  if (!hasCompass || compass === "none") return "none";
+  return compass === "failed" ? "failed" : "waiting";
+}
+
 /** La rosa y la tarjeta de la brújula: lo único de esta pantalla que cambia con cada giro. */
-function LiveRose({ heading }: { heading: Source<number | null> }) {
-  return <CompassRose headingDeg={useSource(heading)} size={80} />;
+function LiveRose({ heading, state }: { heading: Source<number | null>; state: "waiting" | "none" | "failed" }) {
+  return <CompassRose headingDeg={useSource(heading)} size={80} unknown={state} />;
 }
 
 type Styles = ReturnType<typeof getStyles>;
 
-function CompassReading({ heading, styles }: { heading: Source<HeadingState | null>; styles: Styles }) {
+function CompassReading({ heading, state, styles }: { heading: Source<HeadingState | null>; state: "waiting" | "none" | "failed"; styles: Styles }) {
   const { t } = useTranslation();
   const h = useSource(heading);
-  if (!h) return <Text style={styles.muted}>{t("mapScreen.status.checking")}</Text>;
+  // B-2 y B-3: sin lectura, lo que pasa con la brújula (no «Comprobando el GPS.»).
+  if (!h) {
+    const key = state === "none" ? "mapScreen.compass.none" : state === "failed" ? "mapScreen.compass.failed" : "mapScreen.compass.waiting";
+    return <Text style={state === "waiting" ? styles.muted : styles.cardText}>{t(key)}</Text>;
+  }
   return (
     <>
       <Text style={styles.coords}>
@@ -295,13 +306,16 @@ export function MapScreen({
         });
       } else {
         console.warn(`[maps] no se pudo abrir ${asset.id}: ${res.reason}${res.detail ? ` (${res.detail})` : ""}`);
-        setOpen({ kind: "failed", id: asset.id });
+        setOpen({ kind: "failed", id: asset.id, reason: res.reason });
+        // B-12: si el fichero ya no está (o no pasa la puerta), la fila de
+        // la lista se pone al día y ofrece bajarlo, en vez de «Borrar».
+        if (res.reason === "missing" || res.reason === "untrusted") void refreshPresence();
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [shownId, catalog, reopen]);
+  }, [shownId, catalog, reopen, refreshPresence]);
 
   useEffect(
     () => () => {
@@ -341,22 +355,31 @@ export function MapScreen({
   const remove = useCallback(
     async (asset: CatalogModel) => {
       impact(ImpactFeedbackStyle.Light);
-      if (open.kind === "open" && open.pack.id === asset.id) {
-        openRef.current = null;
-        await open.pack.close();
-        setOpen({ kind: "none" });
+      // B-11: el borrado se llama con `void` desde la alerta: un fallo
+      // aquí no lo veía nadie y el mapa seguía en la lista sin decir por qué.
+      try {
+        if (open.kind === "open" && open.pack.id === asset.id) {
+          openRef.current = null;
+          await open.pack.close();
+          setOpen({ kind: "none" });
+        }
+        if (selectedId === asset.id) setSelectedId(null);
+        // M-106 + D-08: primero se descarta el parcial (cancela la
+        // descarga del asset aunque la lanzara otra pantalla, borra su
+        // staging y suelta su wake lock); luego el borrado por la vía de
+        // descargas, que limpia el reintento y el estado. Sin lo primero,
+        // la descarga huérfana acababa en sizeMismatch sobre un pack ya
+        // borrado.
+        await discardPartialDownload(asset);
+        await deleteDownloadedModel(asset);
+        setToast(t("mapScreen.packs.removed"));
+      } catch (e) {
+        console.warn(`[maps] no se pudo borrar ${asset.id}: ${e instanceof Error ? e.message : String(e)}`);
+        setToast(t("mapScreen.packs.removeFailed"));
+      } finally {
+        // Lo que haya quedado en el teléfono, tal cual: la fila no miente.
+        await refreshPresence().catch(() => undefined); // silencio-justificado: refreshPresence ya avisa de cada mapa que no pudo comprobar
       }
-      if (selectedId === asset.id) setSelectedId(null);
-      // M-106 + D-08: primero se descarta el parcial (cancela la
-      // descarga del asset aunque la lanzara otra pantalla, borra su
-      // staging y suelta su wake lock); luego el borrado por la vía de
-      // descargas, que limpia el reintento y el estado. Sin lo primero,
-      // la descarga huérfana acababa en sizeMismatch sobre un pack ya
-      // borrado.
-      await discardPartialDownload(asset);
-      await deleteDownloadedModel(asset);
-      await refreshPresence();
-      setToast(t("mapScreen.packs.removed"));
     },
     [open, selectedId, refreshPresence, t]
   );
@@ -831,16 +854,28 @@ export function MapScreen({
             />
           ) : (
             <View style={styles.mapEmpty}>
-              <Text style={styles.muted}>
+              {/* B-3: abriendo el mapa no es «Comprobando el GPS.». B-12: un fallo
+                  pasajero no pide borrar el mapa: se ofrece volver a abrirlo. */}
+              <Text style={styles.muted} accessibilityLiveRegion="polite">
                 {open.kind === "failed"
-                  ? t("mapScreen.map.openFailed")
-                  : t("mapScreen.status.checking")}
+                  ? t(open.reason === "error" ? "mapScreen.map.openError" : open.reason === "missing" ? "mapScreen.map.openMissing" : "mapScreen.map.openFailed")
+                  : t("mapScreen.map.opening")}
               </Text>
+              {open.kind === "failed" && open.reason === "error" ? (
+                <Pressable
+                  onPress={() => setReopen((n) => n + 1)}
+                  style={styles.actionBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("mapScreen.action.reopen")}
+                >
+                  <Text style={styles.actionText}>{t("mapScreen.action.reopen")}</Text>
+                </Pressable>
+              ) : null}
             </View>
           )}
           <View style={styles.overlay} pointerEvents="box-none">
             <View style={styles.roseWrap}>
-              <LiveRose heading={heading} />
+              <LiveRose heading={heading} state={roseState(geo.hasCompass, geo.compass)} />
             </View>
             {pack && fix ? (
               <Pressable
@@ -960,8 +995,8 @@ export function MapScreen({
           ) : (
             <>
               {/* Con un mapa abierto, la rosa va encima de él. */}
-              {noMap ? <LiveRose heading={heading} /> : null}
-              <CompassReading heading={geo.heading} styles={styles} />
+              {noMap ? <LiveRose heading={heading} state={roseState(geo.hasCompass, geo.compass)} /> : null}
+              <CompassReading heading={geo.heading} state={roseState(geo.hasCompass, geo.compass)} styles={styles} />
             </>
           )}
         </View>
@@ -979,6 +1014,12 @@ export function MapScreen({
                 <Text style={styles.muted}>{t("mapScreen.credits.pack")}</Text>
                 <Text style={styles.muted} selectable>{pack.meta.attribution}</Text>
                 <Text style={styles.muted} selectable>{pack.meta.license}</Text>
+                {/* B-14: la procedencia que trae el pack (docs/MAPS.md dice que se enseña). */}
+                {pack.meta.source ? <Text style={styles.muted} selectable>{t("mapScreen.credits.source", { source: pack.meta.source })}</Text> : null}
+                {pack.meta.builder ? <Text style={styles.muted} selectable>{t("mapScreen.credits.builder", { builder: pack.meta.builder })}</Text> : null}
+                {pack.meta.tileCount != null ? (
+                  <Text style={styles.muted}>{t("mapScreen.credits.tiles", { tiles: formatInt(pack.meta.tileCount, lang) })}</Text>
+                ) : null}
               </>
             ) : null}
             <Pressable onPress={() => setShowCredits(false)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={t("mapScreen.action.closeCredits")}>

@@ -2765,19 +2765,19 @@
     "gemma-4-e4b-it-mmproj": "Photos, Gemma 4's eyes"
   },
   "catalogDescriptions": {
-    "phi-3_5-mini-instruct-q4km": "Powerful. Best for complex reasoning and detailed analysis. Slower, uses more storage (~2.4GB).",
+    "phi-3_5-mini-instruct-q4km": "Good at hard questions and detailed explanations. It is slower and takes more space, so it suits questions that can wait (~2.4GB).",
     "bge-small-en-v1_5-q8": "Finds the passages that answer your question, in English. The standard search model.",
     "multilingual-e5-small-q8": "Finds the passages that answer your question, in Spanish, Portuguese and English.",
     "whisper-base": "Turns your voice into text when you dictate, in Spanish, English and Portuguese. Works offline.",
     "whisper-small-q5": "Optional, for phones with 6 GB of memory or more. It makes about half as many mistakes in Spanish and Portuguese; in English little changes. It takes about five times longer. If memory is short, NIDO uses the normal one.",
-    "qwen2_5-1_5b-instruct-q4km": "Fast. Perfect for daily tasks. Light and quick, stays on your device (~1.0GB).",
-    "qwen2_5-0_5b-instruct-q4km": "Light. The fastest on-device chat, for phones with less RAM (~0.4GB). Best for quick everyday questions; weaker at complex reasoning.",
-    "qwen2_5-0_5b-instruct-q5km": "The light model saved with a bit more detail, for testing. Still being checked on real phones; not a standard choice.",
-    "qwen3-0_6b-q4km": "New generation of the light model: follows instructions better than Qwen2.5-0.5B at the same size (~0.4GB). Optional download while it is evaluated on real devices.",
-    "qwen2_5-7b-instruct-q4km": "Powerful. Strong reasoning for complex tasks. Needs more resources (~4.7GB).",
+    "qwen2_5-1_5b-instruct-q4km": "Quick and light, good for everyday questions (~1.0GB).",
+    "qwen2_5-0_5b-instruct-q4km": "The smallest and quickest, for phones with little memory. Good for short everyday questions, weaker with hard ones (~0.4GB).",
+    "qwen2_5-0_5b-instruct-q5km": "A test copy of the smallest model, saved with a bit more detail. Not a standard choice while we check it.",
+    "qwen3-0_6b-q4km": "The newer small model: it does what you ask better than the smallest one, at about the same size (~0.4GB). Optional while we check it on phones.",
+    "qwen2_5-7b-instruct-q4km": "For hard questions that need careful thinking. Needs a powerful phone with plenty of memory and space (~4.7GB).",
     "lfm2_5-8b-a1b-q4km": "The biggest model we offer, and the best at hard questions. Very fast in our tests, but it thinks for a while before it starts answering, so give it room. For powerful phones (~5.2GB).",
-    "gemma-4-e4b-it-q4_0": "Private Local. Google's on-device model. Balanced performance and privacy (~5.2GB).",
-    "gemma-4-e2b-it-q4_0": "Google's smaller on-device model, for mid-range phones. It fits from about 6 GB of RAM: on a phone with exactly 6 GB it loads with a shorter context. Lighter than Gemma 4 E4B (~2.8GB).",
+    "gemma-4-e4b-it-q4_0": "Google's model made for phones, balanced for everyday questions. For powerful phones (~5.2GB).",
+    "gemma-4-e2b-it-q4_0": "Google's smaller model made for phones, for mid-range phones. It fits from about 6 GB of memory; on a phone with exactly 6 GB it keeps less of the conversation in mind. Lighter than Gemma 4 E4B (~2.8GB).",
     "lfm2-vl-450m-q4_0": "Answers questions about a photo on small phones, in Spanish and English.",
     "lfm2-vl-450m-mmproj-q8_0": "The eyes of the small photo model: download it together with that model so it can see your photos.",
     "gemma-4-e4b-it-mmproj": "Works together with the Gemma model so it can answer questions about photos in Spanish, English and Portuguese.",
@@ -2930,7 +2930,8 @@
       "searching": "Looking for satellites. Outdoors under a clear sky it is quicker.",
       "lastKnown": "Last known position. Waiting for a new one.",
       "live": "GPS position",
-      "error": "The GPS did not respond. Close the map and open it again."
+      "error": "The GPS did not respond. Close the map and open it again.",
+      "unavailable": "This installation of NIDO cannot use the phone's GPS or compass. Downloaded maps still show."
     },
     "action": {
       "allow": "Allow location",
@@ -2941,7 +2942,8 @@
       "copied": "Coordinates copied",
       "recenter": "Center on me",
       "credits": "Map credits",
-      "closeCredits": "Close credits"
+      "closeCredits": "Close credits",
+      "reopen": "Open the map again"
     },
     "gps": {
       "satellites": "{{used}} of {{visible}} satellites",
@@ -2957,7 +2959,9 @@
       "magneticNorth": "Magnetic north. Without a position it cannot be corrected to true north.",
       "calibrate": "The compass is unsure. Move the phone in a figure eight and keep it away from metal and magnets.",
       "none": "This phone has no compass.",
-      "a11y": "Compass: {{degrees}} degrees, {{cardinal}}"
+      "a11y": "Compass: {{degrees}} degrees, {{cardinal}}",
+      "waiting": "Waiting for the compass.",
+      "failed": "The compass did not respond. Close the map and open it again."
     },
     "cardinal": {
       "n": "N",
@@ -2986,7 +2990,10 @@
       "tapHint": "Tap a spot on the map to go there.",
       "goHere": "Go here",
       "clearPoint": "Remove the point",
-      "outsideOld": "You are outside the version of the map “{{map}}” that you have. The new version does reach this place: update the map to see it."
+      "outsideOld": "You are outside the version of the map “{{map}}” that you have. The new version does reach this place: update the map to see it.",
+      "opening": "Opening the map.",
+      "openError": "This map could not be opened right now. It is still on the phone: try again.",
+      "openMissing": "This map is no longer on the phone. Download it again."
     },
     "packs": {
       "title": "Maps to download",
@@ -3018,14 +3025,18 @@
       "addDamaged": "That file could not be read; it may be damaged. Nothing was installed.",
       "addTooLarge": "That file is too large to be a NIDO map. Nothing was installed.",
       "addFailed": "The map could not be added. Check that the phone has free space and try again. Your maps are as they were.",
-      "readyLater": "The map “{{name}}” is ready. It is not opened now so guidance is not cut off: you will find it in the list of maps."
+      "readyLater": "The map “{{name}}” is ready. It is not opened now so guidance is not cut off: you will find it in the list of maps.",
+      "removeFailed": "The map could not be deleted. It is still on the phone: try again."
     },
     "credits": {
       "title": "Map data",
       "body": "Map data © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0. NIDO draws the map images from that data.",
       "date": "OpenStreetMap data from {{date}}.",
       "where": "Full license and credits: openstreetmap.org/copyright",
-      "pack": "What the map itself says:"
+      "pack": "What the map itself says:",
+      "source": "Data source: {{source}}",
+      "builder": "Built with: {{builder}}",
+      "tiles": "Map images: {{tiles}}"
     },
     "attribution": "© OpenStreetMap contributors",
     "poi": {
@@ -3248,6 +3259,10 @@
     "surprise": "Surprise me",
     "reset": "Back to original",
     "notSaved": "The change could not be saved.",
+    "hide": {
+      "title": "Hide NIDO",
+      "desc": "It won't show in the chat or anywhere else in the app. You can turn it back on here."
+    },
     "parts": {
       "sets": "Outfits",
       "outfit": "Clothes",

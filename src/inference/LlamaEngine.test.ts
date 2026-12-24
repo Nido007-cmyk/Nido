@@ -341,7 +341,7 @@ describe("RAM-2026-10-11: perfiles de memoria del LLM", () => {
     const engine = new LlamaEngine();
     await engine.load("models/a.gguf");
     expect(initCalls).toHaveLength(1);
-    expect(initCalls[0]).toMatchObject({ cache_type_k: "q8_0", cache_type_v: "q8_0", n_ubatch: 256, n_batch: 512, use_mlock: false });
+    expect(initCalls[0]).toMatchObject({ cache_type_k: "q8_0", cache_type_v: "q8_0", n_ubatch: 256, n_batch: 256, use_mlock: false });
     expect(engine.getModelInfo()?.memoryProfile).toBe("kv-q8");
   });
 
@@ -384,20 +384,20 @@ describe("RAM-2026-10-11: perfiles de memoria del LLM", () => {
 });
 
 describe("Optimización 2026-11-08, fase 2: el lote sigue a la RAM del aparato", () => {
-  it("en un aparato de 3,3 GiB el perfil kv-q8 nace con n_batch 256 / n_ubatch 128", async () => {
+  it("en un aparato de 3,3 GiB el perfil kv-q8 nace con n_batch 128 / n_ubatch 128", async () => {
     mockTotalRamBytes = 3.3 * 1024 ** 3;
     const engine = new LlamaEngine();
     await engine.load("models/a.gguf");
     expect(initCalls).toHaveLength(1);
-    expect(initCalls[0]).toMatchObject({ cache_type_k: "q8_0", n_batch: 256, n_ubatch: 128 });
+    expect(initCalls[0]).toMatchObject({ cache_type_k: "q8_0", n_batch: 128, n_ubatch: 128 });
     expect(engine.getModelInfo()?.memoryProfile).toBe("kv-q8");
   });
 
-  it("en un aparato de 4 GiB el lote es el intermedio: 384/192", async () => {
+  it("en un aparato de 4 GiB el lote es el intermedio: 192/192", async () => {
     mockTotalRamBytes = 4 * 1024 ** 3;
     const engine = new LlamaEngine();
     await engine.load("models/a.gguf");
-    expect(initCalls[0]).toMatchObject({ n_batch: 384, n_ubatch: 192 });
+    expect(initCalls[0]).toMatchObject({ n_batch: 192, n_ubatch: 192 });
   });
 
   it("el perfil default no lleva lote ni en aparatos pequeños: es la llamada original (forma 0.1.98)", async () => {

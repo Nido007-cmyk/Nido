@@ -25,8 +25,13 @@ export type GeoStatus =
   | "approximate-only"
   /** El GPS del teléfono está apagado. */
   | "gps-off"
-  /** El aparato no tiene GPS (o este build no trae el módulo). */
+  /** El aparato no tiene GPS. */
   | "no-gps"
+  /**
+   * B-18: este build no trae el módulo nativo del GPS y la brújula. No es
+   * que el teléfono no tenga GPS: decirlo así sería falso.
+   */
+  | "unavailable"
   /** GPS encendido, esperando el primer fijo. */
   | "searching"
   /** Hay un fijo, pero es el último conocido (aún sin uno nuevo). */
@@ -48,7 +53,8 @@ export function geoStatusOf(input: {
   fixAgeMs?: number | null;
 }): GeoStatus {
   const { permission, start, gpsEnabled, hasFix, fixLive, fixAgeMs } = input;
-  if (start === "no-gps" || start === "unavailable") return "no-gps";
+  if (start === "unavailable") return "unavailable";
+  if (start === "no-gps") return "no-gps";
   if (permission === "unknown") return "checking";
   if (permission === "blocked") return "blocked";
   if (permission === "denied" || start === "no-permission") return "need-permission";
@@ -74,6 +80,17 @@ export function permissionFromAndroid(fine: AndroidResult, coarse: AndroidResult
   if (coarse === "granted") return "approximate";
   if (fine === "never_ask_again" || coarse === "never_ask_again") return "blocked";
   return "denied";
+}
+
+/**
+ * B-6: al volver a primer plano el permiso se relee con
+ * PermissionsAndroid.check, que solo sabe «dado» o «no dado»: un
+ * «no volver a preguntar» se lee como «denegado». Esa relectura no
+ * pisa el «bloqueado» que dio la última petición; solo lo cambia un
+ * permiso dado (la persona lo activó en Ajustes).
+ */
+export function rereadPermission(previous: PermissionState, fresh: PermissionState): PermissionState {
+  return previous === "blocked" && fresh === "denied" ? "blocked" : fresh;
 }
 
 /** Precisión «humana»: redondea para no prometer más de lo que hay. */

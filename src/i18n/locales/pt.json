@@ -2765,19 +2765,19 @@
     "gemma-4-e4b-it-mmproj": "Fotos, os olhos do Gemma 4"
   },
   "catalogDescriptions": {
-    "phi-3_5-mini-instruct-q4km": "Potente. O melhor para raciocinar a fundo e analisar com detalhe. Mais lento e ocupa mais espaço (~2,4 GB).",
+    "phi-3_5-mini-instruct-q4km": "Bom com perguntas difíceis e explicações detalhadas. É mais lento e ocupa mais espaço, então combina com perguntas que podem esperar (~2,4 GB).",
     "bge-small-en-v1_5-q8": "Encontra os trechos que respondem à sua pergunta, em inglês. É o modelo de busca padrão.",
     "multilingual-e5-small-q8": "Encontra os trechos que respondem à sua pergunta, em espanhol, português e inglês.",
     "whisper-base": "Transforma a sua voz em texto quando você dita, em espanhol, inglês e português. Funciona sem conexão.",
     "whisper-small-q5": "Opcional, para celulares com 6 GB de memória ou mais. Em espanhol e português comete cerca de metade dos erros; em inglês muda pouco. Demora umas cinco vezes mais. Se faltar memória, o NIDO usa o normal.",
-    "qwen2_5-1_5b-instruct-q4km": "Rápido. Ideal para o dia a dia. Leve e ágil, fica no seu dispositivo (~1,0 GB).",
-    "qwen2_5-0_5b-instruct-q4km": "Leve. O chat mais rápido no dispositivo, para celulares com menos RAM (~0,4 GB). Melhor para perguntas rápidas do dia a dia; mais fraco em raciocínios complexos.",
-    "qwen2_5-0_5b-instruct-q5km": "O modelo leve salvo com um pouco mais de detalhe, para testes. Ainda está sendo verificado em celulares reais; não é uma opção padrão.",
-    "qwen3-0_6b-q4km": "Nova geração do modelo leve: segue melhor as instruções que o Qwen2.5-0.5B com um tamanho parecido (~0,4 GB). Transferência opcional enquanto é avaliado em dispositivos reais.",
-    "qwen2_5-7b-instruct-q4km": "Potente. Um raciocínio forte para tarefas complexas. Precisa de mais recursos (~4,7 GB).",
+    "qwen2_5-1_5b-instruct-q4km": "Rápido e leve, vai bem com as perguntas do dia a dia (~1,0 GB).",
+    "qwen2_5-0_5b-instruct-q4km": "O menor e mais rápido, para celulares com pouca memória. Vai bem com perguntas curtas do dia a dia e fraqueja nas difíceis (~0,4 GB).",
+    "qwen2_5-0_5b-instruct-q5km": "Uma cópia de teste do menor modelo, guardada com um pouco mais de detalhe. Não é uma opção comum enquanto a verificamos.",
+    "qwen3-0_6b-q4km": "O modelo pequeno mais novo: faz o que você pede melhor que o menor, com um tamanho parecido (~0,4 GB). Opcional enquanto o verificamos em celulares.",
+    "qwen2_5-7b-instruct-q4km": "Para perguntas difíceis que pedem pensar com calma. Precisa de um celular potente, com bastante memória e espaço (~4,7 GB).",
     "lfm2_5-8b-a1b-q4km": "O maior modelo que oferecemos e o melhor em perguntas difíceis. Muito rápido nos nossos testes, mas pensa um pouco antes de começar a responder: dê margem a ele. Para celulares potentes (~5,2 GB).",
-    "gemma-4-e4b-it-q4_0": "Local e privado. O modelo do Google para dispositivos. Equilíbrio entre desempenho e privacidade (~5,2 GB).",
-    "gemma-4-e2b-it-q4_0": "O modelo menor do Google para dispositivos, para telefones intermediários. Cabe a partir de uns 6 GB de RAM: num telefone de 6 GB exatos carrega com menos contexto. Mais leve que o Gemma 4 E4B (~2,8 GB).",
+    "gemma-4-e4b-it-q4_0": "O modelo do Google feito para celulares, equilibrado para as perguntas do dia a dia. Para celulares potentes (~5,2 GB).",
+    "gemma-4-e2b-it-q4_0": "O modelo pequeno do Google feito para celulares, para a linha intermediária. Cabe a partir de uns 6 GB de memória; num celular de 6 GB exatos lembra menos da conversa. Mais leve que o Gemma 4 E4B (~2,8 GB).",
     "lfm2-vl-450m-q4_0": "Responde a perguntas sobre uma foto em celulares pequenos, em espanhol e inglês.",
     "lfm2-vl-450m-mmproj-q8_0": "Os olhos do modelo pequeno de fotos: baixe junto com esse modelo para que ele possa ver as suas fotos.",
     "gemma-4-e4b-it-mmproj": "Trabalha junto com o modelo Gemma para que ele possa responder a perguntas sobre fotos em espanhol, inglês e português.",
@@ -2930,7 +2930,8 @@
       "searching": "Procurando satélites. Ao ar livre e com céu limpo é mais rápido.",
       "lastKnown": "Última posição conhecida. Esperando uma nova.",
       "live": "Posição do GPS",
-      "error": "O GPS não respondeu. Feche o mapa e abra de novo."
+      "error": "O GPS não respondeu. Feche o mapa e abra de novo.",
+      "unavailable": "Esta instalação do NIDO não consegue usar o GPS nem a bússola do telefone. Os mapas baixados aparecem do mesmo jeito."
     },
     "action": {
       "allow": "Permitir localização",
@@ -2941,7 +2942,8 @@
       "copied": "Coordenadas copiadas",
       "recenter": "Centralizar em mim",
       "credits": "Créditos do mapa",
-      "closeCredits": "Fechar créditos"
+      "closeCredits": "Fechar créditos",
+      "reopen": "Abrir o mapa de novo"
     },
     "gps": {
       "satellites": "{{used}} de {{visible}} satélites",
@@ -2957,7 +2959,9 @@
       "magneticNorth": "Norte magnético. Sem posição não dá para corrigir para o verdadeiro.",
       "calibrate": "A bússola não está segura. Mova o telefone desenhando um oito no ar e afaste-o de metais e ímãs.",
       "none": "Este telefone não tem bússola.",
-      "a11y": "Bússola: {{degrees}} graus, {{cardinal}}"
+      "a11y": "Bússola: {{degrees}} graus, {{cardinal}}",
+      "waiting": "Esperando a bússola.",
+      "failed": "A bússola não respondeu. Feche o mapa e abra de novo."
     },
     "cardinal": {
       "n": "N",
@@ -2986,7 +2990,10 @@
       "tapHint": "Toque em um ponto do mapa para ir até lá.",
       "goHere": "Ir até aqui",
       "clearPoint": "Remover o ponto",
-      "outsideOld": "Você está fora da versão do mapa «{{map}}» que você tem. A versão nova chega até aqui: atualize o mapa para vê-lo."
+      "outsideOld": "Você está fora da versão do mapa «{{map}}» que você tem. A versão nova chega até aqui: atualize o mapa para vê-lo.",
+      "opening": "Abrindo o mapa.",
+      "openError": "Não foi possível abrir este mapa agora. Ele continua no telefone: tente de novo.",
+      "openMissing": "Este mapa não está mais no telefone. Baixe de novo."
     },
     "packs": {
       "title": "Mapas para baixar",
@@ -3018,14 +3025,18 @@
       "addDamaged": "Não foi possível ler esse arquivo; pode estar danificado. Nada foi instalado.",
       "addTooLarge": "Esse arquivo é grande demais para ser um mapa do NIDO. Nada foi instalado.",
       "addFailed": "Não foi possível adicionar o mapa. Confira se o telefone tem espaço livre e tente de novo. Seus mapas continuam como estavam.",
-      "readyLater": "O mapa «{{name}}» já está pronto. Ele não é aberto agora para não interromper a orientação: você o encontra na lista de mapas."
+      "readyLater": "O mapa «{{name}}» já está pronto. Ele não é aberto agora para não interromper a orientação: você o encontra na lista de mapas.",
+      "removeFailed": "Não foi possível apagar o mapa. Ele continua no telefone: tente de novo."
     },
     "credits": {
       "title": "Dados do mapa",
       "body": "Dados do mapa © colaboradores do OpenStreetMap, sob a licença Open Database License (ODbL) 1.0. O NIDO desenha as imagens do mapa a partir desses dados.",
       "date": "Dados do OpenStreetMap de {{date}}.",
       "where": "Licença e créditos completos: openstreetmap.org/copyright",
-      "pack": "O que o próprio mapa diz:"
+      "pack": "O que o próprio mapa diz:",
+      "source": "Origem dos dados: {{source}}",
+      "builder": "Feito com: {{builder}}",
+      "tiles": "Imagens do mapa: {{tiles}}"
     },
     "attribution": "© colaboradores do OpenStreetMap",
     "poi": {
@@ -3248,6 +3259,10 @@
     "surprise": "Me surpreenda",
     "reset": "Como veio",
     "notSaved": "Não foi possível salvar a mudança.",
+    "hide": {
+      "title": "Esconder o NIDO",
+      "desc": "Ele não aparece no chat nem no resto do app. Aqui você pode mostrar de novo."
+    },
     "parts": {
       "sets": "Conjuntos",
       "outfit": "Roupa",

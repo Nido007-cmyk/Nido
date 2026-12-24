@@ -10,7 +10,7 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { OFFICIAL_LOOK, sameLook, type MascotLook } from "../../mascot/look";
-import { getMascotLook, setMascotLook } from "../../models/settings";
+import { getMascotHidden, getMascotLook, setMascotHidden, setMascotLook } from "../../models/settings";
 
 let look: MascotLook = OFFICIAL_LOOK;
 /** Nadie ha abierto todavía el editor. Hasta leer lo guardado, se supone que sí. */
@@ -64,10 +64,54 @@ export function useMascotUntouched(): boolean {
   return useSyncExternalStore(subscribe, () => untouched, () => untouched);
 }
 
+/**
+ * 2026-12-23: la persona puede esconder a NIDO en toda la app (Ajustes ›
+ * Tu mascota). De fábrica se ve; si no se puede leer lo guardado, también.
+ */
+let hidden = false;
+let hiddenLoading: Promise<void> | null = null;
+
+function setHidden(next: boolean): void {
+  if (hidden === next) return;
+  hidden = next;
+  listeners.forEach((l) => l());
+}
+
+export function loadHidden(): Promise<void> {
+  hiddenLoading ??= Promise.resolve()
+    .then(() => getMascotHidden())
+    .then((saved) => setHidden(saved === true))
+    .catch(() => {
+      // silencio-justificado: sin poder leerlo, NIDO se ve, que es lo de fábrica
+      hiddenLoading = null;
+    });
+  return hiddenLoading;
+}
+
+/** Lo pone ya y lo guarda. Si no se puede guardar, vuelve a como estaba y lanza el error. */
+export async function saveHidden(next: boolean): Promise<void> {
+  const before = hidden;
+  setHidden(next);
+  try {
+    await setMascotHidden(next);
+  } catch (err) {
+    if (hidden === next) setHidden(before);
+    throw err;
+  }
+}
+
+/** ¿Pidió la persona esconder a NIDO? */
+export function useMascotHidden(): boolean {
+  useEffect(() => void loadHidden(), []);
+  return useSyncExternalStore(subscribe, () => hidden, () => hidden);
+}
+
 /** Solo para las pruebas. */
 export function resetLookForTests(): void {
   look = OFFICIAL_LOOK;
   untouched = false;
   loading = null;
+  hidden = false;
+  hiddenLoading = null;
   listeners.clear();
 }

@@ -17,7 +17,7 @@ import { NidoMascot } from "../components/calm/NidoMascot";
 import { NidoIcon } from "../components/icons/NidoIcon";
 import { Pressable } from "../components/Pressable";
 import { fontFace, space, TOUCH, useKit } from "../kit/theme";
-import { useMascotUntouched } from "../mascot/lookStore";
+import { useMascotHidden, useMascotUntouched } from "../mascot/lookStore";
 
 const NAP_AFTER_MS = 60_000;
 
@@ -43,6 +43,7 @@ export function HomeMascot({ onDress, room }: { onDress: () => void; room: numbe
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const untouched = useMascotUntouched();
+  const hidden = useMascotHidden();
   const [asleep, setAsleep] = useState(false);
   const nap = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const wake = useCallback(() => {
@@ -56,7 +57,8 @@ export function HomeMascot({ onDress, room }: { onDress: () => void; room: numbe
   }, [wake]);
 
   const size = homeMascotSize(room, height, untouched);
-  if (size === 0) return null;
+  // Escondido en Ajustes: ni NIDO ni el «Vísteme».
+  if (size === 0 || hidden) return null;
   return (
     <View style={styles.stage}>
       <NidoMascot role="welcome" size={size} mood={asleep ? "asleep" : "waving"} onTouch={wake} />

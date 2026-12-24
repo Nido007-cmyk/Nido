@@ -54,4 +54,17 @@ describe("CompassRose: letras en su sitio", () => {
     await render(<CompassRose headingDeg={220} />);
     expect(screen.getByLabelText(/mapScreen\.compass\.a11y.*"degrees":220/)).toBeTruthy();
   });
+
+  it("B-4: sin lectura aún, la rosa dice que espera, no que no hay brújula", async () => {
+    await render(<CompassRose headingDeg={null} />);
+    expect(screen.getByLabelText("mapScreen.compass.waiting")).toBeTruthy();
+    expect(screen.queryByLabelText("mapScreen.compass.none")).toBeNull();
+  });
+
+  it("B-4: sin sensor, o si no arrancó, lo dice", async () => {
+    await render(<CompassRose headingDeg={null} unknown="none" />);
+    expect(screen.getByLabelText("mapScreen.compass.none")).toBeTruthy();
+    await render(<CompassRose headingDeg={null} unknown="failed" />);
+    expect(screen.getByLabelText("mapScreen.compass.failed")).toBeTruthy();
+  });
 });
