@@ -1,4 +1,4 @@
-# tab160-203024
+# tab160b-203559
 [ "$GITHUB_SHA" = "4bfa3ebbaae5699a741e2fdd091000fac46e9b2f" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,72 +166,47 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Pruebas de tableta: giro, tamaño tableta, media pantalla, foto adjunta y voz (main 498e571, inglés)
-def tab(n):
-    if teclado(): sh('input','keyevent','111'); time.sleep(1)
-    for q in n:
-        N=[x for x in dump() if x['t'].split(',')[0]==q and x['c']]
-        if N: pulsa(*centro(N[-1]['b']),e=2.2); return True
-    print('  (sin pestaña',n,')'); return False
-def vista(et):
-    d=dump(); F=app(); W=[x for x in d if x['t']]
-    xs=[x['b'][2] for x in W]; ys=[x['b'][3] for x in W]
-    print(f'  [{et}] foco={F} textos={len(W)} maxX={max(xs) if xs else 0} maxY={max(ys) if ys else 0} :: '+' | '.join(textos(d,desde=0,hasta=4000,ancho=60)[:10]))
-    foto(et)
-print('sdk',sh('getprop','ro.build.version.sdk').strip(),'| tamaño',sh('wm','size').strip().replace('\n',' '),'| densidad',sh('wm','density').strip().replace('\n',' '))
-print('target',re.findall(r'targetSdk=\d+',sh('dumpsys','package','team.nido.app'))[:1])
+# Foto adjunta y voz, segunda pasada
+def todos(): return textos(desde=0,hasta=1900,ancho=70)
 vuelve(); time.sleep(2)
-# capturas permitidas
-tab(('Settings','Ajustes')); arriba(3); escribe('screenshots'); time.sleep(1.2)
-if teclado(): sh('input','keyevent','111'); time.sleep(1)
-N=[x for x in dump() if x['cls']=='Switch' and 'screenshots' in x['t'].lower()]
-if N and not N[-1]['ck']: pulsa(*centro(N[-1]['b']),e=2)
-print('capturas:',[x['ck'] for x in dump() if x['cls']=='Switch' and 'screenshots' in x['t'].lower()]); toca('Clear search',calla=True); tab(('Chat',))
-print('SECURE',sh('dumpsys','window','windows').count('SECURE'))
-# 1) giro con tamaño de teléfono
-sh('settings','put','system','accelerometer_rotation','0')
-for r in ('1','0'):
-    sh('settings','put','system','user_rotation',r); time.sleep(4)
-    print('rotación',r,re.findall(r'mCurrentRotation=\S+|mRotation=\S+',sh('dumpsys','display'))[:2], re.findall(r'(?:mLastOrientation|mCurrentAppOrientation)=\S+',sh('dumpsys','window','displays'))[:2])
-    vista(f'giro{r}-chat')
-# 2) tamaño tableta 1600x2560 a 320 dpi (sw800)
-sh('wm','size','1600x2560'); sh('wm','density','320'); time.sleep(6); vuelve(); time.sleep(3)
-for p,nm in ((('Chat',),'chat'),(('Emergency',),'emerg'),(('Library',),'bibl'),(('Settings',),'ajustes')):
-    tab(p); time.sleep(1.5); vista('tab-'+nm)
-tab(('Chat',))
-for r in ('1','0'):
-    sh('settings','put','system','user_rotation',r); time.sleep(5); vista(f'tabgiro{r}')
-r=di('How do I purify water?',tope=120,n=3); vista('tab-respuesta')
-# 3) media pantalla (como pantalla dividida de un teléfono): 1080x1170 a 420 dpi
-sh('wm','size','1080x1170'); sh('wm','density','420'); time.sleep(6); vuelve(); time.sleep(3); vista('media-chat')
-tab(('Emergency',)); vista('media-emerg'); tab(('Settings',)); vista('media-ajustes'); tab(('Chat',))
-sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(6); vuelve(); time.sleep(3); vista('normal')
-# 4) foto adjunta
 subprocess.run('adb shell mkdir -p /sdcard/Pictures; adb exec-out screencap -p > /tmp/p.png; adb push /tmp/p.png /sdcard/Pictures/prueba.png; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/prueba.png',shell=True,capture_output=True)
-c=[x for x in dump() if x['t'] in ('Attach','Adjuntar','Add attachment','Attach file','Add') or 'ttach' in x['d']]
-print('botón +:',[(x['t'],x['d'],x['b']) for x in dump() if x['c'] and x['b'][1]>1500][:8])
-if not c: c=[x for x in dump() if x['c'] and x['b'][1]>1500 and x['b'][0]<120]
-if c:
-    pulsa(*centro(c[-1]['b']),e=2.5); vista('mas-menu')
-    for q in ('Photo','Photos','Image','Gallery','Choose photo','Attach photo'):
-        if toca(q,calla=True,espera=4): break
-    vista('selector'); time.sleep(2)
-    print('  foco tras elegir:',app())
-    for _ in range(3): atras()
-    vuelve()
-# 5) voz: escuchar una respuesta y dictado
-r=di('What is the capital of France?',tope=120,n=2)
-L=busca('Listen')
+print('== más opciones'); toca('More options',espera=2.5); foto('b1-mas'); print(todos()[-16:])
+op=None
+for q in ('Photo','Photos','Image','Add photo','Attach photo','Gallery','Choose a photo','Camera'):
+    if busca(q,parte=True):
+        op=busca(q,parte=True)[0]['t']; break
+print('opción:',op)
+if op:
+    toca(op,espera=4); foto('b2-tras-opcion'); print('foco',app()); print(todos()[-14:])
+    # selector del sistema: tocar la primera foto si aparece
+    d=dump(); P=[x for x in d if x['c'] and ('Photo taken' in x['t'] or 'prueba' in x['t'].lower() or x['cls']=='ImageView' and x['b'][1]>300)]
+    print('candidatas:',[(x['t'][:40],x['b']) for x in P][:5])
+    if P and 'nido' not in app(): pulsa(*centro(P[0]['b']),e=4); foto('b3-elegida'); print('foco',app()); print(todos()[-14:])
+    for q in ('Add','Done','Select','Listo','Añadir'):
+        toca(q,calla=True,espera=3)
+    time.sleep(2); foto('b4-chat'); print('foco',app()); print(todos()[-14:])
+if 'nido' not in app(): atras(); vuelve()
+print('== leer en voz alta')
+subprocess.run(['adb','logcat','-c'])
+L=busca('Read the answer aloud'); print('botones leer:',len(L))
 if L:
-    pulsa(*centro(L[-1]['b']),e=3); vista('escuchando')
-    print('  tts:',re.findall(r'(?i)tts|speech|kokoro|piper|sherpa',subprocess.run(['adb','logcat','-d','-t','300'],capture_output=True,text=True,errors='replace').stdout)[:6])
-    L=busca('Stop') or busca('Stop reading')
-    if L: pulsa(*centro(L[-1]['b']),e=1.5)
-M=[x for x in dump() if x['c'] and ('ictat' in x['t'] or 'Voice' in x['t'] or 'mic' in x['t'].lower())]
-print('mic:',[(x['t'][:40],x['b']) for x in M][:4])
-if M: pulsa(*centro(M[0]['b']),e=4); vista('dictado'); atras(); 
-print('foco final',app())
+    pulsa(*centro(L[-1]['b']),e=4); foto('b5-leyendo'); d=dump()
+    print('  estado:',[x['t'] for x in d if x['c'] and re.search(r'(?i)stop|pause|aloud|reading',x['t'])][:6])
+    lg=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout
+    print('  registro:',[l[-140:] for l in lg.split('\n') if re.search(r'(?i)tts|texttospeech|speech|kokoro|piper|sherpa|audiotrack',l)][:8])
+    print('  audio:',re.findall(r'(?i)state:started.*|playerState=\S+',sh('dumpsys','audio'))[:3])
+    time.sleep(6); S=[x for x in dump() if x['c'] and re.search(r'(?i)^stop',x['t'])]
+    if S: pulsa(*centro(S[-1]['b']),e=1.5)
+print('== dictado')
+M=busca('Dictate by voice'); print('mic:',len(M))
+if M:
+    pulsa(*centro(M[-1]['b']),e=4); foto('b6-dictado'); print('foco',app()); print(todos()[-12:])
+    d=dump(); print('  botones:',[x['t'][:40] for x in d if x['c'] and x['b'][1]>1300][:10])
+    time.sleep(6); foto('b7-dictado-6s'); print(todos()[-8:])
+    S=[x for x in dump() if x['c'] and re.search(r'(?i)stop|cancel|done',x['t'])]
+    if S: pulsa(*centro(S[-1]['b']),e=2)
+    print('foco final',app()); foto('b8-final')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('tab160-203024')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('tab160b-203559')" 2>&1 | tail -3
