@@ -2822,7 +2822,8 @@
     "map-tucson": "Mapa sem conexão de Tucson, Arizona: ruas, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro, e zooms de 10 a 16. ~266 MB.",
     "map-san-diego": "Mapa sem conexão de San Diego e Tijuana: ruas, lugares pelo nome, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro que cruzam a fronteira, e zooms de 10 a 16. ~642 MB.",
     "corpus-standard": "Mais 1.000 temas tirados da Wikipédia, para responder sem internet.",
-    "corpus-full": "Mais 4.000 temas tirados da Wikipédia, para responder sem internet."
+    "corpus-full": "Mais 4.000 temas tirados da Wikipédia, para responder sem internet.",
+    "lfm3-1_7b-br-q4km": "Feito para perguntas em português do Brasil: leve e rápido, para as perguntas do dia a dia (~1,1 GB)."
   },
   "groundingBadge": {
     "verified": "Conferida com as fontes",

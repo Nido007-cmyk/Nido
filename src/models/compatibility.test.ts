@@ -65,6 +65,7 @@ const CENSUS: Record<string, [Compatibility, Compatibility]> = {
   "lfm2.5-8b-a1b-q4km": ["red", "green"],
   "gemma-4-e4b-it-q4_0": ["red", "green"],
   "gemma-4-e2b-it-q4_0": ["red", "green"],
+  "lfm3-1.7b-br-q4km": ["red", "green"],
 };
 
 describe("etiqueta de compatibilidad", () => {

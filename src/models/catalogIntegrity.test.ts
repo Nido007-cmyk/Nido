@@ -233,6 +233,7 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       "gemma-4-e4b-it-q4_0": "Apache-2.0",
       // 2026-12-16: Gemma 4 E2B (ficha de ggml-org: apache-2.0).
       "gemma-4-e2b-it-q4_0": "Apache-2.0",
+      "lfm3-1.7b-br-q4km": "LFM Open License v1.0",
       "corpus-standard": "CC BY-SA 4.0 (Wikipedia)",
       "corpus-full": "CC BY-SA 4.0 (Wikipedia)",
       "wiki-vital5": "CC BY-SA 4.0 (Wikipedia)",
