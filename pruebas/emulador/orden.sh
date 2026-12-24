@@ -1,4 +1,4 @@
-# e159q-120913
+# d159-121336
 [ "$GITHUB_SHA" = "104b5c00ef64fba2efe4bce1a1f7d675d5baa910" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,56 +166,17 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Borrar recordatorios viejos, pasar a español y probar acentos con teclas muertas (Alt+E, Alt+N)
-MU={'á':(33,'a'),'é':(33,'e'),'í':(33,'i'),'ó':(33,'o'),'ú':(33,'u'),'ñ':(42,'n')}
-def cmds(s):
-    out=[]; buf=''
-    def flush():
-        nonlocal buf
-        if buf: out.append("input text '"+buf.replace("'","").replace(' ','%s')+"'"); buf=''
-    for ch in s:
-        if ch in MU: flush(); k,b=MU[ch]; out.append(f'input keycombination 57 {k}'); out.append(f"input text '{b}'")
-        else: buf+=ch
-    flush(); return out
-def escribe(s,c=None):
-    for k in range(3):
-        c=caja()
-        if not c: return False
-        pulsa(*centro(c['b']),e=.4)
-        for _ in range(12):
-            if teclado(): break
-            time.sleep(.4)
-        time.sleep(.5); sh('input','keycombination','113','29'); sh('input','keyevent','67'); time.sleep(.3)
-        sh('; '.join(cmds(s))); time.sleep(.8)
-        c=caja()
-        if c and c['t'].strip()==s.strip(): return True
-        print('   caja:',repr(c['t'] if c else None))
-    return False
-vuelve(); time.sleep(3)
-print('== borrar recordatorios')
+vuelve(); time.sleep(2)
+def T(): return [(x['t'][:40],x['b'][1],x['c']) for x in dump() if x['t']]
+pestana('chat'); toca('Chat history and shortcuts',espera=2.5); foto('d1-cajon'); print('cajón:',T())
+for i in range(4):
+    desliza(1250,450,x=150,ms=500,e=1.2); print('  tras deslizar',i,':',[t for t in T() if t[1]>900][:14])
+foto('d2-cajon-abajo'); sh('input','keyevent','4'); time.sleep(1.5)
 pestana('ajustes'); arriba(3); escribe('memory'); time.sleep(1.5)
 if teclado(): sh('input','keyevent','111'); time.sleep(1)
-print('   abre:',toca('Open My memory',espera=3,calla=True))
-toca('Reminders',espera=2,calla=True); foto('q1-recordatorios')
-for i in range(12):
-    if not toca('Delete',espera=1.5,calla=True): break
-    d=dump(); b=[x for x in d if x['t'] in ('Delete','DELETE') and x['cls'].endswith('Button')]
-    if b: pulsa(*centro(b[-1]['b']),e=2)
-    else: print('   sin botón de confirmar', [x['t'] for x in d][:20]); break
-print('   quedan:',[x['t'] for x in dump()][:25]); atras(); atras()
-print('== español')
-pestana('ajustes'); arriba(3); escribe('language'); time.sleep(1.5)
-if teclado(): sh('input','keyevent','111'); time.sleep(1)
-print('   español:',toca('Español',parte=True,espera=4,calla=True)); time.sleep(2); toca('Borrar la búsqueda',calla=True); toca('Clear the search',calla=True)
-pestana('chat'); nuevo()
-print('== acentos')
-for s in ('Explícame cómo','niños día','Recuérdame qué cuándo'):
-    print('  ',repr(s),'->',escribe(s)); foto('q2-acentos')
-sh('input','keycombination','113','29'); sh('input','keyevent','67'); sh('input','keyevent','111'); time.sleep(1)
-print('== preguntas')
-for q in ('Explícame cómo purificar el agua.','Explícame por qué el cielo es azul.','Dame tres ideas para un día de lluvia con niños.','Recuérdame regar las plantas a las 6 de la tarde.','Dime qué recordatorios tengo.','Dime cuándo vence la renta.'):
-    nuevo(); t0=time.time(); di(q,tope=340,ancho=320,n=6); print('   tardó',round(time.time()-t0),'s'); foto()
+foto('d3-ajustes-memoria'); print('ajustes memory:',T())
+toca('Clear the search',calla=True)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e159q-120913')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('d159-121336')" 2>&1 | tail -3
