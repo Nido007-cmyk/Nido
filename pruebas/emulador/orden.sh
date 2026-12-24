@@ -1,4 +1,4 @@
-# rv160-g-200512
+# rv160-g-201946
 [ "$GITHUB_SHA" = "658d70154f76f564c14f3ff20af1b15941161e34" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='rv160-200512'; ARGS='inicio avion'.split()
+ORDEN='rv160-201946'; ARGS='agua'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -372,7 +372,7 @@ if quiere('avion'):
     print('   avión:',sh('settings','get','global','airplane_mode_on').strip()); manda(ORDEN,'avion')
 for nombre,clave in (('agua','agua'),('cielo','cielo'),('ideas','ideas')):
     if quiere(nombre):
-        print('==',nombre); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(1.5); barra941(True); limpio(); pregunta(nombre,TXT[clave],lento=(nombre=='agua'))
+        print('==',nombre); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(1.5); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(4); barra941(True); limpio(); pregunta(nombre,TXT[clave],lento=(nombre=='agua'))
 if quiere('auxilios'):
     print('== auxilios'); barra941(True); limpio(); tb('Emergency') or tb('Emergencia'); arriba(3); C=p('^(CPR|RCP)$'); E_=[x for x in dump() if x['t'].split(',')[0] in ('Emergency','Emergencia') and x['b'][1]>1340]; T=centro(E_[-1]['b']) if E_ else None; tb('Chat'); limpio(); print(T,C)
     with Toma('auxilios',40) as g:
@@ -434,4 +434,4 @@ if quiere('documentos'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv160-g-200512')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv160-g-201946')" 2>&1 | tail -3
