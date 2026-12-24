@@ -100,7 +100,8 @@ describe("ARR-M1 · la capa determinista responde sin ningún motor", () => {
   it("en el turno, la consulta de seguridad precede a cualquier carga del modelo", () => {
     const start = chat.indexOf("export async function runChatSend(");
     const body = chat.slice(start);
-    const safetyAt = body.indexOf("matchSafetyAnswer(query, uiLang)");
+    // 2026-12-23: con el mensaje anterior de la persona detrás.
+    const safetyAt = body.indexOf("matchSafetyAnswer(query, uiLang, priorUserText)");
     const modelAt = body.indexOf("await requireChatModel()");
     expect(safetyAt).toBeGreaterThan(-1);
     expect(modelAt).toBeGreaterThan(safetyAt);

@@ -410,8 +410,16 @@ export interface LoadedModelInfo {
  *   (n_ubatch × n_vocab × 4 B). Con Qwen2.5 (vocab 152064) son ~297 MiB a
  *   512 y ~149 MiB a 256. En CPU de móvil la velocidad de lectura del
  *   prompt casi no cambia entre 256 y 512.
- * - n_batch 512 (antes 2048 por defecto en llama.cpp): lote lógico; debe
- *   ser ≥ n_ubatch. Solo trocea prompts largos.
+ * - n_batch igual a n_ubatch (2026-12-23; antes 512, y 2048 por defecto en
+ *   llama.cpp): lote lógico; debe ser ≥ n_ubatch. Solo trocea prompts
+ *   largos, pero llama.rn mira si se pidió parar DESPUÉS de cada trozo de
+ *   n_batch, así que Parar esperaba a que se leyera un trozo entero. Con
+ *   n_batch = n_ubatch el trozo es la mitad y la lectura va igual de
+ *   rápida: medido en un ARM de 4 núcleos (Neoverse N2) con el llama.cpp de
+ *   llama.rn 0.13.0-rc.12 y Qwen2.5-1.5B Q4_K_M, 1.500 palabras de
+ *   pregunta: 83 palabras por segundo con 512/256 y con 256/256, y la
+ *   espera media de Parar baja de 3,1 s a 1,5 s (la peor, de 7,0 s a
+ *   3,6 s). Rama pruebas/medida-parada, ejecución 51458529267.
  * - KV cache q8_0 (antes f16): ~47 % menos de memoria de contexto con
  *   pérdida de calidad casi nula en las mediciones de llama.cpp. La V
  *   cuantizada exige flash attention; con flash_attn_type en "auto" (por
@@ -430,7 +438,7 @@ export interface LoadedModelInfo {
  * falla, la cascada sigue a los perfiles CPU de siempre, intactos.
  */
 export type LlmMemoryProfile = "accel" | "kv-q8" | "small-batch" | "default";
-export const LLM_N_BATCH = 512;
+export const LLM_N_BATCH = 256;
 export const LLM_N_UBATCH = 256;
 
 /** La elección acelerada de una carga: dispositivo y capas juzgadas. */

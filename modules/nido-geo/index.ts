@@ -220,20 +220,22 @@ export interface NativeStreetHit {
 }
 
 interface NidoStreetsNative {
-  open(path: string): Promise<number>;
+  attach(pack: string, path: string): boolean;
+  open(pack: string): Promise<number>;
   wantRoute(id: number): boolean;
-  route(path: string, id: number, from: number[], to: number[], mode: "foot" | "car"): Promise<NativeRoute>;
-  searchStreets(path: string, query: string, from: number[] | null, limit: number): Promise<NativeStreetHit[]>;
-  tile(path: string, z: number, x: number, row: number): Promise<string | null>;
-  close(path: string): Promise<boolean>;
+  route(pack: string, id: number, from: number[], to: number[], mode: "foot" | "car"): Promise<NativeRoute>;
+  searchStreets(pack: string, query: string, from: number[] | null, limit: number): Promise<NativeStreetHit[]>;
+  tile(pack: string, z: number, x: number, row: number): Promise<string | null>;
+  close(pack: string): Promise<boolean>;
 }
 
 const Streets = requireOptionalNativeModule<NidoStreetsNative>("NidoStreets");
 let routeSeq = 0;
+let packSeq = 0;
 
 /** ¿Este build trae el motor de calles? */
 export function hasStreets(): boolean {
-  return typeof Streets?.route === "function";
+  return typeof Streets?.route === "function" && typeof Streets?.attach === "function";
 }
 
 const streets = (): NidoStreetsNative => {
@@ -241,39 +243,56 @@ const streets = (): NidoStreetsNative => {
   return Streets;
 };
 
-export async function openStreets(path: string): Promise<number> {
-  return streets().open(path);
+/**
+ * MN-8: cada apertura de un pack tiene su propia llave en el motor nativo.
+ * Antes el motor se identificaba por la ruta del fichero, y al reabrir el
+ * mismo mapa (tras actualizarlo, o al volver a la pantalla enseguida) el
+ * cierre del pack viejo soltaba la red y la conexión de imágenes que ya
+ * usaba el nuevo, o el nuevo leía imágenes de la conexión vieja, que
+ * apuntaba al fichero anterior. Con una llave por apertura, cerrar una
+ * apertura solo suelta lo suyo. Las demás funciones reciben esta llave.
+ */
+export function attachStreets(path: string): string {
+  const pack = `${++packSeq}`;
+  streets().attach(pack, path);
+  return pack;
+}
+
+/** Monta la red de calles de esa apertura. Devuelve cuántos tramos tiene. */
+export async function openStreets(pack: string): Promise<number> {
+  return streets().open(pack);
 }
 
 /** Busca una ruta. Una petición nueva cancela la anterior ("cancelled"). */
 export async function streetRoute(
-  path: string,
+  pack: string,
   from: { lat: number; lon: number },
   to: { lat: number; lon: number },
   mode: "foot" | "car",
 ): Promise<NativeRoute> {
   const id = ++routeSeq;
   streets().wantRoute(id);
-  return streets().route(path, id, [from.lat, from.lon], [to.lat, to.lon], mode);
+  return streets().route(pack, id, [from.lat, from.lon], [to.lat, to.lon], mode);
 }
 
 export async function searchStreetNames(
-  path: string,
+  pack: string,
   query: string,
   from: { lat: number; lon: number } | null,
   limit: number,
 ): Promise<NativeStreetHit[]> {
-  return streets().searchStreets(path, query, from ? [from.lat, from.lon] : null, limit);
+  return streets().searchStreets(pack, query, from ? [from.lat, from.lon] : null, limit);
 }
 
 /** La imagen (z, x, fila TMS) como data URI, o null si el pack no la trae. */
-export async function mapTile(path: string, z: number, x: number, row: number): Promise<string | null> {
-  return streets().tile(path, z, x, row);
+export async function mapTile(pack: string, z: number, x: number, row: number): Promise<string | null> {
+  return streets().tile(pack, z, x, row);
 }
 
-export async function closeStreets(path: string): Promise<void> {
+/** Suelta la red y la conexión de imágenes de esa apertura, y solo de esa. */
+export async function closeStreets(pack: string): Promise<void> {
   try {
-    await Streets?.close(path);
+    await Streets?.close(pack);
   } catch {
     /* cerrar es de mejor esfuerzo: el módulo también suelta todo al destruirse */
   }

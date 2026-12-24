@@ -48,8 +48,10 @@ export { formatDistance, spokenDistance } from "../../maps/distance";
 type T = (k: string, o?: Record<string, unknown>) => string;
 
 /** El texto de un paso: «Gira a la derecha en Speedway Blvd». */
-export function stepText(step: RouteStep, t: T, destination: string): string {
+export function stepText(step: RouteStep, t: T, destination: string, distance: (meters: number) => string = (m) => `${Math.round(m)} m`): string {
   if (step.kind === "arrive") return t("mapScreen.route.step.arriveNamed", { street: destination });
+  // MN-7: la calle acaba lejos del destino: se dice, y cuánto queda en recto.
+  if (step.offRoadM !== undefined) return t("mapScreen.route.step.offRoad", { street: destination, distance: distance(step.offRoadM) });
   return step.street
     ? t(`mapScreen.route.step.${step.kind}Named`, { street: step.street })
     : t(`mapScreen.route.step.${step.kind}`);

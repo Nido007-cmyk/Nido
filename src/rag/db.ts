@@ -6,7 +6,7 @@
 
 import * as SQLite from "expo-sqlite";
 import * as FileSystem from "expo-file-system/legacy";
-import { closeOrWarn } from "../utils/closeOrWarn";
+import { DbCloseError, closeOrThrow, closeOrWarn, createInFlight } from "../utils/closeOrWarn";
 import { getDatabaseKeyHex } from "../privacy/keyManager";
 import {
   assertDbHandleShape,
@@ -248,6 +248,9 @@ async function getDbForEpoch(epoch: number): Promise<SecureDbHandle> {
 }
 
 let writeChain: Promise<unknown> = Promise.resolve();
+/** SN-3: las transacciones que ya tienen la conexión en la mano (ver closeDb estricto). */
+const inFlight = createInFlight();
+const STRICT_CLOSE_DRAIN_MS = 10_000;
 
 /**
  * A transaction on the shared connection, run after any other one still in
@@ -284,7 +287,7 @@ export function writeTransaction(
       throw new DbLifecycleEndedError(DB_NAME);
     }
     const db = await getDbForEpoch(scheduledEpoch);
-    await db.withTransactionAsync(() => work(db));
+    await inFlight.run(() => db.withTransactionAsync(() => work(db)));
   });
   writeChain = run.catch(() => {});
   return run;
@@ -296,14 +299,34 @@ export function writeTransaction(
  * abierta. Mismo cierre que el primer paso de resetDatabase (el ciclo de
  * vida se invalida antes de cualquier await); después la app se reinicia.
  */
-export async function closeDb(): Promise<void> {
+export async function closeDb(opts: { strict?: boolean } = {}): Promise<void> {
+  // SN-3: en modo estricto (rotar la clave, restaurar) se espera a la
+  // transacción en curso antes de invalidar el ciclo, y si la conexión no
+  // se deja cerrar se lanza DbCloseError con la conexión devuelta a la app
+  // (ver closeDatabase en databaseManager.ts).
+  if (opts.strict && !(await inFlight.drain(STRICT_CLOSE_DRAIN_MS))) {
+    throw new DbCloseError("los documentos", new Error("una operación en curso no terminó a tiempo"));
+  }
   dbEpoch += 1;
   const oldDbPromise = dbPromise;
   dbPromise = null;
   dbOpenEpoch = -1;
   // Una apertura que falló no deja nada que cerrar; el reemplazo atómico decide el resultado.
   const db = await oldDbPromise?.catch(() => null); // silencio-justificado: quien la pidió ya recibió ese error
-  if (db) await closeOrWarn(db, "los documentos");
+  if (!db) return;
+  if (!opts.strict) {
+    await closeOrWarn(db, "los documentos");
+    return;
+  }
+  try {
+    await closeOrThrow(db, "los documentos", inFlight, { drainMs: STRICT_CLOSE_DRAIN_MS });
+  } catch (e) {
+    if (!dbPromise) {
+      dbPromise = Promise.resolve(db);
+      dbOpenEpoch = dbEpoch;
+    }
+    throw e;
+  }
 }
 
 /**

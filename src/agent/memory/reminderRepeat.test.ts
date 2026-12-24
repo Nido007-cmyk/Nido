@@ -4,8 +4,20 @@
  * See LICENSE file for details.
  */
 
-import { describe, expect, it } from "vitest";
-import { dateWithReminderClock, isReminderRepeat, nextOccurrence } from "./reminderRepeat";
+import { describe, expect, it, vi } from "vitest";
+import {
+  dateWithReminderClock,
+  dateWithReminderSchedule,
+  isReminderRepeat,
+  nextOccurrence,
+  reminderDayFromRow,
+  reminderDayOf,
+} from "./reminderRepeat";
+import { reminderTrigger } from "../../notify/notifications";
+
+vi.mock("nido-notify", () => ({
+  SchedulableTriggerInputTypes: { DATE: "date", DAILY: "daily", WEEKLY: "weekly", MONTHLY: "monthly", YEARLY: "yearly" },
+}));
 
 describe("dateWithReminderClock (S8)", () => {
   it("pone la hora pedida sobre la fecha del instante, sin tocar el día", () => {
@@ -81,5 +93,75 @@ describe("0.1.35: cada mes / cada año", () => {
     expect(isReminderRepeat("month")).toBe(true);
     expect(isReminderRepeat("year")).toBe(true);
     expect(isReminderRepeat("fortnight")).toBe(false);
+  });
+});
+
+/**
+ * SN-5 (auditoría 2026-12-23): tras cambiar de zona, un semanal o mensual
+ * cerca de medianoche conserva su día local pedido, no solo la hora.
+ */
+function withTz<T>(tz: string, fn: () => T): T {
+  const prev = process.env.TZ;
+  process.env.TZ = tz;
+  try {
+    return fn();
+  } finally {
+    if (prev === undefined) delete process.env.TZ;
+    else process.env.TZ = prev;
+  }
+}
+
+describe("dateWithReminderSchedule (SN-5)", () => {
+  it("«cada lunes a las 00:30» creado en Madrid sigue siendo lunes en Nueva York", () => {
+    const { iso, day } = withTz("Europe/Madrid", () => {
+      const at = new Date(2026, 11, 21, 0, 30); // lunes
+      return { iso: at.toISOString(), day: reminderDayOf(at) };
+    });
+    const t = withTz("America/New_York", () => {
+      const at = dateWithReminderSchedule(new Date(iso), "week", 30, day);
+      expect(at.getDay()).toBe(1);
+      expect([at.getHours(), at.getMinutes()]).toEqual([0, 30]);
+      return reminderTrigger(at, "week") as { weekday: number; hour: number; minute: number };
+    });
+    expect(t.weekday).toBe(2); // 1 = domingo en el formato de nido-notify: 2 = lunes
+    expect([t.hour, t.minute]).toEqual([0, 30]);
+  });
+
+  it("«cada día 1 a las 00:30» sigue siendo el día 1", () => {
+    const { iso, day } = withTz("Europe/Madrid", () => {
+      const at = new Date(2027, 0, 1, 0, 30);
+      return { iso: at.toISOString(), day: reminderDayOf(at) };
+    });
+    const t = withTz("America/New_York", () => reminderTrigger(dateWithReminderSchedule(new Date(iso), "month", 30, day), "month")) as {
+      day: number;
+    };
+    expect(t.day).toBe(1);
+  });
+
+  it("anual: el 1 de enero no pasa al 31 de diciembre; hacia el este tampoco se adelanta", () => {
+    const { iso, day } = withTz("America/Los_Angeles", () => {
+      const at = new Date(2027, 0, 1, 23, 30);
+      return { iso: at.toISOString(), day: reminderDayOf(at) };
+    });
+    const t = withTz("Asia/Tokyo", () => reminderTrigger(dateWithReminderSchedule(new Date(iso), "year", 23 * 60 + 30, day), "year")) as {
+      month: number;
+      day: number;
+      hour: number;
+    };
+    expect([t.month, t.day, t.hour]).toEqual([0, 1, 23]);
+  });
+
+  it("sin día guardado, o diario, se comporta como dateWithReminderClock", () => {
+    const at = new Date(2026, 5, 15, 2, 0);
+    expect(dateWithReminderSchedule(at, "week", 480, undefined)).toEqual(dateWithReminderClock(at, 480));
+    expect(dateWithReminderSchedule(at, "day", 480, { weekday: 3, monthDay: 1, month: 0 })).toEqual(dateWithReminderClock(at, 480));
+  });
+
+  it("reminderDayFromRow solo acepta valores en rango", () => {
+    expect(reminderDayFromRow(1, 21, 11)).toEqual({ weekday: 1, monthDay: 21, month: 11 });
+    expect(reminderDayFromRow(null, 21, 11)).toBeUndefined();
+    expect(reminderDayFromRow(7, 21, 11)).toBeUndefined();
+    expect(reminderDayFromRow(1, 0, 11)).toBeUndefined();
+    expect(reminderDayFromRow(1, 21, 12)).toBeUndefined();
   });
 });

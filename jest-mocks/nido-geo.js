@@ -10,7 +10,9 @@ module.exports = {
   isAvailable: () => false,
   hasGps: () => false,
   isGpsEnabled: () => false,
-  locationPermission: () => "denied",
+  // B-19: los valores de verdad del módulo («precise» | «approximate» |
+  // «none»); «denied» no existe y escondía ramas que nunca se probaban.
+  locationPermission: () => "none",
   hasCompass: () => false,
   declination: () => NaN,
   startLocation: jest.fn(() => "unavailable"),
@@ -22,6 +24,7 @@ module.exports = {
   addGpsStatusListener: jest.fn(() => sub),
   addHeadingListener: jest.fn(() => sub),
   hasStreets: () => false,
+  attachStreets: jest.fn(() => "1"),
   openStreets: jest.fn(async () => 0),
   streetRoute: jest.fn(async () => ({ status: "no-route", legs: [], points: [], names: [] })),
   searchStreetNames: jest.fn(async () => []),

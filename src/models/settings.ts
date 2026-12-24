@@ -49,6 +49,12 @@ interface Settings {
    */
   whisperFailures?: { count: number; appVersion: string };
   /**
+   * VN-13 (auditoría del 23 dic): modelos de dictado que en este aparato
+   * pasaron del tope de tiempo, en esta versión de la app. Se dejan de lado
+   * mientras haya otro descargado; no cuentan como fallo de Whisper.
+   */
+  whisperSlow?: { ids: string[]; appVersion: string };
+  /**
    * 0.1.127 (etapa 3): decodificación especulativa con borrador (solo en
    * aparatos de 8 GiB o más; speculative.ts). Apagada por defecto.
    */
@@ -64,6 +70,8 @@ interface Settings {
   themeId?: ThemePref;
   /** Cómo viste la mascota (src/mascot/look.ts). Sin él, la oficial. */
   mascotLook?: MascotLook;
+  /** 2026-12-23: esconder a NIDO en toda la app (Ajustes › Tu mascota). Sin él, se ve. */
+  mascotHidden?: boolean;
   fontScale?: FontScale;
   languageId?: LanguageId;
   // 0.1.111: routingPreset / modelRoleAssignments retired from the
@@ -1077,6 +1085,26 @@ export async function setWhisperFailures(record: { count: number; appVersion: st
   });
 }
 
+/** VN-13: modelos de dictado lentos en este aparato (ver whisperSlow). */
+export async function getWhisperSlow(): Promise<{ ids: string[]; appVersion: string } | null> {
+  const s = await readSettings();
+  const w = s.whisperSlow;
+  return w !== null &&
+    typeof w === "object" &&
+    Array.isArray(w.ids) &&
+    w.ids.every((id) => typeof id === "string") &&
+    typeof w.appVersion === "string"
+    ? w
+    : null;
+}
+
+export async function setWhisperSlow(record: { ids: string[]; appVersion: string } | null): Promise<void> {
+  return mutateSettings((s) => {
+    if (record) s.whisperSlow = record;
+    else delete s.whisperSlow;
+  });
+}
+
 /** Whether NIDO reads its answers aloud (offline system TTS). Default off. */
 export async function getReadAloudEnabled(): Promise<boolean> {
   const s = await readSettings();
@@ -1187,6 +1215,17 @@ export async function getMascotLook(): Promise<MascotLook | null> {
 export async function setMascotLook(look: MascotLook): Promise<void> {
   return mutateSettings((s) => {
     s.mascotLook = look;
+  });
+}
+
+/** ¿Pidió la persona esconder a NIDO? De fábrica, no: NIDO se ve. */
+export async function getMascotHidden(): Promise<boolean> {
+  return (await readSettings()).mascotHidden === true;
+}
+
+export async function setMascotHidden(hidden: boolean): Promise<void> {
+  return mutateSettings((s) => {
+    s.mascotHidden = hidden;
   });
 }
 

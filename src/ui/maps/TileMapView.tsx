@@ -50,6 +50,9 @@ import { GOAL_RED, MapPin, pinWidth } from "./MapPin";
  * recolocaba las 20 o 40 imágenes y todos los trozos de la ruta.
  */
 
+/** MN-7: los puntos del trozo final en línea recta: tamaño y separación, en puntos de pantalla. */
+const TAIL_DOT = 7;
+const TAIL_GAP = 14;
 const DISPLAY_TILE = 256;
 const DOUBLE_TAP_MS = 300;
 /** Teselas que se piden fuera de la vista, en puntos: al arrastrar ya están. */
@@ -101,6 +104,12 @@ export interface TileMapViewProps {
   route?: ReadonlyArray<GeoPoint> | null;
   /** El tramo ya andado, en gris, por encima de `route`. */
   routeDone?: ReadonlyArray<GeoPoint> | null;
+  /**
+   * MN-7: el destino, cuando la ruta acaba en una calle lejos de él. Ese
+   * resto no es calle: se dibuja en línea recta y de puntos, para que no se
+   * confunda con la ruta.
+   */
+  routeTail?: GeoPoint | null;
   onTap?: (at: MapTap) => void;
   /**
    * Mantener pulsado un punto del mapa (medio segundo sin mover): «llévame
@@ -390,6 +399,7 @@ function TileMapViewBase({
   focusSignal = 0,
   route = null,
   routeDone = null,
+  routeTail = null,
   onTap,
   onLongPress,
   follow = null,
@@ -494,9 +504,19 @@ function TileMapViewBase({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusSignal]);
 
+  // B-9: dónde empieza el mapa en la pantalla. Los toques se miden con
+  // pageX/pageY menos este origen, nunca con locationX/locationY: esos son
+  // relativos a la vista que tocó el dedo, y un dedo que cae sobre la
+  // atribución (u otra vista encima) daba un punto del mapa equivocado.
+  const rootRef = useRef<View>(null);
+  const originRef = useRef<{ x: number; y: number } | null>(null);
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setSize({ width, height });
+    // B-9: el origen en la pantalla también al colocarse (y de nuevo en cada gesto).
+    rootRef.current?.measure?.((_x, _y, _w, _h, pageX, pageY) => {
+      if (Number.isFinite(pageX) && Number.isFinite(pageY)) originRef.current = { x: pageX, y: pageY };
+    });
     setView((v) => settleRef.current(v, width, height));
   };
 
@@ -542,14 +562,21 @@ function TileMapViewBase({
   }, []);
 
   const responder = useMemo(() => {
+    /** Un punto de la pantalla, en puntos del mapa (B-9). */
+    const local = (t: { pageX: number; pageY: number }) => {
+      const o = originRef.current ?? { x: 0, y: 0 };
+      return { x: t.pageX - o.x, y: t.pageY - o.y };
+    };
     const begin = (e: GestureResponderEvent) => {
       const ts = e.nativeEvent.touches;
       const g = gesture.current;
       g.touches = ts.length;
       g.startView = viewRef.current;
       if (ts.length >= 2) {
-        g.startX = (ts[0].locationX + ts[1].locationX) / 2;
-        g.startY = (ts[0].locationY + ts[1].locationY) / 2;
+        const a = local(ts[0]);
+        const b = local(ts[1]);
+        g.startX = (a.x + b.x) / 2;
+        g.startY = (a.y + b.y) / 2;
         g.startDist = Math.max(1, Math.hypot(ts[0].pageX - ts[1].pageX, ts[0].pageY - ts[1].pageY));
       } else if (ts.length === 1) {
         g.startX = ts[0].pageX;
@@ -570,12 +597,23 @@ function TileMapViewBase({
         const g = gesture.current;
         g.moved = false;
         g.longFired = false;
+        // B-9: el origen del mapa en la pantalla, medido ahora (el mapa
+        // puede ir dentro de una lista que se desplaza). Hasta que llegue
+        // la medida (o donde no se puede medir) vale el del primer dedo,
+        // que cae en el propio mapa: las capas no reciben toques.
+        if (!originRef.current) {
+          originRef.current = { x: e.nativeEvent.pageX - e.nativeEvent.locationX, y: e.nativeEvent.pageY - e.nativeEvent.locationY };
+        }
+        rootRef.current?.measure?.((_x, _y, _w, _h, pageX, pageY) => {
+          if (Number.isFinite(pageX) && Number.isFinite(pageY)) originRef.current = { x: pageX, y: pageY };
+        });
         begin(e);
         if (g.longTimer) clearTimeout(g.longTimer);
         if (g.tapTimer) clearTimeout(g.tapTimer);
         g.tapTimer = null;
-        const lx = e.nativeEvent.locationX;
-        const ly = e.nativeEvent.locationY;
+        const pressed = local(e.nativeEvent);
+        const lx = pressed.x;
+        const ly = pressed.y;
         g.longTimer = setTimeout(() => {
           g.longTimer = null;
           if (g.moved || g.touches !== 1 || !longPressRef.current) return;
@@ -610,8 +648,10 @@ function TileMapViewBase({
           const c0 = lonLatToWorld(sv.lon, sv.lat, sv.zoom, DISPLAY_TILE);
           const anchor0 = { x: c0.x - w / 2 + g.startX, y: c0.y - h / 2 + g.startY };
           const k = Math.pow(2, zoom - sv.zoom);
-          const midX = (ts[0].locationX + ts[1].locationX) / 2;
-          const midY = (ts[0].locationY + ts[1].locationY) / 2;
+          const a = local(ts[0]);
+          const b = local(ts[1]);
+          const midX = (a.x + b.x) / 2;
+          const midY = (a.y + b.y) / 2;
           const cx = anchor0.x * k - midX + w / 2;
           const cy = anchor0.y * k - midY + h / 2;
           const ll = worldToLonLat(cx, cy, zoom, DISPLAY_TILE);
@@ -658,8 +698,9 @@ function TileMapViewBase({
           const w = sizeRef.current.width;
           const h = sizeRef.current.height;
           const c0 = lonLatToWorld(v.lon, v.lat, v.zoom, DISPLAY_TILE);
-          const tx = c0.x - w / 2 + e.nativeEvent.locationX;
-          const ty = c0.y - h / 2 + e.nativeEvent.locationY;
+          const up = local(e.nativeEvent);
+          const tx = c0.x - w / 2 + up.x;
+          const ty = c0.y - h / 2 + up.y;
           const zoom = Math.min(maxZoom, v.zoom + 1);
           const k = Math.pow(2, zoom - v.zoom);
           // El punto tocado se queda bajo el dedo: c' = T·k − (T − c).
@@ -671,7 +712,8 @@ function TileMapViewBase({
           g.lastTapAt = now;
           if (!tapRef.current || followingRef.current) return;
           // Se espera por si es el primero de dos toques (acercar).
-          const at = pointAt(e.nativeEvent.locationX, e.nativeEvent.locationY);
+          const up = local(e.nativeEvent);
+          const at = pointAt(up.x, up.y);
           const { zoom } = viewRef.current;
           g.tapTimer = setTimeout(() => {
             g.tapTimer = null;
@@ -725,11 +767,16 @@ function TileMapViewBase({
     const p = lonLatToWorld(fix.longitude, fix.latitude, view.zoom, DISPLAY_TILE);
     const x = p.x - left0;
     const y = p.y - top0;
-    const r = Number.isFinite(fix.accuracyM) ? fix.accuracyM / mpp : 0;
-    const onScreen = x > -r && y > -r && x < stage.width + r && y < stage.height + r;
+    const r0 = Number.isFinite(fix.accuracyM) ? fix.accuracyM / mpp : 0;
+    const onScreen = x > -r0 && y > -r0 && x < stage.width + r0 && y < stage.height + r0;
+    // B-8: con poca precisión y mucho zoom el círculo medía miles de
+    // puntos (5 km a zoom 16 son ~2.500 de radio). Más allá de la esquina
+    // más lejana de la vista no se ve nada más: se dibuja hasta ahí, que
+    // en pantalla es lo mismo.
+    const r = Math.min(r0, accuracyReach(x, y, stage.width, stage.height));
     if (onScreen) {
       dot = (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible accessibilityLabel={t("mapScreen.map.you")}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           {r > DOT / 2 ? (
             <View
               style={[
@@ -739,7 +786,12 @@ function TileMapViewBase({
             />
           ) : null}
           <HeadingCone heading={heading} x={x} y={y} />
-          <View style={[styles.dot, { left: x - DOT / 2, top: y - DOT / 2, opacity: fix.live ? 1 : 0.55 }]} />
+          {/* M-8: el punto se enfoca solo, con su nombre, del tamaño del punto. */}
+          <View
+            style={[styles.dot, { left: x - DOT / 2, top: y - DOT / 2, opacity: fix.live ? 1 : 0.55 }]}
+            accessible
+            accessibilityLabel={t("mapScreen.map.you")}
+          />
         </View>
       );
     }
@@ -768,21 +820,46 @@ function TileMapViewBase({
       );
     }
   }
+  // MN-7: del final de la calle al destino, de puntos: es línea recta, no calle.
+  let tail: React.ReactNode = null;
+  if (hasRoute && routeTail && route && size.width > 0) {
+    const a = onStage(route[route.length - 1]);
+    const b = onStage(routeTail);
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len > 8 && len < 40000) {
+      const dots: React.ReactNode[] = [];
+      const n = Math.min(400, Math.floor(len / TAIL_GAP));
+      for (let i = 1; i < n; i++) {
+        const k = i / n;
+        dots.push(
+          <View key={`t${i}`} style={[styles.tailDot, { left: a.x + (b.x - a.x) * k - TAIL_DOT / 2, top: a.y + (b.y - a.y) * k - TAIL_DOT / 2 }]} />
+        );
+      }
+      tail = (
+        <View pointerEvents="none" testID="route-tail" style={StyleSheet.absoluteFill}>
+          {dots}
+        </View>
+      );
+    }
+  }
   const startAt = start && size.width > 0 ? onStage(start) : null;
   const pinAt = size.width > 0 ? (target ?? marked) : null;
 
   return (
-    <View
-      style={styles.root}
-      onLayout={onLayout}
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={t("mapScreen.map.a11y", { name: meta.name })}
-      accessibilityValue={{ text: t("mapScreen.map.zoomValue", { zoom: Math.round(view.zoom) }) }}
-      accessibilityActions={a11yActions}
-      onAccessibilityAction={(e) => onA11yAction(e.nativeEvent.actionName)}
-      {...responder.panHandlers}
-    >
+    <View ref={rootRef} testID="map-root" style={styles.root} onLayout={onLayout} {...responder.panHandlers}>
+      {/* M-8: el mapa como elemento de accesibilidad va en su propia capa, no
+          en la raíz: una raíz «accessible» se tragaba a sus hijas, y con
+          TalkBack «Tu posición» y los créditos no se podían enfocar. */}
+      <View
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={t("mapScreen.map.a11y", { name: meta.name })}
+        accessibilityValue={{ text: t("mapScreen.map.zoomValue", { zoom: Math.round(view.zoom) }) }}
+        accessibilityActions={a11yActions}
+        onAccessibilityAction={(e) => onA11yAction(e.nativeEvent.actionName)}
+      />
       {/* Sin eventos en las capas: así las coordenadas del toque son siempre las del mapa. */}
       <View
         pointerEvents="none"
@@ -820,6 +897,7 @@ function TileMapViewBase({
           ) : null}
         </View>
         {straight}
+        {tail}
         {startAt ? <View testID="route-start" style={[styles.start, { left: startAt.x - START / 2, top: startAt.y - START / 2 }]} /> : null}
         {pinAt ? <Pin testID={target ? "goal-pin" : "marked-pin"} {...onStage(pinAt)} turnedDeg={rotateDeg ?? 0} /> : null}
         {dot}
@@ -842,6 +920,16 @@ function TileMapViewBase({
       </Pressable>
     </View>
   );
+}
+
+/**
+ * B-8: el radio que basta para cubrir toda la vista desde (x, y): la
+ * distancia a su esquina más lejana. Un círculo mayor se ve igual.
+ */
+export function accuracyReach(x: number, y: number, width: number, height: number): number {
+  const dx = Math.max(Math.abs(x), Math.abs(width - x));
+  const dy = Math.max(Math.abs(y), Math.abs(height - y));
+  return Math.ceil(Math.hypot(dx, dy)) + 1;
 }
 
 // M-113: con las mismas props el visor no se re-renderiza.
@@ -877,6 +965,15 @@ const styles = StyleSheet.create({
   },
   routeCasing: { position: "absolute", height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.9)" },
   routeLine: { position: "absolute", height: 3, borderRadius: 1.5, backgroundColor: GOAL_RED },
+  tailDot: {
+    position: "absolute",
+    width: TAIL_DOT,
+    height: TAIL_DOT,
+    borderRadius: TAIL_DOT / 2,
+    backgroundColor: GOAL_RED,
+    borderWidth: 1.5,
+    borderColor: "#FFFFFF",
+  },
   start: {
     position: "absolute",
     width: START,

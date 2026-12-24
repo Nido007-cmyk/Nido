@@ -30,6 +30,14 @@ export interface KokoroNative {
   load(modelPath: string): Promise<void>;
   isLoaded(): Promise<boolean>;
   speak(requestId: string, utterances: number[][], voicePath: string, speed: number): Promise<void>;
+  /**
+   * K-11: como speak, pero la lectura queda abierta: empieza con las
+   * primeras frases y espera las demás por `append`. Un nativo viejo no la
+   * tiene y la lectura espera a tenerlo todo, como antes.
+   */
+  speakFirst?(requestId: string, utterances: number[][], voicePath: string, speed: number): Promise<void>;
+  /** K-11: más frases para la lectura abierta `requestId`; `last` la cierra. Si ya no es la actual, no hace nada. */
+  append?(requestId: string, utterances: number[][], last: boolean): Promise<void>;
   stop(): Promise<void>;
   unload(): Promise<void>;
   addListener(
@@ -136,7 +144,11 @@ export interface KokoroDeps {
    * (para seguir con la voz del sistema si Kokoro falla a media lectura).
    * Sin él, el motor usa toUtterances y no sabe por dónde iba.
    */
-  toPieces?: (text: string, lang: KokoroLang) => Promise<{ ids: number[]; text: string }[]>;
+  toPieces?: (
+    text: string,
+    lang: KokoroLang,
+    opts?: { onFirst?: (first: { ids: number[]; text: string }[]) => void },
+  ) => Promise<{ ids: number[]; text: string }[]>;
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
 }
@@ -161,7 +173,12 @@ async function defaultDeps(): Promise<KokoroDeps> {
     assertTrusted: assertTrustedModelFile,
     ramSnapshot: readRamSnapshot,
     toUtterances: async (text, lang) => (await textToUtterances(text, lang)).map((u) => u.ids),
-    toPieces: async (text, lang) => (await textToUtterances(text, lang)).map((u) => ({ ids: u.ids, text: u.text })),
+    toPieces: async (text, lang, opts) =>
+      (
+        await textToUtterances(text, lang, {
+          onFirst: opts?.onFirst ? (first) => opts.onFirst!(first.map((u) => ({ ids: u.ids, text: u.text }))) : undefined,
+        })
+      ).map((u) => ({ ids: u.ids, text: u.text })),
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   };
@@ -344,10 +361,31 @@ export class KokoroEngine {
     }
 
     if (cancelled()) return { started: false, reason: "cancelled" };
-    const pieces = await (d.toPieces
-      ? d.toPieces(text, lang)
-      : d.toUtterances(text, lang).then((u) => u.map((ids) => ({ ids, text: "" }))))
-      .catch(() => [] as { ids: number[]; text: string }[]); // silencio-justificado: sin fonemas, la lectura sigue con la voz del sistema
+    // K-11: una respuesta larga ya no se prepara entera antes de la
+    // primera palabra. Con un nativo que acepta la lectura abierta, se
+    // empieza con los primeros trozos y el resto se sigue preparando
+    // mientras suenan (appendRest); sin él, se espera a tenerlo todo.
+    type Piece = { ids: number[]; text: string };
+    const streams = !!(d.toPieces && native.speakFirst && native.append);
+    let resolveHead: (p: Piece[]) => void = () => {};
+    const headReady = new Promise<Piece[]>((r) => (resolveHead = r));
+    const allReady: Promise<Piece[]> = (
+      d.toPieces
+        ? d.toPieces(text, lang, streams ? { onFirst: (first) => resolveHead(first) } : undefined)
+        : d.toUtterances(text, lang).then((u) => u.map((ids) => ({ ids, text: "" })))
+    ).catch(() => [] as Piece[]); // silencio-justificado: sin fonemas, la lectura sigue con la voz del sistema
+    let pieces: Piece[];
+    let rest: Promise<Piece[]> | null = null;
+    if (streams) {
+      const first = await Promise.race([
+        headReady.then((p) => ({ p, all: false })),
+        allReady.then((p) => ({ p, all: true })),
+      ]);
+      pieces = first.p.slice();
+      if (!first.all) rest = allReady;
+    } else {
+      pieces = await allReady;
+    }
     const utterances = pieces.map((p) => p.ids);
     if (cancelled()) return { started: false, reason: "cancelled" };
     if (utterances.length === 0) return { started: false, reason: "nothing-to-say" };
@@ -409,8 +447,19 @@ export class KokoroEngine {
       },
     };
     try {
-      await native.speak(id, utterances, d.pathOf(voice), opts.speed ?? 1);
+      if (rest) await native.speakFirst!(id, utterances, d.pathOf(voice), opts.speed ?? 1);
+      else await native.speak(id, utterances, d.pathOf(voice), opts.speed ?? 1);
+      // VN-19 (auditoría del 23 dic): «parar» llegó mientras el nativo aún
+      // preparaba esta lectura (V-6 la pasó a otro hilo). Aquí ya se dio por
+      // parada (su onEnd se llamó en stop), pero el nativo pudo arrancarla
+      // después: se le vuelve a pedir que pare. Si la sustituyó otra lectura,
+      // no se toca: el nativo ya cortó esta al empezar aquella.
+      if (this.current === null && cancelled()) {
+        await native.stop().catch(() => {}); // silencio-justificado: la lectura ya se dio por terminada en stop
+        return { started: true };
+      }
       this.armWatchdog(d, native, id, utterances, opts.speed ?? 1);
+      if (rest) void this.appendRest(d, native, id, rest, utterances, opts.speed ?? 1);
       return { started: true };
     } catch {
       if (this.current?.id === id) this.current = null;
@@ -418,6 +467,42 @@ export class KokoroEngine {
       this.armIdle(d);
       return { started: false, reason: "speak-failed" };
     }
+  }
+
+  /**
+   * K-11: cuando el resto de la respuesta está en fonemas, se lo pasa a la
+   * lectura abierta y la cierra. Si esa lectura ya no es la actual (se paró
+   * o la sustituyó otra), no se manda nada: el nativo ya la cortó. Si el
+   * nativo no lo acepta, la lectura se da por fallida y la voz del sistema
+   * sigue con lo que faltaba.
+   */
+  private async appendRest(
+    d: KokoroDeps,
+    native: KokoroNative,
+    id: string,
+    rest: Promise<{ ids: number[]; text: string }[]>,
+    head: number[][],
+    speed: number,
+  ): Promise<void> {
+    const all = await rest;
+    const cur = this.current;
+    if (!cur || cur.id !== id) return;
+    const more = all.slice(head.length);
+    cur.pieces.push(...more);
+    const ids = more.map((p) => p.ids);
+    try {
+      await native.append!(id, ids, true);
+    } catch {
+      if (this.current !== cur) return;
+      this.current = null;
+      this.clearWatchdog(d);
+      this.failures++;
+      void native.stop().catch(() => {}); // silencio-justificado: la lectura ya se da por fallida aquí
+      this.armIdle(d);
+      cur.onEnd({ outcome: "error", played: true, remainingText: remainingTextAfter(cur.pieces, head.length) });
+      return;
+    }
+    if (this.current === cur) this.armWatchdog(d, native, id, [...head, ...ids], speed);
   }
 
   /** ¿Se apartó Kokoro hasta reiniciar la app, tras fallos seguidos? */

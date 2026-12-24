@@ -26,7 +26,9 @@ export type BackupErrorCode =
   | "keyFormat"
   | "noDeviceKey"
   | "wrongKey"
-  | "authCancelled";
+  | "authCancelled"
+  // SN-3 (auditoría 2026-12-23): una base viva no se dejó cerrar; no se tocó nada.
+  | "busy";
 
 /**
  * Auditoría 0.1.112, bloque 8: por qué un respaldo no vale. El código
@@ -87,6 +89,7 @@ const CODES: readonly BackupErrorCode[] = [
   "noDeviceKey",
   "wrongKey",
   "authCancelled",
+  "busy",
 ];
 
 export class BackupError extends Error {
