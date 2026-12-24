@@ -465,24 +465,28 @@ export function defaultThreadsForCores(cores: number | null): number {
  * del aparato (batería o temperatura, fase 3) el techo puede bajar
  * más, hasta 128: presión manda sobre la clase.
  *
- * Pura y con los bordes exactos testeados: ≤3,5 GiB → 256/128;
- * ≤4,5 GiB → 384/192; resto → 512/256. Sin lectura (null o basura),
+ * Pura y con los bordes exactos testeados: ≤3,5 GiB → 128/128;
+ * ≤4,5 GiB → 192/192; resto → 256/256. Sin lectura (null o basura),
  * el lote de siempre: cero cambio de conducta a ciegas.
+ *
+ * 2026-12-23: n_batch es siempre igual a n_ubatch. llama.rn solo mira si
+ * se pidió parar entre trozos de n_batch, y un trozo del doble hacía
+ * esperar el doble a Parar sin leer más rápido (medida en
+ * LlamaEngine.ts, junto a LLM_N_BATCH).
  */
 export function batchForRam(
   totalRamBytes: number | null,
   pressureUbatchCap?: number | null,
 ): { nBatch: number; nUbatch: number } {
-  let batch = { nBatch: 512, nUbatch: 256 };
+  let nUbatch = 256;
   if (totalRamBytes !== null && Number.isFinite(totalRamBytes) && totalRamBytes > 0) {
-    if (totalRamBytes <= 3.5 * GiB) batch = { nBatch: 256, nUbatch: 128 };
-    else if (totalRamBytes <= 4.5 * GiB) batch = { nBatch: 384, nUbatch: 192 };
+    if (totalRamBytes <= 3.5 * GiB) nUbatch = 128;
+    else if (totalRamBytes <= 4.5 * GiB) nUbatch = 192;
   }
   if (pressureUbatchCap !== null && pressureUbatchCap !== undefined && pressureUbatchCap > 0) {
-    const nUbatch = Math.min(batch.nUbatch, pressureUbatchCap);
-    batch = { nBatch: Math.max(batch.nBatch, nUbatch), nUbatch };
+    nUbatch = Math.min(nUbatch, pressureUbatchCap);
   }
-  return batch;
+  return { nBatch: nUbatch, nUbatch };
 }
 
 /** Lee los núcleos vía ram-monitor; null si la sonda no está o falla. */
