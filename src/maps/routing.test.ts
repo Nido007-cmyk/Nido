@@ -7,6 +7,7 @@
  * sintéticas con el formato binario del constructor 4.
  */
 import { describe, it, expect, vi } from "vitest";
+import { distanceM } from "./places";
 import {
   ROUTE_CLASSES,
   sameStreet,
@@ -18,6 +19,7 @@ import {
   findRoute,
   indexEdges,
   offRoute,
+  remainingSeconds,
   routeBetween,
   routeFromLegs,
   routeFromNative,
@@ -25,6 +27,8 @@ import {
   searchRoute,
   snapToStreet,
   turnKind,
+  withTail,
+  TAIL_MIN_M,
   FLAG_CAR_BWD,
   FLAG_CAR_FWD,
   FLAG_FOOT,
@@ -165,8 +169,12 @@ describe("findRoute", () => {
     const b = snapToStreet(g, idx, v.lat - 4e-8, v.lon, "foot")!;
     expect(a.edge).not.toBe(b.edge);
     const r = findRoute(g, adj, a, b, "foot");
-    expect(r === null || (r.points.length >= 2 && r.meters >= 0)).toBe(true);
-    if (r) expect(Number.isFinite(routeProgress(r, v.lat, v.lon).offM)).toBe(true);
+    // MN-1: los dos puntos están a milímetros: es una ruta de 0 m (un
+    // punto), no «no hay ruta»; y nunca una ruta sin puntos (M-109).
+    expect(r).not.toBeNull();
+    expect(r!.points.length).toBeGreaterThanOrEqual(1);
+    expect(r!.meters).toBeLessThan(0.05);
+    expect(Number.isFinite(routeProgress(r!, v.lat, v.lon).offM)).toBe(true);
   });
 
   it("de una esquina a la opuesta: distancia de Manhattan y llegada", () => {
@@ -399,5 +407,101 @@ describe("la misma vía con otro nombre de tramo (red real de Tucson)", () => {
     expect(sameStreet("South Freeway", "North Freeway Road")).toBe(true);
     expect(sameStreet("North Oracle Road", "East Speedway Boulevard")).toBe(false);
     expect(sameStreet("", "Speedway")).toBe(false);
+  });
+});
+
+describe("MN-1: ir al punto exacto donde estás", () => {
+  const net = buildNetwork(decodeGraph(grid()));
+  const p = { lat: LAT0 + 2.3 * STEP, lon: LON0 + 2 * STEP + 0.00001 };
+
+  it("el motor de aquí da una ruta de 0 m, no «no hay ruta»", async () => {
+    const out = await routeBetween(net, p, p, "foot");
+    expect(out.status).toBe("ready");
+    if (out.status !== "ready") return;
+    expect(out.route.meters).toBeLessThan(0.01);
+    expect(out.route.points.length).toBeGreaterThanOrEqual(1);
+    const progress = routeProgress(out.route, p.lat, p.lon);
+    expect(progress.remaining).toBe(0);
+    expect(progress.next).toBeNull();
+    expect(Number.isFinite(progress.offM)).toBe(true);
+  });
+
+  it("el formato del motor nativo, un tramo con metro inicial = final, también", () => {
+    const res = ROUTE_CLASSES.indexOf("residential");
+    const all = FLAG_FOOT | FLAG_CAR_FWD | FLAG_CAR_BWD;
+    const route = routeFromNative("foot", [50, 50, 111, res, all, 2], [LAT0, LON0, LAT0 + STEP, LON0], ["Calle"]);
+    expect(route).not.toBeNull();
+    expect(route!.meters).toBe(0);
+  });
+
+  it("sin tramos sigue sin haber ruta", () => {
+    expect(routeFromLegs(decodeGraph(grid()), "foot", [])).toBeNull();
+  });
+});
+
+describe("MN-7: la ruta acaba en una calle lejos del destino", () => {
+  /** La cuadrícula de 3 x 3 y un tramo suelto (una isla) ~190 m al este del borde. */
+  function island() {
+    const parts = grid(3);
+    const enc = (a: number[], C: typeof Int32Array | typeof Float32Array) => new Uint8Array(new C(a).buffer);
+    const v = [...new Int32Array(parts.v.buffer.slice(0))];
+    const a = v.length / 2;
+    v.push(Math.round(LAT0 * 1e7), Math.round((LON0 + 0.004) * 1e7), Math.round((LAT0 + STEP) * 1e7), Math.round((LON0 + 0.004) * 1e7));
+    const e = [...new Int32Array(parts.e.buffer.slice(0)), a, a + 1, 0, 0, 0, (ROUTE_CLASSES.indexOf("residential") << 8) | FLAG_FOOT];
+    const el = [...new Float32Array(parts.el.buffer.slice(0)), 111];
+    return buildNetwork(decodeGraph({ ...parts, v: enc(v, Int32Array), e: enc(e, Int32Array), el: enc(el, Float32Array) }));
+  }
+  const target = { lat: LAT0 + STEP / 2, lon: LON0 + 0.004 };
+
+  it("lo dice: el último paso deja la calle con lo que falta en recto, y la llegada es en el destino", async () => {
+    const out = await routeBetween(island(), at(0, 0), target, "foot");
+    expect(out.status).toBe("ready");
+    if (out.status !== "ready") return;
+    const { route } = out;
+    const end = route.points[route.points.length - 1];
+    const gap = distanceM(end.lat, end.lon, target.lat, target.lon);
+    expect(gap).toBeGreaterThan(150);
+    const last = route.steps[route.steps.length - 1];
+    const leave = route.steps[route.steps.length - 2];
+    // No se anuncia «Llegas a…» al final de la calle.
+    expect(leave.offRoadM).toBeCloseTo(gap, 3);
+    expect(leave.at).toBeCloseTo(end.at, 6);
+    expect(last).toMatchObject({ kind: "arrive", lat: target.lat, lon: target.lon });
+    expect(last.at).toBeCloseTo(end.at + gap, 6);
+    // La distancia y la hora de llegada cuentan el resto, a paso de peatón.
+    expect(route.tail).toMatchObject({ lat: target.lat, lon: target.lon });
+    expect(route.meters).toBeCloseTo(end.at + gap, 6);
+    expect(route.tail!.seconds).toBeCloseTo(gap / 1.35, 3);
+    expect(remainingSeconds(route, route.meters)).toBeCloseTo(route.seconds, 6);
+    expect(remainingSeconds(route, gap)).toBeCloseTo(route.tail!.seconds, 6);
+  });
+
+  it("andando el trozo en recto no se está fuera de la ruta, y lo que falta baja hasta el destino", async () => {
+    const out = await routeBetween(island(), at(0, 0), target, "foot");
+    if (out.status !== "ready") throw new Error(out.status);
+    const { route } = out;
+    const end = route.points[route.points.length - 1];
+    const mid = { lat: (end.lat + target.lat) / 2, lon: (end.lon + target.lon) / 2 };
+    const p = routeProgress(route, mid.lat, mid.lon, route.tail ? route.meters - route.tail.meters : 0);
+    expect(p.offM).toBeLessThan(1);
+    expect(p.remaining).toBeCloseTo(route.tail!.meters / 2, 0);
+    expect(p.next?.kind).toBe("arrive");
+  });
+
+  it("a menos de 30 m no cambia nada: la llegada es el final de la calle", async () => {
+    const out = await routeBetween(buildNetwork(decodeGraph(grid())), at(0, 0), { lat: LAT0 + 4 * STEP + 0.0001, lon: LON0 + 4 * STEP }, "foot");
+    if (out.status !== "ready") throw new Error(out.status);
+    expect(out.route.tail).toBeUndefined();
+    expect(out.route.steps.at(-1)?.kind).toBe("arrive");
+    expect(out.route.steps.some((s) => s.offRoadM !== undefined)).toBe(false);
+    expect(TAIL_MIN_M).toBe(30);
+  });
+
+  it("la ruta del motor nativo recibe el mismo trato", () => {
+    const route = routeFromNative("foot", [0, 111, 111, ROUTE_CLASSES.indexOf("residential"), FLAG_FOOT, 2], [LAT0, LON0, LAT0 + STEP, LON0], ["Calle"])!;
+    const far = withTail(route, { lat: LAT0 + STEP, lon: LON0 + 0.003 });
+    expect(far.tail?.meters).toBeGreaterThan(250);
+    expect(far.steps.at(-2)?.offRoadM).toBeCloseTo(far.tail!.meters, 6);
+    expect(withTail(route, { lat: LAT0 + STEP, lon: LON0 + 0.0001 })).toBe(route);
   });
 });

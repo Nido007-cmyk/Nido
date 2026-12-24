@@ -100,7 +100,10 @@ describe("voz Kokoro: clase B de PREP-VOZ (2026-12-19) — el decimal menor que 
   it("controles de la clase C: los miles de verdad no se tocan", () => {
     expect(normalizeForKokoro("1.000", "es")).toBe("mil");
     expect(normalizeForKokoro("3,500", "es")).toBe("tres mil quinientos");
-    expect(normalizeForKokoro("1.200 mg", "es")).toBe("mil doscientos miligramos");
+    // VN-2 (auditoría del 23 dic, enmienda declarada): «1.200 mg» en
+    // español se deletrea como «1,200 mg» (N-3): con la convención de
+    // México es 1,2 mg, y leerlo «mil doscientos» multiplicaba la dosis.
+    expect(normalizeForKokoro("1.200 mg", "es")).toBe("uno punto dos cero cero miligramos");
     expect(normalizeForKokoro("1.000", "pt")).toBe("mil");
     expect(normalizeForKokoro("1,000", "en")).toBe("one thousand");
     expect(normalizeForKokoro("0,5 mg", "es")).toBe("cero coma cinco miligramos");
@@ -122,7 +125,8 @@ describe("voz Kokoro: V-2 (PREP-VOZ) — el corpus entero por clases", () => {
     C("pt", "Tome 1.250,75 kg", "Tome mil duzentos e cinquenta vírgula setenta e cinco quilos");
     C("es", "1.234.567,89", "un millón doscientos treinta y cuatro mil quinientos sesenta y siete coma ochenta y nueve");
     C("es", "$2.500,5", "dos mil quinientos coma cinco pesos");
-    C("es", "€1.234,56", "mil doscientos treinta y cuatro euros con cincuenta y seis centavos");
+    // Los céntimos del euro se llaman así (auditoría del 23 dic).
+    C("es", "€1.234,56", "mil doscientos treinta y cuatro euros con cincuenta y seis céntimos");
     C("en", "US$ 1,234.56", "one thousand two hundred thirty-four dollars and fifty-six cents");
     C("pt", "R$ 1.234,56", "mil duzentos e trinta e quatro reais e cinquenta e seis centavos");
   });
@@ -140,9 +144,9 @@ describe("voz Kokoro: V-2 (PREP-VOZ) — el corpus entero por clases", () => {
     C("es", "5-10 mg", "cinco a diez miligramos");
     C("es", "10-20 ml", "diez a veinte mililitros");
     C("es", "2,5-5 mg", "dos coma cinco a cinco miligramos");
-    // La apócope («un miligramo») no la hace ninguna pasada, tampoco
-    // en «1 mg» suelto: queda como está en todo el normalizador.
-    C("es", "0,5-1 mg", "cero coma cinco a uno miligramo");
+    // VN-8 (auditoría del 23 dic, enmienda declarada): la cifra
+    // concuerda con la unidad («un miligramo», no «uno miligramo»).
+    C("es", "0,5-1 mg", "cero coma cinco a un miligramo");
     C("es", "10 - 20 mg", "diez a veinte miligramos");
     C("es", "dosis de 5 - 10 mg", "dosis de cinco a diez miligramos");
     C("en", "5-10 mg", "five to ten milligrams");
@@ -187,7 +191,7 @@ describe("voz Kokoro: V-2 (PREP-VOZ) — el corpus entero por clases", () => {
   });
 
   it("clase H: la tabla de unidades ampliada y las compuestas", () => {
-    C("es", "1 g", "uno gramo");
+    C("es", "1 g", "un gramo");
     C("en", "1 g", "one gram");
     C("pt", "1 g", "um grama");
     C("es", "2 L", "dos litros");
@@ -196,7 +200,10 @@ describe("voz Kokoro: V-2 (PREP-VOZ) — el corpus entero por clases", () => {
     C("es", "cada 8 h", "cada ocho horas");
     C("es", "500 mg cada 12 h", "quinientos miligramos cada doce horas");
     C("es", "10 UI", "diez unidades internacionales");
-    C("es", "2.500 UI", "dos mil quinientos unidades internacionales");
+    // VN-2: «d.ddd» ante unidad de dosis se deletrea en español, como «d,ddd» (N-3).
+    C("es", "2.500 UI", "dos punto cinco cero cero unidades internacionales");
+    // VN-8: con una unidad femenina las centenas concuerdan.
+    C("es", "500 UI", "quinientas unidades internacionales");
     C("en", "10 IU of insulin", "ten international units of insulin");
     C("pt", "10 UI", "dez unidades internacionais");
     C("es", "5 mcg", "cinco microgramos");
@@ -222,11 +229,13 @@ describe("voz Kokoro: V-2 (PREP-VOZ) — el corpus entero por clases", () => {
     C("es", "Tome 1,250 mg", "Tome uno coma dos cinco cero miligramos");
     C("es", "Tome 2,500 ml", "Tome dos coma cinco cero cero mililitros");
     C("es", "Tome 1,250 g", "Tome uno coma dos cinco cero gramos");
-    // Controles: con punto la lectura de miles manda en las dos
-    // convenciones; sin unidad de dosis la regla no toca nada.
-    C("es", "Tome 1.250 mg", "Tome mil doscientos cincuenta miligramos");
-    C("es", "1.200 mg", "mil doscientos miligramos");
-    C("es", "hay 1,250 personas", "hay mil doscientos cincuenta personas");
+    // VN-2 (enmienda declarada): con punto pasa lo mismo que con coma.
+    // En México «1.250 mg» es 1,25 mg; deletreado suena igual en las dos
+    // convenciones. Sin unidad de dosis la regla no toca nada.
+    C("es", "Tome 1.250 mg", "Tome uno punto dos cinco cero miligramos");
+    C("es", "1.200 mg", "uno punto dos cero cero miligramos");
+    // VN-8: «personas» es femenino: «doscientas cincuenta».
+    C("es", "hay 1,250 personas", "hay mil doscientas cincuenta personas");
     C("es", "pesa 3,250 kg", "pesa tres mil doscientos cincuenta kilos");
   });
 

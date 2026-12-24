@@ -28,7 +28,17 @@ let notifyOk = true;
 let delivered: string[] = [];
 let memoryNotReady = false;
 let dueList: Array<{ id: string; text: string; repeat?: string | null }> = [];
-let pendingList: Array<{ id: string; text: string; due_at: string | null; repeat?: string | null; minute_of_day?: number | null }> = [];
+let pendingList: Array<{
+  id: string;
+  text: string;
+  due_at: string | null;
+  repeat?: string | null;
+  minute_of_day?: number | null;
+  req_weekday?: number | null;
+  req_month_day?: number | null;
+  req_month?: number | null;
+}> = [];
+const backfilled: Array<{ id: string; at: Date }> = [];
 const scheduled: Array<{ id: string; at: Date; repeat?: string | null }> = [];
 
 vi.mock("../notify/notifications", () => ({
@@ -56,6 +66,9 @@ vi.mock("../agent/memory/memoryStore", () => ({
   },
   completeReminder: async (id: string) => { calls.push(`complete:${id}`); },
   listReminders: async () => pendingList,
+  backfillReminderDay: async (id: string, at: Date) => {
+    backfilled.push({ id, at });
+  },
   snapshot: async () => ({ facts: [] }),
 }));
 vi.mock("../agent/tools/handlers", () => ({ upcomingEventsForBriefing: async () => null }));
@@ -93,6 +106,38 @@ describe("S8 · el repetido se reprograma con la hora pedida, no con la de la zo
     expect(got).toBeDefined();
     expect([got!.at.getHours(), got!.at.getMinutes()]).toEqual([8, 0]);
     expect(got!.at.getDate()).toBe(15);
+  });
+});
+
+describe("SN-5 · el repetido conserva su día pedido tras un cambio de zona", () => {
+  const inTz = async <T,>(tz: string, fn: () => Promise<T>): Promise<T> => {
+    const prev = process.env.TZ;
+    process.env.TZ = tz;
+    try {
+      return await fn();
+    } finally {
+      if (prev === undefined) delete process.env.TZ;
+      else process.env.TZ = prev;
+    }
+  };
+
+  it("«cada lunes 00:30» de Madrid se reprograma en Nueva York para el lunes, no el domingo", async () => {
+    const iso = await inTz("Europe/Madrid", async () => new Date(2026, 11, 21, 0, 30).toISOString());
+    pendingList = [{ id: "w1", text: "basura", due_at: iso, repeat: "week", minute_of_day: 30, req_weekday: 1, req_month_day: 21, req_month: 11 }];
+    await inTz("America/New_York", async () => {
+      await runStartupRoutines();
+      const got = scheduled.find((x) => x.id === "w1");
+      expect(got).toBeDefined();
+      expect([got!.at.getDay(), got!.at.getHours(), got!.at.getMinutes()]).toEqual([1, 0, 30]);
+    });
+  });
+
+  it("uno de antes de esta versión, sin día guardado, lo recibe con la lectura local de hoy", async () => {
+    backfilled.length = 0;
+    pendingList = [{ id: "w2", text: "riego", due_at: new Date(2026, 11, 21, 7, 10).toISOString(), repeat: "month", minute_of_day: 480 }];
+    await runStartupRoutines();
+    expect(backfilled.map((b) => b.id)).toEqual(["w2"]);
+    expect([backfilled[0].at.getDate(), backfilled[0].at.getHours()]).toEqual([21, 8]);
   });
 });
 

@@ -498,6 +498,22 @@ export interface Route {
   meters: number;
   seconds: number;
   steps: RouteStep[];
+  /**
+   * MN-7: el trozo final en línea recta, de la última calle al destino,
+   * cuando la calle más cercana queda lejos (un recinto, un muelle, el
+   * centro de un parque). `meters` y `seconds` ya lo cuentan (a paso de
+   * peatón); `points` no, porque no es calle: el mapa lo dibuja aparte.
+   */
+  tail?: RouteTail;
+}
+
+export interface RouteTail {
+  /** El destino de verdad. */
+  lat: number;
+  lon: number;
+  /** Metros en línea recta desde el final de la calle. */
+  meters: number;
+  seconds: number;
 }
 
 export type StepKind =
@@ -520,6 +536,8 @@ export interface RouteStep {
   at: number;
   lat: number;
   lon: number;
+  /** MN-7: el paso deja la calle y sigue en línea recta tantos metros hasta el destino. */
+  offRoadM?: number;
 }
 
 /** Ir campo a través hasta la calle cuesta el triple que andar: gana la calle de al lado salvo que no lleve a ningún sitio. */
@@ -652,7 +670,40 @@ export function routeFromLegs(g: StreetGraph, mode: TravelMode, legs: Leg[]): Ro
     kept = [legs.reduce((m, l) => (Math.abs(l.to - l.from) > Math.abs(m.to - m.from) ? l : m))];
   }
   const route = assemble(g, mode, kept);
-  return route && route.points.length >= 2 ? route : null;
+  if (!route) return null;
+  if (route.points.length >= 2) return route;
+  // MN-1: origen y destino en el mismo punto (pedir «Ir» sobre la propia
+  // posición) funden sus dos puntos en uno: es una ruta de 0 m, no la
+  // falta de ruta. routeProgress sabe leer una ruta de un punto.
+  return route.points.length === 1 && kept.every((l) => Math.abs(l.to - l.from) <= 0.01) ? route : null;
+}
+
+/** MN-7: más allá de esto entre el final de la calle y el destino, el resto se dice y se dibuja aparte. */
+export const TAIL_MIN_M = 30;
+
+/**
+ * MN-7: la ruta acaba en la calle más cercana al destino, que puede estar a
+ * cientos de metros (el destino se pega a una calle a menos de 1 km). Si es
+ * así, el último paso deja la calle y dice cuánto queda en línea recta, la
+ * llegada va al destino de verdad y la distancia y la hora cuentan ese resto
+ * a paso de peatón (también en coche: el último trozo no es calle).
+ */
+export function withTail(route: Route, to: GeoPoint): Route {
+  const end = route.points[route.points.length - 1];
+  if (!end || !Number.isFinite(to.lat) || !Number.isFinite(to.lon)) return route;
+  const gap = distanceM(end.lat, end.lon, to.lat, to.lon);
+  if (!(gap > TAIL_MIN_M)) return route;
+  const seconds = gap / FOOT_MPS;
+  const steps = route.steps.filter((s, i) => !(s.kind === "arrive" && i === route.steps.length - 1));
+  steps.push({ kind: "straight", street: "", at: end.at, lat: end.lat, lon: end.lon, offRoadM: gap });
+  steps.push({ kind: "arrive", street: "", at: end.at + gap, lat: to.lat, lon: to.lon });
+  return {
+    ...route,
+    meters: route.meters + gap,
+    seconds: route.seconds + seconds,
+    steps,
+    tail: { lat: to.lat, lon: to.lon, meters: gap, seconds },
+  };
 }
 
 /** La ruta entre dos puntos ya pegados a la calle, de una sentada. Para las pruebas y los ordenadores. */
@@ -697,7 +748,7 @@ export async function routeBetween(
     }
     if (!step.value) continue;
     const route = routeFromLegs(net.graph, mode, step.value);
-    return route ? { status: "ready", route } : { status: "no-route" };
+    return route ? { status: "ready", route: withTail(route, to) } : { status: "no-route" };
   }
   return { status: "no-route" };
 }
@@ -916,7 +967,10 @@ export interface Progress {
 
 /** Dónde vas en la ruta. `hint` es el `along` anterior, para no saltar atrás en un cruce. */
 export function routeProgress(route: Route, lat: number, lon: number, hint = 0): Progress {
-  const pts = route.points;
+  // MN-7: el trozo en línea recta del final también se sigue: andándolo no
+  // se está «fuera de la ruta», y lo que falta baja hasta el destino.
+  const tail = route.tail;
+  const pts = tail && route.points.length > 0 ? [...route.points, { lat: tail.lat, lon: tail.lon, at: route.meters }] : route.points;
   const L = local(lat);
   const px = L.x(lon);
   const py = L.y(lat);
@@ -975,5 +1029,13 @@ export function offRoute(offM: number, accuracyM: number | null | undefined): bo
 
 /** Segundos que faltan, a la velocidad media de la ruta. */
 export function remainingSeconds(route: Route, remaining: number): number {
+  const tail = route.tail;
+  if (tail && tail.meters > 0) {
+    // MN-7: el resto en línea recta va a paso de peatón; la calle, a su media.
+    if (remaining <= tail.meters) return (tail.seconds * remaining) / tail.meters;
+    const streetM = route.meters - tail.meters;
+    const streetS = route.seconds - tail.seconds;
+    return tail.seconds + (streetM > 0 ? (streetS * Math.min(remaining - tail.meters, streetM)) / streetM : 0);
+  }
   return route.meters > 0 ? (route.seconds * remaining) / route.meters : 0;
 }

@@ -11,6 +11,12 @@ import android.os.Build
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
+import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
 
 /**
  * Lo que una computadora le manda a NIDO por el cable: modelos y paquetes en
@@ -26,52 +32,62 @@ class UsbImportModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw IllegalStateException("UsbImport: no react context")
 
+  // DN-3 (auditoría 2026-12-23): fuera de la cola común de los módulos de
+  // Expo. Copiar y comprobar un modelo de varios GB en esa cola dejaba al
+  // resto de la app sin ficheros mientras duraba (ajustes, historial, el
+  // estado para la computadora, que no veía progreso). La copia va en su
+  // propio hilo de E/S; lo de la carpeta, en otro hilo, uno detrás de otro,
+  // para que los estados lleguen a la computadora en orden.
+  private val copyScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  private val folderExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "nido-usb-folder") }
+  private val folderScope = CoroutineScope(SupervisorJob() + folderExecutor.asCoroutineDispatcher())
+
   private fun folder(): File? =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) null else context.getExternalFilesDir(null)?.let { File(it, "usb-import") }
 
-  private fun file(name: String): File {
-    require(BundledAssetsCore.plainName(name)) { "not a file name" }
-    return File(folder() ?: throw IllegalStateException("no USB folder"), name)
-  }
+  private fun requireFolder(): File = folder() ?: throw IllegalStateException("no USB folder")
 
   override fun definition() = ModuleDefinition {
     Name("NidoUsbImport")
     Events("onBytes")
 
-    /** Los ficheros que hay, con su tamaño. Vacío si no hay carpeta. */
+    /** Los ficheros que hay, con su tamaño. Vacío si no hay carpeta. Sin enlaces (DN-4). */
     AsyncFunction("list") {
-      folder()?.listFiles().orEmpty().filter { it.isFile }.map { mapOf("name" to it.name, "size" to it.length().toDouble()) }
-    }
+      folder()?.let { dir -> UsbFolderCore.list(dir).map { (name, size) -> mapOf("name" to name, "size" to size.toDouble()) } }.orEmpty()
+    }.runOnQueue(folderScope)
 
     /** Un texto corto (el recado de la computadora), o null si no está. */
     AsyncFunction("read") { name: String ->
-      file(name).takeIf { it.isFile && it.length() < MAX_TEXT }?.readText()
-    }
+      UsbFolderCore.read(requireFolder(), name)
+    }.runOnQueue(folderScope)
 
     /** Lo que va pasando, para la computadora, que lo lee por adb. */
     AsyncFunction("write") { name: String, text: String ->
-      val target = file(name)
-      target.parentFile?.mkdirs()
-      val part = File(target.parentFile, "$name.tmp")
-      part.writeText(text)
-      // Lo escribe NIDO como su usuario: sin esto, adb no puede leerlo en algunos teléfonos.
-      part.setReadable(true, false)
-      part.renameTo(target)
-    }
+      UsbFolderCore.write(requireFolder(), name, text)
+      true
+    }.runOnQueue(folderScope)
 
     /** Copia [name] a [destination] (dentro de lo de NIDO) si su SHA-256 es [sha256]. */
     AsyncFunction("take") { name: String, destination: String, sha256: String ->
       val dest = BundledAssetsCore.fileOf(destination)
       require(BundledAssetsCore.inside(context.filesDir, dest)) { "outside NIDO's files" }
-      file(name).inputStream().use { input ->
+      UsbFolderCore.open(requireFolder(), name).use { input ->
         BundledAssetsCore.copy(input, dest, sha256) { done -> sendEvent("onBytes", mapOf("name" to name, "bytes" to done.toDouble())) }
       }
+    }.runOnQueue(copyScope)
+
+    AsyncFunction("remove") { name: String -> UsbFolderCore.remove(requireFolder(), name) }.runOnQueue(folderScope)
+
+    /** DN-2: vacía la carpeta, con cualquier nombre dentro. Lanza si queda algo. */
+    AsyncFunction("clear") {
+      folder()?.let(UsbFolderCore::clear)
+      true
+    }.runOnQueue(folderScope)
+
+    OnDestroy {
+      copyScope.cancel()
+      folderScope.cancel()
+      folderExecutor.shutdown()
     }
-
-    AsyncFunction("remove") { name: String -> file(name).delete() }
-  }
-
-  private companion object {
-    const val MAX_TEXT = 1L shl 20
   }
 }

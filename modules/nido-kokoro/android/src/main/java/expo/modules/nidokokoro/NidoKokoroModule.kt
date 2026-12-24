@@ -62,6 +62,15 @@ class NidoKokoroModule : Module() {
   private var voicePath: String? = null
   private var voice: FloatArray? = null
   private var job: SpeakJob? = null
+  /**
+   * VN-19 (auditoría del 23 dic): sube con cada `stop`. Desde V-6 `speak`
+   * prepara en el hilo propio y `stop` corre en la cola de Expo: un `stop`
+   * que llegaba mientras `speak` aún preparaba no encontraba `job` y no
+   * hacía nada, y luego la lectura sonaba entera. `speak` anota el número
+   * al llegar (en la cola, en el orden de las llamadas) y no arranca si
+   * entre medias hubo un `stop`.
+   */
+  private var stopEpoch = 0L
 
   override fun definition() = ModuleDefinition {
     Name("NidoKokoro")
@@ -84,6 +93,7 @@ class NidoKokoroModule : Module() {
     }
 
     AsyncFunction("speak") { requestId: String, utterances: List<List<Int>>, vPath: String, speed: Double, promise: Promise ->
+      val epoch = synchronized(lock) { stopEpoch }
       onWorker(promise, "KOKORO_SPEAK_FAILED", "Couldn't start the Kokoro voice") {
         val (s, v) = synchronized(lock) {
           val s = synth ?: throw IllegalStateException("model not loaded")
@@ -98,12 +108,19 @@ class NidoKokoroModule : Module() {
         // sesión compartida antes de que la nueva sintetice con ella.
         stopCurrent(emit = true)?.awaitSynth()
         val next = SpeakJob(requestId, s, v, lines, KokoroCore.clampSpeed(speed))
-        synchronized(lock) { job = next }
-        next.start()
+        // VN-19: se pidió parar mientras se preparaba: no suena.
+        val go = synchronized(lock) {
+          if (stopEpoch != epoch) false else {
+            job = next
+            true
+          }
+        }
+        if (go) next.start()
       }
     }
 
     AsyncFunction("stop") { promise: Promise ->
+      synchronized(lock) { stopEpoch++ }
       stopCurrent(emit = true)
       promise.resolve(null)
     }

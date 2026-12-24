@@ -28,6 +28,7 @@ import {
   cleanWhisperText,
   dictationWavPath,
   transcribeWithWhisper,
+  WHISPER_ECHO_MAX_PEAK,
   WHISPER_GUIDE,
   whisperAssets,
   whisperToUse,
@@ -112,11 +113,36 @@ describe("0.1.125 — dictado con Whisper (piezas)", () => {
 
 describe("la frase guía", () => {
   it("sin voz, lo que Whisper repite de ella no se escribe", () => {
+    // VN-11: «sin voz» es una grabación que no pasó de −30 dBFS.
+    const quiet = { peak: WHISPER_ECHO_MAX_PEAK - 1 };
     for (const g of Object.values(WHISPER_GUIDE)) {
+      // La guía entera, o tres frases seguidas, nadie las dicta: eco con voz o sin ella.
       expect(cleanWhisperText(g)).toBe("");
+      expect(cleanWhisperText(g, { peak: 20_000 })).toBe("");
       const sentences = g.split(/(?<=[.?]) /);
-      for (const s of sentences) expect(cleanWhisperText(s), s).toBe("");
-      expect(cleanWhisperText(sentences.slice(2, 4).join(" "))).toBe("");
+      expect(cleanWhisperText(sentences.slice(4, 7).join(" "), { peak: 20_000 })).toBe("");
+      for (const s of sentences) expect(cleanWhisperText(s, quiet), s).toBe("");
+      expect(cleanWhisperText(sentences.slice(2, 4).join(" "), quiet)).toBe("");
+    }
+  });
+
+  it("VN-11: una frase de la guía dicha de verdad, con voz, se escribe", () => {
+    for (const said of [
+      "Hola, NIDO.",
+      "Hola Nido",
+      "¿Cómo se hace el arroz con leche?",
+      "Enciende la luz del patio.",
+      "Hello, NIDO.",
+      "Turn on the patio light.",
+      "Show me Sunday's reminders.",
+      "How do I make rice pudding?",
+      "Olá, NIDO.",
+      "Como se faz arroz-doce?",
+      "Hola, NIDO. Recuérdame pagar la luz el viernes a las 9 y 20.",
+    ]) {
+      expect(cleanWhisperText(said, { peak: 12_000 }), said).toBe(said);
+      // Sin saber cuánta voz hubo (un módulo nativo viejo), no se borra.
+      expect(cleanWhisperText(said), said).toBe(said);
     }
   });
 
@@ -128,6 +154,11 @@ describe("la frase guía", () => {
     expect(cleanWhisperText("Recuerda me llamar a mamá mañana a las 5 de la tarde.")).toBe("Recuérdame llamar a mamá mañana a las 5 de la tarde.");
     expect(cleanWhisperText("cuerda, me comprar pan")).toBe("recuérdame comprar pan");
     expect(cleanWhisperText("¿Qué me recuerda? Me gusta el mar")).toBe("¿Qué me recuerda? Me gusta el mar");
+    // VN-12: «cuerda» es una palabra, y «recuerda, me duele» es un síntoma.
+    expect(cleanWhisperText("Con la cuerda me hice un torniquete")).toBe("Con la cuerda me hice un torniquete");
+    expect(cleanWhisperText("Ata la cuerda, me parece mejor")).toBe("Ata la cuerda, me parece mejor");
+    expect(cleanWhisperText("Recuerda, me duele el pecho desde ayer")).toBe("Recuerda, me duele el pecho desde ayer");
+    expect(cleanWhisperText("Recuerda me que mañana hay cita")).toBe("Recuérdame que mañana hay cita");
   });
 
   it("cabe en lo que Whisper lee antes: 223 fichas", () => {

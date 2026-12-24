@@ -40,6 +40,10 @@ const env = vi.hoisted(() => ({
   availBytes: 2000 * 1024 * 1024,
   transcript: "hola desde whisper" as string | Error,
   failures: null as { count: number; appVersion: string } | null,
+  slow: null as { ids: string[]; appVersion: string } | null,
+  /** VN-13: tamaño de cada modelo descargado por nombre de fichero (si no, todos miden modelSize). */
+  sizes: null as Record<string, number> | null,
+  totalRam: 3416 * 1024 * 1024,
   cacheFiles: [] as string[],
   deleted: [] as string[],
 }));
@@ -49,19 +53,29 @@ vi.mock("../models/settings", () => ({
   setWhisperFailures: async (r: { count: number; appVersion: string } | null) => {
     env.failures = r;
   },
+  getWhisperSlow: async () => env.slow,
+  setWhisperSlow: async (r: { ids: string[]; appVersion: string } | null) => {
+    env.slow = r;
+  },
 }));
 vi.mock("../security/backup", () => ({ APP_VERSION: "0.1.125" }));
 vi.mock("expo-file-system/legacy", () => ({
   documentDirectory: "file:///docs/",
   cacheDirectory: "file:///cache/",
-  getInfoAsync: async () => (env.modelSize == null ? { exists: false } : { exists: true, size: env.modelSize }),
+  getInfoAsync: async (p: string) => {
+    if (env.sizes) {
+      const hit = Object.entries(env.sizes).find(([name]) => p.endsWith(name));
+      return hit ? { exists: true, size: hit[1] } : { exists: false };
+    }
+    return env.modelSize == null ? { exists: false } : { exists: true, size: env.modelSize };
+  },
   readDirectoryAsync: async () => [...env.cacheFiles],
   deleteAsync: async (p: string) => {
     env.deleted.push(p);
   },
 }));
 vi.mock("../inference/ramBudget", () => ({
-  readRamSnapshot: () => ({ totalRamBytes: 3416 * 1024 * 1024, rssBytes: 0, availBytes: env.availBytes, lowMemThresholdBytes: 216 * 1024 * 1024 }),
+  readRamSnapshot: () => ({ totalRamBytes: env.totalRam, rssBytes: 0, availBytes: env.availBytes, lowMemThresholdBytes: 216 * 1024 * 1024 }),
 }));
 vi.mock("../i18n", () => ({ default: { language: "es" } }));
 vi.mock("./whisperDictation", async (orig) => {
@@ -98,6 +112,9 @@ beforeEach(() => {
   env.availBytes = 2000 * 1024 * 1024;
   env.transcript = "hola desde whisper";
   env.failures = null;
+  env.slow = null;
+  env.sizes = null;
+  env.totalRam = 3416 * 1024 * 1024;
   env.cacheFiles = [];
   env.deleted = [];
   nativeFake.startRecording.mockImplementation(async () => {});
@@ -583,5 +600,133 @@ describe("cortar mientras la escucha arranca (auditoría en solo lectura, 2026-1
     await expect(p).resolves.toBeNull();
     // Uno del cancel (sin nada que parar aún) y otro al terminar de arrancar.
     expect(nativeFake.stopListening).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("auditoría del 23 dic: el dictado de NIDO no se aparta sin culpa (VN-13, VN-16, VN-17)", () => {
+  const SMALL = "models/whisper-small-q5_1.bin";
+  const BASE = "models/whisper-base.bin";
+
+  it("VN-13: si el modelo grande no acaba a tiempo, la misma grabación se transcribe con el base y no cuenta como fallo", async () => {
+    const { WhisperTimeoutError } = await vi.importActual<typeof import("./whisperDictation")>("./whisperDictation");
+    env.sizes = { [SMALL]: 190085487, [BASE]: 147951465 };
+    env.totalRam = 6 * 1024 ** 3;
+    vi.mocked(transcribeWithWhisper).mockImplementation(async (_p, asset) => {
+      if (asset.id === "whisper-small-q5") throw new WhisperTimeoutError();
+      return "dicho con el base";
+    });
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e));
+    await flush();
+    await stopListening();
+    await expect(p).resolves.toBe("dicho con el base");
+    const calls = vi.mocked(transcribeWithWhisper).mock.calls;
+    expect(calls.map((c) => c[1].id)).toEqual(["whisper-small-q5", "whisper-base"]);
+    // La primera no borra el audio: lo usa la segunda.
+    expect(calls[0][2]).toMatchObject({ keepWav: true });
+    expect(calls[0][0]).toBe(calls[1][0]);
+    expect(events.some((e) => e.type === "fallback")).toBe(false);
+    expect(nativeFake.startListening).not.toHaveBeenCalled();
+    expect(env.failures).toBeNull();
+    expect(env.slow).toEqual({ ids: ["whisper-small-q5"], appVersion: "0.1.125" });
+    // La siguiente vez dicta directamente con el base.
+    vi.mocked(transcribeWithWhisper).mockClear();
+    const again = startListening();
+    await vi.waitFor(() => {
+      if (nativeFake.startRecording.mock.calls.length < 2) throw new Error("aún no");
+    });
+    await stopListening();
+    await expect(again).resolves.toBe("dicho con el base");
+    expect(vi.mocked(transcribeWithWhisper).mock.calls.map((c) => c[1].id)).toEqual(["whisper-base"]);
+    vi.mocked(transcribeWithWhisper).mockImplementation(async () => {
+      if (env.transcript instanceof Error) throw env.transcript;
+      return env.transcript;
+    });
+  });
+
+  it("VN-13: con el modelo grande solo, el tope sigue contando como fallo (no hay otro al que volver)", async () => {
+    const { WhisperTimeoutError } = await vi.importActual<typeof import("./whisperDictation")>("./whisperDictation");
+    env.sizes = { [SMALL]: 190085487 };
+    env.totalRam = 6 * 1024 ** 3;
+    env.transcript = new WhisperTimeoutError();
+    const p = startListening();
+    await flush();
+    await stopListening();
+    await vi.waitFor(() => {
+      if (nativeFake.startListening.mock.calls.length === 0) throw new Error("aún no");
+    });
+    nativeFake.emit("onResults", { text: "android" });
+    await expect(p).resolves.toBe("android");
+    expect(env.failures?.count).toBe(1);
+  });
+
+  it("VN-16: sin memoria para Whisper, el aviso de idioma sabe que el dictado de NIDO está descargado", async () => {
+    env.availBytes = 100 * 1024 * 1024;
+    nativeFake.startListening.mockImplementationOnce(async () => {
+      throw Object.assign(new Error("no language"), { code: "E_LANGUAGE_NOT_INSTALLED" });
+    });
+    const events: VoiceEvent[] = [];
+    await expect(startListening((e) => events.push(e))).resolves.toBeNull();
+    expect(events.find((e) => e.type === "error")).toMatchObject({ code: "E_LANGUAGE_NOT_INSTALLED", whisperHeld: "memory" });
+  });
+
+  it("VN-16: apartado por dos fallos, el aviso lo dice; sin Whisper descargado, no hay nada que decir", async () => {
+    env.failures = { count: 2, appVersion: "0.1.125" };
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e));
+    await vi.waitFor(() => {
+      if (nativeFake.startListening.mock.calls.length === 0) throw new Error("aún no");
+    });
+    nativeFake.emit("onError", { code: "13", message: "language not supported" });
+    await expect(p).resolves.toBeNull();
+    expect(events.find((e) => e.type === "error")).toMatchObject({ code: "13", whisperHeld: "suspended" });
+    env.failures = null;
+    env.modelSize = null;
+    const plain: VoiceEvent[] = [];
+    const q = startListening((e) => plain.push(e));
+    await vi.waitFor(() => {
+      if (nativeFake.startListening.mock.calls.length < 2) throw new Error("aún no");
+    });
+    nativeFake.emit("onError", { code: "13", message: "language not supported" });
+    await expect(q).resolves.toBeNull();
+    expect(plain.find((e) => e.type === "error")).not.toHaveProperty("whisperHeld");
+  });
+
+  it("VN-17: sin espacio para grabar, cae al reconocedor del teléfono, avisa y no aparta Whisper", async () => {
+    nativeFake.startRecording.mockImplementation(async () => {
+      throw Object.assign(new Error("Not enough free space to record"), { code: "E_NO_SPACE" });
+    });
+    const events: VoiceEvent[] = [];
+    const p = startListening((e) => events.push(e));
+    await vi.waitFor(() => {
+      if (nativeFake.startListening.mock.calls.length === 0) throw new Error("aún no");
+    });
+    nativeFake.emit("onResults", { text: "android" });
+    await expect(p).resolves.toBe("android");
+    expect(events[0]).toMatchObject({ type: "fallback", stage: "noSpace" });
+    expect(env.failures).toBeNull();
+  });
+
+  it("VN-17: una grabación que muere a medias (disco lleno u otra causa del nativo) no cuenta como fallo de Whisper", async () => {
+    for (const code of ["E_NO_SPACE", "E_RECORD"]) {
+      const events: VoiceEvent[] = [];
+      const calls = nativeFake.startListening.mock.calls.length;
+      const p = startListening((e) => events.push(e));
+      await vi.waitFor(() => {
+        if (nativeFake.startRecording.mock.calls.length === 0) throw new Error("aún no");
+      });
+      await vi.waitFor(() => {
+        if (!events.some((e) => e.type === "start")) throw new Error("aún no");
+      });
+      nativeFake.emit("onRecordError", { message: "write failed: ENOSPC (No space left on device)", code });
+      await vi.waitFor(() => {
+        if (nativeFake.startListening.mock.calls.length === calls) throw new Error("aún no");
+      });
+      nativeFake.emit("onResults", { text: "android" });
+      await expect(p).resolves.toBe("android");
+      expect(events.find((e) => e.type === "fallback")).toMatchObject({ stage: code === "E_NO_SPACE" ? "noSpace" : "record" });
+      expect(env.failures, code).toBeNull();
+      nativeFake.startRecording.mockClear();
+    }
   });
 });

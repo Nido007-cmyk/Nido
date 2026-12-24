@@ -73,9 +73,13 @@ vi.mock("expo-file-system", () => ({
 }));
 
 // S7: el módulo de avisos, con un espía para la cancelación al restaurar.
-const notifySpy = vi.hoisted(() => ({ cancelAll: vi.fn().mockResolvedValue(undefined) }));
+const notifySpy = vi.hoisted(() => ({
+  cancelAll: vi.fn().mockResolvedValue(undefined),
+  cancelAllTasks: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock("../notify/notifications", () => ({
   cancelAllReminderNotifications: notifySpy.cancelAll,
+  cancelAllTaskNotifications: notifySpy.cancelAllTasks,
 }));
 
 // keyManager: el compuesto nombrado del arnés (B-01, paso 4) — la DEK
@@ -424,7 +428,8 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-04): restaurar sin de
 
   it("si la copia de seguridad previa falla, se aborta sin tocar la base viva", async () => {
     (FileSystem.copyAsync as any).mockImplementation(async (args: { from: string; to: string }) => {
-      if (args.to.includes(".pre-restore-")) throw new Error("sin espacio");
+      // SN-4: la copia previa se escribe primero a su temporal.
+      if (args.to.includes("nido-restore-copy-")) throw new Error("sin espacio");
     });
     const { restoreBackup } = await import("./backup");
     await expect(restoreBackup(backupUri)).rejects.toThrow(/copia de la base actual/);
@@ -436,9 +441,12 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-04): restaurar sin de
   it("el reemplazo es por temporal y renombrado, nunca copia directa sobre la base viva", async () => {
     const { restoreBackup } = await import("./backup");
     await expect(restoreBackup(backupUri)).resolves.toBeDefined();
-    const moves = (FileSystem.moveAsync as any).mock.calls.map((c: any[]) => c[0]);
+    // SN-4: también se renombran la copia previa y el marcador; sobre la
+    // base viva, un solo renombrado desde el temporal.
+    const moves = (FileSystem.moveAsync as any).mock.calls
+      .map((c: any[]) => c[0])
+      .filter((m: any) => m.to === dbPath);
     expect(moves).toHaveLength(1);
-    expect(moves[0].to).toBe(dbPath);
     expect(moves[0].from).toContain("nido-restore-");
     const copies = (FileSystem.copyAsync as any).mock.calls.map((c: any[]) => c[0]);
     expect(copies.some((c: any) => c.to === dbPath)).toBe(false);
@@ -476,12 +484,15 @@ describe("backup.ts — S14: el marcador durable de restauración en curso", () 
   it("una restauración que termina escribe el marcador antes del primer renombrado y lo borra al final", async () => {
     const { restoreBackup } = await import("./backup");
     await expect(restoreBackup(backupUri)).resolves.toBeDefined();
-    const writeCalls = (FileSystem.writeAsStringAsync as any).mock.calls;
-    const markerWrite = writeCalls.findIndex((c: any[]) => c[0] === markerUri);
-    expect(markerWrite, "el marcador se escribe").toBeGreaterThanOrEqual(0);
-    const writeOrder = (FileSystem.writeAsStringAsync as any).mock.invocationCallOrder[markerWrite];
-    const firstMoveOrder = (FileSystem.moveAsync as any).mock.invocationCallOrder[0];
-    expect(writeOrder).toBeLessThan(firstMoveOrder);
+    // SN-4: el marcador se escribe a su temporal y se renombra; va antes
+    // del primer renombrado sobre una base viva.
+    const moveCalls = (FileSystem.moveAsync as any).mock.calls.map((c: any[]) => c[0]);
+    const moveOrder = (FileSystem.moveAsync as any).mock.invocationCallOrder;
+    const markerMove = moveCalls.findIndex((m: any) => m.to === markerUri);
+    expect(markerMove, "el marcador se escribe").toBeGreaterThanOrEqual(0);
+    const firstLiveMove = moveCalls.findIndex((m: any) => m.to === dbPath || m.to === knowledgeDbPath);
+    expect(firstLiveMove).toBeGreaterThanOrEqual(0);
+    expect(moveOrder[markerMove]).toBeLessThan(moveOrder[firstLiveMove]);
     const deleteCalls = (FileSystem.deleteAsync as any).mock.calls.map((c: any[]) => c[0]);
     expect(deleteCalls).toContain(markerUri);
   });
@@ -567,7 +578,8 @@ describe("backup.ts — S13: la puerta de restauración cubre la ventana cierre�
 
   it("si la restauración falla, la puerta se levanta con su error (fail-closed)", async () => {
     (FileSystem.copyAsync as any).mockImplementation(async (args: { from: string; to: string }) => {
-      if (args.to.includes(".pre-restore-")) throw new Error("sin espacio");
+      // SN-4: la copia previa se escribe primero a su temporal.
+      if (args.to.includes("nido-restore-copy-")) throw new Error("sin espacio");
     });
     const { restoreBackup } = await import("./backup");
     await expect(restoreBackup(backupUri)).rejects.toThrow(/copia de la base actual/);
@@ -620,7 +632,7 @@ describe("backup.ts — S2: las copias previas se toman de bases ya cerradas", (
     const closeOrder = (closeDatabase as any).mock.invocationCallOrder[0];
     const safetyCall = (FileSystem.copyAsync as any).mock.calls
       .map((c: any[], i: number) => ({ to: String(c[0]?.to ?? ""), order: (FileSystem.copyAsync as any).mock.invocationCallOrder[i] }))
-      .find((c: any) => c.to.includes(".pre-restore-") && c.to.startsWith(dbPath));
+      .find((c: any) => c.to.includes("nido-restore-copy-m-")); // SN-4: el temporal de la copia previa
     expect(safetyCall, "debe existir la copia previa de la principal").toBeDefined();
     expect(closeOrder).toBeLessThan(safetyCall.order);
   });
@@ -630,7 +642,7 @@ describe("backup.ts — S2: las copias previas se toman de bases ya cerradas", (
     await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     const cierre = kdbx.events.indexOf("cierre-conocimiento");
     const copia = kdbx.events.findIndex(
-      (e) => e.startsWith(`copy:${knowledgeDbPath}->`) && e.includes(".pre-restore-"),
+      (e) => e.startsWith(`copy:${knowledgeDbPath}->`) && e.includes("nido-restore-copy-k-"),
     );
     expect(cierre, "debe cerrarse la base de conocimiento").toBeGreaterThanOrEqual(0);
     expect(copia, "debe existir su copia previa").toBeGreaterThanOrEqual(0);
@@ -668,6 +680,13 @@ describe("backup.ts — S7: al restaurar se cancelan los avisos de la base susti
     await expect(restoreBackup(backupUri)).resolves.toBeDefined();
     expect(notifySpy.cancelAll).toHaveBeenCalledTimes(1);
   });
+
+  it("S7 (resto): también cancela los avisos de las tareas programadas de la base sustituida", async () => {
+    notifySpy.cancelAllTasks.mockResolvedValue(undefined);
+    const { restoreBackup } = await import("./backup");
+    await expect(restoreBackup(backupUri)).resolves.toBeDefined();
+    expect(notifySpy.cancelAllTasks).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("backup.ts — auditoría completa 2026-10-31 (F3-07): el conocimiento se restaura con la misma red", () => {
@@ -704,9 +723,14 @@ describe("backup.ts — auditoría completa 2026-10-31 (F3-07): el conocimiento 
   it("copia previa del conocimiento vivo antes de reemplazarlo, y reemplazo por renombrado", async () => {
     const { restoreBackup } = await import("./backup");
     await expect(restoreBackup(backupUri)).resolves.toBeDefined();
+    // SN-4: la copia previa va a su temporal y se renombra al terminar.
     const safety = events.findIndex(
-      (e) => e.startsWith(`copy:${knowledgeDbPath}->`) && e.includes(".pre-restore-"),
+      (e) => e.startsWith(`copy:${knowledgeDbPath}->`) && e.includes("nido-restore-copy-k-"),
     );
+    const safetyRename = events.findIndex(
+      (e) => e.startsWith("move:") && e.includes("nido-restore-copy-k-") && e.includes(`->${knowledgeDbPath}.pre-restore-`),
+    );
+    expect(safetyRename, "la copia previa se renombra a su nombre").toBeGreaterThan(safety);
     const kbMove = events.findIndex((e) => e.endsWith(`->${knowledgeDbPath}`) && e.startsWith("move:"));
     expect(safety, "debe existir copia previa del conocimiento").toBeGreaterThanOrEqual(0);
     expect(kbMove, "el conocimiento se reemplaza por renombrado").toBeGreaterThan(safety);

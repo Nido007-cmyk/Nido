@@ -49,6 +49,12 @@ interface Settings {
    */
   whisperFailures?: { count: number; appVersion: string };
   /**
+   * VN-13 (auditoría del 23 dic): modelos de dictado que en este aparato
+   * pasaron del tope de tiempo, en esta versión de la app. Se dejan de lado
+   * mientras haya otro descargado; no cuentan como fallo de Whisper.
+   */
+  whisperSlow?: { ids: string[]; appVersion: string };
+  /**
    * 0.1.127 (etapa 3): decodificación especulativa con borrador (solo en
    * aparatos de 8 GiB o más; speculative.ts). Apagada por defecto.
    */
@@ -1074,6 +1080,26 @@ export async function setWhisperFailures(record: { count: number; appVersion: st
   return mutateSettings((s) => {
     if (record) s.whisperFailures = record;
     else delete s.whisperFailures;
+  });
+}
+
+/** VN-13: modelos de dictado lentos en este aparato (ver whisperSlow). */
+export async function getWhisperSlow(): Promise<{ ids: string[]; appVersion: string } | null> {
+  const s = await readSettings();
+  const w = s.whisperSlow;
+  return w !== null &&
+    typeof w === "object" &&
+    Array.isArray(w.ids) &&
+    w.ids.every((id) => typeof id === "string") &&
+    typeof w.appVersion === "string"
+    ? w
+    : null;
+}
+
+export async function setWhisperSlow(record: { ids: string[]; appVersion: string } | null): Promise<void> {
+  return mutateSettings((s) => {
+    if (record) s.whisperSlow = record;
+    else delete s.whisperSlow;
   });
 }
 
