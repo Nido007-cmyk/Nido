@@ -1,5 +1,5 @@
-# promoA85-153454
-[ "$GITHUB_SHA" = "910ba12bb5fd6ce951715d9a0ea6d1577e07d68c" ] || { echo 'orden de otra tablet'; exit 0; }
+# promoA85-032829
+[ "$GITHUB_SHA" = "18b9a3493b710461df5f472b89402eab1db95475" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -267,4 +267,4 @@ tb('Chat'); toca('New chat',espera=2,calla=True); toca('Dress me up',espera=2.5)
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('promoA85-153454')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('promoA85-032829')" 2>&1 | tail -3
