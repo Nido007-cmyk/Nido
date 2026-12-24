@@ -20,6 +20,7 @@ import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
 import { makeSurfaces } from "./theme/surfaces";
 import { listSkills, listAllSkills } from "../agent/skills/registry";
+import { skillLabel } from "./skillLabel";
 
 export function SkillsCard() {
   const { colors, typography } = useTheme();
@@ -45,12 +46,15 @@ export function SkillsCard() {
     <View style={styles.card}>
       <Text style={styles.cardTitle}>{t("skillsCard.title")}</Text>
       <Text style={styles.paragraph}>{t("skillsCard.body")}</Text>
-      {skills.map((s) => (
-        <View key={s.name} style={styles.row}>
-          <Text style={styles.rowName}>{s.name}</Text>
-          <Text style={styles.rowDesc}>{s.description}</Text>
-        </View>
-      ))}
+      {skills.map((s) => {
+        const label = skillLabel(s, (key, opts) => t(key, opts));
+        return (
+          <View key={s.name} style={styles.row}>
+            <Text style={styles.rowName}>{label.name}</Text>
+            <Text style={styles.rowDesc}>{label.description}</Text>
+          </View>
+        );
+      })}
     </View>
   );
 }
