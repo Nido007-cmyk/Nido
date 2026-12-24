@@ -24,7 +24,7 @@
  * working exactly as before; this is new, separate infrastructure existing
  * alongside it, not a replacement.
  */
-import { answerSampling, DEFAULT_CREATIVITY } from "../inference/creativity";
+import { answerSampling, DEFAULT_CREATIVITY } from "../models/creativity";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { withBoundedRepair } from "../agent/loop/structuredOutput";
 import { retrieve } from "../rag/retrieve";
@@ -308,8 +308,13 @@ export async function executeRoutingPlan(
         // Con fuentes, o con el nombre que la biblioteca no trae, el muestreo más
         // sobrio: de 40 nombres inventados, el 1.5B se inventó 1 en español (5 con el de charla).
         // BOAR #169: la creatividad de Ajustes solo entra en la charla sin fuentes.
-        const { getChatCreativity } = await import("../models/settings");
-        const sampling = answerSampling(citations.length > 0 || typeof noSourcesFoundNote === "string" ? "factual" : "chat", await getChatCreativity().catch(() => DEFAULT_CREATIVITY)); // silencio-justificado: sin ajustes legibles, la creatividad de fábrica
+        let creativity = DEFAULT_CREATIVITY;
+        try {
+          creativity = await (await import("../models/settings")).getChatCreativity();
+        } catch {
+          // silencio-justificado: sin ajustes legibles, la creatividad de fábrica
+        }
+        const sampling = answerSampling(citations.length > 0 || typeof noSourcesFoundNote === "string" ? "factual" : "chat", creativity);
 
         // 0.1.102 (turno desfondado): el presupuesto de ensamblado es la
         // ventana CARGADA, no la del catálogo. Con el modelo servido a

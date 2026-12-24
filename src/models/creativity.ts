@@ -12,7 +12,12 @@
  * sigue siendo siempre precisa (el preset «factual», 0,3), porque ahí
  * soltarse es inventar alrededor de la fuente.
  */
-import type { SamplingPresetName } from "./LlamaEngine";
+/**
+ * Los nombres de SamplingPresetName (inference/LlamaEngine.ts), repetidos
+ * aquí a propósito: settings.ts importa este archivo y la Biblioteca no debe
+ * alcanzar el motor por el grafo de imports (guideLibraryImportGraph.test.ts).
+ */
+type SamplingPresetName = "structured" | "factual" | "chat";
 
 export type Creativity = "precise" | "balanced" | "creative";
 

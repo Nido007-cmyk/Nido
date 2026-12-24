@@ -5,12 +5,12 @@
  */
 import { describe, expect, it } from "vitest";
 import { answerSampling, CREATIVITY_TEMPERATURE, DEFAULT_CREATIVITY, isCreativity } from "./creativity";
-import { SAMPLING_PRESETS } from "./LlamaEngine";
 
 describe("creatividad de las respuestas (idea de BOAR #169)", () => {
   it("la de fábrica es la de siempre: Equilibrada da el 0,7 del preset de charla", () => {
     expect(DEFAULT_CREATIVITY).toBe("balanced");
-    expect(CREATIVITY_TEMPERATURE.balanced).toBe(SAMPLING_PRESETS.chat.temperature);
+    // El 0,7 del preset «chat» de LlamaEngine (SAMPLING_PRESETS); el motor no se importa aquí.
+    expect(CREATIVITY_TEMPERATURE.balanced).toBe(0.7);
   });
 
   it("solo cambia la charla sin fuentes", () => {

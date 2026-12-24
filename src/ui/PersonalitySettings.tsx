@@ -31,7 +31,7 @@ import {
   setChatCreativity,
   MAX_CUSTOM_SYSTEM_PROMPT_CHARS,
 } from "../models/settings";
-import { CREATIVITIES, DEFAULT_CREATIVITY, type Creativity } from "../inference/creativity";
+import { CREATIVITIES, DEFAULT_CREATIVITY, type Creativity } from "../models/creativity";
 import { NidoIcon } from "./components/icons/NidoIcon";
 
 /**

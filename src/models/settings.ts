@@ -7,7 +7,7 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { readLook, type MascotLook } from "../mascot/look";
 import { AssetKind } from "./manifest";
-import { DEFAULT_CREATIVITY, isCreativity, type Creativity } from "../inference/creativity";
+import { DEFAULT_CREATIVITY, isCreativity, type Creativity } from "./creativity";
 import { PersonalityId, DEFAULT_PERSONALITY_ID } from "../constants/personalities";
 import { ModelRole, RoutingPreset } from "../routing/types";
 import {
