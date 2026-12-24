@@ -204,7 +204,8 @@
 import { buildErrataRepair, crisisQuestionKind, emergencyQuestionKind, foldText, type FactLang } from "../rag/packFacts";
 import { parsePackChunkId } from "../rag/packSource";
 import type { RetrievedChunk } from "../rag/retrieve.types";
-import { matchSafetyAnswer } from "../agent/loop/safetyAnswers";
+import { matchSafetyAnswer } from "../agent/loop/safetyAnswerOnce";
+import { sameTextOnce } from "./sameText";
 import { allFrom, type SentenceProvenance } from "../rag/provenance";
 import { splitSentences } from "../rag/grounding";
 import { petIsThePatient } from "./petPatient";
@@ -225,13 +226,17 @@ export type GateLang = FactLang;
  */
 export function isEmergencyText(text: string, lang: GateLang): boolean {
   if (!text || text.trim().length === 0) return false;
+  return emergencyTextOnce(text, lang);
+}
+/** IN-15: el compositor la pide en cada tecla mientras NIDO escribe; con el mismo texto, una vez. */
+const emergencyTextOnce = sameTextOnce((text: string, lang: GateLang): boolean => {
   return (
     matchSafetyAnswer(text, lang) !== null ||
     emergencyQuestionKind(text) !== null ||
     crisisQuestionKind(text) ||
     isEmergencySituation(text)
   );
-}
+});
 
 // ------------------------------------------------------- puerta de salud
 
@@ -878,6 +883,12 @@ const CPR_TRANSPOSED_Q_RE =
 
 export function isHealthQuestion(text: string): boolean {
   if (!text) return false;
+  return healthOnce(text, "");
+}
+/** IN-15: el envío y la puerta de Investigar la piden sobre el mismo texto. */
+const healthOnce = sameTextOnce((text: string, _lang: ""): boolean => isHealthQuestionEachTime(text));
+
+function isHealthQuestionEachTime(text: string): boolean {
   // 0.1.130 (H-1): los modismos se enmascaran antes de casar;
   // su término no cuenta y su tramo no veta el resto.
   const folded = maskHealthIdioms(foldText(gateErrataRepair(text)));
@@ -3036,23 +3047,72 @@ function allergySwellingDeclares(folded: string): boolean {
   return nearPair(hay, LIPS_THROAT, SWELL, 6) || nearPair(hay, FACE, SWELL, 6) || nearPair(hay, "(?:throat|garganta)", TIGHT, 4);
 }
 
-// ------------------------------------------------- el ahorcado
+// ------------------------------------------------- el ahorcado y la sobredosis
 /**
  * Auditoría del móvil 2026-12-23 (RN-3): «encontré a mi hermano colgado»,
  * "i found my dad hanging", «encontrei meu irmão enforcado» no declaraban
- * situación: hay que llamar, bajarlo y empezar la RCP. La toma masiva de
- * pastillas NO entra aquí: la batería B-4 de la 0.1.132 la sella en la cara
- * de salud («se tomó un frasco de pastillas» → salud, no situación), y el
- * chat ya le da el texto de crisis con la guía de intoxicaciones debajo.
+ * situación: hay que llamar, bajarlo y empezar la RCP.
  */
 const HANGING_FOUND_RE =
-  / (?:encontre|encontramos|halle|found|encontrei|achei) (?:a )?(?:\S+ ){0,2}(?:colgad[oa]|ahorcad[oa]|hanging|hanged|enforcad[oa])(?! (?:out|around|up|with|del telefono|al telefono|en el sofa) )| (?<!(?:no|nao|not|never|nunca) )(?:se ahorco|se enforcou|hanged (?:himself|herself|themselves)) /;
+  / (?:encontre|encontramos|halle|found|encontrei|achei) (?:a )?(?:\S+ ){0,2}(?:colgad[oa]|ahorcad[oa]|hanging|hanged|enforcad[oa])(?! (?:out|around|up|with|del telefono|al telefono|en el sofa) )| (?<!\b(?:no|nao|not|never|nunca) )(?:se ahorco|se enforcou|hanged (?:himself|herself|themselves)) /;
+
+/**
+ * Enmienda del dueño, 23 dic: una sobredosis es urgencia médica. La toma
+ * masiva de pastillas YA tomada, propia o de otro, declara la situación:
+ * con cifra de dos dígitos o dicha con palabras, con su envase (caja,
+ * frasco, bote, blíster, tira, cartela) o con «muchas»,
+ * «demasiadas», «un montón», «too many», «muitos», o con el exceso dicho
+ * detrás («en exceso», «demais»). La batería B-4 de la
+ * 0.1.132 lo sellaba como pregunta de salud y no de situación; esa
+ * decisión cambia a propósito (emergencyGate.auditoria2.test.ts lo
+ * declara en su comentario). El anuncio sin toma («voy a tomarme todo el
+ * frasco»), «varias pastillas», «todas mis pastillas» (que también es
+ * cumplir la receta del día), la dosis corriente («me tomé 2
+ * pastillas») y la pregunta de dosis («¿cuántas pastillas de ibuprofeno
+ * puedo tomar?») no son una toma masiva. La negación delante del verbo
+ * («no me tomé», «didn't take») no declara.
+ */
+const OD_PILLS_ES =
+  "(?:pastillas|pildoras|tabletas|capsulas|comprimidos|medicinas|medicamentos|somniferos|calmantes|antidepresivos|paracetamol(?:es)?|ibuprofenos?|aspirinas?|clonazepam|rivotril|alprazolam|diazepam|xanax|valium|tylenol|acetaminofen)";
+const OD_PILLS_EN = "(?:pills|meds|medication|medications|tablets|capsules|sleeping pills|painkillers|tylenol|advil|aspirins?|ibuprofen|acetaminophen|paracetamol|xanax|valium|benadryl)";
+const OD_PILLS_PT = "(?:comprimidos|remedios?|pilulas|capsulas|calmantes|paracetamol|dipirona|rivotril|clonazepam|diazepam)";
+const OD_AMOUNT_ES =
+  "(?:\\d{2,}|veinte|treinta|cuarenta|cincuenta|cien|muchas|demasiadas|un monton de|un punado de|(?:una|la) caja(?: entera| completa)? de|(?:un|el) (?:frasco|bote|blister|paquete)(?: entero| completo)? de|todo el (?:frasco|bote|blister|paquete)(?: entero| completo)? de|una tira(?: entera)? de)";
+const OD_AMOUNT_EN =
+  "(?:\\d{2,}|twenty|thirty|forty|fifty|a hundred|too many|so many|a lot of|a bunch of|a handful of|(?:a|the) (?:whole |entire |full )?(?:bottle|box|pack|packet) of|an entire (?:bottle|box|pack|packet) of)";
+const OD_AMOUNT_PT =
+  "(?:\\d{2,}|vinte|trinta|quarenta|cinquenta|cem|muitos|muitas|um monte de|(?:uma|a) caixa(?: inteira)? de|(?:um|o) (?:frasco|vidro)(?: inteiro)? de|uma cartela(?: inteira)? de)";
+// «tomó» y «tomo» se pliegan igual: el «tomo» suelto («tomo muchas
+// pastillas para la presión») es el presente de quien se medica, así que
+// la tercera persona sin «se» pide su sujeto delante («mi hijo tomó…»).
+const OD_TAKEN_ES =
+  "me (?:acabo de (?:tomar|tragar|beber)|tome|trague|bebi|he tomado|he tragado)|se (?:acaba de (?:tomar|tragar|beber)|tomo|trago|bebio|ha tomado|ha tragado)|(?:mi|tu|su|el|la|un|una) (?:(?!(?:no|nunca|jamas|se) )[a-z]+ ){1,2}(?:acaba de tomar|tomo|trago|ha tomado)|alguien (?:tomo|trago)";
+const OD_TAKEN_EN = "(?:i|he|she|they|we|you) (?:just )?(?:took|swallowed|have taken|ve taken|has taken|s taken|downed|overdosed on)|(?:took|swallowed)";
+const OD_TAKEN_PT = "(?:eu |ele |ela )?(?:acabei de (?:tomar|engolir)|acabou de (?:tomar|engolir)|tomei|engoli|tomou|engoliu)";
+const OVERDOSE_TAKEN_RE = new RegExp(
+  ` (?<!\\b(?:no|nunca|jamas|not|never|nao) )(?:${OD_TAKEN_ES}) ${OD_AMOUNT_ES} (?:[a-z]+ )?${OD_PILLS_ES} ` +
+    `| (?<!\\b(?:not|never|didn t|didnt|did not) )(?:${OD_TAKEN_EN}) ${OD_AMOUNT_EN} (?:[a-z]+ )?${OD_PILLS_EN} ` +
+    `| (?<!\\b(?:nao|nunca|jamais) )(?:${OD_TAKEN_PT}) ${OD_AMOUNT_PT} (?:[a-z]+ )?${OD_PILLS_PT} ` +
+    // El exceso dicho detrás: «tomó pastillas en exceso», «tomou comprimidos
+    // demais». («De más» no llega entero: la reparación de erratas de la
+    // puerta lo repone como «de imas», medido el 2026-12-23.)
+    `| (?<!\\b(?:no|nunca|jamas) )(?:${OD_TAKEN_ES}) (?:las |sus |mis )?${OD_PILLS_ES} en exceso ` +
+    `| (?<!\\b(?:nao|nunca|jamais) )(?:${OD_TAKEN_PT}) (?:os |seus |meus )?${OD_PILLS_PT} (?:demais|a mais|em excesso) ` +
+    // El envase entero dicho sin lo que llevaba: «me tomé todo el frasco».
+    `| (?<!\\b(?:no|nunca|jamas) )(?:me|se) (?:tome|tomo|trague|trago|bebi|bebio) todo el (?:frasco|bote)(?: entero| completo)? $`,
+);
 function crisisInjuryDeclares(folded: string): boolean {
-  return HANGING_FOUND_RE.test(` ${folded.trim()} `);
+  const hay = ` ${folded.trim()} `;
+  return HANGING_FOUND_RE.test(hay) || OVERDOSE_TAKEN_RE.test(hay);
 }
 
 export function isEmergencySituation(text: string): boolean {
   if (!text) return false;
+  return situationOnce(text, "");
+}
+const situationOnce = sameTextOnce((text: string, _lang: ""): boolean => isEmergencySituationEachTime(text));
+
+function isEmergencySituationEachTime(text: string): boolean {
   // 0.1.130 (H-1): como en la cara de salud, el tramo del
   // modismo se enmascara: no veta la situación que lo acompaña.
   // 0.1.133 (hallazgo 6): los tramos figurados que solo esta
@@ -3170,6 +3230,10 @@ export function gatePreemptsDeepResearch(text: string, lang: GateLang): boolean 
   // sí sola. isEmergencyText NO cambia: su papel en la pantalla
   // (ofrecer enviar ya el mensaje de emergencia mientras se genera)
   // es otro y sigue igual.
+  return gateOnce(text, lang);
+}
+/** IN-15: sobre el mismo texto, una vez (la tabla de seguridad, salud y urgencia ya vienen recordadas). */
+const gateOnce = sameTextOnce((text: string, lang: GateLang): boolean => {
   const safety = matchSafetyAnswer(text, lang);
   return (
     isHealthQuestion(text) ||
@@ -3177,7 +3241,7 @@ export function gatePreemptsDeepResearch(text: string, lang: GateLang): boolean 
     isEmergencySituation(text) ||
     (safety !== null && safety.kind !== "emergency-number")
   );
-}
+});
 
 // ------------------------------------------------------- texto seguro
 

@@ -8,6 +8,7 @@ import { getDb, writeTransaction } from "../rag/db";
 import type { ProvenanceOrigin, SentenceProvenance } from "../rag/provenance";
 import { WAL_CHECKPOINT_SQL } from "../security/secureDatabase";
 import { randomNonce, toHex } from "../p2p/crypto";
+import { cutText } from "../utils/textCut";
 
 export interface ChatSession {
   id: string;
@@ -305,8 +306,12 @@ export const MAX_CHAT_SESSION_BYTES = 4 * 1024 * 1024;
 /** N-11: lo que se corta se ve cortado. */
 const CUT_MARK = "\n\n[…]";
 
-function capMessageText(text: string): string {
-  return text.length > MAX_CHAT_MESSAGE_CHARS ? text.slice(0, MAX_CHAT_MESSAGE_CHARS - CUT_MARK.length) + CUT_MARK : text;
+/**
+ * IN-10: el corte no parte un emoji ni una letra con su tilde. Por unidades
+ * UTF-16 dejaba un sustituto suelto que SQLite guardaba como «�».
+ */
+export function capMessageText(text: string): string {
+  return text.length > MAX_CHAT_MESSAGE_CHARS ? cutText(text, MAX_CHAT_MESSAGE_CHARS - CUT_MARK.length) + CUT_MARK : text;
 }
 
 /** N-11: desde aquí (80 % del tope) la pantalla avisa, antes de quitar nada. */

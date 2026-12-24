@@ -25,6 +25,7 @@ import i18n from "../i18n";
 import { stripThinking } from "../services/thinking";
 import { kokoroEngine, kokoroLangFor, type KokoroEnd, type KokoroEngine, type KokoroSkip } from "./kokoro/engine";
 import { detectTextLang } from "../rag/grounding";
+import { prepareForSystemVoice, stripWebAddresses } from "./kokoro/normalize";
 
 /**
  * Voz Kokoro (src/voice/kokoro): si el modelo y la voz del idioma están
@@ -60,7 +61,57 @@ const SPEECH_LOCALES: Record<string, string> = {
  * mismas pistas que usa el juez de anclaje); si no, el de la app.
  */
 export function readingLanguage(text: string, appLanguage: string | null | undefined): string {
-  return detectTextLang(text) ?? (appLanguage ?? "");
+  return otherScriptLocale(text) ?? detectTextLang(text) ?? (appLanguage ?? "");
+}
+
+/**
+ * V-12: escrituras que la voz NIDO no lee, con el locale que se le pide a
+ * la voz del sistema. Antes un texto en árabe o en hebreo se mandaba al
+ * motor del teléfono con el locale es-MX, que lo leía mal o callaba, y
+ * sin la voz NIDO instalada nadie avisaba. Rangos de Unicode, sin
+ * propiedades de escritura (el motor de JS del teléfono no las promete).
+ */
+const OTHER_SCRIPTS: Array<[RegExp, string]> = [
+  [/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g, "ar"],
+  [/[\u0590-\u05FF\uFB1D-\uFB4F]/g, "he-IL"],
+  [/[\u0400-\u04FF]/g, "ru-RU"],
+  [/[\u0370-\u03FF\u1F00-\u1FFF]/g, "el-GR"],
+  [/[\u3040-\u30FF]/g, "ja-JP"],
+  [/[\uAC00-\uD7AF\u1100-\u11FF]/g, "ko-KR"],
+  [/[\u3400-\u4DBF\u4E00-\u9FFF]/g, "zh-CN"],
+  [/[\u0900-\u097F]/g, "hi-IN"],
+  [/[\u0980-\u09FF]/g, "bn-IN"],
+  [/[\u0B80-\u0BFF]/g, "ta-IN"],
+  [/[\u0E00-\u0E7F]/g, "th-TH"],
+  [/[\u0530-\u058F]/g, "hy-AM"],
+  [/[\u10A0-\u10FF]/g, "ka-GE"],
+  [/[\u1200-\u137F]/g, "am-ET"],
+];
+const OTHER_SCRIPT_LOCALES = new Set(OTHER_SCRIPTS.map(([, l]) => l));
+
+/**
+ * El locale de la escritura de un texto que no está en letras latinas, o
+ * null. Manda la mayoría de las letras: una respuesta en español con una
+ * palabra árabe citada sigue siendo español. Con kana y kanji juntos es
+ * japonés.
+ */
+export function otherScriptLocale(text: string): string | null {
+  const sample = text.length > 4000 ? text.slice(0, 4000) : text;
+  const latin = (sample.match(/[A-Za-z\u00C0-\u024F]/g) ?? []).length;
+  let best: string | null = null;
+  let bestCount = 0;
+  let total = 0;
+  for (const [re, locale] of OTHER_SCRIPTS) {
+    const n = (sample.match(re) ?? []).length;
+    total += n;
+    if (n > bestCount) {
+      best = locale;
+      bestCount = n;
+    }
+  }
+  if (!best || total <= latin) return null;
+  if (best === "zh-CN" && /[\u3040-\u30FF]/.test(sample)) return "ja-JP";
+  return best;
 }
 
 /**
@@ -69,12 +120,15 @@ export function readingLanguage(text: string, appLanguage: string | null | undef
  */
 export interface VoiceUsed {
   engine: "kokoro" | "system";
-  reason?: KokoroSkip | "speak-failed" | "kokoro-error";
+  /** V-12: «other-script», el texto está en una escritura que la voz NIDO no lee. */
+  reason?: KokoroSkip | "speak-failed" | "kokoro-error" | "other-script";
   lang: string;
 }
 
 export function speechLocaleFor(appLanguage: string | null | undefined): string {
   const base = (appLanguage ?? "").toLowerCase().split("-")[0];
+  // V-12: una escritura que NIDO no lee va con su propio locale.
+  if (!SPEECH_LOCALES[base] && appLanguage && OTHER_SCRIPT_LOCALES.has(appLanguage)) return appLanguage;
   // Sin idioma conocido manda la lengua de respaldo declarada (en).
   return SPEECH_LOCALES[base] ?? "en-US";
 }
@@ -138,20 +192,58 @@ async function pickVoice(locale: string): Promise<string | undefined> {
   }
 }
 
+/**
+ * Lo que nunca se lee (VN-9): el razonamiento del modelo y los bloques de
+ * código, también sin cerrar (la respuesta se cortó o aún llega). Se quita
+ * del texto ENTERO antes de partirlo en párrafos: un <think> o un bloque
+ * de código de varios párrafos no se reconoce dentro de cada trozo, y sus
+ * párrafos del medio se leían en voz alta.
+ */
+export function stripUnspoken(text: string): string {
+  let s = text;
+  // Un modelo puede razonar más de una vez; cada pasada quita un bloque.
+  for (let i = 0; i < 8; i++) {
+    const next = stripThinking(s);
+    if (next === s) break;
+    s = next;
+  }
+  return s
+    .replace(/```[\s\S]*?(?:```|$)/g, "\n\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 /** Limpia markdown y bloques de código antes de leer. */
 export function cleanForSpeech(text: string): string {
   // Auditoría 0.1.93: el razonamiento de un modelo que razona
   // (<think>…</think>) se leía en voz alta entero antes de la respuesta.
   // En pantalla va plegado; en voz no se lee. Un razonamiento sin cerrar
   // (se quedó sin respuesta) no se lee tampoco.
-  return stripThinking(text)
-    .replace(/```[\s\S]*?```/g, " ")
+  // VN-10: el enlace de Markdown se queda con su texto ANTES de quitar
+  // direcciones, y una dirección no se lee ni entre paréntesis ni sin
+  // «https://». VN-3: «>» y «~» solo son marcas al principio de una línea
+  // (una cita) o en pareja («~~tachado~~»): «> 39 °C» y «~5 mg» llegan a
+  // la voz con su signo, que la normalización pasa a palabras. «#» solo
+  // es marca de título al principio de una línea: «#23-45» es un número.
+  return stripUnspoken(text)
     .replace(/`([^`]+)`/g, "$1")
-    .replace(/(^|\s)https?:\/\/\S+/g, "$1") // una dirección se ve; deletreada en voz alta no sirve
-    .replace(/[#*_>~]/g, "")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, "")
+    .replace(/^[ \t]*(?:>[ \t]?)+/gm, "")
+    .replace(/~~/g, "")
+    .replace(/~(?!\s?[-−]?\d)/g, "")
+    .replace(/[<>](?!=?\s?[-−]?\d)/g, "")
+    .replace(/[*_]/g, "")
+    .replace(/(^|\s)#+(?=\s|$)/g, "$1")
+    .split("\n")
+    .map((line) => stripWebAddresses(line))
+    .join("\n")
     .replace(/\n{2,}/g, ". ")
+    // Un párrafo que ya acababa en pausa no lleva otro punto.
+    .replace(/([.!?:;,…])\. /g, "$1 ")
     .replace(/\s{2,}/g, " ")
+    // Lo quitado (una dirección entre paréntesis) no deja un espacio ante la pausa.
+    .replace(/ ([.,;:!?])/g, "$1")
     .trim()
     // Tope de seguridad muy por encima de una respuesta normal. Antes era
     // 2000 y la lectura se cortaba a media frase (auditoría 2026-12-15,
@@ -295,7 +387,10 @@ export async function speakAloud(
 ): Promise<void> {
   // Una lectura nueva cancela la cadena de párrafos anterior.
   if (activeSpeechChain) activeSpeechChain.cancelled = true;
-  const clean = cleanForSpeech(text);
+  // VN-9: el razonamiento y el código salen del texto entero, antes
+  // de partirlo en párrafos.
+  const spoken = stripUnspoken(text);
+  const clean = cleanForSpeech(spoken);
   if (!clean) {
     onEnd?.();
     return;
@@ -303,7 +398,7 @@ export async function speakAloud(
   // V-15: los párrafos se sacan del texto crudo y se limpian uno
   // a uno (cleanForSpeech funde los saltos dobles en «. », así que
   // del texto limpio ya no se pueden recuperar).
-  const cleanedParas = text
+  const cleanedParas = spoken
     .split(/\n{2,}/)
     .map((p) => cleanForSpeech(p))
     .filter((p) => p.length > 0);
@@ -379,9 +474,13 @@ async function speakAloudWhole(
     const locale = speechLocaleFor(lang);
     const voice = await pickVoice(locale);
     if (stale()) return;
+    // VN-3, VN-5: el motor del teléfono lee las cifras solo, pero «988»
+    // como cantidad y «< 2» o «½» a su manera: le llegan ya resueltos.
+    const readLang = kokoroLangFor(lang);
+    const prepared = readLang ? prepareForSystemVoice(what, readLang) : what;
     // Auditoría 2026-12-15 (MF13): un trozo tras otro; parar o un error
     // en cualquiera termina la lectura entera.
-    const chunks = splitForSpeech(what);
+    const chunks = splitForSpeech(prepared);
     // V-10: vigilante de la voz del sistema (Kokoro ya tiene el
     // suyo en su motor): si el motor de voz no devuelve nunca
     // ningún aviso de un trozo, la lectura se da por terminada en
@@ -427,7 +526,11 @@ async function speakAloudWhole(
     await Speech.stop();
     await kokoro.stop().catch(() => {}); // silencio-justificado: parar lo anterior es de mejor esfuerzo
     if (stale()) return;
-    if (!opts.systemVoiceOnly) {
+    if (OTHER_SCRIPT_LOCALES.has(lang)) {
+      // V-12: la voz NIDO no lee esta escritura; lee la del sistema con
+      // el locale de la escritura, y la pantalla lo dice.
+      report({ engine: "system", reason: "other-script" });
+    } else if (!opts.systemVoiceOnly) {
       // Pasada como usuario (2026-12-16): si Kokoro empieza y falla
       // antes de sonar (el audio no se abre, el foco se deniega), la
       // lectura ya no termina muda: sigue con la voz del sistema. Si ya

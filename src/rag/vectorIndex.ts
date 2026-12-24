@@ -19,6 +19,7 @@
  * "unavailable" and the app behaves exactly as before.
  */
 import * as FileSystem from "expo-file-system/legacy";
+import { assetPath, documentFileUri, fileUriToPath } from "../models/modelTrust";
 import type { CatalogModel } from "../models/manifest";
 
 export interface PackVectorHits {
@@ -64,25 +65,25 @@ const DEFAULT_DIMS = 384;
 const building = new Map<string, Promise<string | null>>();
 const ready = new Set<string>();
 
-function stripScheme(uri: string): string {
-  return uri.replace(/^file:\/\//, "");
-}
+// D-17: las URIs llevan el nombre codificado (documentFileUri); el nativo
+// recibe la ruta de disco, decodificada.
+const stripScheme = fileUriToPath;
 
 /** Index file for this pack; the key changes when the pack file does. */
 export function indexUriFor(pack: CatalogModel, packSizeBytes: number): string {
   const key = (pack.sha256 || `size${packSizeBytes}`).slice(0, 16);
-  return `${FileSystem.documentDirectory}${pack.filename.replace(/\.sqlite$/, "")}.${key}.nvi`;
+  return documentFileUri(`${pack.filename.replace(/\.sqlite$/, "")}.${key}.nvi`);
 }
 
 async function removeIndexes(pack: CatalogModel, keep: string | null): Promise<void> {
-  const fileUri = `${FileSystem.documentDirectory}${pack.filename}`;
-  const slash = fileUri.lastIndexOf("/");
-  const dir = fileUri.slice(0, slash + 1);
-  const base = fileUri.slice(slash + 1).replace(/\.sqlite$/, "");
+  const slash = pack.filename.lastIndexOf("/");
+  const dir = slash >= 0 ? `${documentFileUri(pack.filename.slice(0, slash))}/` : `${FileSystem.documentDirectory}`;
+  // readDirectoryAsync devuelve los nombres tal cual (sin codificar).
+  const base = pack.filename.slice(slash + 1).replace(/\.sqlite$/, "");
   const names = await FileSystem.readDirectoryAsync(dir).catch(() => [] as string[]);
   for (const n of names) {
     if (!n.startsWith(`${base}.`) || !(n.endsWith(".nvi") || n.endsWith(".nvi.tmp"))) continue;
-    const uri = `${dir}${n}`;
+    const uri = `${dir}${encodeURIComponent(n)}`;
     if (uri === keep) continue;
     nativeVectors()?.release(stripScheme(uri));
     ready.delete(uri);
@@ -126,7 +127,7 @@ export function buildPackIndex(
   const job = (async () => {
     try {
       await removeIndexes(pack, null);
-      const packPath = stripScheme(`${FileSystem.documentDirectory}${pack.filename}`);
+      const packPath = stripScheme(assetPath(pack));
       await n.buildIndex(packPath, stripScheme(uri), dims);
       ready.add(uri);
       return uri;

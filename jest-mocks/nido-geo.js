@@ -22,6 +22,7 @@ module.exports = {
   addGpsStatusListener: jest.fn(() => sub),
   addHeadingListener: jest.fn(() => sub),
   hasStreets: () => false,
+  attachStreets: jest.fn(() => "1"),
   openStreets: jest.fn(async () => 0),
   streetRoute: jest.fn(async () => ({ status: "no-route", legs: [], points: [], names: [] })),
   searchStreetNames: jest.fn(async () => []),

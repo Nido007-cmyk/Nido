@@ -29,6 +29,7 @@ import { matchCanned } from "../agent/loop/cannedResponses";
 import {
   extractCalcAction,
   extractReminderAction,
+  reminderInvalidReason,
   extractTimerAction,
   extractWeeklyPlanAction,
 } from "../agent/loop/actionRouter";
@@ -84,7 +85,7 @@ export interface SweepCase {
 export const EXPECTED: Record<Family, readonly string[]> = {
   remember: ["remember_fact", "save_person", "self_name", "create_reminder"],
   selfFact: ["remember_fact", "save_person", "self_name"],
-  reminder: ["create_reminder", "timer"],
+  reminder: ["create_reminder", "reminder_invalid", "timer"],
   timer: ["timer", "create_reminder"],
   note: ["noteSave", "noteList", "noteRead", "noteSearch"],
   memoryQuestion: ["memory_query"],
@@ -819,6 +820,9 @@ export function routeOf(text: string, mem: MemoryQueryData = SWEEP_MEMORY, now: 
   if (tool) return tool.kind;
   if (extractTimerAction(text)) return "timer";
   if (extractReminderAction(text, now)) return "create_reminder";
+  // Auditoría 2026-12-23: la hora que ya pasó (el barrido corre a las 18:00)
+  // o el día que no casa se contesta diciendo por qué; sigue siendo un aviso.
+  if (reminderInvalidReason(text, now)) return "reminder_invalid";
   if (extractWeeklyPlanAction(text)) return "weekly_plan";
   if (extractPeople(text).length) return "save_person";
   if (extractSelfName(text)) return "self_name";

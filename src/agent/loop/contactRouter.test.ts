@@ -13,6 +13,7 @@ import {
   type ContactActionDeps,
   type ContactMatch,
 } from "./contactRouter";
+import { filterContacts } from "../tools/contactSearch";
 
 describe("extractContactAction — evidencia física (Tab A9+, v0.1.6)", () => {
   it('"Find my cellphone contacts" → buscar (antes caía al chat: "no tengo acceso")', () => {
@@ -240,7 +241,40 @@ describe("runContactAction", () => {
     const { d, dispatched } = deps({ contacts: [{ name: "Rubén", phones: ["555 111 2222"] }] });
     const out = await runContactAction({ kind: "call", target: "Ruben", lang: "es" }, d);
     expect(dispatched).toEqual([{ name: "place_call", args: { phone: "555 111 2222" } }]);
-    expect(out.response).toBe("Abrí el marcador con 555 111 2222. Pulsa llamar para confirmar.");
+    expect(out.response).toBe("Abrí el marcador para llamar a Rubén (555 111 2222). Pulsa llamar para confirmar.");
+  });
+
+  it("IN-11: «llama a Ana» con solo «Mariana López» pregunta, NO marca", async () => {
+    for (const [lang, said] of [["es", "¿Te refieres a Mariana López?"], ["en", "Did you mean Mariana López?"], ["pt", "Você quer dizer Mariana López?"]] as const) {
+      const { d, dispatched } = deps({ contacts: [{ name: "Mariana López", phones: ["555-0101"] }] });
+      const out = await runContactAction({ kind: "call", target: "Ana", lang }, d);
+      expect(dispatched).toHaveLength(0);
+      expect(out.response).toContain(said);
+      expect(out.response).not.toContain("555-0101");
+    }
+    const { d, dispatched } = deps({ contacts: [{ name: "Mariana López", phones: ["555-0101"] }] });
+    const sms = await runContactAction({ kind: "sms", target: "Ana", message: "hola", lang: "es" }, d);
+    expect(dispatched).toHaveLength(0);
+    expect(sms.response).toContain("mándale un SMS a Mariana López");
+  });
+
+  it("IN-11: con la búsqueda real, «Ana» → Mariana pregunta y «Mariana» → llama, con nombre y número", async () => {
+    const book = [{ name: "Mariana López", phoneNumbers: [{ number: "555-0101" }] }];
+    const { d, dispatched } = deps({ search: async (q) => ({ ok: true, matches: filterContacts(book, q) }) });
+    await runContactAction({ kind: "call", target: "Ana", lang: "es" }, d);
+    expect(dispatched).toHaveLength(0);
+    const out = await runContactAction({ kind: "call", target: "Mariana", lang: "es" }, d);
+    expect(dispatched).toEqual([{ name: "place_call", args: { phone: "555-0101" } }]);
+    expect(out.response).toContain("Mariana López");
+    expect(out.response).toContain("555-0101");
+  });
+
+  it("IN-11: «llama a Ana» con varias Anas pregunta cuál", async () => {
+    const book = [{ name: "Ana López", phoneNumbers: [{ number: "1" }] }, { name: "Ana Ruiz", phoneNumbers: [{ number: "2" }] }, { name: "Mariana", phoneNumbers: [{ number: "3" }] }];
+    const { d, dispatched } = deps({ search: async (q) => ({ ok: true, matches: filterContacts(book, q) }) });
+    const out = await runContactAction({ kind: "call", target: "Ana", lang: "es" }, d);
+    expect(dispatched).toHaveLength(0);
+    expect(out.response).toContain("¿Cuál?");
   });
 
   it("número directo: no busca en la agenda", async () => {
@@ -325,6 +359,7 @@ describe("runContactAction", () => {
       d,
     );
     expect(dispatched).toEqual([{ name: "send_sms", args: { phone: "555 000 1111", message: "llego tarde 🙏" } }]);
+    expect(out.response).toContain("Ana (555 000 1111)");
     expect(out.response).toContain("Tú decides si lo envías");
   });
 

@@ -32,7 +32,7 @@ import {
 import { wrapUntrusted, evaluateAction } from "../agent/policy/policyEngine";
 import { classifyOpenAppTarget } from "../agent/tools/externalLink";
 import { classifyIntent } from "../agent/loop/intent";
-import { extractCalcAction, extractReminderAction } from "../agent/loop/actionRouter";
+import { extractCalcAction, extractReminderAction, reminderInvalidReason } from "../agent/loop/actionRouter";
 
 function qr(fields: Record<string, unknown>): string {
   return "NIDO1:" + JSON.stringify({ v: 2, app: "nido", ...fields });
@@ -320,13 +320,16 @@ describe("F6 — «hoy a las 8» dicho por la tarde", () => {
     }
   });
 
-  it("si ya pasó también la versión de la tarde, pasa a mañana", async () => {
+  it("si ya pasó también la versión de la tarde, no salta a mañana en silencio: se dice", async () => {
+    // I-07 (auditoría del 19 dic, resto): «hoy» es hoy. Antes pasaba a
+    // mañana a las 8 sin decirlo; ahora no se crea y se dice que esa
+    // hora ya pasó.
     const { vi } = await import("vitest");
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date(2026, 9, 10, 22, 0, 0));
-      const due = new Date(extractReminderAction("recuérdame llamar a Ana hoy a las 8")!.dueAt!);
-      expect(due.getDate()).toBe(11);
+      expect(extractReminderAction("recuérdame llamar a Ana hoy a las 8")).toBeNull();
+      expect(reminderInvalidReason("recuérdame llamar a Ana hoy a las 8")?.kind).toBe("past");
     } finally {
       vi.useRealTimers();
     }

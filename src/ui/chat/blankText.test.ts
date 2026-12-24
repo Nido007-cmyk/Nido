@@ -24,4 +24,17 @@ describe("I-14 · isBlankMessageText: la decisión de vacío del chat", () => {
     expect(isBlankMessageText("¿qué tal?")).toBe(false);
     expect(isBlankMessageText("😀")).toBe(false);
   });
+
+  it("resto de I-14: marcas de dirección, controles bidi, operadores invisibles, selectores, objeto y etiquetas", () => {
+    for (const ch of ["\u200E", "\u200F", "\u202A", "\u202E", "\u2066", "\u2069", "\u2061", "\u2064", "\uFFA0", "\uFE0F", "\uFFFC", "\u{E0020}", "\u{E007F}", "\u{E0101}", "\u180B"]) {
+      expect(isBlankMessageText(ch), ch.codePointAt(0)!.toString(16)).toBe(true);
+      expect(isBlankMessageText(` ${ch}${ch} `)).toBe(true);
+    }
+  });
+
+  it("junto a lo que sí se ve, cuenta como texto: emoji con selector, bandera con etiquetas, texto árabe con marca", () => {
+    expect(isBlankMessageText("❤\uFE0F")).toBe(false);
+    expect(isBlankMessageText("🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}")).toBe(false);
+    expect(isBlankMessageText("\u200Fمرحبا")).toBe(false);
+  });
 });

@@ -11,7 +11,7 @@
  * borrarlo y crearlo otra vez.
  */
 import type { ReminderRepeat } from "../memory/reminderRepeat";
-import { extractReminderAction } from "../loop/actionRouter";
+import { extractReminderAction, reminderInvalidReason, stripDateWords, stripNamedTimeZone, type InvalidWhen } from "../loop/actionRouter";
 import { reminderWhen } from "../loop/toolRouter";
 import { LANGS, plain, strip, tr, wordsToDigits, type Lang } from "./text";
 
@@ -23,8 +23,13 @@ export interface EditableReminder {
 }
 
 export type ReminderEdit =
-  /** Otra vez dentro de un rato; sin nombre es el último que sonó o el próximo. */
-  | { kind: "snooze"; name: string; when: string; lang: Lang }
+  /**
+   * Otra vez dentro de un rato; sin nombre es el último que sonó o el próximo.
+   * `sure`: lo pidió con un verbo de posponer («pospón», «snooze», «adie»).
+   * Sin él («recuérdame otra vez…») el nombre tiene que ser el de uno que
+   * existe, entero; si no, la frase es un recordatorio nuevo (IN-5).
+   */
+  | { kind: "snooze"; name: string; when: string; sure: boolean; lang: Lang }
   | { kind: "move"; rest: string; /** Dijo «recordatorio»: si no existe, se dice. */ sure: boolean; lang: Lang }
   | { kind: "done"; name: string; sure: boolean; lang: Lang };
 
@@ -34,20 +39,29 @@ const NOUN: Record<Lang, string> = {
   en: "(?:(?:the|my|that|this) )?(?:last |next )?(?:reminder|alert)s?",
   pt: "(?:(?:o|meu|esse|este|a) )?(?:ultimo |proximo )?(?:lembrete|aviso|alerta)s?",
 };
-const SNOOZE: Record<Lang, RegExp[]> = {
-  es: [
-    new RegExp(`^(?:pospon(?:er|lo|la|me|melo)?|aplaza(?:r|lo|me)?|retrasa(?:r|lo)?)(?: ${NOUN.es})?(?: (?:de |para |del? )?(.*))?$`),
-    /^(?:recuerdamelo|recuerdame(?:lo)?|avisame|vuelve a (?:avisarme|recordarmelo|recordarme)|vuelveme a (?:avisar|recordar)) ?(?:(?:otra vez|de nuevo|mas tarde|luego|en un rato|despues) ?)(.*)$/,
-  ],
-  en: [
-    new RegExp(`^(?:snooze|postpone|delay|push back)(?: it)?(?: ${NOUN.en})?(?: (?:to |for |about )?(.*))?$`),
-    /^(?:remind me|tell me|alert me)(?: about (?:it|this|that))? (?:again|later)(?: ?(.*))?$/,
-  ],
-  pt: [
-    new RegExp(`^(?:adi(?:a|e|ar)|adie-o|posterg(?:a|ue|ar))(?: ${NOUN.pt})?(?: (?:de |para |do |da )?(.*))?$`),
-    /^(?:me lembr[ae]|me avis[ae]|lembr[ae](?:-me)?|avis[ae](?:-me)?) (?:de novo|novamente|outra vez|mais tarde|depois)(?: ?(.*))?$/,
-  ],
+const SNOOZE: Record<Lang, RegExp> = {
+  es: new RegExp(`^(?:pospon(?:er|lo|la|me|melo)?|aplaza(?:r|lo|me)?|retrasa(?:r|lo)?)(?: ${NOUN.es})?(?: (?:de |para |del? )?(.*))?$`),
+  en: new RegExp(`^(?:snooze|postpone|delay|push back)(?: it)?(?: ${NOUN.en})?(?: (?:to |for |about )?(.*))?$`),
+  pt: new RegExp(`^(?:adi(?:a|e|ar)|adie-o|posterg(?:a|ue|ar))(?: ${NOUN.pt})?(?: (?:de |para |do |da )?(.*))?$`),
 };
+/**
+ * «Recuérdamelo más tarde», «remind me again», «me lembre de novo»: otra vez
+ * el que sonó. Grupos: 1 el verbo, 2 «lo/it» (habla de uno que ya existe),
+ * 3 el adverbio, 4 lo que sigue.
+ *
+ * IN-5 (auditoría 2026-12-23): «recuérdame más tarde llamar a mamá»,
+ * «recuérdame después de comer tomar la pastilla», «remind me later to call
+ * mom», «me lembra depois de amanhã às 10 de pagar» son recordatorios
+ * NUEVOS: se leían como posponer, contestaban «No tengo ningún recordatorio
+ * de…» y no se creaba nada, o movían uno parecido que ya existía.
+ */
+const SOFT_SNOOZE: Record<Lang, RegExp> = {
+  es: /^(recuerda(?:me)?|avisame|vuelve a (?:avisarme|recordarme)|vuelveme a (?:avisar|recordar))(lo|melo)? ?(otra vez|de nuevo|mas tarde|luego|en un rato|despues)(?: (.*))?$/,
+  en: /^(remind me|tell me|alert me)( about (?:it|this|that))? (again|later)(?: (.*))?$/,
+  pt: /^(me lembr[ae]|me avis[ae]|lembr[ae](?:-me)?|avis[ae](?:-me)?)( disso)? (de novo|novamente|outra vez|mais tarde|depois)(?: (.*))?$/,
+};
+/** Los adverbios de «más tarde» (no de «otra vez»): con una tarea detrás, piden un recordatorio nuevo. */
+const LATER_ADVERB = /^(?:mas tarde|luego|en un rato|despues|later|mais tarde|depois)$/;
 const MOVE: Record<Lang, RegExp> = {
   es: /^(?:cambia(?:me)?|cambiar|mueve(?:me)?|mover|pasa(?:me)?|reprograma|modifica|edita|corrige|adelanta|ajusta) (?:(?:la hora|el horario|la fecha|el dia) (?:de |del |a ))?(.+)$/,
   en: /^(?:change|move|reschedule|shift|edit|update|set|bring forward) (?:the (?:time|date|day) (?:of|for) )?(.+)$/,
@@ -82,12 +96,25 @@ export function readReminderEdit(raw: string, uiLang: Lang): ReminderEdit | null
   const p = plain(raw);
   for (const l of [uiLang, ...LANGS.filter((x) => x !== uiLang)]) {
     const s = l === "en" ? strip(p, l).replace(NAME_FIRST, (_m, verb: string, name: string, noun: string) => `${verb}the ${noun} about ${name.trim()}`) : strip(p, l);
-    for (const re of SNOOZE[l]) {
-      const m = re.exec(s);
-      if (!m) continue;
-      const rest = (m[1] ?? "").trim();
+    const hard = SNOOZE[l].exec(s);
+    if (hard) {
+      const cut = splitWhen((hard[1] ?? "").trim(), l, new Date(2026, 0, 5, 10, 0));
+      return { kind: "snooze", name: cut.name, when: cut.when, sure: true, lang: l };
+    }
+    const soft = SOFT_SNOOZE[l].exec(s);
+    if (soft) {
+      const [, verb, it, adverb, tail] = soft;
+      const rest = (tail ?? "").trim();
+      // «recuérdame» a secas: «recuerda» solo vale con «lo» («recuérdalo luego»).
+      if (verb === "recuerda" && !it) return null;
+      // «después de comer», «depois de amanhã»: no es «más tarde», es cuándo.
+      if (/^(?:despues|depois)$/.test(adverb) && /^(?:de|del|da|do)\b/.test(rest)) return null;
       const cut = splitWhen(rest, l, new Date(2026, 0, 5, 10, 0));
-      return { kind: "snooze", name: cut.name, when: cut.when, lang: l };
+      // «Más tarde» con una tarea detrás es un recordatorio nuevo; con «lo»
+      // o solo con un rato («recuérdamelo más tarde», «remind me later in
+      // 10 minutes») es el que sonó.
+      if (LATER_ADVERB.test(adverb) && cut.name && !it) return null;
+      return { kind: "snooze", name: cut.name, when: cut.when, sure: false, lang: l };
     }
     for (const re of DONE[l]) {
       const m = re.exec(s);
@@ -108,8 +135,16 @@ const CLOCK = /(?:^|\s)(?:a la?s?|at|as|by) \d|\d{1,2}(?::\d\d| ?(?:am|pm|h|hs|h
 const SPAN = /^(?:(?:en|dentro de|in|for|por|unos|unas|daqui a|em) )*(\d+|un|una|uno|a|an|um|uma|media|half an|half a|meia) ?(minutos?|mins?|min|horas?|hours?|hrs?|h|minutes?|dias?|days?|semanas?|weeks?)(?: (?:mas|more|mais))?$/;
 const LATER = /^(?:(?:para |until |ate )?(?:mas tarde|luego|un rato|en un rato|despues|later|a bit|a while|mais tarde|depois|um pouco))?$/;
 
+/**
+ * Un momento dicho que no vale (auditoría 2026-12-23): «a hoy a las 9 de
+ * la mañana» a las 10, «al martes 28» cuando el 28 es lunes. Antes no se
+ * reconocía como momento y la respuesta era «No tengo ningún recordatorio
+ * de «pagar la luz a hoy»».
+ */
+export type WhenRead = { at: Date; clock: boolean; problem?: undefined } | { problem: InvalidWhen; at?: undefined; clock?: undefined };
+
 /** Cuándo, y si dijo la hora. null si el texto no es un momento. */
-export function readWhen(when: string, l: Lang, now: Date): { at: Date; clock: boolean } | null {
+export function readWhen(when: string, l: Lang, now: Date): WhenRead | null {
   const w = wordsToDigits(when.replace(/^(?:hasta|para|until|till|to|ate|por|for|unos|unas) /, "").trim(), l);
   const span = SPAN.exec(w) ?? SPAN.exec(when.trim());
   if (span) {
@@ -125,7 +160,13 @@ export function readWhen(when: string, l: Lang, now: Date): { at: Date; clock: b
   const what = tr(l, "esto", "to do this", "de fazer isto");
   for (const text of [`${lead} ${spoken} ${what}`, `${lead} ${what} ${spoken}`, `${lead} ${tr(l, "a", "at", "a")} ${spoken} ${what}`]) {
     const r = extractReminderAction(text, now);
-    if (!r?.dueAt || r.repeat) continue;
+    if (!r) {
+      // Lo dicho es entero un momento (no queda nada al quitar la fecha y la hora), pero no vale.
+      const why = reminderInvalidReason(text, now);
+      if (why && !plain(stripDateWords(stripNamedTimeZone(spoken))).replace(/(?:^|\s)(?:a|al|el|la|on|to|at|em|no|na|para)(?=\s|$)/g, " ").replace(/[^\p{L}\p{N}]+/gu, "")) return { problem: why };
+      continue;
+    }
+    if (!r.dueAt || r.repeat) continue;
     // Lo que sobra del texto tiene que ser solo «esto»: si no, no era un momento.
     if (!/^(?:esto|(?:to )?(?:do )?this|(?:de )?(?:fazer )?isto)$/.test(plain(r.text))) continue;
     return { at: new Date(r.dueAt), clock: CLOCK.test(` ${w}`) || /^(?:at|a|as) /.test(w) };
@@ -202,10 +243,13 @@ export async function runReminderEdit(e: ReminderEdit, store: ReminderStore, now
   const l = e.lang;
   const all = await store.pending();
   if (e.kind === "snooze") {
-    const found = e.name ? matching(all, e.name) : [];
+    // IN-5: sin verbo de posponer, solo uno que se llame exactamente así;
+    // si no hay ninguno, la frase sigue al creador de recordatorios (null).
+    const find = (list: readonly EditableReminder[]) => (e.sure ? matching(list, e.name) : list.filter((r) => keyOf(r.text) === keyOf(e.name)).slice(0, 1));
+    const found = e.name ? find(all) : [];
     if (e.name && found.length === 0) {
       const last = await store.lastRung();
-      if (!last || matching([last], e.name).length === 0) return none(e.name, l);
+      if (!last || find([last]).length === 0) return e.sure ? none(e.name, l) : null;
       found.push(last);
     }
     if (found.length > 1) return which(found, l, now, (n) => tr(l, `pospón ${n}${e.when ? ` ${e.when}` : ""}`, `snooze ${n}${e.when ? ` ${e.when}` : ""}`, `adie ${n}${e.when ? ` ${e.when}` : ""}`));
@@ -213,6 +257,7 @@ export async function runReminderEdit(e: ReminderEdit, store: ReminderStore, now
     if (!r) return tr(l, "No tienes recordatorios que posponer.", "You have no reminders to snooze.", "Você não tem lembretes para adiar.");
     const w = e.when ? readWhen(e.when, l, now) : { at: new Date(now.getTime() + SNOOZE_MINUTES * 60_000), clock: true };
     if (!w) return null;
+    if (w.problem) return badWhen(w.problem, l);
     const at = keepClock(w, r);
     if (at.getTime() <= now.getTime()) return tr(l, "Esa hora ya pasó. Dime otra.", "That time has passed. Give me another one.", "Essa hora já passou. Diga outra.");
     const iso = at.toISOString();
@@ -243,12 +288,28 @@ export async function runReminderEdit(e: ReminderEdit, store: ReminderStore, now
   if (found.length > 1) return which(found, l, now, moved);
   const r = found[0];
   const w = when ? readWhen(when, l, now) : null;
+  if (w?.problem) return badWhen(w.problem, l);
   if (!w) return e.sure ? tr(l, `¿Para cuándo lo paso? Dímelo así: «cambia el recordatorio de ${r.text} a mañana a las 9».`, `When should I move it to? Say it like this: “move the reminder to ${r.text} to tomorrow at 9”.`, `Para quando eu passo? Diga assim: «mude o lembrete de ${r.text} para amanhã às 9».`) : null;
   const at = keepClock(w, r);
   if (at.getTime() <= now.getTime()) return tr(l, "Esa hora ya pasó. Dime otra.", "That time has passed. Give me another one.", "Essa hora já passou. Diga outra.");
   const iso = at.toISOString();
   await store.move(r, iso);
   return tr(l, `Listo: «${r.text}» ahora suena${reminderWhen(iso, l, now)}.`, `Done: “${r.text}” now rings${reminderWhen(iso, l, now)}.`, `Pronto: «${r.text}» agora toca${reminderWhen(iso, l, now)}.`) + twinLeft(all, r, l, now);
+}
+
+/** Por qué la nueva hora no vale, sin tocar el recordatorio. */
+function badWhen(p: InvalidWhen, l: Lang): string {
+  switch (p.kind) {
+    case "past":
+    case "needTime":
+      return tr(l, "Esa hora ya pasó. Dime otra.", "That time has passed. Give me another one.", "Essa hora já passou. Diga outra.");
+    case "weekdayMismatch":
+      return tr(l, "Ese día del mes no cae en ese día de la semana, así que no lo he cambiado. Dime la fecha de nuevo.", "That date doesn't fall on that weekday, so I didn't change it. Tell me the date again.", "Esse dia do mês não cai nesse dia da semana, então não mudei. Diga a data de novo.");
+    case "zone":
+      return tr(l, "Solo puedo usar la hora de tu teléfono, así que no lo he cambiado. Dime la hora como la marca tu teléfono.", "I can only use your phone's time, so I didn't change it. Tell me the time as your phone shows it.", "Só consigo usar a hora do seu telefone, então não mudei. Diga a hora como o seu telefone mostra.");
+    default:
+      return tr(l, "No entiendo esa fecha u hora, así que no lo he cambiado. Dímela de nuevo, por ejemplo: «mañana a las 9».", "I can't read that date or time, so I didn't change it. Tell me again, for example: “tomorrow at 9”.", "Não entendo essa data ou hora, então não mudei. Diga de novo, por exemplo: «amanhã às 9».");
+  }
 }
 
 /** «a mañana», sin hora: la misma hora que tenía. */

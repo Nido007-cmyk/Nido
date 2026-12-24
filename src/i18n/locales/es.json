@@ -265,7 +265,10 @@
         "micDenied": "Sin permiso para usar el micrófono no puedo escucharte.",
         "micDeniedSettings": "Sin permiso para usar el micrófono no puedo escucharte. Puedes activarlo en los ajustes de la app.",
         "listenFailed": "No pude escucharte bien, así que cierro la conversación.",
-        "languageMissing": "Al dictado del teléfono le falta tu idioma, así que cierro la conversación. El de NIDO se descarga en Ajustes, en Voz."
+        "languageMissing": "Al dictado del teléfono le falta tu idioma, así que cierro la conversación. El de NIDO se descarga en Ajustes, en Voz.",
+        "languageMissingMemory": "Al dictado del teléfono le falta tu idioma y el de NIDO ahora no cabe en la memoria, así que cierro la conversación. Cierra otras apps y vuelve a intentarlo.",
+        "languageMissingSuspended": "Al dictado del teléfono le falta tu idioma y el de NIDO está en pausa por dos fallos hasta la próxima versión, así que cierro la conversación.",
+        "languageMissingFailed": "Al dictado del teléfono le falta tu idioma y el de NIDO falló esta vez, así que cierro la conversación. Vuelve a intentarlo."
       }
     },
     "voiceNotice": {
@@ -273,7 +276,8 @@
       "suspended": "La voz NIDO falló dos veces, así que lee la voz del sistema hasta que reinicies NIDO.",
       "failed": "La voz NIDO no se pudo abrir esta vez, así que leyó la voz del sistema.",
       "noVoice": "No tienes la voz NIDO de este idioma, así que leyó la voz del sistema. Puedes descargarla en Voz.",
-      "unreadable": "La voz NIDO no pudo leer este texto, puede que por el idioma, así que leyó la voz del sistema."
+      "unreadable": "La voz NIDO no pudo leer este texto, puede que por el idioma, así que leyó la voz del sistema.",
+      "otherScript": "Esta respuesta está en una escritura que la voz NIDO no lee, así que la lee la voz del teléfono si tiene ese idioma. Si no lo tiene, puede que no suene."
     }
   },
   "common": {
@@ -725,7 +729,7 @@
     "exportButton": "Exportar / Compartir",
     "exportFailedTitle": "Falló la exportación",
     "exporting": "Exportando…",
-    "hint": "Importa tus propias notas .txt, .md, .csv, .json o .pdf, o imágenes de texto impreso: se indexan solo en este aparato, nunca se suben a ningún sitio. Las páginas escaneadas de los PDF y las imágenes se leen con reconocimiento de texto (OCR) en el propio aparato, y los PDF con contraseña no se admiten.",
+    "hint": "Importa tus propias notas .txt, .md, .csv, .tsv, .json, .html, .xml, .log o .pdf, o imágenes de texto impreso: se indexan solo en este aparato, nunca se suben a ningún sitio. Las páginas escaneadas de los PDF y las imágenes se leen con reconocimiento de texto (OCR) en el propio aparato, y los PDF con contraseña no se admiten.",
     "importFailedTitle": "Falló la importación",
     "namePlaceholder": "Nombre para estos documentos (opcional)",
     "pickButton": "Elegir archivos",
@@ -1160,8 +1164,10 @@
     "sendMessageMessage": "¿Enviar a «{{to}}» por NIDO (cifrado)?\n\n«{{text}}»",
     "placeCallTitle": "Llamada telefónica",
     "placeCallMessage": "¿Abrir el marcador con {{phone}}? Un toque más inicia la llamada.",
+    "placeCallMessageNamed": "¿Abrir el marcador para llamar a {{name}} ({{phone}})? Un toque más inicia la llamada.",
     "sendSmsTitle": "Mensaje de texto (SMS)",
     "sendSmsMessage": "¿Abrir Mensajes para {{phone}} con este texto listo para enviar?\n\n«{{text}}»",
+    "sendSmsMessageNamed": "¿Abrir Mensajes para {{name}} ({{phone}}) con este texto listo para enviar?\n\n«{{text}}»",
     "pairTitle": "Emparejar contacto NIDO",
     "pairMessage": "¿Emparejar con «{{name}}»?\nHuella: {{fingerprint}}\n\nConfirma solo si escaneaste este código en persona.",
     "pairInvalidCode": "Este código no parece un código de emparejamiento NIDO válido.",
@@ -1207,8 +1213,9 @@
     "stalled": "La descarga se detuvo (sin progreso durante {{seconds}}s). Tu progreso ({{received}} de {{expected}}) se conserva: reintentarlo continúa donde se quedó.",
     "interrupted": "La descarga se interrumpió después de {{received}} de {{expected}}. El archivo parcial fue descartado, así que reintentarlo empieza desde el principio.",
     "connectionLost": "La conexión se cortó después de {{received}} de {{expected}}. Tu progreso se conserva: reintentarlo continúa donde se quedó.",
-    "insufficientStorage": "No hay suficiente espacio libre en este teléfono para esta descarga: necesita {{needed}} pero solo hay {{free}} disponible. Libera espacio e inténtalo de nuevo.",
-    "insufficientStorageUnknownFree": "No hay suficiente espacio libre en este teléfono para esta descarga: necesita {{needed}}. Libera espacio e inténtalo de nuevo.",
+    "insufficientStorage": "No hay suficiente espacio libre en este teléfono para esta descarga: hacen falta {{needed}} libres (con un margen para que el teléfono siga funcionando) y solo hay {{free}}. Libera espacio e inténtalo de nuevo.",
+    "insufficientStorageUnknownFree": "No hay suficiente espacio libre en este teléfono para esta descarga: hacen falta {{needed}} libres (con un margen para que el teléfono siga funcionando). Libera espacio e inténtalo de nuevo.",
+    "insufficientBudget": "NIDO guarda sus modelos, paquetes y mapas en un máximo de {{budget}}, y con esta descarga llegaría a {{projected}}. Quita un modelo o un paquete e inténtalo de nuevo.",
     "cancelled": "La verificación se canceló después de {{received}} de {{expected}}. No se eliminó nada. Puedes verificar de nuevo."
   },
   "agentTasks": {
@@ -1417,6 +1424,11 @@
     "fallbackMessage": "Sigue el reconocedor de Android del teléfono: vuelve a decirlo. Si Whisper falla dos veces seguidas, el dictado usará Android directamente hasta la próxima versión de la app.",
     "fallbackMemoryTitle": "No queda memoria para transcribir con Whisper",
     "fallbackMemoryMessage": "Ahora mismo el teléfono no tiene memoria libre para transcribir con Whisper (hay un modelo trabajando). Sigue el reconocedor de Android del teléfono: vuelve a decirlo.",
+    "fallbackNoSpaceTitle": "No queda espacio para grabar",
+    "fallbackNoSpaceMessage": "El teléfono no tiene sitio libre para grabar el audio que transcribe Whisper. Sigue el reconocedor del teléfono: vuelve a decirlo. Libera espacio para volver a usar el dictado de NIDO.",
+    "languageHeldMemoryMessage": "Ya tienes el dictado de NIDO, pero ahora no cabe en la memoria, y al reconocedor del teléfono le falta tu idioma. Cierra otras apps y vuelve a tocar el micrófono.",
+    "languageHeldSuspendedMessage": "Ya tienes el dictado de NIDO, pero falló dos veces seguidas y está en pausa hasta la próxima versión de la app, y al reconocedor del teléfono le falta tu idioma. Puedes escribir tu pregunta.",
+    "languageHeldFailedMessage": "El dictado de NIDO falló esta vez y al reconocedor del teléfono le falta tu idioma. Vuelve a tocar el micrófono.",
     "micDeniedTitle": "Falta el permiso de micrófono",
     "micDeniedMessage": "NIDO no puede escuchar sin el micrófono. Puedes activarlo en los ajustes de la app.",
     "silence": "No oí nada. Toca el micrófono y habla enseguida.",
@@ -1544,7 +1556,9 @@
       "noKey": "No hay una clave de cifrado activa en este teléfono.",
       "noDatabases": "No se encontraron las bases de datos.",
       "staging": "No se pudo preparar el cambio de clave. No se cambió nada.",
-      "storeFailed": "No se pudo guardar la nueva clave; se dejó la anterior."
+      "storeFailed": "No se pudo guardar la nueva clave; se dejó la anterior.",
+      "storeFailedPending": "No se pudo guardar la nueva clave y una de tus bases no volvió a la anterior. No se ha perdido nada: cierra NIDO y vuelve a abrirlo para que termine el cambio.",
+      "busy": "Una base de datos estaba en uso y no se pudo cerrar a tiempo. No se cambió nada. Espera a que NIDO termine lo que está haciendo y vuelve a intentarlo."
     },
     "keyNeedsLockTitle": "Para ver tu clave necesitas un bloqueo de pantalla",
     "keyNeedsLockBody": "Tu teléfono no tiene PIN, patrón ni huella, así que cualquiera que lo tenga en la mano podría leer la clave. Pon un bloqueo de pantalla en los ajustes de Android y vuelve aquí para verla. Crear respaldos sigue funcionando como siempre. Lo único que queda oculto es la clave.",
@@ -1558,7 +1572,8 @@
       "keyFormat": "La clave del respaldo debe tener 64 caracteres hexadecimales.",
       "noDeviceKey": "Este teléfono no tiene una clave de cifrado disponible. Usa «Restaurar con la clave del respaldo».",
       "wrongKey": "La clave no abre este respaldo. Revisa que sea la clave que guardaste al crearlo.",
-      "authCancelled": "Autenticación cancelada."
+      "authCancelled": "Autenticación cancelada.",
+      "busy": "Una base de datos estaba en uso y no se pudo cerrar a tiempo. No se cambió nada. Espera a que NIDO termine lo que está haciendo y vuelve a intentarlo."
     },
     "createNow": "Crear respaldo ahora",
     "showKey": "Ver mi clave de cifrado",
@@ -2900,7 +2915,8 @@
       "outside": "Estás fuera de este mapa. Toca en él un punto de salida y verás la ruta por calles.",
       "waiting": "Para ver la ruta ya, toca en el mapa un punto de salida.",
       "useGps": "Salir de mi posición",
-      "steps": "Ver los pasos"
+      "steps": "Ver los pasos",
+      "lostTarget": "La guía hacia «{{place}}» se paró: ese lugar queda fuera del mapa «{{map}}» que se abrió."
     },
     "title": "Mapa y brújula",
     "offline": "Funciona sin conexión: el mapa sale del paquete descargado y la posición, del GPS del teléfono. Tu posición no se envía ni se guarda, salvo que tú se la mandes a un contacto.",
@@ -2969,7 +2985,8 @@
       "tileUnavailable": "Tesela no disponible",
       "tapHint": "Toca un punto del mapa para ir allí.",
       "goHere": "Ir aquí",
-      "clearPoint": "Quitar el punto"
+      "clearPoint": "Quitar el punto",
+      "outsideOld": "Estás fuera de la versión del mapa «{{map}}» que tienes. La versión nueva sí llega hasta aquí: actualiza el mapa para verlo."
     },
     "packs": {
       "title": "Mapas para descargar",
@@ -3000,7 +3017,8 @@
       "addNotPack": "Ese fichero no es un pack de mapa de NIDO. No se instaló nada.",
       "addDamaged": "No se pudo leer ese fichero; puede estar dañado. No se instaló nada.",
       "addTooLarge": "Ese fichero es demasiado grande para ser un mapa de NIDO. No se instaló nada.",
-      "addFailed": "No se pudo agregar el mapa. Comprueba que el teléfono tiene espacio libre e inténtalo de nuevo. Tus mapas siguen como estaban."
+      "addFailed": "No se pudo agregar el mapa. Comprueba que el teléfono tiene espacio libre e inténtalo de nuevo. Tus mapas siguen como estaban.",
+      "readyLater": "El mapa «{{name}}» ya está listo. No se abre ahora para no cortar la guía: lo tienes en la lista de mapas."
     },
     "credits": {
       "title": "Datos del mapa",
@@ -3153,8 +3171,10 @@
         "u-turn": "Da la vuelta",
         "u-turnNamed": "Da la vuelta hacia {{street}}",
         "arrive": "Llegas al destino",
-        "arriveNamed": "Llegas a {{street}}"
-      }
+        "arriveNamed": "Llegas a {{street}}",
+        "offRoad": "Deja la calle: {{street}} está a {{distance}} en línea recta"
+      },
+      "graphFailed": "No se pudo leer la red de calles de este mapa: la flecha te guía en línea recta."
     },
     "permission": {
       "settingsTitle": "Falta la ubicación precisa",
@@ -3168,7 +3188,8 @@
       "pin": "Punto del mapa",
       "title": "¿A dónde quieres ir?",
       "hintStreets": "Escribe el nombre de un lugar o de una calle.",
-      "loading": "Buscando en el mapa."
+      "loading": "Buscando en el mapa.",
+      "streetsFailed": "No se pudo leer la red de calles de este mapa. Por ahora la búsqueda no encuentra calles y la guía va en línea recta. Para probar de nuevo, cierra el mapa y vuelve a abrirlo."
     },
     "share": {
       "button": "Compartir",
@@ -3187,7 +3208,8 @@
       "open": "Ver en el mapa",
       "point": "Punto de encuentro",
       "otherMap": "Ese punto está en el mapa «{{map}}», que aún no has descargado. Lo tienes más abajo, en los mapas.",
-      "noMap": "Ese punto ({{point}}) no está en ninguno de los mapas de NIDO."
+      "noMap": "Ese punto ({{point}}) no está en ninguno de los mapas de NIDO.",
+      "oldMap": "Ese punto queda fuera de la versión del mapa «{{map}}» que tienes. La versión nueva sí lo cubre: actualiza el mapa para verlo."
     }
   },
   "downloadingNotice": {

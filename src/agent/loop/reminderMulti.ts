@@ -172,10 +172,39 @@ const NUM: Record<string, number> = {
   cinco: 5, five: 5, seis: 6, six: 6, siete: 7, seven: 7, sete: 7, ocho: 8, eight: 8, oito: 8, nueve: 9, nine: 9, nove: 9, diez: 10, ten: 10, dez: 10,
   quince: 15, fifteen: 15, quinze: 15,
 };
+// «por 3 días de hotel» no es una duración: es lo que se paga («por uma
+// semana de tomar…», con el infinitivo detrás, sí lo es).
 const DURATION_RE = new RegExp(
-  `${L}(?:durante|por|for|during)\\s+(?:los\\s+pr[óo]ximos\\s+|the\\s+next\\s+|os\\s+pr[óo]ximos\\s+)?(\\d{1,2}|${Object.keys(NUM).join("|")})\\s+(d[ií]as?|days?|dias?|semanas?|weeks?)${R}`,
+  `${L}(?:durante|por|for|during)\\s+(?:los\\s+pr[óo]ximos\\s+|the\\s+next\\s+|os\\s+pr[óo]ximos\\s+)?(\\d{1,2}|${Object.keys(NUM).join("|")})\\s+(d[ií]as?|days?|dias?|semanas?|weeks?)${R}(?!\\s+(?:de|of|do|da|del)\\s+(?!\\p{L}*(?:ar|er|ir|ár|ér|ír)(?![\\p{L}]))\\p{L})`,
   "iu",
 );
+
+/** IN-14: «durante 7 días», «for 2 weeks», «por uma semana»: cuántos días y dónde está. */
+function readDuration(text: string): { days: number; start: number; end: number } | null {
+  const dur = DURATION_RE.exec(text);
+  if (!dur) return null;
+  const n = /^\d/.test(dur[1]!) ? parseInt(dur[1]!, 10) : (NUM[dur[1]!.toLowerCase()] ?? 0);
+  const days = /^(?:sem|week)/iu.test(dur[2]!) ? n * 7 : n;
+  return days >= 1 ? { days, start: dur.index, end: dur.index + dur[0].length } : null;
+}
+
+/**
+ * IN-14: los avisos diarios de una pauta que dura N días, uno por toma y
+ * día, y se acaban. Si no caben (más de MAX_REMINDERS_PER_REQUEST), se
+ * quedan diarios y se marca `untilDays` para que la respuesta diga que
+ * sonarán hasta que se borren.
+ */
+function forDays(daily: ReminderAction[], days: number, step = 1): ReminderAction[] {
+  const each = Math.ceil(days / step);
+  if (daily.length * each > MAX_REMINDERS_PER_REQUEST) return daily.map((a) => ({ ...a, untilDays: days }));
+  return daily.flatMap((a) =>
+    Array.from({ length: each }, (_, k) => {
+      const d = new Date(a.dueAt!);
+      d.setDate(d.getDate() + k * step);
+      return { text: a.text, dueAt: d.toISOString() };
+    }),
+  );
+}
 const DAILY_RE = new RegExp(
   `${L}(?:cada\\s+d[ií]a|todos\\s+los\\s+d[ií]as|diariamente|a\\s+diario|every\\s*day|each\\s+day|daily|todo\\s+dia|todos\\s+os\\s+dias)${R}`,
   "iu",
@@ -258,11 +287,13 @@ const AHEAD_MAX = 20;
  * vuelven varios avisos diarios y los días sueltos, los próximos avisos con
  * su fecha. Antes NIDO contestaba preguntando para cuándo.
  */
-function rhythm(text: string, now: Date): ReminderAction[] | null {
+function rhythm(text: string, now: Date, days?: number): ReminderAction[] | null {
   const daily = (at: Date[], body: string): ReminderAction[] | null => {
     const probe = extractReminderAction(body, now);
     if (!probe) return null;
-    return at.map((d) => ({ text: probe.text, dueAt: d.toISOString(), repeat: "day" as const }));
+    const each = at.map((d) => ({ text: probe.text, dueAt: d.toISOString(), repeat: "day" as const }));
+    // IN-14: «cada 8 horas durante 7 días» se acaba a los 7 días.
+    return days ? forDays(each, days) : each;
   };
   const at = (h: number, m = 0): Date => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
@@ -294,10 +325,10 @@ function rhythm(text: string, now: Date): ReminderAction[] | null {
   }
   let step = 0;
   let body = text;
-  for (const [, re, days] of EVERY_DAYS) {
+  for (const [, re, every] of EVERY_DAYS) {
     const m = re.exec(text);
     if (!m) continue;
-    step = days;
+    step = every;
     body = cut(text, m.index, m.index + m[0].length, "");
     break;
   }
@@ -314,7 +345,9 @@ function rhythm(text: string, now: Date): ReminderAction[] | null {
   const a = extractReminderAction(fromTime(body), now);
   if (!a) return null;
   const first = a.dueAt ? new Date(a.dueAt) : new Date(now.getFullYear(), now.getMonth(), now.getDate() + step, 9, 0);
-  const count = Math.max(3, Math.min(AHEAD_MAX, Math.floor(AHEAD_DAYS / step)));
+  // IN-14: «cada 2 días durante 2 semanas» son las tomas de esas dos semanas.
+  const count = days ? Math.ceil(days / step) : Math.max(3, Math.min(AHEAD_MAX, Math.floor(AHEAD_DAYS / step)));
+  if (count > MAX_REMINDERS_PER_REQUEST) return null;
   return Array.from({ length: count }, (_, i) => {
     const d = new Date(first);
     d.setDate(d.getDate() + i * step);
@@ -324,24 +357,24 @@ function rhythm(text: string, now: Date): ReminderAction[] | null {
 
 /** Los avisos que pide la frase cuando son más de uno, o null. */
 export function expandReminders(userText: string, now: Date = new Date()): ReminderAction[] | null {
-  const text = userText.trim();
-  if (text.length > 400) return null;
-  const paced = rhythm(text, now);
+  const raw = userText.trim();
+  if (raw.length > 400) return null;
+  // IN-14 (auditoría 2026-12-23): la duración se lee ANTES que el ritmo y
+  // que las horas sueltas. Antes solo contaba junto a «todos los días»:
+  // «cada 8 horas durante 7 días» sonaba para siempre con «durante 7 días»
+  // en el título, y «a las 8 y a las 20 durante 7 días» creaba dos avisos
+  // de un solo día.
+  const dur = readDuration(raw);
+  const days = dur?.days ?? 0;
+  const text = dur ? cut(raw, dur.start, dur.end, "") : raw;
+  const paced = rhythm(text, now, days || undefined);
   if (paced && paced.length <= MAX_REMINDERS_PER_REQUEST) return paced.sort((a, b) => a.dueAt!.localeCompare(b.dueAt!));
   let variants: string[] = [text];
   const apply = (find: (t: string) => string[] | null) => {
     variants = variants.flatMap((v) => find(v) ?? [v]);
   };
 
-  // La duración solo tiene sentido con una repetición diaria.
-  let days = 0;
-  const dur = DURATION_RE.exec(text);
-  if (dur && DAILY_RE.test(text)) {
-    const n = /^\d/.test(dur[1]!) ? parseInt(dur[1]!, 10) : (NUM[dur[1]!.toLowerCase()] ?? 0);
-    days = /^(?:sem|week)/iu.test(dur[2]!) ? n * 7 : n;
-    if (days >= 1) variants = [cut(text, dur.index, dur.index + dur[0].length, "")];
-  }
-  if (days === 0) {
+  {
     apply((v) => {
       const d = findDays(v);
       if (!d) return null;
@@ -362,23 +395,29 @@ export function expandReminders(userText: string, now: Date = new Date()): Remin
     if (two) variants = two;
   }
   if (variants.length === 1 && days < 1) return null;
-  if (variants.length * Math.max(days, 1) > MAX_REMINDERS_PER_REQUEST) return null;
+  if (variants.length > MAX_REMINDERS_PER_REQUEST) return null;
 
-  const out: ReminderAction[] = [];
+  const firsts: ReminderAction[] = [];
   for (const v of variants) {
     const a = extractReminderAction(v, now);
     // Si una de las partes no se entiende, no se crea la mitad: decide
     // el camino de siempre.
     if (!a?.dueAt) return null;
-    if (days >= 1) {
-      for (let k = 0; k < days; k++) {
-        const at = new Date(a.dueAt);
-        at.setDate(at.getDate() + k);
-        out.push({ text: a.text, dueAt: at.toISOString() });
-      }
-    } else {
-      out.push({ text: a.text, dueAt: a.dueAt, ...(a.repeat ? { repeat: a.repeat } : {}) });
-    }
+    firsts.push({ text: a.text, dueAt: a.dueAt, ...(a.repeat ? { repeat: a.repeat } : {}) });
+  }
+  let out: ReminderAction[] = firsts;
+  if (days >= 1) {
+    // Cada aviso, una vez al día (o a la semana, si es de un día de la
+    // semana) mientras dure; el mes y el año no se acaban en días.
+    const byDay = firsts.filter((a) => a.repeat !== "week" && a.repeat !== "month" && a.repeat !== "year");
+    const byWeek = firsts.filter((a) => a.repeat === "week");
+    const rest = firsts.filter((a) => a.repeat === "month" || a.repeat === "year").map((a) => ({ ...a, untilDays: days }));
+    const asDaily = byDay.map((a) => ({ ...a, repeat: "day" as const }));
+    const asWeekly = byWeek.map((a) => ({ ...a, repeat: "week" as const }));
+    const unrolledDays = forDays(asDaily, days);
+    const unrolledWeeks = forDays(asWeekly, days, 7);
+    out = [...unrolledDays, ...unrolledWeeks, ...rest];
+    if (out.length > MAX_REMINDERS_PER_REQUEST) out = [...asDaily, ...asWeekly, ...rest].map((a): ReminderAction => ({ ...a, untilDays: days }));
   }
   const seen = new Set<string>();
   const unique = out
@@ -389,7 +428,21 @@ export function expandReminders(userText: string, now: Date = new Date()): Remin
       return true;
     })
     .sort((a, b) => a.dueAt!.localeCompare(b.dueAt!));
-  return unique.length > 1 || days === 1 ? unique : null;
+  return unique.length > 1 || days >= 1 ? unique : null;
+}
+
+/**
+ * IN-14: «tomar el antibiótico durante 7 días» sin hora. Guardarlo sin
+ * hora y con «durante 7 días» en el título dejaba un aviso de una vez:
+ * se pide la hora con la duración. Devuelve los días, o null.
+ */
+export function durationWithoutTime(userText: string, now: Date = new Date()): number | null {
+  const raw = userText.trim();
+  if (raw.length > 400) return null;
+  const dur = readDuration(raw);
+  if (!dur) return null;
+  const a = extractReminderAction(cut(raw, dur.start, dur.end, ""), now);
+  return a && !a.dueAt ? dur.days : null;
 }
 
 /** La confirmación: cada aviso con su cuándo, sin resumir de más. */
@@ -397,6 +450,8 @@ export function multiReminderText(
   saved: Array<{ text: string; when: string }>,
   failed: number,
   lang: Lang,
+  /** IN-14: pidió «durante N días» y los avisos quedaron diarios, sin fin. */
+  untilDays?: number,
 ): string {
   const same = saved.every((s) => s.text === saved[0]!.text);
   const line = (s: { text: string; when: string }) => `- ${s.when.trim()}${same ? "" : `: ${s.text}`}`;
@@ -427,5 +482,12 @@ export function multiReminderText(
         : lang === "pt"
           ? `\n\n${failed} não puderam ser guardados. Peça de novo os que faltam na lista.`
           : `\n\n${failed} no se pudieron guardar. Pídeme otra vez los que falten en la lista.`;
-  return `${head}\n${lines.join("\n")}${bad}`;
+  const endless = !untilDays
+    ? ""
+    : lang === "en"
+      ? `\n\nNote: I can't create that many separate reminders, so they'll ring every day until you delete them. Delete them when the ${untilDays} days are over.`
+      : lang === "pt"
+        ? `\n\nAtenção: não consigo criar tantos lembretes separados, então eles vão tocar todo dia até você apagá-los. Apague quando terminarem os ${untilDays} dias.`
+        : `\n\nOjo: no puedo crear tantos avisos sueltos, así que sonarán cada día hasta que los borres. Bórralos cuando acaben los ${untilDays} días.`;
+  return `${head}\n${lines.join("\n")}${bad}${endless}`;
 }
