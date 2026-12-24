@@ -1,4 +1,4 @@
-# e159q2-122905
+# f159-125250
 [ "$GITHUB_SHA" = "104b5c00ef64fba2efe4bce1a1f7d675d5baa910" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Español con tildes por teclas muertas (Alt+E = tilde aguda, Alt+N = virgulilla) y preguntas sin «¿»
+# Cierre de la app visto en e159q2, y frases en español que funcionen en la 0.1.159
+print('== registro de cierres'); o=subprocess.run(['adb','logcat','-d','-b','crash'],capture_output=True,text=True,errors='replace').stdout
+print('\n'.join(o.strip().split('\n')[-45:])[:6000])
 MU={'á':(33,'a'),'é':(33,'e'),'í':(33,'i'),'ó':(33,'o'),'ú':(33,'u'),'ñ':(42,'n')}
 def cmds(s):
     out=[]; buf=''
@@ -192,25 +194,10 @@ def escribe2(s,c=None):
         print('   caja:',repr(c['t'] if c else None))
     return False
 def T(): return [(x['t'][:40],x['b'][1],x['c']) for x in dump() if x['t']]
-def tb(*L):
-    for l in L:
-        B=[x for x in dump() if x['t']==l and x['c'] and x['b'][1]>1300]
-        if B: pulsa(*centro(B[0]['b']),e=2); return True
-    return False
-vuelve(); time.sleep(2)
-print('== español')
-tb('Settings','Ajustes'); arriba(3); escribe('language'); time.sleep(1.5)
-if teclado(): sh('input','keyevent','111'); time.sleep(1)
-print('   español:',toca('Español',parte=True,espera=4,calla=True)); time.sleep(2); toca('Borrar la búsqueda',calla=True); toca('Clear the search',calla=True)
-tb('Chat'); toca('Nuevo chat',calla=True,espera=2)
-print('== acentos')
-for s in ('Explícame cómo','niños día','Recuérdame qué cuándo'):
-    print('  ',repr(s),'->',escribe2(s)); foto('q2-acentos')
-sh('input','keycombination','113','29'); sh('input','keyevent','67'); sh('input','keyevent','111'); time.sleep(1)
-escribe=escribe2
-print('== preguntas')
-for q in ('Explícame cómo purificar el agua.','Explícame por qué el cielo es azul.','Dame tres ideas para un día de lluvia con niños.','Recuérdame regar las plantas a las 6 de la tarde.','Dime qué recordatorios tengo.','Dime cuándo vence la renta.'):
-    nuevo(); t0=time.time(); di(q,tope=340,ancho=320,n=6); print('   tardó',round(time.time()-t0),'s'); foto()
+vuelve(); time.sleep(2); escribe=escribe2
+for q in ('Dame tres ideas para un día de lluvia con niños en casa.','Sugiéreme tres juegos para un día de lluvia con niños.','Recuérdame llamar a mamá a las 5 de la tarde','Muéstrame mis recordatorios','Dime cuándo vence la renta'):
+    nuevo(); t0=time.time(); di(q,tope=380,ancho=320,n=6); print('   tardó',round(time.time()-t0),'s'); foto()
+    if 'team.nido.app' not in app(): print('   ¡la app no está delante!'); o=subprocess.run(['adb','logcat','-d','-b','crash'],capture_output=True,text=True,errors='replace').stdout; print('\n'.join(o.strip().split('\n')[-30:])[:4000]); vuelve()
 print('== limpiar')
 n=0
 for i in range(30):
@@ -221,14 +208,15 @@ for i in range(30):
     if not b: print('   diálogo:',[x['t'] for x in d if x['t']][:10]); break
     pulsa(*centro(b[-1]['b']),e=1.5); n+=1; sh('input','keyevent','4'); time.sleep(1)
 print('chats borrados:',n)
-vuelve(); toca('Historial de chats y atajos',espera=2,calla=True); toca('Mi memoria',espera=3,calla=True); toca('Recordatorios',espera=2,calla=True); m=0
+vuelve(); toca('Historial de chats y atajos',espera=2.5,calla=True); print('cajón:',[t[0] for t in T()][:30]); print('mi memoria:',toca('Mi memoria',espera=3,calla=True)); toca('Recordatorios',espera=2,calla=True); print(T()[:20]); m=0
 for i in range(10):
-    D=[x for x in dump() if x['t']=='Borrar' and x['c'] and x['b'][1]>200]
+    D=[x for x in dump() if x['t'] in ('Borrar','Eliminar') and x['c'] and x['b'][1]>200]
     if not D: break
     pulsa(*centro(D[0]['b']),e=1.2); d=dump(); b=[x for x in d if x['t'].lower() in ('borrar','eliminar') and x['c']]
     if b: pulsa(*centro(b[-1]['b']),e=1.5); m+=1
+    else: print('   diálogo:',[x['t'] for x in d if x['t']][:10]); break
 print('recordatorios borrados:',m); sh('input','keyevent','4'); time.sleep(1.5); vuelve()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e159q2-122905')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('f159-125250')" 2>&1 | tail -3
