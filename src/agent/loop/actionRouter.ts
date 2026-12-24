@@ -18,6 +18,7 @@
 import { classifyPeelingCourtesy } from "./courtesy";
 import { nextOccurrence, type ReminderRepeat } from "../memory/reminderRepeat";
 import { CalcError, evaluateExpression } from "../tools/calc";
+import { wordsToDigits } from "../instant/text";
 
 /** Resultado de una acción de calculadora. */
 export interface CalcAction {
@@ -307,6 +308,17 @@ export interface ReminderAction {
    * real y el caller DEBE avisar con esta nota.
    */
   dstNote?: DstNote;
+  /**
+   * IN-4 (auditoría 2026-12-23): el día y mes dichos sin año ya pasaron
+   * este año y el aviso queda para el año que viene: el caller lo dice.
+   */
+  nextYear?: number;
+  /**
+   * IN-14 (auditoría 2026-12-23): pidió «durante N días» y no caben tantos
+   * avisos sueltos: se crean diarios (sin fin) y el caller DEBE decir que
+   * sonarán hasta que se borren.
+   */
+  untilDays?: number;
 }
 
 const RECURRENCE_RE =
@@ -363,10 +375,43 @@ export function reminderMissingText(userText: string): string | null {
  * avisaba) con «a las 25:00» en el título. Ahora no se crea y el chat
  * lo dice (reminderInvalidWhen).
  */
-let lastInvalidWhen = false;
+let lastInvalidWhen: InvalidWhen | null = null;
 export function reminderInvalidWhen(userText: string, now: Date = new Date()): boolean {
-  lastInvalidWhen = false;
-  if (extractReminderAction(userText, now)) return false;
+  return reminderInvalidReason(userText, now) !== null;
+}
+
+/**
+ * Auditoría 2026-12-23 (IN-4, IN-13, I-06, I-07): por QUÉ no se creó el
+ * recordatorio, para decirlo con verdad. «No reconozco esa hora o
+ * fecha» servía para el 31 de febrero, pero no para «hoy a las 9»
+ * dicho a las 10, para «el martes 28» cuando el 28 es lunes ni para
+ * «a las 9 hora de Madrid».
+ */
+export type WhenProblem =
+  /** La fecha u hora no existe o no se entiende. */
+  | "impossible"
+  /** Ya pasó: ayer, el lunes pasado, hoy a una hora pasada, el 22 de diciembre dicho el 23. */
+  | "past"
+  /** «Hoy» (o la fecha de hoy) sin hora, cuando la de por defecto ya pasó. */
+  | "needTime"
+  /** El día del mes no cae en el día de la semana dicho. */
+  | "weekdayMismatch"
+  /** La hora viene con otra zona horaria («hora de Madrid», «EST»). */
+  | "zone"
+  /** «El año que viene», «next month», «semana que vem», sin día. */
+  | "vague"
+  /** «Dentro de…» más allá del año. */
+  | "tooFar";
+export interface InvalidWhen {
+  kind: WhenProblem;
+  /** weekdayMismatch: el día del mes y los días de la semana (0 = domingo). */
+  day?: number;
+  said?: number;
+  actual?: number;
+}
+export function reminderInvalidReason(userText: string, now: Date = new Date()): InvalidWhen | null {
+  lastInvalidWhen = null;
+  if (extractReminderAction(userText, now)) return null;
   return lastInvalidWhen;
 }
 
@@ -665,11 +710,60 @@ const PAST_WEEKDAY_RE = new RegExp(
   `(?<![\\p{L}])(?:el\\s+|la\\s+|o\\s+|a\\s+)?(${WEEKDAY_NAMES})\\s+(?:pasado|pasada|passado|passada)(?![\\p{L}])|(?<![\\p{L}])last\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?![\\p{L}])`,
   "iu",
 );
-const YESTERDAY_RE = /(?<![\p{L}])(?:ayer|yesterday|ontem)(?![\p{L}])(?!\s+(?:mañana|tomorrow|amanhã))/iu;
+// I-06: «anteayer», «antier» y «anteontem» también son pasado (la
+// frontera de palabra dejaba fuera la palabra entera).
+const YESTERDAY_RE = /(?<![\p{L}])(?:ayer|yesterday|ontem|anteayer|antier|anteontem)(?![\p{L}])(?!\s+(?:mañana|tomorrow|amanhã))/iu;
 const OTHER_DATE_MARKER_RE = new RegExp(
   `(?<![\\p{L}])(?:mañana|tomorrow|amanhã|hoy|today|hoje|próxim[oa]|siguiente|siguiente|next|que\\s+viene)(?![\\p{L}])|(?<![\\p{L}])(?:${WEEKDAY_NAMES})(?![\\p{L}])|(?<![\\d])\\d{1,2}\\s+(?:de\\s+)?(?:${MONTH_WORD})(?![\\p{L}])|(?<![\\d])\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?(?!\\d)|(?<![\\p{L}])(?:en|in|daqui\\s+a)\\s+\\d+\\s*(?:minutos?|horas?|d[ií]as?|semanas?|minutes?|hours?|days?|weeks?)(?![\\p{L}])`,
   "iu",
 );
+
+/**
+ * I-06 (auditoría del 19 dic, resto): «en 0 minutos», «en -5 minutos»,
+ * «dentro de 1000 días», «en 100000 años». El relativo no se leía y el
+ * aviso se guardaba SIN fecha con el desfase en el título.
+ */
+const RELATIVE_ANY_RE =
+  /(?<![\p{L}])(?:en|in|em|daqui\s+a|dentro\s+de|within)\s+(-\s?\d+|\d+|cero|zero)\s*(minutos?|minutes?|mins?|horas?|hours?|hrs?|d[ií]as?|days?|semanas?|weeks?|quincenas?|quinzenas?|fortnights?|meses|mes|m[eê]s|months?|a[ñn]os?|anos?|years?)(?![\p{L}])/iu;
+const RELATIVE_CAP_MS = 366 * 86_400_000;
+function relativeUnitMs(unit: string): number {
+  const u = unit.toLowerCase();
+  if (/^min/.test(u)) return 60_000;
+  if (/^(?:h|hora|hour)/.test(u)) return 3_600_000;
+  if (/^(?:d)/.test(u)) return 86_400_000;
+  if (/^(?:sem|week)/.test(u)) return 7 * 86_400_000;
+  if (/^(?:quin|fort)/.test(u)) return 14 * 86_400_000;
+  if (/^(?:mes|m[eê]s|month)/.test(u)) return 30 * 86_400_000;
+  return 365 * 86_400_000;
+}
+/** Un año escrito de cinco cifras o más de un siglo por delante no es una fecha que pueda sonar. */
+const NAMED_DATE_YEAR_RE = new RegExp(
+  `(?<![\\d])\\d{1,2}\\s+(?:de\\s+)?(?:${MONTH_WORD})\\.?(?![\\p{L}])\\s+(?:de\\s+|del\\s+)?(\\d{4,})(?!\\d)|(?<![\\p{L}])(?:${MONTH_WORD})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?!\\d),?\\s+(?:de\\s+|of\\s+)?(\\d{4,})(?!\\d)|(?<![\\d/])\\d{1,2}\\/\\d{1,2}\\/(\\d{5,})(?!\\d)`,
+  "iu",
+);
+
+/**
+ * La causa por la que la fecha u hora dicha no se puede crear tal cual,
+ * mirada sobre la frase entera (las que dependen de la lectura de la
+ * fecha las da readReminderWhen). Sirve a recordatorios y al calendario.
+ */
+export function whenProblem(text: string, now: Date = new Date()): InvalidWhen | null {
+  if (hasImpossibleWhen(text)) return { kind: "impossible" };
+  const rel = RELATIVE_ANY_RE.exec(text);
+  if (rel) {
+    const raw = rel[1].replace(/\s+/g, "");
+    const n = /^-?\d+$/.test(raw) ? parseInt(raw, 10) : 0;
+    if (n <= 0) return { kind: "impossible" };
+    if (n * relativeUnitMs(rel[2]) > RELATIVE_CAP_MS) return { kind: "tooFar" };
+  }
+  const yr = NAMED_DATE_YEAR_RE.exec(text);
+  if (yr) {
+    const y = Number(yr[1] ?? yr[2] ?? yr[3]);
+    if (!(y <= now.getFullYear() + 100)) return { kind: "impossible" };
+  }
+  if (hasExplicitPastDate(text, now)) return { kind: "past" };
+  return null;
+}
 
 export function hasExplicitPastDate(text: string, now: Date = new Date()): boolean {
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -712,7 +806,16 @@ const REPEAT_NIGHT_RE =
 const REPEAT_DAY_RE =
   /(?<![\p{L}])(?:cada\s+d[ií]a|todos\s+los\s+d[ií]as|diariamente|a\s+diario|every\s*day|each\s+day|daily|todo\s+dia|todos\s+os\s+dias)(?![\p{L}])/iu;
 
-interface RepeatSpec { repeat: ReminderRepeat; weekday?: number; monthDay?: number; cleaned: string; defaultHour: number; period?: "am" | "pm" }
+interface RepeatSpec {
+  repeat: ReminderRepeat;
+  weekday?: number;
+  monthDay?: number;
+  cleaned: string;
+  defaultHour: number;
+  period?: "am" | "pm";
+  /** IN-3: dijo un día de cada mes que no se puede leer («el último día de cada mes», «el 40 de cada mes»): se pregunta, no se inventa. */
+  unreadMonthDay?: true;
+}
 
 // 0.1.35: cada mes / cada año (cumpleaños, alquiler, facturas).
 const REPEAT_YEAR_RE =
@@ -792,11 +895,57 @@ const WEEKDAY_PLURAL_RE = new RegExp(
   "giu",
 );
 
+// IN-3 (auditoría 2026-12-23): el día dicho JUSTO delante de «de cada
+// mes»: «todos los 5 de cada mes», «los días 5 de cada mes», «todo dia
+// 10 de cada mês», «o 5 de cada mês», «pagar 5 de cada mes». Antes solo
+// se leía con «el (día)» delante y el aviso caía el día de hoy con
+// «todos los 5» en el título.
+const DAY_BEFORE_EACH_MONTH_RE =
+  /(?<![\p{L}\d])(?:(?:todos\s+)?(?:los|os)\s+(?:d[ií]as\s+)?|todo\s+dia\s+|(?:el|o)\s+(?:d[ií]a\s+)?|(?:no\s+)?dia\s+)?(\d{1,2})(?:º|°)?\s+(?:de|do)\s+(?:cada|todos\s+(?:los|os))\s+m[eê]s(?:es)?(?![\p{L}])/iu;
+/** «el quince de cada mes», «todo dia dez do mês», «os dias cinco de cada mês». */
+const WORD_DAY_BEFORE_EACH_MONTH_RE =
+  /(?<![\p{L}\d])(?:(?:todos\s+)?(?:los|os)\s+(?:d[ií]as\s+)?|todo\s+dia\s+|(?:el|o)\s+(?:d[ií]a\s+)?|(?:no\s+)?dia\s+)(\p{L}{3,14}(?:\s+(?:y|e)\s+\p{L}{2,6})?)\s+(?:(?:de|do)\s+(?:cada|todos\s+(?:los|os))\s+m[eê]s(?:es)?|do\s+m[eê]s)(?![\p{L}])/iu;
+// «el primero de cada mes», «the first of every month», «o primeiro dia
+// de cada mês»: el día 1. «El último día de cada mes» no se puede
+// programar (la repetición es por número de día): se pregunta.
+const FIRST_OF_EACH_MONTH_RE =
+  /(?<![\p{L}])(?:on\s+)?(?:(?:el|the|o|todos\s+los|todos\s+os)\s+)?(?:primer(?:o|os)?|first|primeiro|primeiros)(?:\s+(?:d[ií]as?|day|dias?))?\s+(?:de|of|do)\s+(?:cada|every|each|todos\s+(?:los|os))\s+(?:mes|month|m[eê]s)(?![\p{L}])/iu;
+const LAST_OF_EACH_MONTH_RE =
+  /(?<![\p{L}])(?:[úu]ltimo|last|pen[úu]ltimo)(?:\s+(?:d[ií]a|day|dia))?\s+(?:de|of|do)\s+(?:cada|every|each|todos\s+(?:los|os)|the)\s+(?:mes|month|m[eê]s)(?![\p{L}])/iu;
+// IN-2: «todo dia 10» (pt), «cada día 5», «todos los días 5»: en Brasil
+// y en el habla de muchos países es «cada mes el día 10». Se crean
+// mensuales solo si el número va pegado y detrás viene la tarea, una
+// hora o el final: «cada día 2 pastillas» o «cada día 5 minutos» siguen
+// siendo diarios.
+const EVERY_DAY_N_RE =
+  /(?<![\p{L}])(?:todo\s+dia|cada\s+d[ií]a|todos\s+los\s+d[ií]as|todos\s+os\s+dias)\s+(\d{1,2})(?:º|°)?(?:\s+(?:de|do|del)\s+(?:cada\s+)?m[eê]s(?![\p{L}]))?(?![\d:.,]\d)(?=\s*(?:$|[,.;!?]|(?:a\s+las?|a\s+la|at|[àa]s?)\s|(?:de|do|del)\s+(?:cada\s+)?m[eê]s(?![\p{L}])|(?:de|para|que)\s+\p{L}+(?:ar|er|ir)(?![\p{L}])|\p{L}*(?:ar|er|ir)(?![\p{L}])))/iu;
+
 /** Detecta una repetición soportada y devuelve la frase sin ella. */
 export function detectReminderRepeat(text: string): RepeatSpec | null {
   const tidy = (s: string) => s.replace(/\s{2,}/g, " ").replace(/(?<!\s)\s+([,.!?])/g, "$1").trim();
   const yr = REPEAT_YEAR_RE.exec(text);
   if (yr) return { repeat: "year", defaultHour: 9, cleaned: tidy(text.replace(REPEAT_YEAR_RE, " ")) };
+  if (LAST_OF_EACH_MONTH_RE.test(text)) return { repeat: "month", defaultHour: 9, cleaned: tidy(text), unreadMonthDay: true };
+  const first = FIRST_OF_EACH_MONTH_RE.exec(text);
+  if (first) {
+    return { repeat: "month", monthDay: 1, defaultHour: 9, cleaned: tidy(text.slice(0, first.index) + " " + text.slice(first.index + first[0].length)) };
+  }
+  const worded = WORD_DAY_BEFORE_EACH_MONTH_RE.exec(text);
+  if (worded) {
+    const plainWord = worded[1].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const digits = [wordsToDigits(plainWord, "es"), wordsToDigits(plainWord, "pt")].find((x) => /^\d{1,2}$/.test(x));
+    if (digits !== undefined) {
+      const n = Number(digits);
+      if (n < 1 || n > 31) return { repeat: "month", defaultHour: 9, cleaned: tidy(text), unreadMonthDay: true };
+      return { repeat: "month", monthDay: n, defaultHour: 9, cleaned: tidy(text.slice(0, worded.index) + " " + text.slice(worded.index + worded[0].length)) };
+    }
+  }
+  const before = DAY_BEFORE_EACH_MONTH_RE.exec(text);
+  if (before) {
+    const n = Number(before[1]);
+    if (n < 1 || n > 31) return { repeat: "month", defaultHour: 9, cleaned: tidy(text), unreadMonthDay: true };
+    return { repeat: "month", monthDay: n, defaultHour: 9, cleaned: tidy(text.slice(0, before.index) + " " + text.slice(before.index + before[0].length)) };
+  }
   const mo0 = REPEAT_MONTH_RE.exec(text);
   if (mo0) {
     let cleaned = text.replace(REPEAT_MONTH_RE, " ");
@@ -808,6 +957,13 @@ export function detectReminderRepeat(text: string): RepeatSpec | null {
       cleaned = cleaned.slice(0, dm.index) + " " + cleaned.slice(dm.index + dm[0].length);
     }
     return { repeat: "month", monthDay, defaultHour: 9, cleaned: tidy(cleaned) };
+  }
+  const everyN = EVERY_DAY_N_RE.exec(text);
+  if (everyN) {
+    const n = Number(everyN[1]);
+    if (n >= 1 && n <= 31) {
+      return { repeat: "month", monthDay: n, defaultHour: 9, cleaned: tidy(text.slice(0, everyN.index) + " " + text.slice(everyN.index + everyN[0].length)) };
+    }
   }
   const wd = REPEAT_WEEKDAY_RE.exec(text);
   // «on monday» es UNA vez; solo el plural («on mondays») se repite.
@@ -894,12 +1050,16 @@ export function normalizeReminderForms(text: string): string {
 function extractReminderActionCore(rawText: string, now: Date): ReminderAction | null {
   const userText = normalizeReminderForms(rawText);
   lastMissingText = null;
-  lastInvalidWhen = false;
+  lastInvalidWhen = null;
   // 0.1.37: un intervalo no soportado manda: una sola vez y aviso honesto,
   // aunque la frase traiga también «todos los días» o «cada lunes».
   if (hasUnsupportedInterval(userText)) return withDstNote(extractReminderCore(userText, now));
   const spec = detectReminderRepeat(userText.trim());
   if (!spec) return withDstNote(extractReminderCore(userText, now));
+  if (spec.unreadMonthDay) {
+    lastInvalidWhen = { kind: "impossible" };
+    return null;
+  }
   const res = extractReminderCore(spec.cleaned, now);
   if (!res) return null;
   // Hora: la que dijo el usuario o la por defecto del ritmo. «cada noche a
@@ -1160,27 +1320,26 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   if (FORGET_OPENING_NEW_RE.test(m[1].trim()) && !opensWithInfinitive(text)) return null;
 
   // CALENDAR-FIX 2026-10-07: parsear fecha/hora del texto.
-  let dueAt = parseReminderDateTime(text, now);
-  if (!dueAt) {
+  let when = readReminderWhen(text, now);
+  if (!when?.iso && !when?.problem) {
     // 0.1.19 (sonda de routing): la hora puede ir ANTES del verbo —
     // "en media hora recuérdame la junta", "mañana recuérdame comprar
     // pan". La regex no está anclada al inicio y ese prefijo se perdía:
     // el recordatorio se creaba con dueAt null y nunca avisaba.
     const prefix = trimmed.slice(0, m.index).trim();
-    if (prefix) dueAt = parseReminderDateTime(prefix, now);
+    if (prefix) when = readReminderWhen(prefix, now) ?? when;
   }
+  let dueAt = when?.iso ?? null;
   // Hora o fecha imposible («a las 25:00», «31 de febrero»): no se
   // guarda un aviso sin hora; el chat dice que esa hora no existe.
   // Con o sin hora válida al lado: «el 31 de febrero a las 10» se
   // guardaba hoy a las 10.
-  if (hasImpossibleWhen(trimmed)) {
-    lastInvalidWhen = true;
-    return null;
-  }
   // I-07: la fecha explícita ya pasada se dice igual que la
   // imposible: no se crea nada en otra fecha ni sin fecha.
-  if (hasExplicitPastDate(trimmed, now)) {
-    lastInvalidWhen = true;
+  // Auditoría 2026-12-23: y cada causa con su nombre (whenProblem).
+  const problem = whenProblem(trimmed, now) ?? (when?.problem ? { kind: when.problem, ...when.detail } : null);
+  if (problem) {
+    lastInvalidWhen = problem;
     return null;
   }
   // 0.1.41 (prueba física): «el viernes a las 6 me recuerdas llamar a mi
@@ -1210,6 +1369,11 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   // 0.1.32: puede haber varios («para el lunes de pagar…» → «para de pagar…»).
   // 0.1.41 (prueba física): «avísame en 20 minutos que saque la ropa» dejaba
   // el título «que saque la ropa»; el «que» de enlace tampoco es contenido.
+  // IN-5 (auditoría 2026-12-23): «recuérdame más tarde llamar a mamá»,
+  // «remind me later to call mom»: «más tarde» no es una hora que se
+  // pueda poner ni parte de lo que hay que recordar. Sin fecha, sale del
+  // título y se pregunta para cuándo.
+  if (!dueAt) text = text.replace(VAGUE_LATER_LEAD_RE, "").replace(VAGUE_LATER_TAIL_RE, "").trim();
   text = text.replace(/^(?:(?:para|de|que|that|to|for|about|sobre|do|da)\s+)+/i, "").trim();
   // 2026-12-23 (tablet): «Avísame en 20 minutos.» dejaba «.» como título
   // cuando la fecha se llevaba todo lo demás. Un signo suelto no es contenido.
@@ -1260,9 +1424,20 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
       .replace(new RegExp(RECURRENCE_RE.source, "giu"), " ")
       .replace(/\s{2,}/g, " ")
       .trim();
-    return { text: clean.length >= 3 ? clean : text, dueAt, recurrenceRequested: true };
+    return withYearNote({ text: clean.length >= 3 ? clean : text, dueAt, recurrenceRequested: true }, when);
   }
-  return { text, dueAt };
+  return withYearNote({ text, dueAt }, when);
+}
+
+/** «más tarde», «luego», «en un rato», «later», «mais tarde», «daqui a pouco»: un cuándo sin hora. */
+const VAGUE_LATER = "m[aá]s\\s+tarde|luego|en\\s+un\\s+rato|dentro\\s+de\\s+un\\s+rato|al\\s+rato|later(?:\\s+on)?|in\\s+a\\s+(?:bit|while)|mais\\s+tarde|daqui\\s+a\\s+pouco|daqui\\s+a\\s+um\\s+tempo|em\\s+breve";
+const VAGUE_LATER_LEAD_RE = new RegExp(`^(?:${VAGUE_LATER})(?![\\p{L}])\\s*,?\\s*`, "iu");
+const VAGUE_LATER_TAIL_RE = new RegExp(`\\s*,?\\s+(?:${VAGUE_LATER})[.!]?$`, "iu");
+
+/** IN-4: la fecha sin año que ya pasó este año queda para el que viene, y se dice. */
+function withYearNote(action: ReminderAction, when: WhenReading | null): ReminderAction {
+  if (when?.nextYear && action.dueAt === when.iso) action.nextYear = when.nextYear;
+  return action;
 }
 
 /**
@@ -1297,7 +1472,7 @@ const WEEKDAY_NUMBER_RE =
 // desnuda («el 15 ene») también es fecha con mes y manda sobre
 // el día de la semana, como la de «de». La frontera tras el mes
 // ya la exigía el patrón («15 marcos» no casa).
-const MONTH_DATE_RE = /\d{1,2}\s+(?:(?:de|of)\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|janeiro|fevereiro|março|marco|maio|junho|julho|setembro|outubro|novembro|dezembro|ene|feb|mar|abr|mai|jun|jul|ago|sep|sept|set|oct|out|nov|dic|jan|fev|apr|aug|dec|dez)(?![\p{L}])|(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}/iu;
+const MONTH_DATE_RE = /\d{1,2}\s+(?:(?:de|of)\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|janeiro|fevereiro|março|marco|maio|junho|julho|setembro|outubro|novembro|dezembro|ene|feb|mar|abr|mai|jun|jul|ago|sep|sept|set|oct|out|nov|dic|jan|fev|apr|aug|dec|dez)(?![\p{L}])|(?<![\p{L}])(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}/iu;
 const DAY_AFTER_TOMORROW_RE = /(?<![\p{L}])(?:pasado\s+ma[ñn]ana|the\s+day\s+after\s+tomorrow|depois\s+de\s+amanh[ãa])(?![\p{L}])/iu;
 /** «el 15» / «on the 15th» / «no dia 15», sin mes detrás ni forma de hora.
  *  0.1.99 (A-C1): un «/N» detrás ya no es «el día suelto»: es la fecha
@@ -1329,7 +1504,9 @@ export function stripDateWords(input: string): string {
   // Solo sale la que readNumericDate fija: la fracción de cocina y
   // la ambigua (que no creó nada) se quedan como texto del usuario.
   const noNumeric = input.replace(/(?<![\p{L}\d])(\d{1,2})\s?h\s?(\d{2})(?!\d)/giu, "$1:$2").replace(
-    /(?:(?<![\p{L}])(?:el|on|no|em)\s+)?(?<![\d/])\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?![\d/])/giu,
+    // IN-13: «no dia 24/12», «el día 24/12»: el «dia» sale con la fecha
+    // (quedaba «no dia jantar» de título).
+    /(?:(?<![\p{L}])(?:el|on|no|em|o)\s+)?(?:(?<![\p{L}])d[ií]a\s+)?(?<![\d/])\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?![\d/])/giu,
     (match) => {
       const r = readNumericDate(match);
       return r && !r.ambiguous && !r.impossible ? "" : match;
@@ -1352,9 +1529,11 @@ export function stripDateWords(input: string): string {
       // «next monday», «na próxima segunda», «el lunes que viene»: solo
       // junto a un día de la semana («la próxima reunión» no se toca).
       .replace(new RegExp(`(?<![\\p{L}])(?:next|pr[oó]xim[oa])\\s+(?=${WEEKDAY_ALT})`, "giu"), "")
-      .replace(new RegExp(`(?:(?<![\\p{L}])(?:el|the|on|na|no)\\s+)?${WEEKDAY_NUMBER_RE.source}(?=\\s+(?:\\p{L}*(?:ar|er|ir|ár|ér|ír)(?![\\p{L}])|to\\s|para\\s|que\\s|de\\s+\\p{L}+(?:ar|er|ir)(?![\\p{L}]))|\\s*$)`, "giu"), "")
+      // IN-13: también delante de la hora («el lunes 28 a las 9 x» dejaba «28 x»).
+      .replace(new RegExp(`(?:(?<![\\p{L}])(?:el|the|on|na|no|este|esta|this)\\s+)?${WEEKDAY_NUMBER_RE.source}(?=\\s+(?:\\p{L}*(?:ar|er|ir|ár|ér|ír)(?![\\p{L}])|to\\s|para\\s|que\\s|de\\s+\\p{L}+(?:ar|er|ir)(?![\\p{L}])|(?:a\\s+las?|a\\s+la|at|às|à)\\s+\\d)|\\s*[,.;!?]|\\s*$)`, "giu"), "")
       .replace(new RegExp(`(?<![\\p{L}])(${WEEKDAY_ALT})\\s+que\\s+viene(?![\\p{L}])`, "giu"), "$1")
-      .replace(/(?:(?<![\p{L}])(?:el|la|the|o|a|na|no|on)\s+)?(?<![\p{L}])(lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|segunda(?:-feira)?|ter[çc]a(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?)(?![\p{L}-])/giu, "")
+      // IN-13: «este viernes», «this friday», «nesta sexta»: el demostrativo sale con el día.
+      .replace(/(?:(?<![\p{L}])(?:el|la|the|o|a|na|no|on|este|esta|this|esse|essa|neste|nesta|nesse|nessa)\s+)?(?<![\p{L}])(lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|segunda(?:-feira)?|ter[çc]a(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?)(?![\p{L}-])/giu, "")
       .replace(DAY_AFTER_TOMORROW_RE_G, "")
       .replace(/(?<![\p{L}])(mañana|manana|tomorrow|hoy|today|amanhã|amanha|hoje)(?![\p{L}])/giu, "")
       .replace(DAY_OF_MONTH_RE_G, "")
@@ -1365,8 +1544,8 @@ export function stripDateWords(input: string): string {
       // 0.1.99 (T-33): la desnuda sin «de» sale igual («15 ene» no
       // deja «ene» en el título); la frontera tras el mes ya la
       // exigía el patrón, así que «15 marcos» sigue sin tocarse.
-      .replace(/(?:(?<![\p{L}])(?:el|em|no|on)\s+)?(?:(?<![\p{L}])(?:d[ií]a)\s+)?(?<![\p{L}\d])\d{1,2}\s+(?:de\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|janeiro|fevereiro|março|marco|maio|junho|julho|setembro|outubro|novembro|dezembro|ene|feb|mar|abr|mai|jun|jul|ago|sep|sept|set|oct|out|nov|dic|jan|fev|apr|aug|dec|dez)\.?(?:\s+de(?:l)?\s+\d{4})?(?![\p{L}])/giu, "")
-      .replace(/(?:(?<![\p{L}])on\s+)?(?<![\p{L}])(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?(?![\p{L}\d])/giu, "")
+      .replace(/(?:(?<![\p{L}])(?:el|em|no|on)\s+)?(?:(?<![\p{L}])(?:d[ií]a)\s+)?(?<![\p{L}\d])\d{1,2}\s+(?:de\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|janeiro|fevereiro|março|marco|maio|junho|julho|setembro|outubro|novembro|dezembro|ene|feb|mar|abr|mai|jun|jul|ago|sep|sept|set|oct|out|nov|dic|jan|fev|apr|aug|dec|dez)\.?(?:\s+de(?:l)?\s+\d{4}(?!\d)|\s+(?:del\s+a[ñn]o\s+que\s+viene|del\s+pr[oó]ximo\s+a[ñn]o|do\s+ano\s+que\s+vem|do\s+pr[oó]ximo\s+ano|next\s+year))?(?![\p{L}])/giu, "")
+      .replace(/(?:(?<![\p{L}])on\s+)?(?<![\p{L}])(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4}|,?\s+next\s+year)?(?![\p{L}\d])/giu, "")
       .replace(/\ba\s+las\s+\d{1,2}(:\d{2})?\s*(am|pm)?\b(?:\s*(?:y\s+(?:media|cuarto)|menos\s+(?:un\s+)?cuarto))?/gi, "")
       // B14: el singular «a la 1» / «à 1», espejo de las dos anteriores.
       .replace(/\ba\s+la\s+\d{1,2}(:\d{2})?\s*(am|pm)?\b(?:\s*(?:y\s+(?:media|cuarto)|menos\s+(?:un\s+)?cuarto))?/gi, "")
@@ -1396,7 +1575,9 @@ export function stripDateWords(input: string): string {
       // en letra, sale del texto como salen los demás relativos.
       .replace(/\bdaqui\s+a\s+\d+\s*(minutos?|min|horas?|h|dias?|d|semanas?|quinzenas?)\b/gi, "")
       .replace(/\bdaqui\s+a\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito|nove|dez|quinze|vinte|trinta|meia)\s*(minutos?|min|horas?|h|dias?|d|semanas?|quinzenas?)\b/gi, "")
-      .replace(/\b(?:en|in|dentro\s+de|within)\s+(uno|una|one|an?|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten|once|eleven|doce|twelve|quince|fifteen|veinte|twenty|treinta|thirty|media|half)\s*(?:an?\s+)?(minutos?|minutes?|min|horas?|hours?|hrs?|h|d[ií]as?|days?|d|semanas?|weeks?|w|quincenas?|quinzenas?|fortnights?)\b/gi, "")
+      .replace(/\b(?:en|in|dentro\s+de|within)\s+(uno|una|un|one|an?|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten|once|eleven|doce|twelve|quince|fifteen|veinte|twenty|treinta|thirty|media|half)\s*(?:an?\s+)?(minutos?|minutes?|min|horas?|hours?|hrs?|h|d[ií]as?|days?|d|semanas?|weeks?|w|quincenas?|quinzenas?|fortnights?)\b/gi, "")
+      // IN-13: el relativo en meses o años («en un mes», «in a year», «daqui a um mês») sale igual.
+      .replace(/(?<![\p{L}])(?:en|in|em|daqui\s+a|dentro\s+de|within)\s+(?:\d+|uno|una|un|um|uma|one|an?|dos|two|dois|duas|tres|tr[eê]s|three|cuatro|four|quatro|cinco|five|seis|six|siete|sete|seven|ocho|oito|eight|nueve|nove|nine|diez|dez|ten|once|onze|eleven|doce|doze|twelve)\s*(?:an?\s+)?(?:meses|mes|m[eê]s|months?|a[ñn]os?|anos?|years?)(?![\p{L}])/giu, "")
       // «el viernes 10:30 llamar»: la hora con minutos sale del título.
       .replace(/(?<![\d:./])\d{1,2}:\d{2}(?![\d:])\s*(?:am|pm)?/gi, "")
       // M3 FIX: limpiar hora suelta después de día ("el viernes 10" → el 10 es la hora).
@@ -1454,11 +1635,15 @@ function parseRelativeDetailed(t: string, now: Date): RelativeReading | null {
   // (one|una|um sí; a|an no) y «in a week» creaba el aviso MAÑANA;
   // y la quincena/fortnight/quinzena no existía como unidad en
   // ningún idioma y también salía mañana. Quincena = 14 días.
-  const m = /\b(?:en|in|em|daqui a|dentro\s+de|within)\s+(\d+|uno|una|one|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten|once|eleven|doce|twelve|quince|fifteen|veinte|twenty|treinta|thirty|media|half|um|uma|dois|duas|três|quatro|sete|oito|nove|dez|onze|doze|quinze|vinte|trinta|meia|an?)\s*(?:an?\s+)?(minutos?|minutes?|min|horas?|hours?|hrs?|h|d[ií]as?|days?|d|semanas?|weeks?|w|quincenas?|quinzenas?|fortnights?)\b/i.exec(t);
+  // IN-13 (auditoría 2026-12-23): «en un mes», «in a month», «daqui a
+  // um mês», «dentro de 1 año» quedaban sin fecha con las palabras en el
+  // título; el mes y el año entran como unidades (el tope de un año
+  // sigue), y «un» como cantidad («en un minuto» tampoco se leía).
+  const m = /(?<![\p{L}])(?:en|in|em|daqui a|dentro\s+de|within)\s+(\d+|uno|una|un|one|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten|once|eleven|doce|twelve|quince|fifteen|veinte|twenty|treinta|thirty|media|half|um|uma|dois|duas|três|quatro|sete|oito|nove|dez|onze|doze|quinze|vinte|trinta|meia|an?)\s*(?:an?\s+)?(minutos?|minutes?|min|horas?|hours?|hrs?|h|d[ií]as?|days?|d|semanas?|weeks?|w|quincenas?|quinzenas?|fortnights?|meses|mes|m[eê]s|months?|a[ñn]os?|anos?|years?)(?![\p{L}])/iu.exec(t);
   if (!m) return null;
 
   const rawNum = m[1].toLowerCase();
-  const n = /^\d+$/.test(rawNum) ? parseInt(rawNum, 10) : rawNum === "a" || rawNum === "an" ? 1 : NUMBER_WORDS[rawNum];
+  const n = /^\d+$/.test(rawNum) ? parseInt(rawNum, 10) : rawNum === "a" || rawNum === "an" || rawNum === "un" ? 1 : NUMBER_WORDS[rawNum];
   if (n === undefined || n <= 0) return null;
 
   const unit = m[2].toLowerCase();
@@ -1497,6 +1682,15 @@ function parseRelativeDetailed(t: string, now: Date): RelativeReading | null {
   } else if (/^(?:quincenas?|quinzenas?|fortnights?)$/.test(unit)) {
     // 0.1.99 (A-M6): la quincena son 14 días en los tres idiomas.
     target.setDate(target.getDate() + n * 14);
+    dayScale = true;
+  } else if (/^(?:meses|mes|m[eê]s|months?)$/.test(unit) || /^(?:a[ñn]os?|anos?|years?)$/.test(unit)) {
+    // El mismo día del mes (o el último, si ese mes es más corto: el 31
+    // de enero más un mes es el 28 de febrero, no el 3 de marzo).
+    const months = /^(?:a[ñn]|ano|year)/.test(unit) ? n * 12 : n;
+    const day = target.getDate();
+    target.setDate(1);
+    target.setMonth(target.getMonth() + months);
+    target.setDate(Math.min(day, new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()));
     dayScale = true;
   } else {
     return null;
@@ -1919,13 +2113,91 @@ function isAmbiguousWallTime(d: Date): boolean {
  * Devuelve ISO string o null si no hay fecha clara.
  */
 export function parseReminderDateTime(text: string, now: Date = new Date()): string | null {
+  return readReminderWhen(text, now)?.iso ?? null;
+}
+
+/**
+ * Lo que parseReminderDateTime lee, con lo que hay que decir de ello
+ * (auditoría 2026-12-23): `iso` es el instante que se crearía, como
+ * siempre; `problem` dice por qué NO se debe crear sin preguntar (hoy a
+ * una hora ya pasada, una fecha de hace unos días, un día de la semana
+ * que no casa con el número, otra zona horaria, «el año que viene» sin
+ * día); `nextYear`, que la fecha sin año ya pasó este año y queda para
+ * ese año.
+ */
+export interface WhenReading {
+  iso: string | null;
+  problem?: WhenProblem;
+  detail?: { day?: number; said?: number; actual?: number };
+  nextYear?: number;
+}
+
+const DAY_MS = 86_400_000;
+/** Hasta cuántos días atrás una fecha sin año se toma por un despiste y se pregunta (más allá, es la del año que viene). */
+const RECENT_PAST_DAYS = 7;
+
+/** IN-13: «a las 9 hora de Madrid», «at 9 am EST», «às 9 horário de Brasília». */
+const ZONE_PLACES =
+  "espa[ñn]a|madrid|canarias|peninsular|m[ée]xico|ciudad\\s+de\\s+m[ée]xico|colombia|bogot[áa]|argentina|buenos\\s+aires|chile|santiago|per[úu]|lima|venezuela|caracas|ecuador|quito|guatemala|honduras|el\\s+salvador|nicaragua|costa\\s+rica|panam[áa]|cuba|la\\s+habana|rep[úu]blica\\s+dominicana|puerto\\s+rico|uruguay|montevideo|paraguay|asunci[óo]n|bolivia|la\\s+paz|miami|nueva\\s+york|nova\\s+york|new\\s+york|los\\s+[áa]ngeles|londres|par[íi]s|bras[íi]lia|brasil|s[ãa]o\\s+paulo|rio|lisboa|portugal|angola|mo[çc]ambique|tokio|china|utc|gmt|greenwich|zulu|el\\s+centro|el\\s+este|el\\s+pac[íi]fico|la\\s+monta[ñn]a|el\\s+atl[áa]ntico";
+const ZONE_RE = new RegExp(
+  `(?<![\\p{L}])(?:(?:hora|horario|hor[áa]rio)\\s+(?:oficial\\s+)?(?:de\\s+|del\\s+|da\\s+|do\\s+)?(?:${ZONE_PLACES})(?![\\p{L}])|(?:eastern|pacific|central|mountain|atlantic|new\\s+york|london|madrid|paris|tokyo|brazil|brasilia|mexico\\s+city|uk|us|utc|gmt)\\s+time(?![\\p{L}])|(?:est|edt|pst|pdt|cst|cdt|mst|mdt|gmt|utc|cet|cest|brt)(?:\\s*[+-]\\s*\\d{1,2})?(?![\\p{L}]))`,
+  "iu",
+);
+/** Las siglas que también son palabras («ART», «PET», «WET») solo cuentan en mayúsculas. */
+const ZONE_UPPER_RE = /(?<![\p{L}])(?:ET|PT|CT|MT|AKST|AKDT|HST|BST|WET|WEST|ART|COT|PET|CLT|VET|AST|ADT)(?:\s*[+-]\s*\d{1,2})?(?![\p{L}])/u;
+export function hasNamedTimeZone(text: string): boolean {
+  return ZONE_RE.test(text) || ZONE_UPPER_RE.test(text);
+}
+const ZONE_RE_G = new RegExp(ZONE_RE.source, "giu");
+const ZONE_UPPER_RE_G = new RegExp(ZONE_UPPER_RE.source, "gu");
+/** La frase sin la zona horaria nombrada (para ver si lo demás es solo un momento). */
+export function stripNamedTimeZone(text: string): string {
+  return text.replace(ZONE_RE_G, " ").replace(ZONE_UPPER_RE_G, " ");
+}
+
+/** IN-13: «el año que viene», «next month», «semana que vem» sin día: no es una fecha. */
+const VAGUE_WHEN_RE =
+  /(?<![\p{L}])(?:(?:el|al|para\s+el)\s+a[ñn]o\s+que\s+viene|(?:el|al|para\s+el)\s+pr[oó]ximo\s+a[ñn]o|next\s+year|(?:no|o|para\s+o)\s+ano\s+que\s+vem|(?:no|o|para\s+o)\s+pr[oó]ximo\s+ano|(?:el|al|para\s+el)\s+mes\s+que\s+viene|(?:el|al|para\s+el)\s+pr[oó]ximo\s+mes|next\s+month|(?:no|o|para\s+o)\s+m[eê]s\s+que\s+vem|(?:no|o|para\s+o)\s+pr[oó]ximo\s+m[eê]s|(?:la|para\s+la)\s+semana\s+que\s+viene|(?:la|para\s+la)\s+pr[oó]xima\s+semana|next\s+week|(?:na|a|para\s+a)\s+semana\s+que\s+vem|(?:na|a|para\s+a)\s+pr[oó]xima\s+semana)(?![\p{L}])/iu;
+
+/** «el 1 de enero del año que viene» → «el 1 de enero de 2027». */
+const NAMED_NEXT_YEAR_RE = new RegExp(
+  `((?<![\\d])\\d{1,2}\\s+(?:de\\s+)?(?:${MONTH_WORD})\\.?)\\s+(?:del\\s+a[ñn]o\\s+que\\s+viene|del\\s+pr[oó]ximo\\s+a[ñn]o|do\\s+ano\\s+que\\s+vem|do\\s+pr[oó]ximo\\s+ano|next\\s+year)(?![\\p{L}])`,
+  "giu",
+);
+const NAMED_NEXT_YEAR_EN_RE =
+  /((?<![\p{L}])(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}(?:st|nd|rd|th)?(?!\d)),?\s+next\s+year(?![\p{L}])/giu;
+
+/**
+ * ¿«Hoy» es aquí la fecha del aviso? En «a las 9 lo de hoy» o «las
+ * noticias de hoy» es contenido; en «hoy a las 9» y «a las 9 de hoy»,
+ * la fecha.
+ */
+function todayIsTheDate(t: string): boolean {
+  for (const m of t.matchAll(/(?<![\p{L}])(?:hoy|today|hoje)(?![\p{L}])/giu)) {
+    const before = t.slice(Math.max(0, (m.index ?? 0) - 16), m.index);
+    if (/(?:^|\s)(?:lo|la|las|los|el|of|from|since|than|desde|que|for)\s+(?:de\s+)?$/iu.test(before)) continue;
+    if (/(?:^|\s)(?:de|del|do|da)\s+$/iu.test(before) && !/\d\s*(?:am|pm|h)?\s+(?:de|del|do|da)\s+$/iu.test(before)) continue;
+    return true;
+  }
+  return false;
+}
+
+/** Lo mismo que parseReminderDateTime, con lo que hay que avisar (ver WhenReading). */
+export function readReminderWhen(text: string, now: Date = new Date()): WhenReading | null {
   // X-09: «14h30» → «14:30», también para el calendario.
   const full = text.toLowerCase().replace(/(?<![\p{L}\d])(\d{1,2})\s?h\s?(\d{2})(?!\d)/gu, "$1:$2");
   const period = dayPeriod(full);
   const noon = new RegExp(NOON_RE.source, "iu").test(full);
   const midnight = new RegExp(MIDNIGHT_RE.source, "iu").test(full);
   // "de la mañana" no es "tomorrow": se quita antes de buscar el día.
-  const t = full.replace(AM_PERIOD_RE, " ").replace(PM_PERIOD_RE, " ");
+  // IN-13: «del año que viene» tras una fecha es el año siguiente escrito.
+  const nextYearNum = now.getFullYear() + 1;
+  const t = full
+    .replace(AM_PERIOD_RE, " ")
+    .replace(PM_PERIOD_RE, " ")
+    .replace(NAMED_NEXT_YEAR_RE, `$1 de ${nextYearNum}`)
+    .replace(NAMED_NEXT_YEAR_EN_RE, `$1, ${nextYearNum}`);
+  const read = (d: Date, extra?: Omit<WhenReading, "iso">): WhenReading => ({ iso: d.toISOString(), ...extra });
   // `now` is a parameter so callers that already have a reference time
   // (toolRouter's extractToolAction) and tests get dates relative to it,
   // not to the real clock.
@@ -1947,10 +2219,10 @@ export function parseReminderDateTime(text: string, now: Date = new Date()): str
       if (clock.timeMatch || clock.wordClock || noon || midnight) {
         const target = new Date(relative.date);
         if (!applyClock(target, { ...clock, noon, midnight, period, full })) return null;
-        return target.toISOString();
+        return read(target, hasNamedTimeZone(text) ? { problem: "zone" } : undefined);
       }
     }
-    return relative.date.toISOString();
+    return read(relative.date);
   }
 
   // Días de la semana → próximo día futuro.
@@ -1968,6 +2240,8 @@ export function parseReminderDateTime(text: string, now: Date = new Date()): str
 
   let targetDate: Date | null = null;
   let explicitYear = false;
+  // Auditoría 2026-12-23 (I-07): el día lo fijó «hoy» (o «esta tarde»).
+  let fromToday = false;
   // Auditoría completa 2026-10-31 (F1 M-1): día y mes nombrados sin año
   // («el 15 de marzo»). Si su hora ya pasó hoy, su próxima ocurrencia
   // es el año que viene, no mañana: el rollover genérico de abajo
@@ -1995,6 +2269,7 @@ export function parseReminderDateTime(text: string, now: Date = new Date()): str
   // "hoy" / "today"
   else if (/\b(hoy|today|hoje)\b/.test(t)) {
     targetDate = new Date(now);
+    fromToday = todayIsTheDate(t);
   }
   // Pruebas adversarias del 2026-11-03: «el viernes 10» es el viernes día
   // 10 si existe en los próximos 60 días; si no, el 10 es la hora («el
@@ -2012,6 +2287,20 @@ export function parseReminderDateTime(text: string, now: Date = new Date()): str
     // pastillas» son dos pastillas, no las 2.
     const after = t.slice((weekdayNumber.index ?? 0) + weekdayNumber[0].length).trim();
     const looksLikeTask = /^(?:\p{L}*(?:ar|er|ir|ár|ér|ír)(?![\p{L}])|to\s|para\s|que\s|de\s+\p{L}+(?:ar|er|ir)(?![\p{L}])|$)/iu.test(after);
+    // IN-13 (auditoría 2026-12-23): «el martes 28 a las 9» con el 28 en
+    // lunes. Con otra hora escrita el número no puede ser la hora, y un
+    // número que no es hora (más de 23) delante de la tarea tampoco: es
+    // un día del mes que no casa con el de la semana. Antes se elegía el
+    // martes 29 en silencio con «28» en el título; ahora se pregunta.
+    const otherClock = /(?:a\s+las?|a\s+la|at|às|à)\s+\d|(?<![\d:])\d{1,2}:\d{2}|(?<![\p{L}])(?:mediod[ií]a|noon|meio-dia|medianoche|midnight|meia-noite)(?![\p{L}])/iu.test(after);
+    if (!targetDate && dayNum !== undefined && n >= 1 && n <= 31 && (otherClock || (n > 23 && looksLikeTask))) {
+      let actual: number | undefined;
+      for (let k = 0; k <= 62 && actual === undefined; k++) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k);
+        if (d.getDate() === n) actual = d.getDay();
+      }
+      return { iso: null, problem: "weekdayMismatch", detail: { day: n, said: dayNum, actual } };
+    }
     if (!targetDate && dayNum !== undefined) {
       // Sin ese día del mes cerca: el próximo día de la semana; el número
       // es la hora solo si sigue la tarea («el lunes 2 pastillas»: el día
@@ -2062,15 +2351,20 @@ export function parseReminderDateTime(text: string, now: Date = new Date()): str
     // con «de» queda como estaba.
     const MESES_DIA_RE =
       "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|janeiro|fevereiro|março|marco|maio|junho|julho|setembro|outubro|novembro|dezembro|ene|feb|mar|abr|mai|jun|jul|ago|sep|sept|set|oct|out|nov|dic|jan|fev|apr|aug|dec|dez";
+    // IN-1 (auditoría 2026-12-23): la rama con «de» también exige la
+    // frontera tras el mes. Sin ella, «às 19 de jantar» era el 19 de
+    // enero («jan»), «a las 10 de abrir la tienda» el 10 de abril y
+    // «às 9 de juntar» el 9 de junio: el aviso de esta noche no sonaba
+    // y aparecía otro meses después.
     const mEs = new RegExp(
-      `(\\d{1,2})\\s+(?:de|of)\\s+(${MESES_DIA_RE})(?:\\s+de(?:l)?\\s+(\\d{4}))?|(\\d{1,2})\\s+(${MESES_DIA_RE})\\.?(?![\\p{L}])(?:\\s+de(?:l)?\\s+(\\d{4}))?`,
+      `(?<![\\d])(\\d{1,2})\\s+(?:de|of)\\s+(${MESES_DIA_RE})\\.?(?![\\p{L}])(?:\\s+de(?:l)?\\s+(\\d{4})(?!\\d))?|(?<![\\d])(\\d{1,2})\\s+(${MESES_DIA_RE})\\.?(?![\\p{L}])(?:\\s+de(?:l)?\\s+(\\d{4})(?!\\d))?`,
       "iu",
     ).exec(t);
     // 0.1.99 (T-28, H-Z4-3): la abreviatura EN con punto («Jan. 15»,
     // «Sept. 15», la forma corriente en EE. UU.) parsea igual que sin
     // punto; el punto quedaba entre el mes y el día y la vía de
     // recordatorio no veía la fecha (dueAt null, la sordera de M-08).
-    const mEn = /(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?/i.exec(t);
+    const mEn = /(?<![\p{L}])(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?!\d)(?:,?\s+(\d{4})(?!\d))?/iu.exec(t);
     let month: number | undefined, day: number | undefined, year: number | undefined;
     let bareNamedDate = false;
     if (mEs) {
@@ -2172,6 +2466,7 @@ export function parseReminderDateTime(text: string, now: Date = new Date()): str
   // lo hacía por «hoje»; el español y el inglés quedaban sin fecha).
   if (!targetDate && THIS_PERIOD_RE.test(full)) {
     targetDate = new Date(now);
+    fromToday = true;
   }
 
   // TESTFIX-2026-10-08: hora suelta sin día ("a las 6:02", "at 6:02pm").
@@ -2187,7 +2482,7 @@ export function parseReminderDateTime(text: string, now: Date = new Date()): str
     targetDate = new Date(now);
   }
 
-  if (!targetDate) return null;
+  if (!targetDate) return VAGUE_WHEN_RE.test(full) ? { iso: null, problem: "vague" } : null;
 
   // Hora: "a las 10", "at 10am", "a las 10:30", «a las cinco»…
   const clockOut: { requested?: { h: number; mi: number } } = {};
@@ -2232,6 +2527,29 @@ export function parseReminderDateTime(text: string, now: Date = new Date()): str
     evening.setHours(targetDate.getHours() + 12);
     if (evening.getTime() > now.getTime()) targetDate = evening;
   }
+
+  // Auditoría 2026-12-23 (I-07, IN-4): una hora de hoy que ya pasó, o un
+  // día y mes de hace unos días, no saltan en silencio a mañana o al año
+  // que viene: se pregunta. Sin hora escrita, lo que pasó es la hora por
+  // defecto, y se pide la hora («hoy» a secas a las 10 de la mañana).
+  const clockSaid = Boolean(timeMatch || wordClock || noon);
+  let problem: WhenProblem | undefined;
+  if (fromToday && !explicitYear && targetDate.getTime() <= now.getTime()) {
+    problem = clockSaid ? "past" : "needTime";
+  } else if (namedMonthDay && !explicitYear) {
+    const { month, day } = namedMonthDay;
+    let last: Date | null = null;
+    for (const y of [now.getFullYear(), now.getFullYear() - 1]) {
+      const d = new Date(y, month, day, targetDate.getHours(), targetDate.getMinutes());
+      if (d.getMonth() !== month || d.getDate() !== day || d.getTime() > now.getTime()) continue;
+      if (!last || d.getTime() > last.getTime()) last = d;
+    }
+    if (last && now.getTime() - last.getTime() <= RECENT_PAST_DAYS * DAY_MS) {
+      const sameDay = last.getFullYear() === now.getFullYear() && last.getMonth() === now.getMonth() && last.getDate() === now.getDate();
+      problem = sameDay && !clockSaid ? "needTime" : "past";
+    }
+  }
+  if (!problem && (timeMatch || wordClock || noon || midnight) && hasNamedTimeZone(text)) problem = "zone";
 
   // Fecha con año explícito que ya pasó: no se inventa otra.
   if (explicitYear && targetDate.getTime() <= now.getTime()) return null;
@@ -2278,7 +2596,14 @@ export function parseReminderDateTime(text: string, now: Date = new Date()): str
     dstNoteByResult.set(targetDate.toISOString(), dstCandidate.note);
   }
 
-  return targetDate.toISOString();
+  // IN-4: la fecha sin año que ya pasó este año queda para el siguiente,
+  // y lo que se crea lo dice (más de medio año de espera no se da por
+  // supuesto en silencio; «el 15 de enero» dicho en diciembre, sí).
+  const nextYear =
+    namedMonthDay && !explicitYear && !problem && targetDate.getFullYear() > now.getFullYear() && targetDate.getTime() - now.getTime() > 183 * DAY_MS
+      ? targetDate.getFullYear()
+      : undefined;
+  return read(targetDate, { ...(problem ? { problem } : {}), ...(nextYear ? { nextYear } : {}) });
 }
 
 /** Resultado de una acción de planificación semanal. */

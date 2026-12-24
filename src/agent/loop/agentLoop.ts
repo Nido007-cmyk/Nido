@@ -24,8 +24,8 @@
  */
 
 import { durationLabel } from "../instant/clock";
-import { didSomething, gateActionClaims } from "./actionClaims";
-import { expandReminders, multiReminderText } from "./reminderMulti";
+import { gateActionClaims } from "./actionClaims";
+import { durationWithoutTime, expandReminders, multiReminderText } from "./reminderMulti";
 import { normalizeForRouting } from "./routingText";
 import { readNumbers } from "./numberReading";
 import { estimateTokens } from "./contextBudget";
@@ -53,6 +53,7 @@ import {
   choiceTurnKind,
   resolveChoiceReply,
   routerMessage,
+  invalidWhenMessage,
   runToolAction,
   toolForAction,
   type RouterLang,
@@ -357,7 +358,7 @@ async function runAgentLoopCore(
   // como la solución más confiable para modelos sub-1B.
   // ACTION-ROUTER 2026-10-07: calculadora y recordatorios antes que memoria
   // (el modelo 0.5B no siempre genera el tool call para acciones simples).
-  const { extractCalcAction, extractReminderAction, reminderMissingText, reminderInvalidWhen, extractTimerAction, timerOutOfRange, extractWeeklyPlanAction, generateWeeklyPlan, detectReminderRepeat } = await import("./actionRouter");
+  const { extractCalcAction, extractReminderAction, reminderMissingText, reminderInvalidReason, extractTimerAction, timerOutOfRange, extractWeeklyPlanAction, generateWeeklyPlan, detectReminderRepeat } = await import("./actionRouter");
   // Permisos del usuario: con la herramienta apagada no hay atajo; el turno
   // sigue al modelo y el despachador la rechaza.
   const fastPathAllowed = (tool: string): boolean =>
@@ -654,7 +655,7 @@ async function runAgentLoopCore(
       return { response: routerMessage("reminderSaveFailed", lang), intent, toolUses: [{ name: "create_reminder", result: "Error: no se guardó ningún recordatorio.", ok: false }] };
     }
     return {
-      response: multiReminderText(done, failed, lang),
+      response: multiReminderText(done, failed, lang, multiReminders.find((a) => a.untilDays)?.untilDays),
       intent,
       toolUses: done.map((d) => ({ name: "create_reminder", result: `Recordatorio creado vía pre-router determinístico: «${d.text}» (${d.when.trim()}).`, ok: true })),
     };
@@ -673,13 +674,22 @@ async function runAgentLoopCore(
     }
   }
   const reminderLang: RouterLang = options.lang === "en" || options.lang === "pt" ? options.lang : "es";
+  // IN-14 (auditoría 2026-12-23): «durante 7 días» sin hora se guardaba
+  // como un aviso de una vez, sin hora y con la duración en el título.
+  if (reminderAction && !reminderAction.dueAt && !fillWithRepeat && !starterFill) {
+    const days = durationWithoutTime(userText);
+    if (days) return { response: routerMessage("reminderDurationAskTime", reminderLang, { days: String(days) }), intent, toolUses: [], deterministic: true };
+  }
   // 0.1.32: fecha sin contenido («ponme un recordatorio para el lunes»):
   // se pregunta qué recordar en vez de mandar el turno al modelo.
   if (!reminderAction && fastPathAllowed("create_reminder")) {
     // «recuérdame a las 25:00…», «el 31 de febrero…»: no se guarda un
     // aviso sin hora que nunca sonaría; se dice y se pide de nuevo.
-    if (reminderInvalidWhen(userText)) {
-      return { response: routerMessage("reminderInvalidWhen", reminderLang), intent, toolUses: [], deterministic: true };
+    // Auditoría 2026-12-23: y se dice por qué (ya pasó, el día de la
+    // semana no casa, otra zona horaria…), no siempre «no la reconozco».
+    const invalidReason = reminderInvalidReason(userText);
+    if (invalidReason) {
+      return { response: invalidWhenMessage(invalidReason, reminderLang, "reminder"), intent, toolUses: [], deterministic: true };
     }
     const missingDue = reminderMissingText(userText);
     if (missingDue) {
@@ -767,11 +777,14 @@ async function runAgentLoopCore(
           actual: reminderAction.dstNote.actual,
         })
       : "";
+    // IN-4 (auditoría 2026-12-23): la fecha sin año que ya pasó este año
+    // queda para el que viene, y se dice.
+    const yearNote = reminderAction.nextYear ? routerMessage("whenNextYearNote", reminderLang, { year: String(reminderAction.nextYear) }) : "";
     return {
       response:
         (dateStr
           ? routerMessage("reminderSet", reminderLang, { when: dateStr, text: reminder.text }) + aviso
-          : routerMessage("reminderSavedAskWhen", reminderLang, { text: reminder.text })) + oneTimeNote + dstNote,
+          : routerMessage("reminderSavedAskWhen", reminderLang, { text: reminder.text })) + oneTimeNote + dstNote + yearNote,
       intent,
       toolUses: [
         {
@@ -1148,7 +1161,7 @@ async function runAgentLoopCore(
   // T-10 (0.1.99).
   const closeTurn = (): AgentLoopResult => {
     const base = appendMutationConfirmation(
-      gateActionClaims(finalizeResponse(lastText) ?? safeFallback(), userText, didSomething(toolUses), options.lang),
+      gateActionClaims(finalizeResponse(lastText) ?? safeFallback(), userText, toolUses, options.lang),
       toolUses,
       options.lang ?? "es",
     );
@@ -1377,7 +1390,7 @@ async function runAgentLoopCore(
         continue;
       }
       const final = finalizeResponse(text);
-      if (final !== null) return { response: appendMutationConfirmation(gateActionClaims(final, userText, didSomething(toolUses), options.lang), toolUses, options.lang ?? "es"), intent, toolUses };
+      if (final !== null) return { response: appendMutationConfirmation(gateActionClaims(final, userText, toolUses, options.lang), toolUses, options.lang ?? "es"), intent, toolUses };
       // T-echo-2026-10-06: el modelo solo repitió la directiva interna.
       // Un único reintento con instrucción mínima; si falla, respuesta segura.
       // m-28 (T-10, 0.1.99): la regeneración puede traer la llamada que
