@@ -67,3 +67,23 @@ export async function noSourcesNote(query: string, uiLang: EssentialsLang): Prom
     return true;
   }
 }
+
+const foldName = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+/**
+ * IN-12: el texto de NIDO Esencial cuyo título u otro nombre es exactamente
+ * `word` (sin mayúsculas ni acentos), o null. Lo usa la advertencia de
+ * alergias (agent/loop/careMemory.ts) para citar lo que dice la enciclopedia.
+ */
+export async function essentialByName(word: string, lang: EssentialsLang): Promise<{ title: string; body: string } | null> {
+  const w = word.replace(/[^\p{L}\p{N}-]/gu, "");
+  if (w.length < 3) return null;
+  try {
+    const want = foldName(w);
+    const hit = (await topics([w], lang)).find((t) => t.names.some((n) => foldName(n) === want));
+    return hit ? { title: hit.title, body: hit.body } : null;
+  } catch (e) {
+    console.warn("[essentialsLookup]", e instanceof Error ? e.message : String(e));
+    return null;
+  }
+}

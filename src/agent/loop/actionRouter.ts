@@ -26,6 +26,8 @@ export interface CalcAction {
   result: number;
   /** The user wrote decimals with a comma ("2,5"): answer the same way. */
   decimalComma?: boolean;
+  /** I-12 (resto): la cuenta normalizada que se evaluó («2^1000»), para saber si es exacta. */
+  evaluated?: string;
   /**
    * Pruebas adversarias del 2026-11-03: «cuánto es 10/0» caía al modelo.
    * La división entre cero no tiene resultado; la respuesta lo dice.
@@ -252,7 +254,9 @@ export function extractCalcAction(userText: string): CalcAction | null {
       return null;
     }
     // Se muestra como lo escribió el usuario ("15% de 200 = 30").
-    return /\d,\d/.test(shown) ? { expression: shown, result, decimalComma: true } : { expression: shown, result };
+    // I-12 (resto): `evaluated` es la cuenta que se evaluó, para saber si un
+    // entero de más de 2^53 es exacto (showCalcResult).
+    return /\d,\d/.test(shown) ? { expression: shown, result, decimalComma: true, evaluated: expr } : { expression: shown, result, evaluated: expr };
   } catch (e) {
     // El evaluador lanza «división entre cero» (también «100/(5-5)»).
     if (e instanceof Error && /divisi[oó]n entre cero/.test(e.message)) {
@@ -1786,6 +1790,12 @@ function parseTimerDuration(raw: string): number | null {
     }
   }
   if (components === 0 || total <= 0) return null;
+  // I-12 (resto): «0.0001 segundos» ponía un temporizador de 0,1 ms. Por
+  // debajo de un segundo no hay cuenta atrás: se dice como la de cero.
+  if (total < 1000) {
+    lastTimerRange = "zero";
+    return null;
+  }
   // Más de 24 h no es un temporizador: es un recordatorio.
   if (total > 24 * 3_600_000) {
     lastTimerRange = "tooLong";
