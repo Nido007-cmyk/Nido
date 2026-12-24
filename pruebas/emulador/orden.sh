@@ -1,4 +1,4 @@
-# pt160-171607
+# cielo-173344
 [ "$GITHUB_SHA" = "ca65cf28466ed98fd90c1ab0871579aafd990cac" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,24 +166,11 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Cambiar a portugués y recorrer pestañas y Ajustes
-vuelve(); pestana('ajustes'); arriba(5)
-for _ in range(4):
-    if toca('Language',espera=3,calla=True): break
-    desliza(1500,700,e=1.2)
-time.sleep(1); toca('Português',espera=4)
-time.sleep(3)
-for tab in ['chat','emergencia','biblioteca','nido']:
-    vuelve(); time.sleep(1); pestana(tab); arriba(5); print('==',tab); recorre(maxi=4,ancho=200)
-FILAS=['Segurança','Como falo com você','Modelos de IA','Sua biblioteca','O que lembro','Aparência','Voz','Backup e recuperação','Ajuda']
-for f in FILAS:
-    vuelve(); time.sleep(1); pestana('ajustes'); arriba(5); ok=False
-    for _ in range(4):
-        if toca(f,espera=3,calla=True): ok=True; break
-        desliza(1500,700,e=1.2)
-    if not ok: print('  (no está',f,')'); continue
-    print('--',f); recorre(maxi=5,ancho=200); sh('input','keyevent','4'); time.sleep(1.5)
+# ¿La coletilla «Answer in two sentences.» hace que NIDO se abstenga?
+vuelve(); time.sleep(2); toca('Agora não',calla=True); toca('Ahora no',calla=True); toca('Not now',calla=True)
+for q in ['Why is the sky blue? Answer in two sentences.','Why is the sky blue?','How do rainbows form? Keep it short.']:
+    nuevo(); time.sleep(1); print('>>',q); di(q,tope=330,ancho=700); foto()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('pt160-171607')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cielo-173344')" 2>&1 | tail -3
