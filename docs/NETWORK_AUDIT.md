@@ -35,16 +35,20 @@ There is exactly **one download funnel**: `src/models/ModelManager.ts`
 calls `createDownloadResumable` from expo-file-system (two call
 sites), driven by `src/services/downloadManager.ts`. Every
 download in the app goes through it, and every destination comes
-from the signed catalog in `src/models/manifest.ts` — 42 `sha256`
-fields and 18 pinned `revision` fields in that file today.
+from the signed catalog in `src/models/manifest.ts`: today 44 entries,
+each with its `sha256`, and 20 of them pinned to a commit `revision`
+(`src/models/networkCensus.test.ts` checks these numbers and the origins
+below against the catalog).
 
 | Surface | Destination | Trigger | Verification |
 |---|---|---|---|
-| Chat models (LLM) | `huggingface.co` — the catalog's repos (bartowski, unsloth, LiquidAI, google) | The person's tap: the setup wizard's required downloads, or a model's download button in Settings | SHA-256 per file in the catalog; Hugging Face downloads resolve a **pinned commit revision**, never the mutable branch |
-| Embedding models | `huggingface.co` (CompendiumLabs bge-small) and the project's GitHub releases (multilingual e5) | The person's tap: turning on a search feature, or its card in Settings | SHA-256 per file in the catalog; pinned revision where the source is Hugging Face |
-| Knowledge packs | `github.com/Nido007-cmyk/Nido/releases` (knowledge-packs v17, v16, v6) | The person's tap on a pack in Settings | SHA-256 per file in the catalog |
-| Reading voice (Kokoro) | The model: `github.com/thewh1teagle/kokoro-onnx/releases` (model-files-v1.0, the fp16 file). The three voices: `huggingface.co` (onnx-community/Kokoro-82M-v1.0-ONNX) | The person's tap on its card in Settings › Voice | SHA-256 and size per file in the catalog; pinned revision for the voices |
-| Offline map packs | `github.com/Nido007-cmyk/Nido/releases` (map-packs), once the signed catalog lists one (none today) | The person's tap on a map in Map and compass | SHA-256 per file in the catalog, checked again before the pack is opened; showing the map, the GPS position and the compass make no network call at all |
+| Chat models (LLM) | `huggingface.co`, the catalog's repos: bartowski, unsloth, LiquidAI, google and ggml-org (Gemma 4 E2B) | The person's tap: the setup wizard's required downloads, or a model's download button in Settings | SHA-256 per file in the catalog; Hugging Face downloads resolve a **pinned commit revision**, never the mutable branch |
+| Photo models | `huggingface.co`: LiquidAI (LFM2-VL and its projector) and google (the Gemma 4 E4B projector) | The person's tap on its card in Settings | SHA-256 per file in the catalog; pinned commit revision |
+| Dictation (speech to text) | `huggingface.co`: ggerganov/whisper.cpp (Whisper base and the optional Whisper small) | The person's tap on its card in Settings › Voice | SHA-256 per file in the catalog; pinned commit revision |
+| Embedding models | `huggingface.co` (CompendiumLabs bge-small) and the project's GitHub releases (multilingual e5, `knowledge-packs-v2`) | The person's tap: turning on a search feature, or its card in Settings | SHA-256 per file in the catalog; pinned revision where the source is Hugging Face |
+| Knowledge packs | `github.com/Nido007-cmyk/Nido/releases` (`knowledge-packs-v6`, `knowledge-packs-v7`, `knowledge-packs-v9`, `knowledge-packs-v17`, `knowledge-packs-v18`) | The person's tap on a pack in Settings | SHA-256 per file in the catalog |
+| Reading voice (Kokoro) | The model: `github.com/thewh1teagle/kokoro-onnx/releases` (`model-files-v1.0`, the fp16 file). The three voices: `huggingface.co` (onnx-community/Kokoro-82M-v1.0-ONNX) | The person's tap on its card in Settings › Voice | SHA-256 and size per file in the catalog; pinned revision for the voices |
+| Offline map packs | `github.com/Nido007-cmyk/Nido/releases` (`map-packs-v2`: Tucson; `map-packs-v4`: San Diego) | The person's tap on a map in Map and compass | SHA-256 per file in the catalog, checked again before the pack is opened; showing the map, the GPS position and the compass make no network call at all |
 | Corpus indexes | `raw.githubusercontent.com/Nido007-cmyk/Nido` (`corpus-standard.json`, `corpus-full.json`) | The person's tap on a corpus download in Settings | SHA-256 per entry in the catalog |
 | A model the person adds from Hugging Face | `huggingface.co`, at the address the person supplies | The person's own add and download gestures | The trust gate: the download is checked against the SHA-256 the person confirms for that source before the model can load |
 | Opening a link | The system browser, outside the app | The person's tap, after the confirmation card | Not an app call: the app hands one allow-listed scheme to the OS and fetches nothing itself |

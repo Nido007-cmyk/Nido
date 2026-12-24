@@ -179,23 +179,47 @@ export function* utteranceSteps(
 
 const yieldToUi = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
+/**
+ * K-11: trozos con los que la lectura ya puede empezar. Con dos, el
+ * nativo prepara el segundo mientras suena el primero y el resto se
+ * prepara aquí mientras tanto (onFirst de textToUtterances).
+ */
+export const FIRST_BATCH_UTTERANCES = 2;
+
 /** Texto limpio de una respuesta → trozos listos para el modelo. */
 export async function textToUtterances(
   text: string,
   lang: KokoroLang,
-  opts: { phonemizer?: Phonemizer; yieldToUi?: () => Promise<void>; now?: () => number } = {},
+  opts: {
+    phonemizer?: Phonemizer;
+    yieldToUi?: () => Promise<void>;
+    now?: () => number;
+    /**
+     * K-11: se llama una vez, en cuanto están los primeros
+     * FIRST_BATCH_UTTERANCES trozos (o todos, si hay menos), para que la
+     * lectura empiece sin esperar a preparar una respuesta larga entera.
+     * Lo que recibe es el principio exacto de lo que se devuelve al final.
+     */
+    onFirst?: (first: KokoroUtterance[]) => void;
+  } = {},
 ): Promise<KokoroUtterance[]> {
   const phonemizer = lang === "en" ? (opts.phonemizer ?? (await loadEnglishPhonemizer())) : undefined;
   const pause = opts.yieldToUi ?? yieldToUi;
   const now = opts.now ?? Date.now;
   const out: KokoroUtterance[] = [];
+  let firstSent = !opts.onFirst;
   let since = now();
   for (const step of utteranceSteps(text, lang, phonemizer)) {
     out.push(...step);
+    if (!firstSent && out.length >= FIRST_BATCH_UTTERANCES) {
+      firstSent = true;
+      opts.onFirst!(out.slice());
+    }
     if (now() - since >= YIELD_AFTER_MS) {
       await pause();
       since = now();
     }
   }
+  if (!firstSent) opts.onFirst!(out.slice());
   return out;
 }

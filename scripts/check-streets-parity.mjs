@@ -40,7 +40,7 @@ registerHooks({
   resolve: (specifier, context, next) => next(/^\.\.?\//.test(specifier) && !/\.\w+$/.test(specifier) ? `${specifier}.ts` : specifier, context),
 });
 const load = (p) => import(pathToFileURL(join(ROOT, p)).href);
-const { buildNetwork, decodeGraph, routeBetween, routeFromNative, ROUTE_CLASSES, FLAG_FOOT, FLAG_CAR_FWD, FLAG_CAR_BWD } = await load("src/maps/routing.ts");
+const { buildNetwork, decodeGraph, routeBetween, routeFromNative, withTail, ROUTE_CLASSES, FLAG_FOOT, FLAG_CAR_FWD, FLAG_CAR_BWD } = await load("src/maps/routing.ts");
 const { fold, orderHits, searchScored, streetIndex } = await load("src/maps/search.ts");
 
 /** Números al azar, siempre los mismos. */
@@ -202,7 +202,10 @@ for (let k = 0; k < asks.length; k++) {
   } else {
     const what = `ruta ${k} ${a.mode} ${JSON.stringify([a.from, a.to])}`;
     const mine = await routeBetween(net, a.from, a.to, a.mode);
-    const theirs = b.status === "ok" ? routeFromNative(a.mode, b.legs, b.points, b.names) : null;
+    // MN-7: la app pone a la ruta nativa el mismo trozo final en recto que
+    // routeBetween (packRouter.ts); aquí igual, para comparar lo mismo.
+    const raw = b.status === "ok" ? routeFromNative(a.mode, b.legs, b.points, b.names) : null;
+    const theirs = raw ? withTail(raw, a.to) : null;
     same(`${what}, resultado`, mine.status, theirs ? "ready" : b.status === "ok" ? "no-route" : b.status);
     count[mine.status] = (count[mine.status] ?? 0) + 1;
     if (mine.status !== "ready") continue;

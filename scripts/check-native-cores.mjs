@@ -192,6 +192,8 @@ const SUITES = [
     name: "check-bundled-assets",
     sources: [
       "modules/bundled-assets/android/src/main/java/expo/modules/bundledassets/BundledAssetsCore.kt",
+      // DN-2, DN-4 (auditoría 2026-12-23): la carpeta usb-import, sin seguir enlaces.
+      "modules/bundled-assets/android/src/main/java/expo/modules/bundledassets/UsbFolderCore.kt",
       "modules/bundled-assets/jvm-check/BundledAssetsCheck.kt",
     ],
     main: "expo.modules.bundledassets.BundledAssetsCheckKt",

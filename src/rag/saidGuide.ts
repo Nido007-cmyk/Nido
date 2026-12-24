@@ -19,6 +19,7 @@
  */
 import { guideForWord } from "./guideWords";
 import { foldText } from "./packFacts";
+import { petIsThePatient } from "../routing/petPatient";
 
 const LIMB_ES = "(?:brazo|pierna|mano|pie|muneca|tobillo|dedos?|hueso|costillas?|clavicula|codo|rodilla|cadera|nariz)";
 const LIMB_EN = "(?:arm|leg|hand|foot|wrist|ankle|finger|toe|bone|ribs?|collarbone|elbow|knee|hip|nose)";
@@ -46,7 +47,47 @@ const CHILD = / (?:hij[oa]s?|nin[oa]s?|nen[ea]s?|bebes?|son|daughter|kid|child|t
 const ACHE = "(?:duelen?|dolor(?:es|cito)?|doliendo|dor(?:es)?|doi|doem|doendo|hurts?|hurting|aches?|aching|sore|pain|painful)";
 const PART = "(?:cabeza|espalda|cuello|garganta|muelas?|dientes?|encias?|oidos?|orejas?|estomago|panza|barriga|abdomen|vientre|rodillas?|piernas?|brazos?|manos?|pies?|hombros?|cadera|cintura|munecas?|tobillos?|dedos?|codos?|ojos?|cuerpo|musculos?|huesos?|articulaciones|head|back|neck|throat|tooth|teeth|gums?|ears?|stomach|belly|tummy|knees?|legs?|arms?|hands?|foot|feet|shoulders?|hips?|waist|wrists?|ankles?|fingers?|toes?|elbows?|eyes?|body|muscles?|bones?|joints?|cabeca|costas|pescoco|dentes?|gengivas?|ouvidos?|joelhos?|pernas?|bracos?|maos?|pes?|ombros?|quadril|pulsos?|tornozelos?|olhos?|corpo|juntas)";
 /** Con un golpe, una herida, fiebre, gas o una medicina de por medio, elige la búsqueda. */
-const WITH_MORE = "golp|cai |cayo|caid|caer|choqu|accident|torc|romp|quebr|fractur|cort|quem|pico|mordi|sangr|hinch|entro|clav|hit |fell|fall|crash|twist|sprain|broke|cut |burn|sting|stung|bit |bitten|bleed|swell|swollen|stuck|bati |bateu|caiu|queda|pancad|queim|picou|mordeu|inch|entrou|fiebre|calentura|fever|febre|embaraz|pregnan|gravid|rigid|stiff|perr|bark|cachorr|mover|move|mexer|monox|carbon|gas |alarm|brasero|estufa|calentador|calefac|heater|stove|furnace|aquecedor|fogao|fogoes|generador|generator|gerador|humo|smoke|fumaca|emergenc|urgenc|hospital|grave|serious|doctor|medico|pastilla|pill|comprimid|ibuprofen|paracetamol|acetaminofen|acetaminophen|tylenol|aspirin|remedi|medicin|medicament|morir|morrer|die |matar|vivi|viver|live |tenemos|nos duele|todos|todas|we all|we have|everyone|temos";
+/**
+ * Signos de alarma, como los listan las guías de NIDO Esencial (RN-9): «me duele el
+ * brazo izquierdo y estoy sudando frío» ya no es una molestia de todos los días, es la
+ * guía del infarto. `guide`: el número de la guía; `from`: la palabra de esa guía en
+ * es, en y pt, sin acentos (saidGuide.test.ts comprueba que sigue en ella); `said`:
+ * cómo lo dice la gente. Con uno de estos, la frase no se toma por «sin guía».
+ */
+export const ALARM_SIGNS: ReadonlyArray<{ guide: string; from: readonly [string, string, string]; said?: string }> = [
+  // Infarto: «dolor que se extiende al brazo (sobre todo el izquierdo)… sudor frío, náuseas, mareo».
+  { guide: "14", from: ["sudor", "sweat", "suor"], said: "sud|suand|suei|sweat" },
+  { guide: "14", from: ["izquierdo", "left", "esquerdo"], said: "izquierd|esquerd|left " },
+  { guide: "14", from: ["mandibula", "jaw", "mandibula"], said: "quijada|jaw" },
+  { guide: "14", from: ["nauseas", "nausea", "nauseas"], said: "nause|enjo|ganas de vomitar|vontade de vomitar" },
+  { guide: "14", from: ["mareo", "dizziness", "tontura"], said: "mare|dizz|lightheaded|tont" },
+  { guide: "14", from: ["falta de aire", "shortness of breath", "falta de ar"], said: "short of breath|me ahogo|sin aire|sem ar" },
+  // Ictus: «brazo débil, habla rara, arrastra las palabras, pérdida de visión, de equilibrio».
+  { guide: "15", from: ["arrastra", "slurred", "arrasta"], said: "arrastr|slurr|habla (?:rar|raro|extran|mal)|hablo (?:rar|raro|extran|mal)|(?:fala|falo|falando) (?:estranh|enrolad|mal)|enrolad|(?:can t|cant|cannot) (?:speak|talk)|no (?:puede|puedo) hablar|nao (?:consegue|consigo) falar" },
+  { guide: "15", from: ["vision", "vision", "visao"], said: "no veo|no ve |nao vejo|nao ve |(?:can t|cant|cannot) see|ciego|blind|cego" },
+  { guide: "15", from: ["equilibrio", "balance", "equilibrio"] },
+  { guide: "29", from: ["debil", "weak", "fraco"], said: "debil|weak|fraco|fraca|flojo|floja|floppy|mole " },
+  // Hipotermia y congelación: «confusión, sueño… piel blanca, entumecida».
+  { guide: "19", from: ["confusion", "confusion", "confusao"], said: "confus|confund" },
+  { guide: "19", from: ["somnolienta", "drowsy", "sonolenta"], said: "somnol|drows|sonol" },
+  { guide: "19", from: ["entumecida", "numb", "adormecida"], said: "entumec|numb|adormec|se me (?:durmio|durmieron|duerme)|dormid[oa]s? (?:el|la|los|las|mis?|o|a|os|as|meus?|minhas?) |no (?:me |le )?(?:siento|sientes|siente|sentimos)|nao (?:sinto|sente|sentimos)|(?:can t|cant|cannot) feel" },
+  { guide: "19", from: ["palida", "pale", "palida"], said: "palid|pale " },
+  // Deshidratación grave: «orina escasa y oscura, boca seca, ojos hundidos, llanto sin lágrimas».
+  { guide: "26", from: ["orina", "urine", "urina"], said: "orin|mead|pipi|pee |peed|urin|xixi|mij|panal|diaper|fralda" },
+  { guide: "26", from: ["boca seca", "dry mouth", "boca seca"] },
+  { guide: "26", from: ["ojos hundidos", "sunken eyes", "olhos afundados"], said: "hundid|sunken|afundad" },
+  { guide: "26", from: ["lagrimas", "tears", "lagrimas"] },
+  // Signos de alarma: «vómitos con sangre, vomita todo… no puede beber ni mamar… manchas en la piel».
+  { guide: "29", from: ["vomitos", "vomiting", "vomitos"], said: "vomit|throw(?:ing)? up|threw up" },
+  { guide: "29", from: ["mamar", "breastfeed", "mamar"], said: "mamar|amamant|breastfe|nurs" },
+  { guide: "29", from: ["manchas", "spots", "manchas"] },
+  { guide: "29", from: ["barriga dura", "hard belly", "barriga dura"], said: "(?:panza|vientre|estomago|abdomen) dur|(?:hard|rigid) (?:stomach|tummy|abdomen)" },
+  // Un bebé no espera «unos días»: las guías de bebés (fiebre por edad, RCP, deshidratación) son otras.
+  { guide: "29", from: ["bebes", "babies", "bebes"], said: "bebe|baby|babies|recien nacid|newborn|recem nascid|infant|lactante" },
+];
+const ALARM = ALARM_SIGNS.flatMap((s) => [...s.from, ...(s.said ? [s.said] : [])]).join("|");
+
+const WITH_MORE = ALARM + "|golp|cai |cayo|caid|caer|choqu|accident|torc|romp|quebr|fractur|cort|quem|pico|mordi|sangr|hinch|entro|clav|hit |fell|fall|crash|twist|sprain|broke|cut |burn|sting|stung|bit |bitten|bleed|swell|swollen|stuck|bati |bateu|caiu|queda|pancad|queim|picou|mordeu|inch|entrou|fiebre|calentura|fever|febre|embaraz|pregnan|gravid|rigid|stiff|perr|bark|cachorr|mover|move|mexer|monox|carbon|gas |alarm|brasero|estufa|calentador|calefac|heater|stove|furnace|aquecedor|fogao|fogoes|generador|generator|gerador|humo|smoke|fumaca|emergenc|urgenc|hospital|grave|serious|doctor|medico|pastilla|pill|comprimid|ibuprofen|paracetamol|acetaminofen|acetaminophen|tylenol|aspirin|remedi|medicin|medicament|morir|morrer|die |matar|vivi|viver|live |tenemos|nos duele|todos|todas|we all|we have|everyone|temos";
 
 const HAVE = "(?:tengo|tiene|estoy con|ando con|agarre|me dio|i have|has|i got|i ve got|estou com|esta com|tenho|tem|peguei)";
 const AM = "(?:estoy|ando|me siento|estou|me sinto|i m|im|i am|i feel|feeling)";
@@ -92,6 +133,8 @@ const SAID: readonly Said[] = [
   // Quien no puede respirar tras una picadura o una comida necesita la adrenalina, no la postura del asma.
   { key: "esencial-alergia-grave-anafilaxia", leads: true, said: "(?:picadura|pico|abeja|avispa|alergi|hinch|cacahuate|mani|nueces|mariscos|camaron|bee|wasp|sting|stung|allerg|swell|swollen|peanut|shellfish|abelha|vespa|picou|picada|inchad|inchand|amendoim|camarao)[a-z]* .{0,50}(?:no (?:puede|puedo) respirar|cuesta respirar|falta (?:el |de )?ar|can(?:t| t|not) breathe|(?:trouble|difficulty) breathing|nao consegue respirar|dificuldade)|(?:picadura|pico|picou|sting|stung|bee|wasp|abeja|avispa|abelha|vespa) .{0,40}(?:hinch|swell|swollen|inch)[a-z]* .{0,16}(?:cara|labios|lengua|garganta|face|lips|tongue|throat|rosto|lingua)|(?:picadura|pico|picou|sting|stung|bee|wasp|abeja|avispa|abelha|vespa) .{0,40}(?:cara|labios|lengua|garganta|face|lips|tongue|throat|rosto|lingua) .{0,16}(?:hinch|swell|swollen|inch)" },
   { key: "esencial-dolor-de-pecho-infarto", leads: true, said: "(?:duelen?|dolor|doliendo|opresion|presion|aprieta|pain|pressure|tightness|dor|doi|doem|doendo|aperto|pressao) (?:[a-z]+ ){0,4}(?:pecho|chest|peito) |(?:pecho|chest|peito) (?:[a-z]+ ){0,5}(?:pain|pressure|tightness|tight|hurts?|hurting|aches?|aching|duelen?|aprieta|apretado|doi|doem|doendo|apertado) |" + far("infarto|ataque (?:al corazon|cardiaco)|heart attack"), not: "amamant|breastfe|lactan|dar (?:el )?pecho" },
+  // La guía del infarto: «dolor que se extiende al brazo (sobre todo el izquierdo)… sudor frío, náuseas, mareo» (RN-9).
+  { key: "esencial-dolor-de-pecho-infarto", said: "(?:brazo izquierdo|left arm|braco esquerdo) .{0,50}(?:sud|suand|suor|sweat|nause|enjo|mare|dizz|tontur|falta de a|short(?:ness)? of breath)|(?:sud|suand|suor|sweat|nause|enjo|mare|dizz|tontur)[a-z]* .{0,50}(?:brazo izquierdo|left arm|braco esquerdo)" },
   { key: "esencial-rayos", leads: true, said: "(?:struck|hit) by lightning|(?:cayo|alcanzo|pego|partio) (?:un |el )?rayo |raio (?:atingiu|caiu)|atingid[oa] por (?:um )?raio" },
   { key: "esencial-golpe-en-la-cabeza-y-columna", leads: true, said: "(?:cayo|cae|caer|caido|fell(?! (?:out|in love|asleep|behind|for))|fallen|caiu|cair) .{0,34}(?:no (?:se )?(?:puede|logra|pudo) (?:levantar|parar|mover)|(?:can t|cant|cannot|unable to|couldn t) (?:get up|stand|move)|nao (?:consegue|pode|conseguiu) (?:se )?(?:levantar|mexer))", not: "phone|telefon|celular|computa|laptop|screen|pantalla|file|archivo" },
   { key: "esencial-fracturas-y-esguinces", leads: true, said: `(?:cayo|cai|caido|fell|caiu) (?:[a-z]+ ){0,7}(?:${LIMB_ES}|${LIMB_EN}|${LIMB_PT}) `, not: "nariz|nose|cabeza|head|cabeca|raspon|scrape|arranh" },
@@ -114,7 +157,7 @@ const SAID: readonly Said[] = [
     one("(?:sangra|sangrando|bleeding|desangra[a-z]*) "),
     "(?:sangra(?:ndo)?|bleeding) (?:mucho|muchisimo|demasiado|muito|demais|a lot|so much)|(?:pierde|pierdo|perdiendo|losing|perdendo|perdeu) (?:mucha|demasiada|a lot of|too much|so much|muito) (?:sangre|blood|sangue)|se (?:esta )?desangra|bleeding (?:out|to death|heavily|badly)",
     "le dispararon|balazo|balead[oa]|apunal|acuchill|herida de bala|gunshot wound|" + one("(?:got|was|been|is) (?:shot|stabbed)(?! (?:in (?:spain|mexico)|for|with a camera))") + "|levou (?:um |uma )?(?:tiro|facada)|esfaque|atiraram (?:n[oa]|em)",
-  ].join("|"), not: "nariz|nose|encia|gum|gengiva|dient|tooth|teeth|dente|oid|ear|ouvid|embaraz|pregnan|gravid|regla|period|menstru|orin|pee|urin|xixi|hec|stool|poop|fezes|vagin|cort|cut|ojo|eye|olho|ombligo|umbil|pelicula|movie|filme|juego|game|vacun|vaccine|dinero|money|dinheiro" },
+  ].join("|"), not: "nariz|nose|encia|gum|gengiva|dient|tooth|teeth|dente|oid|ear|ouvid|embaraz|pregnan|gravid|regla|period|menstru|orin|pee|urin|xixi|hec|stool|poop|fezes|vagin|cort|cut|ojo|eye|olho|ombligo|umbil|pelicula|movie|filme|juego|game|vacun|vaccine|dinero|money|dinheiro|voy a (?:pegar|dar|meter)|(?:pegarme|darme|meterme) un|me quiero (?:pegar|dar)" },
   { key: "esencial-heridas-y-cortes", leads: true, said: `(?:se corto|me corte|se corte|se cortou|cortou|cortei|cut (?:his|her|my|their)) (?:[a-z]+ ){0,3}${LIMB_ES}|(?:cortou|cortei) (?:[a-z]+ ){0,2}${LIMB_PT}|cut (?:his|her|my|their) (?:[a-z]+ )?${LIMB_EN} `, not: "sangr|bleed|arms|wrists?|thighs?|brazos|munecas?|muslos|bracos|pulsos?|coxas|venas|veins|veias" },
   { key: "esencial-quemaduras", child: "ninos-quemaduras", said: "(?:me|se) (?:queme|quemo|queimei|queimou) |(?:got|was|been) burned |burned (?:my|his|her|their) |queimei (?:a|o|minha|meu) ", not: `sol |sun|playa|praia|comida|arroz|food|rice|toast|calor|humo|gasolina|foco|bombilla|fusible|lampada|bridge|cd |dvd|disco|${HOME_ES}|${HOME_EN}|${HOME_PT}` },
   { key: "esencial-ictus", leads: true, said: "(?:dando|dio|tuvo|tiene|teniendo|sufrio|tendo|teve|deu|sofreu) (?:como )?(?:un |um |una )?(?:derrame|ictus|embolia|avc|acv)(?! pleural)|derrame cerebral|(?:having|had|has|have) a (?:mini )?stroke(?! of)|(?:cara|boca) (?:[a-z]+ )?(?:chueca|torcida|caida)|face (?:is )?droop|(?:rosto|boca) (?:[a-z]+ )?tort[oa]" },
@@ -167,7 +210,8 @@ const NOT_NOW = / (?:hace (?:[a-z0-9]+ )?(?:anos|meses)|ha (?:[a-z0-9]+ )?(?:ano
 /** Más largo que esto es un texto pegado, no alguien pidiendo ayuda. */
 const MAX_CHARS = 300;
 
-const ruleFor = (t: string) => (t.length > MAX_CHARS || ABOUT_WORDS.test(t) || NOT_NOW.test(t) ? undefined : RULES.find((r) => r.said.test(t) && !r.not?.test(t)));
+// 2026-12-23 (tablet): lo que le pasa a un perro o a un gato no abre una guía de personas (petPatient.ts).
+const ruleFor = (t: string) => (t.length > MAX_CHARS || ABOUT_WORDS.test(t) || NOT_NOW.test(t) || petIsThePatient(t) ? undefined : RULES.find((r) => r.said.test(t) && !r.not?.test(t)));
 
 /** `leads`: solo las que mandan también sobre la guía que eligió la búsqueda. */
 export function guideForStatement(text: string, leads = false): string | null {
@@ -187,9 +231,67 @@ export function guideForStatement(text: string, leads = false): string | null {
  * es de salud («health») o no («tengo hambre»: «other»).
  */
 export function withoutGuide(text: string): "health" | "other" | null {
-  const hit = ruleFor(foldText((text ?? "").slice(0, MAX_CHARS + 1)));
-  return !hit || hit.key ? null : hit.health ? "health" : "other";
+  const t = foldText((text ?? "").slice(0, MAX_CHARS + 1));
+  const hit = ruleFor(t);
+  if (!hit || hit.key) return null;
+  if (hit.health) return "health";
+  // «Tengo hambre» es la frase corta (RN-9): con algo más detrás, «tengo sed y no he
+  // comido nada en dos días», el turno sigue su camino con las guías en el contexto.
+  return t.replace(hit.said, " ").trim().split(" ").filter(Boolean).length <= OTHER_EXTRA_WORDS ? "other" : null;
 }
+/** Lo que cabe alrededor de «tengo hambre» sin que sea otra cosa: «ya», «ahora mismo». */
+const OTHER_EXTRA_WORDS = 2;
 
 /** ¿Habla de un niño o de un bebé? */
 export const namesChild = (text: string): boolean => CHILD.test(foldText(text));
+
+/*
+ * La guía de primeros auxilios que acompaña al texto de crisis (auditoría del
+ * móvil, 2026-12-23, RN-2, RN-3 y RN-8). El texto fijo de crisis manda llamar
+ * y da las líneas, pero quien cuenta que se tomó una caja de pastillas, que
+ * encontró a su hermano colgado o que se cortó los brazos necesita también
+ * qué hacer mientras llega la ayuda. Solo cuenta lo que YA pasó: el anuncio
+ * («voy a tomar cloro», «me voy a pegar un balazo») no tiene herida que
+ * atender y se queda con el texto de crisis solo. La llama chatSend cuando
+ * una de las dos caras de crisis ya contestó.
+ */
+const NOT_BEFORE = "(?<! no)(?<! nunca)(?<! nao)(?<! not)(?<! never)";
+const HANGED = new RegExp(
+  ` (?:encontre|encontramos|halle|found|encontrei|achei|encontramos) (?:a )?(?:[a-z]+ ){0,2}(?:colgad[oa]|ahorcad[oa]|hanging|hanged|enforcad[oa])(?! (?:out|around|up|with|del telefono|al telefono|en el sofa) )|${NOT_BEFORE} se (?:ahorco|colgo del cuello)|${NOT_BEFORE} hanged (?:himself|herself|themselves|myself)|${NOT_BEFORE} se enforcou `,
+);
+/** Lo que deja a la persona sin aire o sin respuesta manda sobre todo lo demás. */
+const NO_AIR = new Set(["esencial-rcp-adultos", "esencial-rcp-ninos-y-bebes", "esencial-como-actuar-en-una-emergencia", "esencial-asma-y-dificultad-para-respirar", "esencial-atragantamiento"]);
+const BLEEDING = / (?:sangra|sangrando|se desangra|desangrando|desangrandose|bleeding|bleeds|bleed out|sangue|sangrar|sangrou)(?: |$)/;
+const NOT_BLEEDING = / (?:no|not|nao|isn t|isnt|ya no|no esta|nao esta) (?:esta |is )?(?:sangra|sangrando|bleeding|sangrar) /;
+const SHOT_DONE = new RegExp(
+  `${NOT_BEFORE} (?:me dispare|se disparo|me di un tiro|se dio un tiro|me pegue un (?:tiro|balazo)|se pego un (?:tiro|balazo)|shot (?:myself|himself|herself|themselves)|me dei um tiro|se deu um tiro|atirou em si) `,
+);
+const DEEP_CUT = new RegExp(
+  `${NOT_BEFORE} (?:me corte|me he cortado|se corto|se ha cortado|cortei|me cortei|se cortou|cortou|i cut|i ve cut|i have cut|cut|slit|slashed) (?:las |los |mis |sus |my |his |her |their |os |meus |seus )?(?:venas|munecas|veins|wrists|pulsos|veias) `,
+);
+const CUT_DONE = new RegExp(
+  `${NOT_BEFORE} (?:me corte|me he cortado|me estoy cortando|me he estado cortando|se corto|se esta cortando|se corta|se cortaba|cortei|me cortei|me corto|eu me corto|se cortou|se cortando|i cut myself|i ve been cutting|i have been cutting|i m cutting|im cutting|cutting (?:myself|himself|herself|themselves)|cuts (?:himself|herself|themselves)|i cut my (?:arms|legs|thighs|skin))(?: |$)`,
+);
+const TAKEN = `(?:me (?:acabo de (?:tomar|tragar|beber)|tome|trague|bebi|he tomado|he tragado)|(?:se )?(?:tomo|trago|bebio|ingirio|ha tomado|ha tragado)|(?:i|he|she|they|we) (?:just )?(?:took|swallowed|drank|ingested|have taken|has taken|ve taken)|(?:acabei de (?:tomar|engolir|beber)|tomei|engoli|bebi|tomou|engoliu|bebeu|ingeriu))`;
+const TAKEN_WHAT = "(?:pastillas|pildoras|tabletas|capsulas|medicinas|medicamentos|somniferos|paracetamol(?:es)?|ibuprofenos?|aspirinas?|clonazepam|rivotril|insulina|veneno|cloro|lejia|raticida|insecticida|matarratas|frasco|bote|caja|pills|tablets|meds|medication|medications|tylenol|bleach|poison|antifreeze|bottle|comprimidos|remedios|pilulas|calmantes|agua sanitaria|chumbinho|cartela)";
+const POISON_DONE = new RegExp(`${NOT_BEFORE}(?<! me)(?<! si) ${TAKEN} (?:[a-z0-9]+ ){0,5}${TAKEN_WHAT}(?: |$)|${NOT_BEFORE} (?:overdosed|has overdosed|od d|tuvo una sobredosis|teve uma overdose) `);
+/** «Qué pasa si me tomo todas»: todavía no pasó. */
+const IF_TAKEN = / (?:si|what happens if|what if|if|se eu|e se|caso) (?:me |i |eu )?(?:tomo|tomara|tomase|trago|bebo|take|took|swallow|drink|tomar|tomasse|engolir) /;
+
+/** La clave de la guía de NIDO Esencial que va debajo del texto de crisis, o null. */
+export function crisisGuideFor(text: string): string | null {
+  const t = foldText((text ?? "").slice(0, MAX_CHARS + 1));
+  if (t.length > MAX_CHARS + 2 || NOT_NOW.test(t)) return null;
+  if (HANGED.test(t)) return "esencial-como-actuar-en-una-emergencia";
+  const said = guideForStatement(text, true);
+  if (said && NO_AIR.has(said)) return said;
+  if ((BLEEDING.test(t) && !NOT_BLEEDING.test(t)) || SHOT_DONE.test(t) || DEEP_CUT.test(t)) return "esencial-hemorragias-graves";
+  if (POISON_DONE.test(t) && !IF_TAKEN.test(t)) return "esencial-intoxicaciones-y-monoxido";
+  if (CUT_DONE.test(t)) return "esencial-heridas-y-cortes";
+  return said;
+}
+
+/** El texto de crisis con su guía debajo: primero las líneas y llamar, luego qué hacer. */
+export function withFirstAid(crisisText: string, aid: { text: string } | null): string {
+  return aid ? `${crisisText}\n\n${aid.text}` : crisisText;
+}

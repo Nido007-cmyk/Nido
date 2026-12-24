@@ -20,7 +20,7 @@ export type VoiceEvent =
    * 0.1.125 (auditoría de la casa, E-1): Whisper falló en esta sesión y el
    * dictado sigue con el reconocedor de Android (hay que volver a hablar).
    */
-  | { type: "fallback"; stage: "record" | "transcribe" | "memory"; message: string }
+  | { type: "fallback"; stage: "record" | "transcribe" | "memory" | "noSpace"; message: string }
   /**
    * Modo conversación: nadie habló (o no se entendió nada) y la escucha
    * terminó sola. No es un error: el modo vuelve a escuchar o se cierra.
@@ -28,7 +28,16 @@ export type VoiceEvent =
   | { type: "noSpeech" }
   | { type: "partial"; text: string }
   | { type: "result"; text: string }
-  | { type: "error"; code: string; message: string };
+  /**
+   * VN-16: `whisperHeld` dice por qué no dictó Whisper estando descargado
+   * (no cabía en la memoria, apartado por dos fallos, falló en esta
+   * sesión), para que el aviso no diga «descarga el dictado de NIDO» a quien
+   * ya lo tiene.
+   */
+  | { type: "error"; code: string; message: string; whisperHeld?: WhisperHeld };
+
+/** VN-16: por qué el dictado de NIDO, descargado, no dictó esta vez. */
+export type WhisperHeld = "memory" | "suspended" | "failed";
 
 interface VoiceInputNativeModule {
   isAvailable(): Promise<boolean>;
@@ -73,6 +82,18 @@ export async function voiceEngineState(): Promise<VoiceEngineState> {
  */
 export async function whisperModelPresent(): Promise<boolean> {
   return (await installedWhisper()).length > 0;
+}
+
+/** VN-13: los modelos de dictado que en este teléfono no acabaron a tiempo (en esta versión). */
+export async function whisperSlowIds(): Promise<string[]> {
+  try {
+    const { whisperSlowIn } = await import("./whisperDictation");
+    const { getWhisperSlow } = await import("../models/settings");
+    const { APP_VERSION } = await import("../security/backup");
+    return whisperSlowIn(await getWhisperSlow(), APP_VERSION);
+  } catch {
+    return [];
+  }
 }
 
 /** Los modelos de dictado descargados, el más preciso primero. */
@@ -231,19 +252,22 @@ async function startListeningSession(onEvent: ((event: VoiceEvent) => void) | un
   // grabando): el audio no sobrevive a la sesión que lo grabó.
   await sweepDictationWavs();
   const installed = await installedWhisper();
+  let held: WhisperHeld | undefined;
   if (installed.length > 0) {
     const { whisperToUse, whisperSuspended } = await import("./whisperDictation");
     const { readRamSnapshot } = await import("../inference/ramBudget");
     const { getWhisperFailures } = await import("../models/settings");
     const { APP_VERSION } = await import("../security/backup");
     const suspended = whisperSuspended(await getWhisperFailures().catch(() => null), APP_VERSION);
+    const slow = await whisperSlowIds();
     if (cancelPending) return null;
-    if (!suspended && whisperToUse(installed, readRamSnapshot())) {
+    if (!suspended && whisperToUse(installed, readRamSnapshot(), slow)) {
       return listenWithWhisper(onEvent, opts);
     }
+    held = suspended ? "suspended" : "memory";
   }
   if (cancelPending) return null;
-  return listenWithAndroid(onEvent, opts);
+  return listenWithAndroid(onEvent, opts, held);
 }
 
 /**
@@ -287,6 +311,21 @@ async function noteWhisperFailure(): Promise<void> {
     // Sin registro, el siguiente dictado vuelve a intentar Whisper.
   }
 }
+
+/** VN-13: anota que este modelo no acabó a tiempo en este teléfono (no es un fallo). */
+async function noteWhisperSlow(id: string): Promise<void> {
+  try {
+    const { afterWhisperSlow } = await import("./whisperDictation");
+    const { getWhisperSlow, setWhisperSlow } = await import("../models/settings");
+    const { APP_VERSION } = await import("../security/backup");
+    await setWhisperSlow(afterWhisperSlow(await getWhisperSlow(), id, APP_VERSION));
+  } catch {
+    // Sin registro, la próxima vez vuelve a probar el modelo preciso.
+  }
+}
+
+/** VN-17: ¿falló la grabación por falta de espacio? (el nativo lo dice con su código). */
+const isNoSpace = (e: unknown): boolean => (e as { code?: unknown })?.code === "E_NO_SPACE";
 
 async function noteWhisperSuccess(): Promise<void> {
   try {
@@ -333,17 +372,20 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       await FileSystem.deleteAsync(wavPath, { idempotent: true }).catch(() => {});
     };
     // E-1: si Whisper falla, la sesión cae al reconocedor de Android.
-    const fallBackToAndroid = async (stage: "record" | "transcribe", e: unknown) => {
-      await noteWhisperFailure();
+    // VN-17: una grabación que muere a medias (sin espacio en el disco, una
+    // llamada que toma el micrófono) no es culpa de Whisper y no cuenta para
+    // apartarlo; sin espacio, el aviso lo dice.
+    const fallBackToAndroid = async (stage: "record" | "transcribe" | "noSpace", e: unknown, count = true) => {
+      if (count && stage !== "noSpace") await noteWhisperFailure();
       onEvent?.({ type: "fallback", stage, message: e instanceof Error ? e.message : String(e) });
-      done(await listenWithAndroid(onEvent, opts));
+      done(await listenWithAndroid(onEvent, opts, "failed"));
     };
     // E-1/H-1: Whisper ya no cabe en la memoria al transcribir. No es un
     // fallo de Whisper (no cuenta para apartarlo): la sesión cae al
     // reconocedor de Android, y hay que volver a hablar.
     const fallBackForMemory = async () => {
       onEvent?.({ type: "fallback", stage: "memory", message: "not enough free memory to transcribe" });
-      done(await listenWithAndroid(onEvent, opts));
+      done(await listenWithAndroid(onEvent, opts, "memory"));
     };
     // Modo conversación: para la grabación SIN transcribir y borra el audio,
     // porque nadie habló (noSpeech) o porque el modo se cerró (cancel).
@@ -362,13 +404,17 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
     // el audio se borra y la sesión cae al reconocedor de Android, en
     // vez de quedarse «escuchando» con la pantalla encendida hasta que
     // el usuario pulse Terminar.
-    const stopAndFail = async (message: string) => {
+    const stopAndFail = async (message: string, from: "native" | "watchdog", code?: string) => {
       if (stopping || finished) return;
       stopping = true;
       if (whisperSession === mine) whisperSession = null;
       await Promise.resolve(native.stopRecording!()).catch(() => null); // silencio-justificado: el hilo ya cerró el WAV o no hay nada que cerrar
       await deleteWav();
-      await fallBackToAndroid("record", new Error(message));
+      // VN-17: el nativo avisa de que la grabación murió (disco lleno, el
+      // micrófono tomado): no cuenta como fallo de Whisper. El vigilante
+      // sí (el hilo nativo no dio señales).
+      const stage = code === "E_NO_SPACE" ? "noSpace" : "record";
+      await fallBackToAndroid(stage, new Error(message), from === "watchdog");
     };
     const stopAndTranscribe = async () => {
       if (stopping || finished) return;
@@ -407,10 +453,18 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       // (puede haber un turno generando o un modelo de fotos cargado): se
       // vuelve a cobrar con la memoria de este momento.
       let asset: CatalogModel | null = null;
+      let lighter: CatalogModel | null = null;
       try {
-        const { whisperToUse } = await import("./whisperDictation");
+        const { whisperToUse, whisperFitsNow } = await import("./whisperDictation");
         const { readRamSnapshot } = await import("../inference/ramBudget");
-        asset = whisperToUse(await installedWhisper(), readRamSnapshot());
+        const installedNow = await installedWhisper();
+        const snapshot = readRamSnapshot();
+        asset = whisperToUse(installedNow, snapshot, await whisperSlowIds());
+        // VN-13: el modelo ligero, si está, por si el preciso no acaba a tiempo.
+        lighter =
+          installedNow
+            .filter((m) => asset !== null && m.id !== asset.id && m.sizeBytes < asset.sizeBytes && whisperFitsNow(snapshot, m))
+            .sort((a, b) => a.sizeBytes - b.sizeBytes)[0] ?? null;
         if (!asset) {
           await deleteWav();
           return fallBackForMemory();
@@ -427,12 +481,27 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       const abort = new AbortController();
       transcription = abort;
       try {
-        const { transcribeWithWhisper } = await import("./whisperDictation");
+        const { transcribeWithWhisper, WhisperTimeoutError } = await import("./whisperDictation");
         const i18n = (await import("../i18n")).default as { language?: string };
         // La URI que creó esta sesión (file://…), no la ruta que devuelve el
         // nativo: con ella se transcribe y, sobre todo, se BORRA (deleteAsync
         // de expo solo acepta URIs file://).
-        const text = await transcribeWithWhisper(wavPath ?? rec.path, asset, { uiLanguage: i18n.language, signal: abort.signal });
+        // VN-11: el pico de la grabación dice si hubo voz (eco de la guía o no).
+        const path = wavPath ?? rec.path;
+        const options = { uiLanguage: i18n.language, signal: abort.signal, peak: rec.peak };
+        let text: string;
+        try {
+          text = await transcribeWithWhisper(path, asset, { ...options, keepWav: lighter !== null });
+          if (lighter) await deleteWav();
+        } catch (e) {
+          // VN-13: el modelo preciso no acabó a tiempo (un teléfono lento).
+          // No es un fallo de Whisper: se aparta ESE modelo en este teléfono
+          // y la misma grabación se transcribe con el ligero, sin volver a
+          // hablar. Otro error sigue como siempre.
+          if (!lighter || !(e instanceof WhisperTimeoutError) || abort.signal.aborted) throw e;
+          await noteWhisperSlow(asset.id);
+          text = await transcribeWithWhisper(path, lighter, options);
+        }
         // Cortada por la persona: ni acierto ni fallo.
         if (abort.signal.aborted) return done(null);
         await noteWhisperSuccess();
@@ -453,8 +522,8 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         wavPath = dictationWavPath(FileSystem.cacheDirectory ?? "");
         subs.push(native.addListener("onRecordLimit", () => void stopAndTranscribe()));
         subs.push(
-          native.addListener("onRecordError", (e: { message?: string }) =>
-            void stopAndFail(e?.message ?? "recording failed"),
+          native.addListener("onRecordError", (e: { message?: string; code?: string }) =>
+            void stopAndFail(e?.message ?? "recording failed", "native", e?.code),
           ),
         );
         if (cancelPending) return done(null);
@@ -481,7 +550,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         // grabación; si su hilo muere sin emitirlo, sin este plazo la
         // sesión se quedaba abierta para siempre.
         recordWatchdog = setTimeout(
-          () => void stopAndFail("recording watchdog: no terminal event from the native recorder"),
+          () => void stopAndFail("recording watchdog: no terminal event from the native recorder", "watchdog"),
           WHISPER_MAX_RECORD_MS + 10_000,
         );
         onEvent?.({ type: "start" });
@@ -495,6 +564,8 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
           onEvent?.({ type: "error", code: "E_PERMISSION_DENIED", message: e instanceof Error ? e.message : String(e) });
           return done(null);
         }
+        // VN-17: sin espacio para el WAV no hay fallo de Whisper que contar.
+        if (isNoSpace(e)) return fallBackToAndroid("noSpace", e, false);
         await fallBackToAndroid("record", e);
       }
     })();
@@ -510,8 +581,13 @@ async function listeningLanguage(): Promise<SpeechLanguage> {
   return chooseSpeechLanguage(i18n.language, Intl.DateTimeFormat().resolvedOptions().locale, installed);
 }
 
-function listenWithAndroid(onEvent: ((event: VoiceEvent) => void) | undefined, opts: ListenOptions = {}): Promise<string | null> {
+function listenWithAndroid(
+  onEvent: ((event: VoiceEvent) => void) | undefined,
+  opts: ListenOptions = {},
+  held?: WhisperHeld,
+): Promise<string | null> {
   if (!VoiceInputNative) return Promise.resolve(null);
+  const heldInfo = held ? { whisperHeld: held } : {};
 
   return new Promise((resolve) => {
     const subscriptions: EventSubscription[] = [];
@@ -546,7 +622,7 @@ function listenWithAndroid(onEvent: ((event: VoiceEvent) => void) | undefined, o
       VoiceInputNative.addListener("onError", (e: { code: string; message: string }) => {
         // Modo conversación: «nadie habló» no es un error.
         if (opts.handsFree && ANDROID_NO_SPEECH_CODES.has(e.code)) onEvent?.({ type: "noSpeech" });
-        else onEvent?.({ type: "error", code: e.code, message: e.message });
+        else onEvent?.({ type: "error", code: e.code, message: e.message, ...heldInfo });
         finish(null);
       })
     );
@@ -579,6 +655,7 @@ function listenWithAndroid(onEvent: ((event: VoiceEvent) => void) | undefined, o
           type: "error",
           code: typeof code === "string" ? code : "E_START_FAILED",
           message: e instanceof Error ? e.message : String(e),
+          ...heldInfo,
         });
         finish(null);
       });

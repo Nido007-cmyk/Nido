@@ -94,7 +94,7 @@ describe("filterContacts — forma de la API nueva de expo-contacts (fullName, p
 
   it("ignora acentos y mayúsculas: 'ruben' encuentra 'Rubén'", () => {
     expect(filterContacts(book, "ruben")).toEqual([
-      { name: "Rubén Díaz", phones: ["+52 55 1234 5678", "55 0000 1111"] },
+      { name: "Rubén Díaz", phones: ["+52 55 1234 5678", "55 0000 1111"], confident: true },
     ]);
   });
 
@@ -120,11 +120,30 @@ describe("filterContacts — forma de la API nueva de expo-contacts (fullName, p
   it("I-15: el contacto sin nombre usa la etiqueta que pasa el llamante, no español fijo", () => {
     const noname = [{ fullName: null, phones: [{ number: "999888777" }] }];
     expect(filterContacts(noname, "999888777", 5, "(no name)")).toEqual([
-      { name: "(no name)", phones: ["999888777"] },
+      { name: "(no name)", phones: ["999888777"], confident: false },
     ]);
     expect(filterContacts(noname, "999888777")).toEqual([
-      { name: "(sin nombre)", phones: ["999888777"] },
+      { name: "(sin nombre)", phones: ["999888777"], confident: false },
     ]);
+  });
+
+  it("IN-11: solo el nombre exacto o palabras enteras cuentan como «es esa persona»", () => {
+    const names = [
+      { fullName: "Mariana López", phones: [] },
+      { fullName: "Ana López Ruiz", phones: [] },
+      { fullName: "Анна Петрова", phones: [] },
+      { fullName: "María Pérez", nickname: "Mami", phones: [] },
+    ];
+    const conf = (q: string) => Object.fromEntries(filterContacts(names, q).map((c) => [c.name, c.confident]));
+    expect(conf("Ana")).toEqual({ "Ana López Ruiz": true, "Mariana López": false });
+    expect(conf("ana lopez")).toEqual({ "Ana López Ruiz": true, "Mariana López": false });
+    expect(conf("Анна")).toEqual({ "Анна Петрова": true });
+    expect(conf("mami")).toEqual({ "María Pérez": true });
+  });
+
+  it("IN-11: el nombre que se enseña va sin controles bidi ni invisibles", () => {
+    const r = filterContacts([{ fullName: "Ana\u202E 1234", phones: [{ number: "1" }] }], "ana");
+    expect(r[0].name).toBe("Ana 1234");
   });
 
   it("busca por número solo si la consulta es un número (4+ dígitos)", () => {
@@ -134,7 +153,7 @@ describe("filterContacts — forma de la API nueva de expo-contacts (fullName, p
 
   it("acepta también la forma antigua (name, phoneNumbers)", () => {
     expect(filterContacts([{ name: "Pedro", phoneNumbers: [{ number: "1" }] }], "ped")).toEqual([
-      { name: "Pedro", phones: ["1"] },
+      { name: "Pedro", phones: ["1"], confident: false },
     ]);
   });
 

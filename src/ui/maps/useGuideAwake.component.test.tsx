@@ -60,9 +60,9 @@ describe("N-10: la pantalla sigue encendida mientras se guía", () => {
     expect(mockAwake).toBe(true);
   });
 
-  it("la pantalla de mapas la usa, y al llegar la suelta", () => {
+  it("la pantalla de mapas la usa, y al llegar (o fuera del mapa, MN-5) la suelta", () => {
     const src = readFileSync(join(__dirname, "../MapScreen.tsx"), "utf8");
-    expect(src).toContain("useGuideAwake(target !== null && !start && !reached, fix)");
+    expect(src).toContain("useGuideAwake(target !== null && !start && !reached && !outside, fix)");
     expect(GUIDE_AWAKE_TAG).not.toBe("nido-model-download");
   });
 });

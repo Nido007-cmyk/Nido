@@ -45,10 +45,15 @@ export function distanceToBounds(b: Bounds, lat: number, lon: number): number {
  * cubren (el más pequeño primero, que tendrá más detalle útil), luego los
  * demás por cercanía. Sin posición, el orden del catálogo.
  */
-export function rankMapPacks(packs: readonly CatalogModel[], here: { lat: number; lon: number } | null): CatalogModel[] {
+export function rankMapPacks(
+  packs: readonly CatalogModel[],
+  here: { lat: number; lon: number } | null,
+  /** MN-6: la zona de verdad de un pack ya abierto (la de su fichero), si se sabe. */
+  boundsOf: (p: CatalogModel) => Bounds | null = mapPackBounds,
+): CatalogModel[] {
   if (!here) return [...packs];
   const scored = packs.map((p, i) => {
-    const b = mapPackBounds(p);
+    const b = boundsOf(p);
     const dist = b ? distanceToBounds(b, here.lat, here.lon) : Number.POSITIVE_INFINITY;
     const area = b ? (b.east - b.west) * (b.north - b.south) : Number.POSITIVE_INFINITY;
     return { p, i, dist, area };

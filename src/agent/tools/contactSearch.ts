@@ -11,6 +11,7 @@
  */
 
 import { withPermissionRequest } from "../../p2p/permissionGuard";
+import { sanitizeUntrustedTitle } from "../policy/policyEngine";
 import type { ContactMatch } from "../loop/contactRouter";
 
 /**
@@ -83,12 +84,16 @@ export function filterContacts(all: readonly any[], query: string, limit = 5, un
   // subcadena. Rangos: nombre exacto, palabra entera del nombre,
   // prefijo del nombre, teléfono, subcadena; dentro de cada rango
   // manda el orden de la agenda.
+  // IN-11: «palabra entera» vale también para varias seguidas («Ana
+  // López» en «Ana López Ruiz») y para letras de cualquier alfabeto.
+  const words = (s: string) => s.split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ");
+  const qWords = words(q);
   const rankOf = (c: any): number | null => {
     const names = normalizeForContactSearch(
       [nameOf(c), c?.nickname, c?.middleName].filter(Boolean).join(" "),
     );
     if (names === q) return 0;
-    if (names.split(/[^a-z0-9]+/).includes(q)) return 1;
+    if (qWords && ` ${words(names)} `.includes(` ${qWords} `)) return 1;
     if (names.startsWith(q)) return 2;
     if (qDigits.length >= 4 && qDigits.length === q.replace(/[\s+\-().]/g, "").length) {
       if (phonesOf(c).some((n) => n.replace(/\D/g, "").includes(qDigits))) return 3;
@@ -101,5 +106,12 @@ export function filterContacts(all: readonly any[], query: string, limit = 5, un
     .filter((x) => x.rank !== null)
     .sort((a, b) => (a.rank! - b.rank!) || (a.i - b.i))
     .slice(0, limit)
-    .map(({ c }: { c: any }) => ({ name: nameOf(c) || unnamedLabel, phones: phonesOf(c) }));
+    .map(({ c, rank }) => ({
+      // IN-11: el nombre se enseña en el diálogo de llamada junto al número:
+      // sin controles bidi ni invisibles que reordenen lo que se lee.
+      name: sanitizeUntrustedTitle(nameOf(c)) || unnamedLabel,
+      phones: phonesOf(c),
+      // IN-11: solo el nombre exacto o palabras enteras permiten marcar sin preguntar.
+      confident: rank! <= 1,
+    }));
 }

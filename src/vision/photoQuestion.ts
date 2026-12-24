@@ -236,6 +236,13 @@ export interface PhotoRouteHits {
   smallTalkText: string | null;
   /** La respuesta de hechos de pack, si ganó. */
   factsText: string | null;
+  /**
+   * Auditoría 2026-12-23 (RN-11): el texto fijo de crisis (el de sin línea
+   * o la línea del pack), con su guía si la lleva. Manda como el de
+   * monóxido: con foto, la crisis de otra persona («mi hijo se quiere
+   * suicidar, mira lo que escribió») la contestaba el modelo de fotos.
+   */
+  crisisText?: string | null;
 }
 
 export type PhotoRouteDecision =
@@ -245,6 +252,7 @@ export type PhotoRouteDecision =
 
 export function decidePhotoRoute(hits: PhotoRouteHits): PhotoRouteDecision {
   if (hits.coText !== null) return { route: "fixed", text: hits.coText };
+  if (hits.crisisText) return { route: "fixed", text: hits.crisisText };
   if (hits.hasPhoto && !hits.isResend && !hits.inert) {
     if (hits.numberText !== null) return { route: "fixed", text: hits.numberText };
     return { route: "vision" };

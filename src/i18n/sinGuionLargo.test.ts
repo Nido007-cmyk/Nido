@@ -53,6 +53,10 @@ describe("textos sin guion largo", () => {
     }
     expect(read("src/services/orchestrator.ts")).toContain("[fuentes: ninguna; generada sin fuentes locales]");
     expect(read("src/agent/tools/handlers.ts")).toContain("Pendiente de tu aprobación: revísala con nido_review_tasks");
+    // K-10: los documentos de diseño de la voz tampoco, título incluido.
+    for (const doc of ["docs/KOKORO_DESIGN.md", "docs/HANDS_FREE_DESIGN.md"]) {
+      expect(read(doc).split("\n").filter((l) => l.includes("—")), doc).toEqual([]);
+    }
     expect(read("src/agent/loop/toolRouter.ts")).toContain("/Pendiente de tu aprobación: revísala con nido_review_tasks");
   });
 });

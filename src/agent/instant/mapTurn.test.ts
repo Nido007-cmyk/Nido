@@ -94,3 +94,33 @@ describe("preguntas al mapa", () => {
     expect(bad.closed).toHaveBeenCalledOnce();
   });
 });
+
+describe("un mapa de una versión anterior que no llega hasta aquí", () => {
+  // El catálogo dice que el mapa cubre el lugar, pero el fichero del teléfono
+  // es de antes y su zona se queda corta: no se busca en él y se pide actualizar.
+  const SHORT = { west: -111.2, south: 31.9, east: -111.1, north: 32.0 };
+  const viejo = () => {
+    const d = deps();
+    const open = d.openPack;
+    return { ...d, openPack: async (a: never) => ({ ...(await open(a)), meta: { bounds: SHORT } }) as never } as MapDeps & { closed: ReturnType<typeof vi.fn> };
+  };
+  it("«hospital más cercano» pide actualizar el mapa y no da sitios de fuera de su zona", async () => {
+    const d = viejo();
+    const a = await ask("hospital más cercano", d);
+    expect(a.text).toContain("es de una versión anterior que no llega hasta aquí");
+    expect(a.text).not.toContain("Saint Mary's");
+  });
+  it("«¿dónde estoy?» da las coordenadas y dice que hay que actualizar, sin calle", async () => {
+    const a = await ask("¿dónde estoy?", viejo());
+    expect(a.text).toContain("Tus coordenadas");
+    expect(a.text).toContain("Actualízalo en Mapas");
+    expect(a.text).not.toContain("North Stone Avenue");
+  });
+  it("con la zona del fichero que sí llega, contesta como siempre", async () => {
+    const d = deps();
+    const open = d.openPack;
+    const bien = { ...d, openPack: async (a: never) => ({ ...(await open(a)), meta: { bounds: { west: -111.5, south: 31.5, east: -110.5, north: 32.8 } } }) as never };
+    expect((await ask("hospital más cercano", bien)).text).toContain("Saint Mary's Hospital");
+  });
+});
+

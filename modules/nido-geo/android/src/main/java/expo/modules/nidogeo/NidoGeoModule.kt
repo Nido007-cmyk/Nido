@@ -70,7 +70,9 @@ class NidoGeoModule : Module() {
   private var haveGeomagnetic = false
   private var lastHeading = Double.NaN
   private var lastHeadingAt = 0L
-  private var lastAccuracy = -1
+  // B-7: the accuracy each sensor reported, kept apart (see headingAccuracy).
+  private var magnetAccuracy = -1
+  private var rotationAccuracy = -1
 
   private val context: Context?
     get() = appContext.reactContext?.applicationContext
@@ -320,7 +322,8 @@ class NidoGeoModule : Module() {
     // M-2 (caza de errores de la casa, 2026-12-16): la precisión también
     // se reinicia: sin esto, la primera lectura de una sesión nueva
     // anunciaba la precisión (buena o mala) de la sesión anterior.
-    lastAccuracy = -1
+    magnetAccuracy = -1
+    rotationAccuracy = -1
     val listener = object : SensorEventListener {
       override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
@@ -350,9 +353,12 @@ class NidoGeoModule : Module() {
       }
 
       override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {
-        // The magnetometer's accuracy is what says "calibrate me".
-        if (sensor.type == Sensor.TYPE_MAGNETIC_FIELD || sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
-          lastAccuracy = accuracy
+        // The magnetometer's accuracy is what says "calibrate me"; the
+        // rotation vector's is kept apart, for phones whose magnetometer
+        // never reports (B-7).
+        when (sensor.type) {
+          Sensor.TYPE_MAGNETIC_FIELD -> magnetAccuracy = accuracy
+          Sensor.TYPE_ROTATION_VECTOR -> rotationAccuracy = accuracy
         }
       }
     }
@@ -382,7 +388,7 @@ class NidoGeoModule : Module() {
     if (!NidoGeoCore.shouldEmitHeading(lastHeading, lastHeadingAt, heading, now)) return
     lastHeading = heading
     lastHeadingAt = now
-    val accuracy = if (lastAccuracy >= 0) lastAccuracy else eventAccuracy
+    val accuracy = NidoGeoCore.headingAccuracy(magnetAccuracy, rotationAccuracy, eventAccuracy)
     sendEvent(
       EVENT_HEADING,
       mapOf("magneticDeg" to heading, "accuracy" to NidoGeoCore.accuracyName(accuracy)),

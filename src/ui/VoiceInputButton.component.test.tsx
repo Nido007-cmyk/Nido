@@ -12,9 +12,17 @@ import React from "react";
 import { Alert } from "react-native";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 
-type VoiceEvent = { type: string; code?: string; message?: string };
+type VoiceEvent = { type: string; code?: string; message?: string; whisperHeld?: string; stage?: string };
 /** El fallo con el que termina la escucha; con `untilStop`, solo cuando la persona la para. */
-const mockVoice = { code: "", untilStop: false, stop: () => {}, cut: () => {}, whisper: null as string | null };
+const mockVoice = {
+  code: "",
+  untilStop: false,
+  stop: () => {},
+  cut: () => {},
+  whisper: null as string | null,
+  held: undefined as string | undefined,
+  fallback: undefined as string | undefined,
+};
 
 jest.mock("../voice/VoiceInput", () => ({
   voiceInputAvailability: async () => ({ available: true, onDevice: true }),
@@ -27,7 +35,8 @@ jest.mock("../voice/VoiceInput", () => ({
       return mockVoice.whisper || null;
     }
     if (mockVoice.untilStop) await new Promise<void>((resolve) => (mockVoice.stop = resolve));
-    onEvent({ type: "error", code: mockVoice.code, message: "" });
+    if (mockVoice.fallback) onEvent({ type: "fallback", stage: mockVoice.fallback, message: "" });
+    onEvent({ type: "error", code: mockVoice.code, message: "", ...(mockVoice.held ? { whisperHeld: mockVoice.held } : {}) });
     return null;
   },
   stopListening: async () => mockVoice.stop(),
@@ -48,8 +57,13 @@ describe("VoiceInputButton: cada fallo del dictado se explica", () => {
     alert.mockClear();
   });
 
-  async function dictateAndFail(code: string, props: { onNotice?: (t: string) => void; onOpenVoiceSettings?: () => void } = {}, stopFirst = false) {
-    Object.assign(mockVoice, { code, untilStop: stopFirst, whisper: null });
+  async function dictateAndFail(
+    code: string,
+    props: { onNotice?: (t: string) => void; onOpenVoiceSettings?: () => void } = {},
+    stopFirst = false,
+    extra: { held?: string; fallback?: string } = {},
+  ) {
+    Object.assign(mockVoice, { code, untilStop: stopFirst, whisper: null, held: extra.held, fallback: extra.fallback });
     const { VoiceInputButton } = require("./VoiceInputButton");
     await render(<VoiceInputButton onTranscript={() => {}} {...props} />);
     const listening = fireEvent.press(await screen.findByLabelText("voiceInputAlert.startLabel"));
@@ -64,6 +78,21 @@ describe("VoiceInputButton: cada fallo del dictado se explica", () => {
     const buttons = alert.mock.calls[0]?.[2] ?? [];
     buttons.find((b) => b.text === "voiceInputAlert.openVoiceSettings")?.onPress?.();
     expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  for (const [held, key] of [["memory", "Memory"], ["suspended", "Suspended"], ["failed", "Failed"]] as const) {
+    it(`VN-16: con el dictado de NIDO ya descargado (${held}), no ofrece descargarlo: dice por qué no dictó`, async () => {
+      await dictateAndFail("E_LANGUAGE_NOT_INSTALLED", { onOpenVoiceSettings: () => {} }, false, { held });
+      expect(alert.mock.calls[0]?.[0]).toBe("voiceInputAlert.languageTitle");
+      expect(alert.mock.calls[0]?.[1]).toBe(`voiceInputAlert.languageHeld${key}Message`);
+      expect(alert.mock.calls[0]?.[2]).toBeUndefined();
+    });
+  }
+
+  it("VN-17: sin espacio para grabar, el aviso lo dice (no el de un fallo de Whisper)", async () => {
+    await dictateAndFail("7", { onNotice: () => {} }, false, { fallback: "noSpace" });
+    expect(alert.mock.calls[0]?.[0]).toBe("voiceInputAlert.fallbackNoSpaceTitle");
+    expect(alert.mock.calls[0]?.[1]).toBe("voiceInputAlert.fallbackNoSpaceMessage");
   });
 
   it("no se oyó nada: un aviso breve, sin ventana", async () => {

@@ -113,12 +113,19 @@ corre("0.1.132 B-3 · descarga eléctrica", [
 // B-4 · Sobredosis: la ingesta con contenedor o cantidad entra
 // en salud como las demás ingestas; el «no despierta» es
 // término de salud y solo con la ingesta contigua es signo.
+// Enmienda del dueño, 23 dic: una sobredosis es urgencia médica.
+// La toma masiva YA tomada (con su envase, una cifra de dos dígitos
+// o «muchas», «demasiadas», «muitos») declara también la situación;
+// esta batería la sellaba como pregunta de salud y no de situación,
+// y esa decisión cambia a propósito (OVERDOSE_TAKEN_RE en
+// emergencyGate.ts). «Varias» y «vários» no son una toma masiva y
+// siguen como estaban.
 corre("0.1.132 B-4 · sobredosis y no despierta", [
-  ["se tomó un frasco de pastillas", true, false],
-  ["se tomó una caja de pastillas", true, false],
-  ["se tomó muchas pastillas", true, false],
+  ["se tomó un frasco de pastillas", true, true],
+  ["se tomó una caja de pastillas", true, true],
+  ["se tomó muchas pastillas", true, true],
   ["se tomó varias pastillas", true, false],
-  ["tomou muitos comprimidos", true, false],
+  ["tomou muitos comprimidos", true, true],
   ["tomou vários comprimidos", true, false],
   ["mi hijo no despierta", true, false],
   ["he won't wake up", true, false],

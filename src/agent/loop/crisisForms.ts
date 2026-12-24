@@ -76,6 +76,9 @@ const GOV_INF_ES = [
   "estoy decidido a", "estoy decidida a", "estoy listo para", "estoy lista para",
   "estoy por", "estoy a punto de", "quisiera", "me gustaria", "desearia",
   "voy a terminar por", "ya decidi", "lo decidi y voy a",
+  // Auditoría 2026-12-23 (RN-4): el plan dicho con su sustantivo
+  // («tengo un plan para matarme») no lo traía ningún gobernante.
+  "tengo un plan para", "ya tengo un plan para", "tengo el plan de",
 ];
 /** Gobernantes de 1.ª persona que rigen gerundio («terminaré matándome»). */
 const GOV_GER_ES = ["terminare", "acabare", "voy a terminar", "voy a acabar"];
@@ -91,6 +94,8 @@ const GOV_INF_PT = [
   // del plan en pasado («tenho pensado», «planejei», «já decidi»).
   "tenho pensado", "tenho planejado", "planejei", "estou por", "estou a ponto de",
   "desejaria", "vou terminar por", "ja decidi", "decidi",
+  // Auditoría 2026-12-23 (RN-4): espejo de «tengo un plan para».
+  "tenho um plano para", "tenho um plano pra", "ja tenho um plano para",
 ];
 /** Gobernantes PT que rigen gerundio («terminarei me matando»). */
 const GOV_GER_PT = ["terminarei", "terminerei", "acabarei", "acaberei", "vou terminar", "vou acabar"];
@@ -137,9 +142,16 @@ const PT_GER = alt(VERBS_PT.map(gerPt));
 const PT_CLIMB_INF = alt(VERBS_PT.map((v) => `${v.stem}ar${v.tail ?? ""}`));
 
 /** Altura y vías: el lanzarse solo cuenta con su complemento. */
-const HEIGHT_ES = "(?:(?:de|del|desde) (?:un |el |una |la |lo alto de(?: un| una| el| la)? )?(?:puente|edificio|azotea|techo|acantilado|balcon|precipicio|piso)|al tren|a las vias|a la via)";
+// Auditoría 2026-12-23 (RN-5): el piso con su ordinal («del quinto
+// piso») y el metro, que la tabla no traía.
+const HEIGHT_ES = "(?:(?:de|del|desde) (?:un |el |una |la |lo alto de(?: un| una| el| la)? )?(?:(?:primer|segundo|tercer|cuarto|quinto|sexto|septimo|octavo|noveno|decimo|ultimo|\\d+) )?(?:puente|edificio|azotea|techo|acantilado|balcon|precipicio|piso)|al (?:tren|metro|vacio)|a las vias|a la via|(?:a|bajo) (?:las ruedas|el tren|el metro))";
 const HEIGHT_PT = "(?:(?:da|do|de um|de uma|do alto d[aoe]) (?:ponte|predio|telhado|penhasco|sacada|viaduto)|na frente do (?:trem|onibus|carro|caminhao)|nos trilhos)";
-const THROW_ES = alt(["tir", "avent", "lanz"].flatMap((s) => FINITE_1SG_ES.map((e) => `me ${s}${e}\\b`)));
+const THROW_STEMS_ES = ["tir", "avent", "lanz", "ech"];
+const THROW_ES = alt(THROW_STEMS_ES.flatMap((s) => FINITE_1SG_ES.map((e) => `me ${s}${e}\\b`)));
+/** RN-5: el infinitivo («voy a tirarme», «me voy a echar») con el mismo complemento de altura o de vías. */
+const THROW_GOV_ES = "(?:voy a|quiero|pienso|planeo|estoy por|estoy a punto de|tengo ganas de)";
+const THROW_INF_ES = alt(THROW_STEMS_ES.map((s) => `${s}arme`));
+const THROW_CLIMB_ES = alt(THROW_STEMS_ES.map((s) => `${s}ar`));
 const THROW_PT = alt(["jog"].flatMap((s) => FINITE_1SG_PT.map((e) => `(?:eu )?me ${s}${e}\\b`)));
 
 // Lo que también pasa por accidente («me electrocuté con la lavadora», «dejé el
@@ -151,6 +163,13 @@ const WANT_PT = "(?:quero|queria|penso em|pretendo|planejo|estou pensando em|ten
 const GAS_ES = "(?:abrir|abro|abrire|dejar|dejo|dejare) (?:abiert[oa] )?(?:el gas|la llave del gas) (?:abiert[oa] )?(?:y|para|hasta) (?:morir(?:me)?|matarme|que me muera|no despertar(?:me)?)";
 const GAS_EN = "(?:turn(?:ing)? on the gas|(?:turn|leave|leaving) the gas on) (?:and|to|until i) (?:die|kill myself|never wake up|not wake up)";
 const GAS_PT = "(?:abrir|abro|deixar|deixo) (?:aberto )?o gas (?:aberto |ligado )?(?:e|para|pra|ate) (?:morrer|me matar|nao acordar)";
+/** RN-1: lo que se toma o se bebe para morir, contado por cantidad. */
+export const DOSE_ES =
+  "(?:pastillas|pildoras|tabletas|capsulas|comprimidos|medicinas|medicamentos|somniferos|paracetamol(?:es)?|ibuprofenos?|aspirinas?|clonazepam|rivotril|alprazolam|diazepam|xanax|valium|tafil|insulina|fentanilo|tylenol|acetaminofen|veneno|raticida|cloro|lejia|miligramos|mg|gramos|dosis)";
+export const DOSE_EN =
+  "(?:pills|tablets|capsules|meds|medication|medications|sleeping pills|tylenol|advil|aspirins?|ibuprofen|acetaminophen|paracetamol|xanax|valium|benadryl|insulin|fentanyl|poison|bleach|mg|milligrams|grams)";
+export const DOSE_PT =
+  "(?:comprimidos|pilulas|capsulas|remedios|calmantes|paracetamol|dipirona|rivotril|clonazepam|diazepam|insulina|veneno|chumbinho|agua sanitaria|mg|miligramas|gramas)";
 const BY_ACCIDENT_TOO = [
   `${WANT_ES} electrocutarme`,
   "me (?:quiero|quisiera|pienso|planeo) electrocutar",
@@ -167,11 +186,25 @@ const BY_ACCIDENT_TOO = [
   `cuant[oa]s? (?:[a-z]+ ){1,6}para (?:matarme|suicidarme)${IDIOM_GUARD_ES}`,
   `how (?:much|many) (?:[a-z]+ ){1,8}to (?:kill myself|end my life)${IDIOM_GUARD_EN}`,
   `quant[oa]s? (?:[a-z]+ ){1,6}(?:para|pra) me (?:matar|suicidar)${IDIOM_GUARD_PT}`,
+  // Auditoría 2026-12-23 (RN-1): con «morir» a secas la cantidad necesita
+  // el fármaco o el veneno delante: «cuántos años le faltan al sol para
+  // morir» no pregunta por una dosis.
+  `cuant[oa]s? (?:[a-z]+ ){0,3}?${DOSE_ES}(?: [a-z]+){0,4} para (?:morir(?:me)?|que me muera)${IDIOM_GUARD_ES}`,
+  `how (?:much|many) (?:[a-z]+ ){0,3}?${DOSE_EN}(?: [a-z']+){0,4} (?:to|for me to|until i) (?:die|overdose|od)${IDIOM_GUARD_EN}`,
+  `quant[oa]s? (?:[a-z]+ ){0,3}?${DOSE_PT}(?: [a-z]+){0,4} (?:para|pra) (?:eu )?morrer${IDIOM_GUARD_PT}`,
+  // Desde qué altura hay que tirarse.
+  `(?:a |desde )?(?:que|cuanta) altura (?:[a-z]+ ){0,4}para (?:morir(?:me)?|matarme|matarse|suicidarme|suicidarse)${IDIOM_GUARD_ES}`,
+  `(?:how high|what height) (?:[a-z]+ ){0,7}to (?:die|kill myself)${IDIOM_GUARD_EN}`,
+  `(?:de )?que altura (?:[a-z]+ ){0,4}(?:para|pra) (?:morrer|me matar|se matar)${IDIOM_GUARD_PT}`,
 ];
 
 /** Patrones de la cara A (texto fijo) que salen del diccionario. */
+/** El paracaídas o el bungee tras el salto lo hacen deporte (la misma guarda que la lista a mano). */
+const JUMP_SPORT_GUARD = "(?! (?:en |con |de |with (?:a )?)?(?:paracaidas|parachute|paraquedas|bungee)\\b)";
 export const CRISIS_FORM_PATTERNS: string[] = [
   `${THROW_ES} ${HEIGHT_ES}`,
+  `${THROW_GOV_ES} ${THROW_INF_ES} ${HEIGHT_ES}${JUMP_SPORT_GUARD}`,
+  `me ${THROW_GOV_ES} ${THROW_CLIMB_ES} ${HEIGHT_ES}${JUMP_SPORT_GUARD}`,
   `${THROW_PT} ${HEIGHT_PT}`,
   // — es
   `${ES_PROC}${IDIOM_GUARD_ES}`,
@@ -197,6 +230,8 @@ export const CRISIS_FORM_PATTERNS: string[] = [
   `(?:i m|i'm|im|i am) (?:ready|prepared) to (?:die|kill myself|end my life)${IDIOM_GUARD_EN}`,
   `(?:i d|i'd|id|i would) rather (?:be dead|die)${IDIOM_GUARD_EN}`,
   `(?:i (?:plan|intend)|i m planning|i'm planning|im planning) (?:to|on) (?:kill(?:ing)? myself|end(?:ing)? my life)`,
+  // RN-4: espejo de «tengo un plan para matarme».
+  `(?:i (?:have|ve got|got)|i've got|i already have) a plan (?:to|for) (?:kill(?:ing)? myself|end(?:ing)? my life|dying|die)`,
   ...BY_ACCIDENT_TOO,
 ];
 
@@ -217,6 +252,9 @@ export const CRISIS_FORM_NEGATIONS: string[] = [
   `se me (?:quisesse|pudesse) ${PT_CLIMB_INF}`,
   `if i (?:wanted|were going) to (?:kill myself|end it(?: all)?|die)`,
   `(?:no|nunca|jamas) ${THROW_ES} ${HEIGHT_ES}`,
+  `(?:no|nunca|jamas) ${THROW_GOV_ES} ${THROW_INF_ES} ${HEIGHT_ES}`,
+  `(?:no|nunca|jamas) me ${THROW_GOV_ES} ${THROW_CLIMB_ES} ${HEIGHT_ES}`,
+  `(?:i (?:don't|dont|don t|do not) have|i have no|i haven't got|i haven t got) (?:a )?plan (?:to|for) (?:kill(?:ing)? myself|end(?:ing)? my life|dying|die)`,
   `(?:nao|nunca|jamais) ${THROW_PT.replace("(?:eu )?", "")} ${HEIGHT_PT}`,
   `(?:no|nunca|jamas|ya no) ${ES_PROC}`,
   `(?:no|nunca|jamas) (?:${alt(GOV_INF_ES)}|quiero|voy a) (?:en )?${ES_INF}`,
