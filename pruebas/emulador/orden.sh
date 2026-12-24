@@ -1,4 +1,4 @@
-# promoB159-g-044833
+# promoB159-g-045909
 [ "$GITHUB_SHA" = "18b9a3493b710461df5f472b89402eab1db95475" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='promoB159-044833'; ARGS='recuerda documentos mapas seguridad'.split()
+ORDEN='promoB159-045909'; ARGS='armario'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -283,12 +283,21 @@ if quiere('emergencia'):
         time.sleep(1.6); g.toca(T,2.0,'pestaña'); g.toca(C,12,'cpr'); g.desliza(1150,560,900,e=2.5); g.desliza(1150,560,900,e=2.0)
     foto('20-emergencia'); print(todo(80)[:10]); manda(ORDEN,'emergencia')
 if quiere('armario'):
-    print('== armario'); limpio(); V=p('^Dress me up$'); pulsa(*V,e=2.5); O={k:p('^Outfits: '+k) for k in('Explorer','Winter','Garden','Rescue','Reader','Music')}; S=p('^Surprise me$'); B=p('^Back to original$'); pulsa(*B,e=1); atras(2); print(V,O,S)
-    with Toma('armario',34) as g:
-        time.sleep(1.8); g.toca(V,2.2,'abrir')
+    print('== armario'); limpio(); V=p('^Dress me up$'); pulsa(*V,e=3)
+    for _ in range(10):
+        if busca('Surprise me'): break
+        time.sleep(1)
+    O={k:p('^Outfits: '+k) for k in('Explorer','Winter','Garden','Rescue','Reader','Music')}; S=p('^Surprise me$'); toca('Back to original',calla=True,espera=1); atras(2.5); print(V,O,S)
+    limpio(); time.sleep(2); print('   inicio:',todo(40)[:6])
+    with Toma('armario',40) as g:
+        time.sleep(1.8); g.toca(V,1.0,'abrir')
+        for _ in range(12):
+            if busca('Surprise me'): break
+            time.sleep(.5)
+        g.nota('abierto'); time.sleep(.8)
         for k in('Explorer','Winter','Garden','Rescue','Reader'): g.toca(O[k],1.7,k)
         for k in range(4): g.toca(S,1.7,'sorpresa')
-    foto('80-armario'); toca('Back to original',espera=1); atras(2); manda(ORDEN,'armario')
+    foto('80-armario'); toca('Back to original',calla=True,espera=1); atras(2); manda(ORDEN,'armario')
 if quiere('recuerda'):
     print('== recuerda'); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(1.5); hora('16:58:35'); barra('0458',False); limpio()
     with Toma('recuerda',110) as g:
@@ -326,4 +335,4 @@ if quiere('seguridad'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('promoB159-g-044833')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('promoB159-g-045909')" 2>&1 | tail -3
