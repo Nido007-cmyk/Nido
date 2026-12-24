@@ -1,4 +1,4 @@
-# promoB159-g-034948
+# promoB159-g-040414
 [ "$GITHUB_SHA" = "18b9a3493b710461df5f472b89402eab1db95475" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='promoB159-034948'; ARGS='offline pregunta escribe emergencia armario'.split()
+ORDEN='promoB159-040414'; ARGS='offline pregunta escribe'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -227,6 +227,7 @@ def manda(orden,n):
 def quiere(n): return not ARGS or n in ARGS
 def limpio():
     """Chat vacío con NIDO en el inicio, sin tarjetas de consejo."""
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
     tb('Chat'); toca('New chat',calla=True,espera=2)
     for q in("Don't show again",'Close','Not now'): toca(q,calla=True,espera=1)
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True); telefono(); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(5); [toca(q,calla=True,espera=3) for q in('Open NIDO','Continue without gate')]; toca("Don't show again",calla=True,espera=.6); toca('Close',calla=True,espera=1); hora('09:41:00'); barra('0941',False); limpio(); foto('00-inicio')
@@ -240,25 +241,42 @@ def espera_fin(g,tope):
     t0=time.time(); g.nota('enviada')
     while time.time()-t0<tope:
         d=dump()
-        if d and not any(x['t'].startswith(('Stop gen','Thinking')) for x in d) and any('Good response' in x['t'] for x in d): break
+        if d and not any(x['t'].startswith(('Stop gen','Thinking','Searching')) for x in d) and any('Good response' in x['t'] for x in d): break
         time.sleep(1.2)
     g.nota('terminada'); print('   respuesta a los',round(time.time()-t0),'s')
+def vacia():
+    """La caja vacía de verdad: lo que quedara de antes fuera."""
+    for _ in range(3):
+        pulsa(*CAJA,e=.6); sh('input','keycombination','113','29'); sh('input','keyevent','67'); time.sleep(.5); c=caja()
+        if c and c['t'] in ('','Ask anything...','Ask anything…'): break
+    sh('input','keyevent','111'); time.sleep(.8); print('   caja:',repr(caja()['t'] if caja() else None))
+def pregunta(nombre,frase,antes=None):
+    """Toma A: escribir y mandar. Sin grabar mientras el modelo lee la pregunta. Toma B: la respuesta saliendo, hasta el final."""
+    vacia()
+    with Toma(nombre+'A',40) as g:
+        if antes: antes(g)
+        time.sleep(1.4); g.toca(CAJA,.6,'caja'); g.teclea(frase); time.sleep(.6); g.toca(ENVIAR,.8,'enviar'); sh('input','keyevent','111'); g.nota('enviada'); time.sleep(5)
+    t0=time.time()
+    while time.time()-t0<480:
+        d=dump()
+        if d and not any(x['t'].startswith(('Thinking','Searching')) for x in d): break
+        time.sleep(.6)
+    print('   empieza a contestar a los',round(time.time()-t0+5),'s después de mandar')
+    with Toma(nombre+'B',120) as g:
+        espera_fin(g,110); time.sleep(1.5); g.desliza(1150,560,900,e=1.4); g.desliza(1150,560,900,e=1.6)
+    foto('15-'+nombre); print(todo(300)[:14]); manda(ORDEN,nombre+'A'); manda(ORDEN,nombre+'B')
 if quiere('offline'):
     print('== offline'); sh('cmd','connectivity','airplane-mode','disable'); time.sleep(4); hora('09:41:00'); barra('0941',False); limpio()
-    sh('cmd','statusbar','expand-settings'); time.sleep(2.5); A=p('(?i)^airplane'); print('   avión en',A,[x['t'][:30] for x in dump() if x['t']][:20]); sh('cmd','statusbar','collapse'); time.sleep(2)
-    with Toma('offline',80) as g:
+    sh('cmd','statusbar','expand-settings'); time.sleep(2.5); A=p('(?i)^airplane'); print('   avión en',A); sh('cmd','statusbar','collapse'); time.sleep(2)
+    def avion(g):
         time.sleep(1.8); sh('cmd','statusbar','expand-settings'); g.nota('ajustes'); time.sleep(1.8)
         if A: g.toca(A,1.4,'avion')
         else: sh('cmd','connectivity','airplane-mode','enable'); time.sleep(1.4)
-        barra('0941',True); time.sleep(1.2); sh('cmd','statusbar','collapse'); g.nota('cerrado'); time.sleep(1.6)
-        g.toca(CAJA,.5,'caja'); g.teclea('How do I purify water?'); time.sleep(.5); g.toca(ENVIAR,1,'enviar'); espera_fin(g,55); time.sleep(1.5); g.desliza(1150,560,900,e=1.4); g.desliza(1150,560,900,e=1.4)
-    print('   avión:',sh('settings','get','global','airplane_mode_on').strip()); foto('10-offline'); print(todo(200)[:12]); manda(ORDEN,'offline')
+        barra('0941',True); time.sleep(1.2); sh('cmd','statusbar','collapse'); g.nota('cerrado'); time.sleep(1.0)
+    pregunta('offline','How do I purify water?',avion); print('   avión:',sh('settings','get','global','airplane_mode_on').strip())
 for nombre,frase in (('pregunta','Why is the sky blue? Answer in two sentences.'),('escribe','Write a short birthday message for my sister Ana.')):
     if quiere(nombre):
-        print('==',nombre); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(1.5); hora('09:41:00'); barra('0941',True); limpio()
-        with Toma(nombre,150) as g:
-            time.sleep(1.6); g.toca(CAJA,.5,'caja'); g.teclea(frase); time.sleep(.5); g.toca(ENVIAR,1,'enviar'); espera_fin(g,135); time.sleep(2.5)
-        foto('15-'+nombre); print(todo(300)[:14]); manda(ORDEN,nombre)
+        print('==',nombre); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(1.5); hora('09:41:00'); barra('0941',True); limpio(); pregunta(nombre,frase)
 if quiere('emergencia'):
     print('== emergencia'); limpio(); T=p('^Emergency',todos=True); T=max(T,key=lambda q:q[1]); tb('Emergency'); arriba(3); C=p('^CPR$'); tb('Chat'); print(T,C)
     with Toma('emergencia',40) as g:
@@ -308,4 +326,4 @@ if quiere('seguridad'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('promoB159-g-034948')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('promoB159-g-040414')" 2>&1 | tail -3
