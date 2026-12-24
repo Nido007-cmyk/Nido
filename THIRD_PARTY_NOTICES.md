@@ -9,7 +9,7 @@ The list covers every package that `package-lock.json` does not mark as developm
 
 AI models are not part of the app: they are downloaded separately and keep their own licenses. NIDO's nine guide collections (CC BY 4.0) and its encyclopedia, with text from Wikipedia (CC BY-SA 4.0), ship inside the APK since 0.1.157; the other packs and the maps are downloaded separately. All of them keep their own licenses (see [ATTRIBUTION.md](ATTRIBUTION.md) and `docs/release/MODEL_LICENSE_AUDIT.md`). Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher, ONNX Runtime and their dependencies) do not come from npm: since 0.1.55 the exact list for each build is attached to its GitHub release as `android-runtime-dependencies.txt` (see below).
 
-Source: `package-lock.json sha256:fc19b52577f9` · 592 packages.
+Source: `package-lock.json sha256:baa76d7af7f5` · 592 packages.
 
 ## License elections
 
