@@ -312,6 +312,8 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "LiquidAI/LFM2-VL-450M-GGUF",
     // Voz Kokoro: las voces de lectura (una por idioma).
     "onnx-community/Kokoro-82M-v1.0-ONNX",
+    // 0.1.159: el LFM3 para portugués de Brasil (GGUF de bartowski).
+    "bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF",
   ],
   "raw.githubusercontent.com": ["Nido007-cmyk/Nido"],
   // Voz Kokoro: el modelo de texto a voz (fp16), publicado como fichero
