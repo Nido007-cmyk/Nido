@@ -27,7 +27,7 @@ export function MascotCard({ onPress }: { onPress?: () => void }) {
       style={[styles.card, { backgroundColor: kit.c.cardBg, borderColor: kit.c.cardBorder }]}
       testID="mascot-card"
     >
-      <NidoMascot role="guide" size={76} playful={false} />
+      <NidoMascot role="guide" size={76} playful={false} always />
       <View style={styles.text}>
         <Text style={[kit.text("bodyLg"), styles.title, { color: kit.c.textPrimary }]}>{t("mascot.title")}</Text>
         <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("mascot.openDesc")}</Text>

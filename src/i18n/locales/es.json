@@ -3259,6 +3259,10 @@
     "surprise": "Sorpréndeme",
     "reset": "Como de fábrica",
     "notSaved": "No se pudo guardar el cambio.",
+    "hide": {
+      "title": "Esconder a NIDO",
+      "desc": "No sale en el chat ni en el resto de la app. Aquí lo puedes volver a encender."
+    },
     "parts": {
       "sets": "Conjuntos",
       "outfit": "Ropa",
