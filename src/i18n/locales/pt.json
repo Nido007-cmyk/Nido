@@ -3412,5 +3412,15 @@
       "cocoa": "cacau",
       "rust": "ferrugem"
     }
+  },
+  "packLicence": {
+    "open": "Licença e fontes",
+    "close": "Ocultar licença e fontes",
+    "none": "Este pacote não traz dados de licença.",
+    "license": "Licença",
+    "licenseUrl": "Texto da licença",
+    "attribution": "A quem dar crédito",
+    "source": "De onde vem",
+    "built": "Construído em"
   }
 }
