@@ -585,7 +585,7 @@
     },
     "inputPlaceholder": "Ask anything…",
     "scrollToBottom": "Go to the end of the conversation",
-    "noRelevantOfflineSources": "No relevant offline sources found for this question.",
+    "noRelevantOfflineSources": "No sources on this phone cover this: the answer is from the model alone.",
     "stopGeneration": "Stop generation",
     "emergencySend": "Send as emergency",
     "sendMessage": "Send message",

@@ -585,7 +585,7 @@
     },
     "inputPlaceholder": "Pergunte algo…",
     "scrollToBottom": "Ir para o fim da conversa",
-    "noRelevantOfflineSources": "Nenhuma fonte relevante sem conexão encontrada para esta pergunta.",
+    "noRelevantOfflineSources": "Não há fontes no celular sobre isto: a resposta é só do modelo.",
     "stopGeneration": "Parar geração",
     "emergencySend": "Enviar como emergência",
     "sendMessage": "Enviar mensagem",
