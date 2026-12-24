@@ -296,6 +296,13 @@
     "customPromptPlaceholder": "Escreva suas próprias instruções sobre como o NIDO responde…",
     "maxOutputTokens": "Máximo de tokens de saída",
     "maxOutputTokensNote": "Limita o tamanho de uma única resposta: quanto menor, mais rápido e mais econômico para a bateria do celular.",
+    "creativityTitle": "Criatividade",
+    "creativityNote": "Quanto o NIDO se solta ao conversar. Com fontes, o NIDO responde sempre com precisão.",
+    "creativity": {
+      "precise": "Precisa",
+      "balanced": "Equilibrada",
+      "creative": "Criativa"
+    },
     "deepResearchTitle": "Modo Pesquisa Profunda",
     "deepResearchNote": "Divide sua pergunta em subperguntas, pesquisa cada uma separadamente e depois sintetiza uma resposta. Várias chamadas sequenciais ao mesmo modelo, visivelmente mais lento que uma resposta normal, não é o mesmo que múltiplos modelos de IA rodando ao mesmo tempo. Independente do estilo de resposta acima: isso muda o quanto de pesquisa entra na resposta, não o seu tom. Os dois se combinam (ex.: Pesquisa Profunda + Sucinto ainda sintetiza uma resposta final curta).",
     "adaptiveRoutingTitle": "Roteamento Adaptativo",
@@ -2770,19 +2777,19 @@
     "gemma-4-e4b-it-mmproj": "Fotos, os olhos do Gemma 4"
   },
   "catalogDescriptions": {
-    "phi-3_5-mini-instruct-q4km": "Potente. O melhor para raciocinar a fundo e analisar com detalhe. Mais lento e ocupa mais espaço (~2,4 GB).",
+    "phi-3_5-mini-instruct-q4km": "Bom com perguntas difíceis e explicações detalhadas. É mais lento e ocupa mais espaço, então combina com perguntas que podem esperar (~2,4 GB).",
     "bge-small-en-v1_5-q8": "Encontra os trechos que respondem à sua pergunta, em inglês. É o modelo de busca padrão.",
     "multilingual-e5-small-q8": "Encontra os trechos que respondem à sua pergunta, em espanhol, português e inglês.",
     "whisper-base": "Transforma a sua voz em texto quando você dita, em espanhol, inglês e português. Funciona sem conexão.",
     "whisper-small-q5": "Opcional, para celulares com 6 GB de memória ou mais. Em espanhol e português comete cerca de metade dos erros; em inglês muda pouco. Demora umas cinco vezes mais. Se faltar memória, o NIDO usa o normal.",
-    "qwen2_5-1_5b-instruct-q4km": "Rápido. Ideal para o dia a dia. Leve e ágil, fica no seu dispositivo (~1,0 GB).",
-    "qwen2_5-0_5b-instruct-q4km": "Leve. O chat mais rápido no dispositivo, para celulares com menos RAM (~0,4 GB). Melhor para perguntas rápidas do dia a dia; mais fraco em raciocínios complexos.",
-    "qwen2_5-0_5b-instruct-q5km": "O modelo leve salvo com um pouco mais de detalhe, para testes. Ainda está sendo verificado em celulares reais; não é uma opção padrão.",
-    "qwen3-0_6b-q4km": "Nova geração do modelo leve: segue melhor as instruções que o Qwen2.5-0.5B com um tamanho parecido (~0,4 GB). Transferência opcional enquanto é avaliado em dispositivos reais.",
-    "qwen2_5-7b-instruct-q4km": "Potente. Um raciocínio forte para tarefas complexas. Precisa de mais recursos (~4,7 GB).",
+    "qwen2_5-1_5b-instruct-q4km": "Rápido e leve, vai bem com as perguntas do dia a dia (~1,0 GB).",
+    "qwen2_5-0_5b-instruct-q4km": "O menor e mais rápido, para celulares com pouca memória. Vai bem com perguntas curtas do dia a dia e fraqueja nas difíceis (~0,4 GB).",
+    "qwen2_5-0_5b-instruct-q5km": "Uma cópia de teste do menor modelo, guardada com um pouco mais de detalhe. Não é uma opção comum enquanto a verificamos.",
+    "qwen3-0_6b-q4km": "O modelo pequeno mais novo: faz o que você pede melhor que o menor, com um tamanho parecido (~0,4 GB). Opcional enquanto o verificamos em celulares.",
+    "qwen2_5-7b-instruct-q4km": "Para perguntas difíceis que pedem pensar com calma. Precisa de um celular potente, com bastante memória e espaço (~4,7 GB).",
     "lfm2_5-8b-a1b-q4km": "O maior modelo que oferecemos e o melhor em perguntas difíceis. Muito rápido nos nossos testes, mas pensa um pouco antes de começar a responder: dê margem a ele. Para celulares potentes (~5,2 GB).",
-    "gemma-4-e4b-it-q4_0": "Local e privado. O modelo do Google para dispositivos. Equilíbrio entre desempenho e privacidade (~5,2 GB).",
-    "gemma-4-e2b-it-q4_0": "O modelo menor do Google para dispositivos, para telefones intermediários. Cabe a partir de uns 6 GB de RAM: num telefone de 6 GB exatos carrega com menos contexto. Mais leve que o Gemma 4 E4B (~2,8 GB).",
+    "gemma-4-e4b-it-q4_0": "O modelo do Google feito para celulares, equilibrado para as perguntas do dia a dia. Para celulares potentes (~5,2 GB).",
+    "gemma-4-e2b-it-q4_0": "O modelo pequeno do Google feito para celulares, para a linha intermediária. Cabe a partir de uns 6 GB de memória; num celular de 6 GB exatos lembra menos da conversa. Mais leve que o Gemma 4 E4B (~2,8 GB).",
     "lfm2-vl-450m-q4_0": "Responde a perguntas sobre uma foto em celulares pequenos, em espanhol e inglês.",
     "lfm2-vl-450m-mmproj-q8_0": "Os olhos do modelo pequeno de fotos: baixe junto com esse modelo para que ele possa ver as suas fotos.",
     "gemma-4-e4b-it-mmproj": "Trabalha junto com o modelo Gemma para que ele possa responder a perguntas sobre fotos em espanhol, inglês e português.",
@@ -3264,6 +3271,10 @@
     "surprise": "Me surpreenda",
     "reset": "Como veio",
     "notSaved": "Não foi possível salvar a mudança.",
+    "hide": {
+      "title": "Esconder o NIDO",
+      "desc": "Ele não aparece no chat nem no resto do app. Aqui você pode mostrar de novo."
+    },
     "parts": {
       "sets": "Conjuntos",
       "outfit": "Roupa",

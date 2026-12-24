@@ -735,10 +735,16 @@ export async function routeBetween(
   { breathe, stopped }: { breathe?: () => Promise<void> | null; stopped?: () => boolean } = {},
 ): Promise<RouteOutcome> {
   // Primero lo cercano; si de ahí no se puede salir o llegar, un poco más lejos.
+  // Si cerca no hay calle, también se mira más lejos: un aeropuerto o un parque
+  // grandes tienen su punto en medio, a más de 400 m de la calle por la que se
+  // llega en coche. Solo si tampoco lejos hay calle está fuera de la red.
   for (const wide of [false, true]) {
     const a = snapCandidates(net, from.lat, from.lon, mode, wide ? 800 : 300, wide ? 24 : 4);
     const b = snapCandidates(net, to.lat, to.lon, mode, wide ? 1000 : 400, wide ? 24 : 4);
-    if (!wide && (a.length === 0 || b.length === 0)) return { status: "off-network" };
+    if (a.length === 0 || b.length === 0) {
+      if (wide) return { status: "off-network" };
+      continue;
+    }
     const search = searchRoute(net.graph, net.adj, a, b, to, mode);
     let step = search.next();
     while (!step.done) {

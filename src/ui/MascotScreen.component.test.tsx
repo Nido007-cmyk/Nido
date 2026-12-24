@@ -12,7 +12,14 @@ import type { MascotLook } from "../mascot/look";
 
 let mockSaved: MascotLook | null = null;
 const mockSave = jest.fn(async (l: MascotLook) => void (mockSaved = l));
-jest.mock("../models/settings", () => ({ getMascotLook: async () => mockSaved, setMascotLook: (l: MascotLook) => mockSave(l) }));
+let mockHidden = false;
+const mockSaveHidden = jest.fn(async (h: boolean) => void (mockHidden = h));
+jest.mock("../models/settings", () => ({
+  getMascotLook: async () => mockSaved,
+  setMascotLook: (l: MascotLook) => mockSave(l),
+  getMascotHidden: async () => mockHidden,
+  setMascotHidden: (h: boolean) => mockSaveHidden(h),
+}));
 jest.mock("../services/haptics", () => ({ impact: jest.fn(), ImpactFeedbackStyle: { Light: "light" } }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock("./theme/ThemeContext", () => {
@@ -23,6 +30,7 @@ jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({
 
 import { layersOf, OFFICIAL_LOOK, wearSet } from "../mascot/look";
 import { HomeMascot, homeMascotSize } from "./chat/HomeMascot";
+import { MascotCard } from "./MascotCard";
 import { MascotScreen } from "./MascotScreen";
 import { MASCOT_LAYERS } from "./mascot/layers.generated";
 import { resetLookForTests } from "./mascot/lookStore";
@@ -34,6 +42,9 @@ const tab = (name: string) => fireEvent.press(screen.getByRole("tab", { name: `m
 
 beforeEach(() => {
   mockSaved = null;
+  mockHidden = false;
+  mockSaveHidden.mockReset();
+  mockSaveHidden.mockImplementation(async (h) => void (mockHidden = h));
   mockSave.mockReset();
   mockSave.mockImplementation(async (l) => void (mockSaved = l));
   resetLookForTests();
@@ -136,4 +147,42 @@ it("la figura pinta las piezas del aspecto, en su orden", async () => {
   const images = screen.getByTestId("mascot-stage", { includeHiddenElements: true });
   // Las piezas (con el brazo que levanta para saludar), el resplandor y la sombra.
   expect(images.queryAll((n) => n.type === "Image").length).toBe(layersOf(OFFICIAL_LOOK, "smile", ["left"]).length + 2);
+});
+
+describe("2026-12-23: esconder a NIDO", () => {
+  const hide = () => screen.getByTestId("mascot-hide");
+  it("de fábrica se ve; el interruptor lo esconde del inicio y queda guardado", async () => {
+    mockSaved = OFFICIAL_LOOK;
+    const page = await render(<MascotScreen onClose={() => {}} />);
+    await act(async () => {});
+    expect(hide().props.accessibilityState.checked).toBe(false);
+    await fireEvent.press(hide());
+    expect(mockSaveHidden).toHaveBeenLastCalledWith(true);
+    expect(hide().props.accessibilityState.checked).toBe(true);
+    // En su propia pantalla sigue a la vista, para poder volver a encenderlo.
+    expect(screen.getByTestId("mascot-stage", { includeHiddenElements: true })).toBeTruthy();
+    await page.unmount();
+    await render(<HomeMascot onDress={() => {}} room={320} />);
+    await act(async () => {});
+    expect(screen.queryByTestId("home-dress-mascot")).toBeNull();
+    expect(screen.toJSON()).toBeNull();
+  });
+
+  it("su tarjeta de Ajustes sigue saliendo, con NIDO, para volver a él", async () => {
+    mockSaved = OFFICIAL_LOOK;
+    mockHidden = true;
+    await render(<MascotCard onPress={() => {}} />);
+    await act(async () => {});
+    expect(screen.getByTestId("mascot-card")).toBeTruthy();
+  });
+
+  it("si no se puede guardar, vuelve a como estaba y lo dice", async () => {
+    mockSaved = OFFICIAL_LOOK;
+    await render(<MascotScreen onClose={() => {}} />);
+    await act(async () => {});
+    mockSaveHidden.mockRejectedValue(new Error("disco lleno"));
+    await fireEvent.press(hide());
+    await waitFor(() => expect(screen.getByText("mascot.notSaved")).toBeTruthy());
+    expect(hide().props.accessibilityState.checked).toBe(false);
+  });
 });
