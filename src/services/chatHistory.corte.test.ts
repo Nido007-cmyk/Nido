@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const DDL = `
 CREATE TABLE chat_sessions (id TEXT PRIMARY KEY, title TEXT NOT NULL, summary TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
-CREATE TABLE chat_messages (id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES chat_sessions(id), role TEXT NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL, interrupted INTEGER NOT NULL DEFAULT 0, provenance TEXT);
+CREATE TABLE chat_messages (id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES chat_sessions(id), role TEXT NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL, interrupted INTEGER NOT NULL DEFAULT 0, provenance TEXT, guide_chunk_id TEXT);
 CREATE TABLE answer_feedback (message_id TEXT PRIMARY KEY, rating TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE answer_reports (message_id TEXT PRIMARY KEY, created_at INTEGER NOT NULL);
 CREATE TABLE chat_trims (session_id TEXT PRIMARY KEY, removed INTEGER NOT NULL);`;

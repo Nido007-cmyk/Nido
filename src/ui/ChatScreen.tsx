@@ -146,7 +146,7 @@ export { embeddingLoadFailureNote, llmLoadFailureNote };
 
 /** Un registro guardado, como mensaje de la lista. */
 function recordToMessage(r: ChatMessageRecord): Message {
-  return { id: r.id, role: r.role, text: r.text, feedback: r.feedback, reported: r.reported, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined };
+  return { id: r.id, role: r.role, text: r.text, feedback: r.feedback, reported: r.reported, interrupted: r.interrupted, createdAt: r.createdAt, provenance: r.provenance ?? undefined, ...(r.guideChunkId ? { guideChunkId: r.guideChunkId } : {}) };
 }
 
 
