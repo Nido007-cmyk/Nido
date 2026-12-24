@@ -49,7 +49,7 @@ export const MAX_BUNDLE_BYTES = 1024 * 1024 * 1024;
 /** Lo que crece un respaldo al ir en un solo fichero (base64 + JSON). */
 const BUNDLE_GROWTH = 1.4;
 // A14: misma versión que package.json y el tag del release.
-export const APP_VERSION = "0.1.158";
+export const APP_VERSION = "0.1.159";
 // SQLCipher magic header: "SQLite format 3\0" — los primeros 16 bytes
 const SQLITE_MAGIC = "SQLite format 3\0";
 
