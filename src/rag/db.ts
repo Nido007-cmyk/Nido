@@ -499,7 +499,8 @@ async function openAndMigrate(): Promise<SecureDbHandle> {
       text TEXT NOT NULL,
       created_at INTEGER NOT NULL,
       interrupted INTEGER NOT NULL DEFAULT 0,
-      provenance TEXT
+      provenance TEXT,
+      guide_chunk_id TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_chat_messages_session
       ON chat_messages(session_id, created_at);
@@ -684,6 +685,14 @@ async function openAndMigrate(): Promise<SecureDbHandle> {
   // (sin procedencia conocida), nunca con una reconstruida.
   if (!msgColumns.some((c) => c.name === "provenance")) {
     await db.execAsync(`ALTER TABLE chat_messages ADD COLUMN provenance TEXT`);
+  }
+
+  // 0.1.159 (relevo): la guía de la que sale una respuesta, para que el
+  // botón «Abrir la guía completa» siga ahí al reabrir la conversación.
+  // Antes solo vivía en memoria. Columna aditiva, mismo patrón; las filas
+  // viejas quedan con NULL (sin botón), nunca con una guía adivinada.
+  if (!msgColumns.some((c) => c.name === "guide_chunk_id")) {
+    await db.execAsync(`ALTER TABLE chat_messages ADD COLUMN guide_chunk_id TEXT`);
   }
 
   // Storage budget (upstream item 4, adapted): track last access for LRU eviction.

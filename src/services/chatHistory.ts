@@ -53,6 +53,13 @@ export interface ChatMessageRecord {
    * nunca a una insignia inventada).
    */
   provenance: SentenceProvenance[] | null;
+  /**
+   * 0.1.159 (relevo): la guía de la que sale la respuesta (el id del trozo
+   * con que se abre el lector), para que «Abrir la guía completa» siga al
+   * reabrir. null = la respuesta no salió de una guía, o la fila es
+   * anterior a la columna.
+   */
+  guideChunkId: string | null;
 }
 
 type ModelReason = Extract<ProvenanceOrigin, { kind: "model" }>["reason"];
@@ -179,9 +186,10 @@ export async function getMessages(sessionId: string): Promise<ChatMessageRecord[
     rating: "up" | "down" | null;
     interrupted: number;
     provenance: string | null;
+    guide_chunk_id: string | null;
     reported: number;
   }>(
-    `SELECT m.id, m.session_id, m.role, m.text, m.created_at, f.rating, m.interrupted, m.provenance,
+    `SELECT m.id, m.session_id, m.role, m.text, m.created_at, f.rating, m.interrupted, m.provenance, m.guide_chunk_id,
             CASE WHEN rp.message_id IS NULL THEN 0 ELSE 1 END AS reported
      FROM chat_messages m
      LEFT JOIN answer_feedback f ON f.message_id = m.id
@@ -198,6 +206,7 @@ export async function getMessages(sessionId: string): Promise<ChatMessageRecord[
     feedback: r.rating,
     interrupted: r.interrupted === 1,
     provenance: parseProvenance(r.provenance),
+    guideChunkId: typeof r.guide_chunk_id === "string" && r.guide_chunk_id.length > 0 ? r.guide_chunk_id : null,
     reported: r.reported === 1,
   }));
 }
@@ -246,9 +255,10 @@ export async function getMessagesPage(
     rating: "up" | "down" | null;
     interrupted: number;
     provenance: string | null;
+    guide_chunk_id: string | null;
     reported: number;
   }>(
-    `SELECT m.rowid AS seq, m.id, m.session_id, m.role, m.text, m.created_at, f.rating, m.interrupted, m.provenance,
+    `SELECT m.rowid AS seq, m.id, m.session_id, m.role, m.text, m.created_at, f.rating, m.interrupted, m.provenance, m.guide_chunk_id,
             CASE WHEN rp.message_id IS NULL THEN 0 ELSE 1 END AS reported
      FROM chat_messages m
      LEFT JOIN answer_feedback f ON f.message_id = m.id
@@ -271,6 +281,7 @@ export async function getMessagesPage(
       feedback: r.rating,
       interrupted: r.interrupted === 1,
       provenance: parseProvenance(r.provenance),
+      guideChunkId: typeof r.guide_chunk_id === "string" && r.guide_chunk_id.length > 0 ? r.guide_chunk_id : null,
       reported: r.reported === 1,
     })),
     hasEarlier,
@@ -437,16 +448,17 @@ export async function finishAssistantMessage(
   sessionId: string,
   id: string,
   text: string,
-  provenance?: readonly SentenceProvenance[] | null
+  provenance?: readonly SentenceProvenance[] | null,
+  guideChunkId?: string | null
 ): Promise<void> {
   // R2: ver addMessage (misma transacción guardada).
   const now = Date.now();
   const capped = capMessageText(text);
   await writeTransaction(async (txn) => {
     await txn.runAsync(
-      `INSERT INTO chat_messages (id, session_id, role, text, created_at, interrupted, provenance) VALUES (?, ?, 'assistant', ?, ?, 0, ?)
-       ON CONFLICT(id) DO UPDATE SET text = excluded.text, interrupted = 0, provenance = excluded.provenance`,
-      [id, sessionId, capped, now, serializeProvenance(provenance)]
+      `INSERT INTO chat_messages (id, session_id, role, text, created_at, interrupted, provenance, guide_chunk_id) VALUES (?, ?, 'assistant', ?, ?, 0, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET text = excluded.text, interrupted = 0, provenance = excluded.provenance, guide_chunk_id = excluded.guide_chunk_id`,
+      [id, sessionId, capped, now, serializeProvenance(provenance), guideChunkId ?? null]
     );
     await txn.runAsync(`UPDATE chat_sessions SET updated_at = ? WHERE id = ?`, [now, sessionId]);
     // F6-6: también al asentar la respuesta se poda la sesión.
