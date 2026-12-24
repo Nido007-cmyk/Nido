@@ -57,6 +57,17 @@ fun main() {
     check("si cambia de tamaño a mitad, lanza", fails {
       FileHashCore.sha256Hex(grows, onProgress = { _, _ -> if (!once) { once = true; grows.appendBytes(ByteArray(10)) } })
     })
+    // DN-1: recortar el parcial al tamaño de antes de la reanudación.
+    val partial = put("modelo.gguf.partial", ByteArray(3 * c + 5) { (it * 13 + 1).toByte() })
+    val prefix = partial.readBytes().copyOf(2 * c + 3)
+    check("recorta al tamaño pedido", FileHashCore.truncateTo(partial, (2 * c + 3).toLong()) == (2 * c + 3).toLong())
+    check("y lo que queda es el principio, intacto", partial.readBytes().contentEquals(prefix))
+    check("recortar a su propio tamaño no cambia nada", FileHashCore.truncateTo(partial, prefix.size.toLong()) == prefix.size.toLong() && partial.readBytes().contentEquals(prefix))
+    check("nunca alarga: más corto que lo pedido, lanza", fails { FileHashCore.truncateTo(partial, (4 * c).toLong()) } && partial.length() == prefix.size.toLong())
+    check("tamaño negativo: lanza", fails { FileHashCore.truncateTo(partial, -1) })
+    check("no está: lanza y no lo crea", fails { FileHashCore.truncateTo(File(dir, "nada2"), 0) } && !File(dir, "nada2").exists())
+    check("es una carpeta: lanza", fails { FileHashCore.truncateTo(dir, 0) })
+    check("un nombre con espacios y acentos", FileHashCore.truncateTo(put("mapa de Tijuana ñ.partial", ByteArray(10)), 4) == 4L)
   } finally {
     dir.deleteRecursively()
   }

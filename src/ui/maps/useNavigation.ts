@@ -24,7 +24,7 @@ import {
  * pide). Sin red de calles en el pack, `status` es "no-graph" y la guía
  * sigue en línea recta.
  */
-export type NavStatus = "idle" | "computing" | "ready" | "no-graph" | "no-fix" | "off-network" | "no-route";
+export type NavStatus = "idle" | "computing" | "ready" | "no-graph" | "graph-failed" | "no-fix" | "off-network" | "no-route";
 
 export interface NavFix {
   latitude: number;
@@ -105,7 +105,9 @@ export function useNavigation(
       const router = await pack.router();
       if (my !== gen.current) return;
       if (!router) {
-        setState({ status: "no-graph", route: null, progress: null });
+        // MN-2: un pack que trae red de calles y no la pudo leer no es un
+        // pack «sin red»: se dice que falló, no que no la trae.
+        setState({ status: pack.meta.graphVersion != null ? "graph-failed" : "no-graph", route: null, progress: null });
         return;
       }
       const now = fixRef.current ?? f;

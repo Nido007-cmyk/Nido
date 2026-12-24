@@ -16,6 +16,8 @@
  * background).
  */
 
+import { sha256Hex } from "../models/sha256";
+
 export const SECRET_CLIPBOARD_TTL_MS = 60_000;
 
 export interface SecretClipboardDeps {
@@ -34,9 +36,20 @@ export interface SecretClipboardDeps {
    * ajustes privados) y el arranque lo retoma. Opcional: sin
    * guarda, el comportamiento es el de siempre.
    */
-  savePendingClear?: (text: string, until: number) => Promise<void>;
-  loadPendingClear?: () => Promise<{ text: string; until: number } | null>;
+  //
+  // SN-1 (auditoría 2026-12-23): la guarda anota solo la HUELLA
+  // (SHA-256) del secreto, nunca el secreto: con la bóveda activada,
+  // guardar la clave de respaldo en SecureStore la dejaba fuera de la
+  // protección de PIN/huella hasta el siguiente arranque. Al arrancar
+  // se lee el portapapeles y solo se borra si su huella coincide.
+  savePendingClear?: (fingerprint: string, until: number) => Promise<void>;
+  loadPendingClear?: () => Promise<{ fingerprint: string; until: number } | null>;
   dropPendingClear?: () => Promise<void>;
+}
+
+/** SN-1: la huella que la guarda anota en lugar del secreto. */
+export function secretFingerprint(text: string): string {
+  return sha256Hex(new TextEncoder().encode(text));
 }
 
 let pending: { text: string; until: number; stop: () => void } | null = null;
@@ -73,7 +86,7 @@ export async function copySecretWith(deps: SecretClipboardDeps, text: string): P
   // S18: la anotación durable va antes de armar el temporizador:
   // si el proceso muere en cualquier punto tras la copia, el
   // arranque encuentra el borrado pendiente.
-  await deps.savePendingClear?.(text, until).catch(() => {}); // silencio-justificado: si la guarda no se puede escribir, el borrado sigue por el temporizador de siempre
+  await deps.savePendingClear?.(secretFingerprint(text), until).catch(() => {}); // silencio-justificado: si la guarda no se puede escribir, el borrado sigue por el temporizador de siempre
   armPendingClear(deps, text, until);
 }
 
@@ -82,17 +95,50 @@ export async function copySecretWith(deps: SecretClipboardDeps, text: string): P
  * muerto dejó anotado. Si el plazo ya pasó, borra ahora; si no,
  * rearma el temporizador y el oyente con el tiempo que queda.
  * Sin anotación, no hace nada. Nunca lanza.
+ *
+ * SN-1: la anotación solo lleva la huella. Se lee el portapapeles y
+ * se compara su huella: si no coincide, la persona ya copió otra
+ * cosa y no hay nada que borrar. Si el portapapeles sale vacío
+ * puede ser que Android aún no deje leerlo (la ventana todavía no
+ * tiene el foco al arrancar): se reintenta una vez, poco después y
+ * al volver a primer plano, y la anotación se retira tras ese
+ * intento.
  */
+export const RESUME_RETRY_MS = 1_500;
+
 export async function resumePendingSecretClear(deps: SecretClipboardDeps): Promise<void> {
   try {
     const saved = await deps.loadPendingClear?.().catch(() => null); // silencio-justificado: sin guarda legible no hay nada que retomar; el próximo copiado reanota el suyo
-    if (!saved || typeof saved.text !== "string" || typeof saved.until !== "number") return;
-    if (deps.now() >= saved.until) {
-      await clearNow(deps, saved.text);
-      await deps.dropPendingClear?.().catch(() => {}); // silencio-justificado: el secreto ya se borró; una anotación que quede se encuentra vencida en el próximo arranque y se retira entonces
-      return;
-    }
-    armPendingClear(deps, saved.text, saved.until);
+    if (!saved || typeof saved.fingerprint !== "string" || typeof saved.until !== "number") return;
+    const attempt = async (last: boolean): Promise<boolean> => {
+      const text = await deps.readPlain().catch(() => ""); // silencio-justificado: un portapapeles ilegible cuenta como vacío y se reintenta
+      if (!text) {
+        if (last) await deps.dropPendingClear?.().catch(() => {}); // silencio-justificado: de mejor esfuerzo; una anotación que quede se reintenta en el próximo arranque
+        return false;
+      }
+      if (secretFingerprint(text) !== saved.fingerprint) {
+        await deps.dropPendingClear?.().catch(() => {}); // silencio-justificado: de mejor esfuerzo; ya no hay secreto que borrar
+        return true;
+      }
+      if (deps.now() >= saved.until) {
+        await clearNow(deps, text);
+        await deps.dropPendingClear?.().catch(() => {}); // silencio-justificado: el secreto ya se borró; una anotación que quede se encuentra en el próximo arranque y se retira entonces
+        return true;
+      }
+      armPendingClear(deps, text, saved.until);
+      return true;
+    };
+    if (await attempt(false)) return;
+    let done = false;
+    let stopForeground: () => void = () => {};
+    const retry = () => {
+      if (done) return;
+      done = true;
+      stopForeground();
+      void attempt(true).catch(() => {}); // silencio-justificado: higiene de arranque
+    };
+    stopForeground = deps.onForeground(retry);
+    deps.setTimer(retry, RESUME_RETRY_MS);
   } catch {
     // Higiene de arranque: el próximo copiado reanota su borrado.
   }
@@ -104,13 +150,50 @@ export function _resetSecretClipboard(): void {
   pending = null;
 }
 
-const PENDING_CLEAR_KEY = "secret_clipboard_pending";
+/**
+ * SN-1: la clave de la guarda en el almacén privado. Tiene que llevar el
+ * prefijo «nido_private_»: readPrivateSetting/writePrivateSetting lanzan
+ * con cualquier otra, y hasta la 0.1.157 se llamaba
+ * «secret_clipboard_pending», así que la guarda nunca se escribía.
+ */
+export const PENDING_CLEAR_KEY = "nido_private_secret_clipboard_pending";
+
+/**
+ * SN-1: la guarda durable sobre el almacén privado cifrado. Aparte de
+ * realDeps para que las pruebas la ejerzan con la validación real de
+ * claves de keyManager.
+ */
+export function privateStoreGuard(store: {
+  readPrivateSetting: (key: string) => Promise<string | null | undefined>;
+  writePrivateSetting: (key: string, value: string | null) => Promise<boolean>;
+}): Pick<SecretClipboardDeps, "savePendingClear" | "loadPendingClear" | "dropPendingClear"> {
+  return {
+    savePendingClear: async (fingerprint, until) => {
+      await store.writePrivateSetting(PENDING_CLEAR_KEY, JSON.stringify({ fingerprint, until }));
+    },
+    loadPendingClear: async () => {
+      const raw = await store.readPrivateSetting(PENDING_CLEAR_KEY);
+      if (!raw) return null;
+      try {
+        const parsed = JSON.parse(raw) as { fingerprint?: unknown; until?: unknown };
+        return typeof parsed.fingerprint === "string" && typeof parsed.until === "number"
+          ? { fingerprint: parsed.fingerprint, until: parsed.until }
+          : null;
+      } catch {
+        return null;
+      }
+    },
+    dropPendingClear: async () => {
+      await store.writePrivateSetting(PENDING_CLEAR_KEY, null);
+    },
+  };
+}
 
 async function realDeps(): Promise<SecretClipboardDeps> {
   const Clipboard = await import("expo-clipboard");
   const { AppState } = await import("react-native");
   const secure = await import("nido-secure-dialog");
-  const { readPrivateSetting, writePrivateSetting } = await import("../privacy/keyManager");
+  const keyManager = await import("../privacy/keyManager");
   return {
     copySensitive: secure.copySensitive,
     clearIfEquals: secure.clearClipboardIfEquals,
@@ -127,26 +210,8 @@ async function realDeps(): Promise<SecretClipboardDeps> {
       return () => sub.remove();
     },
     // S18: la guarda vive en el almacén privado cifrado, junto a
-    // los demás ajustes privados: el secreto anotado no queda en
-    // claro en ningún fichero nuevo.
-    savePendingClear: async (text, until) => {
-      await writePrivateSetting(PENDING_CLEAR_KEY, JSON.stringify({ text, until }));
-    },
-    loadPendingClear: async () => {
-      const raw = await readPrivateSetting(PENDING_CLEAR_KEY);
-      if (!raw) return null;
-      try {
-        const parsed = JSON.parse(raw) as { text?: unknown; until?: unknown };
-        return typeof parsed.text === "string" && typeof parsed.until === "number"
-          ? { text: parsed.text, until: parsed.until }
-          : null;
-      } catch {
-        return null;
-      }
-    },
-    dropPendingClear: async () => {
-      await writePrivateSetting(PENDING_CLEAR_KEY, null);
-    },
+    // los demás ajustes privados. SN-1: solo la huella del secreto.
+    ...privateStoreGuard(keyManager),
   };
 }
 

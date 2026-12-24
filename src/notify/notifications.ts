@@ -508,6 +508,30 @@ export async function scheduleTaskNotification(
   }
 }
 
+/**
+ * S7 (resto, auditoría 2026-12-23): cancela TODOS los avisos de tareas
+ * programadas. Lo usa la restauración de un respaldo, como
+ * cancelAllReminderNotifications: los que había eran los de la base
+ * sustituida y sonaban una vez con el nombre de una tarea que ya no
+ * existe. Los de la base restaurada los vuelve a programar el arranque
+ * (resyncTasks). De mejor esfuerzo; nunca lanza.
+ */
+export async function cancelAllTaskNotifications(): Promise<void> {
+  try {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    for (const n of all) {
+      if (!n.identifier.startsWith(TASK_PREFIX)) continue;
+      try {
+        await Notifications.cancelScheduledNotificationAsync(n.identifier);
+      } catch {
+        // Uno que no se deja cancelar no frena a los demás.
+      }
+    }
+  } catch {
+    // Sin módulo de avisos: nada programado que cancelar.
+  }
+}
+
 export async function cancelTaskNotification(taskId: string): Promise<void> {
   try {
     await Notifications.cancelScheduledNotificationAsync(TASK_PREFIX + taskId);

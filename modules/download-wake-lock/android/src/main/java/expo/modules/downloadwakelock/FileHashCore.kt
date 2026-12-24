@@ -9,6 +9,7 @@ package expo.modules.downloadwakelock
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 
@@ -52,6 +53,26 @@ object FileHashCore {
     }
     if (done != total) throw IOException("read $done of $total bytes")
     return hex(digest.digest())
+  }
+
+  /**
+   * Deja [file] en sus primeros [size] bytes y lo asienta en el disco (DN-1,
+   * auditoría 2026-12-23). Una reanudación que el servidor contesta con un
+   * error ya ha añadido el cuerpo del error al parcial: recortarlo al tamaño
+   * de antes recupera lo bueno sin tener que copiar antes todo lo bajado.
+   * Devuelve el tamaño final. Lanza si no está, si es una carpeta o si es más
+   * corto que [size]: recortar nunca alarga.
+   */
+  fun truncateTo(file: File, size: Long): Long {
+    if (size < 0L) throw IOException("negative size")
+    if (!file.isFile) throw IOException("missing")
+    RandomAccessFile(file, "rw").use { raf ->
+      val channel = raf.channel
+      if (channel.size() < size) throw IOException("shorter than $size bytes")
+      channel.truncate(size)
+      channel.force(true)
+      return channel.size()
+    }
   }
 
   fun hex(bytes: ByteArray): String {

@@ -37,7 +37,8 @@ import { tokensPerSecond } from "../../eval/evalHarness.pure";
 import { showSecureAlert } from "nido-secure-dialog";
 import { errorReason } from "../userFacingError";
 import { classifyIntent } from "../../agent/loop/intent";
-import { asksSomething, isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness } from "../../agent/loop/memoryQuery";
+import { asksSomething, isCareQuestion, isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness } from "../../agent/loop/memoryQuery";
+import { allergyWarning, careContextBlock, careContextFacts } from "../../agent/loop/careMemory";
 import { beginUserTurn, choiceTurnKind, resetConversationState } from "../../agent/loop/toolRouter";
 import { answersOpenQuestion, directTurn } from "../../agent/instant/turn";
 import { planSend } from "../../agent/input/sendPlan";
@@ -46,7 +47,7 @@ import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsG
 import { buildToolHandlers, searchPhoneContacts } from "../../agent/tools/handlers";
 import { matchSmallTalk, smallTalkSessionTitle } from "../../agent/loop/smallTalk";
 import { leaveInBox } from "./leaveInBox";
-import { emergencyTableTextForRegion, unknownCountryText, withCountryNumber } from "../../agent/loop/safetyAnswers";
+import { emergencyTableTextForRegion, unknownCountryText, withCountryNumber, withEmergencyCall } from "../../agent/loop/safetyAnswers";
 // IN-15: la tabla de seguridad, una vez por texto (la puerta de Investigar y el compositor la piden también).
 import { matchSafetyAnswer } from "../../agent/loop/safetyAnswerOnce";
 import { agentFallbackText, generationCutNote, toFallbackLang } from "../../agent/loop/fallbackText";
@@ -76,7 +77,7 @@ import { trimRepetitionLoop } from "../../inference/repetitionGuard";
 import { trimToCompleteSentences } from "../../inference/completeSentences";
 import { getMemoryInfo } from "ram-monitor";
 import { userFacingError } from "../userFacingError";
-import { historyForModel } from "../chatRetry";
+import { historyForModel, previousUserText } from "../chatRetry";
 import { VERBATIM_MESSAGE_COUNT, researchStageLabel, resolveActiveModel } from "./chatScreenModel";
 import type { Message } from "./chatScreenModel";
 import type { IconName } from "../components/icons/iconRegistry";
@@ -212,6 +213,13 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // passes through it, so the button can never be left permanently blocked.
     if (!sendGuardRef.current.tryAcquire()) return;
     try {
+    // Auditoría 2026-12-23 (decisión del dueño): el mensaje de la persona
+    // inmediatamente anterior en esta conversación, leído aquí, antes de
+    // que el turno de ahora entre en la lista. Solo él llega a la decisión
+    // de crisis (matchSafetyAnswer → crisisFollowUpFires), y solo su texto:
+    // se vuelve a juzgar con las mismas funciones puras. Sin conversación
+    // abierta no hay anterior.
+    const priorUserText = activeSessionId ? previousUserText(messagesRef.current) : null;
     // Optimización 2026-11-08 (fase 1): el modelo es residente bajo
     // demanda. 2026-11-11 (carga cuando se necesita): «bajo demanda» es cuando el turno lo NECESITA,
     // no al pulsar enviar. Hasta la 0.1.93 el envío cargaba el modelo
@@ -269,6 +277,9 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // El resumen de lo antiguo se corta, y no se espera: una guía no usa el modelo.
     background.drop();
 
+    // IN-9: lo que había en la caja, con su procedencia, por si el
+    // guardado falla y tiene que volver tal cual (lo pegado, pegado).
+    const boxBeforeSend = { draft: inputValueRef.current || input, segments: segmentsRef.current };
     // Tras el toque de un chip, lo demás vuelve a la caja como borrador.
     segmentsRef.current = [];
     inputValueRef.current = "";
@@ -307,7 +318,10 @@ export async function runChatSend(override: { text: string; draft: string; segme
       // vuelve a la caja tal como estaba y el error sigue su curso
       // de siempre. Con override no hay nada que devolver: el texto
       // venía de un chip y la caja ya guarda su borrador.
-      if (!override && input) updateInput(input, "typed");
+      // IN-9: vuelve con sus tramos. Como «escrito» perdía la cerca, y
+      // lo pegado o compartido («borra todos mis recordatorios» dentro
+      // de un mensaje reenviado) pasaba al reenviarlo como orden propia.
+      if (!override && boxBeforeSend.draft) leaveInBox(boxBeforeSend, updateInput, segmentsRef);
       throw e;
     }
     // 2026-10-30: la fila de la respuesta nace ya, vacía y marcada como
@@ -365,7 +379,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     //    (23 países, con fuente y fecha); 3) la tabla fija de safetyAnswers
     //    (8 países, o «¿en qué país estás?») solo si ningún pack respondió.
     // Lo pegado o compartido (inertRouting) no cuenta como pregunta.
-    const safetyHit = inertRouting ? null : matchSafetyAnswer(query, uiLang);
+    const safetyHit = inertRouting ? null : matchSafetyAnswer(query, uiLang, priorUserText);
     let coHit = safetyHit !== null && safetyHit.kind !== "emergency-number" ? safetyHit : null;
     const smallTalkHit = safetyHit === null && kbQueryMeta === null ? matchSmallTalk(query, uiLang) : null;
     const packFactsHit =
@@ -391,9 +405,18 @@ export async function runChatSend(override: { text: string; draft: string; segme
     const packCrisisHit = packFactsHit !== null && packFactsHit.facts.some((f) => f.key.startsWith("crisis."));
     const firstAid =
       coHit?.kind === "self-harm" || crisisLineText !== null || packCrisisHit ? await crisisFirstAid(query, uiLang) : null;
-    if (coHit?.kind === "self-harm" && firstAid) coHit = { ...coHit, text: withFirstAid(coHit.text, firstAid) };
-    const factsHit = packFactsHit && packCrisisHit ? { ...packFactsHit, text: withFirstAid(packFactsHit.text, firstAid) } : packFactsHit;
-    const crisisText = crisisLineText === null ? null : withFirstAid(crisisLineText, firstAid);
+    // Enmienda del dueño (2026-12-23): «una sobredosis es urgencia médica».
+    // Si la puerta declara una emergencia viva (la toma masiva ya tomada,
+    // el ahorcado, los cortes que sangran) y el turno recibe un texto fijo
+    // de crisis, ese texto abre con la ayuda de urgencia: llamar ya y el
+    // número del país nombrado o del elegido en Emergencia
+    // (withEmergencyCall). El texto de crisis y la guía van debajo.
+    const urgentCrisis = turnIsEmergency && (coHit?.kind === "self-harm" || packCrisisHit || crisisLineText !== null);
+    const urgencyRegion = urgentCrisis ? await getChosenEmergencyRegion().catch(() => null) : null; // silencio-justificado: sin región legible la urgencia va con la frase de llamar sola
+    const urgent = (text: string): string => (urgentCrisis ? withEmergencyCall(text, uiLang, query, urgencyRegion) : text);
+    if (coHit?.kind === "self-harm") coHit = { ...coHit, text: urgent(firstAid ? withFirstAid(coHit.text, firstAid) : coHit.text) };
+    const factsHit = packFactsHit && packCrisisHit ? { ...packFactsHit, text: urgent(withFirstAid(packFactsHit.text, firstAid)) } : packFactsHit;
+    const crisisText = crisisLineText === null ? null : urgent(withFirstAid(crisisLineText, firstAid));
     // La guía que contesta (2026-12-21): «¿cómo hago un respaldo?» se
     // responde con la lección de la guía integrada, sin modelo. Va detrás
     // de todo lo que puede salvar una vida y nunca en una emergencia.
@@ -712,7 +735,25 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // dato pedido. Los turnos que el clasificador ruta «recordar»
     // conservan el testigo de H-06 sin tocar.
     let probeWitness = true;
-    if (
+    // IN-12 (auditoría 2026-12-23): una pregunta de cuidado (gravedad,
+    // dosis, cuándo ir, «¿puedo tomar…?») o una urgencia NO se contesta
+    // con lo guardado («¿es grave la fiebre de mi hija?» → «Tu hija tiene
+    // fiebre desde ayer.»): sigue el flujo normal, con sus guías y su
+    // puerta de salud, y lo guardado entra como contexto del prompt. Si
+    // hay una alergia guardada que la enciclopedia relaciona con lo que
+    // se pregunta, la respuesta lo advierte (careMemory.ts).
+    let careContext = "";
+    let careWarning: Promise<string | null> = Promise.resolve(null);
+    const careTurn = agentIntent === "conversar" && !inertRouting && asksSomething(query) && (turnIsEmergency || isCareQuestion(query));
+    if (careTurn) {
+      const snap = await loadMemorySnapshot().catch(() => null); // silencio-justificado: sin la memoria el turno de cuidado sigue sin contexto guardado ni advertencia
+      careContext = careContextBlock(careContextFacts(query, snap), uiLang);
+      careWarning = snap
+        ? import("../../rag/essentialsLookup")
+            .then(({ essentialByName }) => allergyWarning(query, snap, uiLang, essentialByName))
+            .catch(() => null) // silencio-justificado: sin la guía de NIDO Esencial la respuesta sale sin advertencia
+        : careWarning;
+    } else if (
       agentIntent === "conversar" &&
       !inertRouting &&
       !deepResearchModeRef.current &&
@@ -1041,7 +1082,9 @@ export async function runChatSend(override: { text: string; draft: string; segme
         getCustomSystemPrompt(),
       ]);
       const personality = getPersonality(activePersonalityId);
-      const systemPrompt = activePersonalityId === "custom" ? customPrompt : personality.systemPrompt;
+      const baseSystemPrompt = activePersonalityId === "custom" ? customPrompt : personality.systemPrompt;
+      // IN-12: lo guardado que importa a una pregunta de cuidado, como datos.
+      const systemPrompt = careContext ? `${baseSystemPrompt}\n\n${careContext}` : baseSystemPrompt;
       const styleReminder = activePersonalityId === "custom" ? undefined : personality.styleReminder;
 
       const priorMessages = historyForModel(messagesRef.current);
@@ -1804,11 +1847,19 @@ export async function runChatSend(override: { text: string; draft: string; segme
             ].slice(0, 2)
           : [];
 
+      // IN-12: la advertencia de alergia va al final, como texto de la
+      // casa, tras el juez, la tarjeta y la caja de cifras (no se juzga
+      // contra las fuentes ni cambia la procedencia de lo de arriba).
+      const careNote = await careWarning;
+      const careNoted = !!careNote && !wasStopped && assistantText.trim().length > 0;
+      if (careNoted) assistantText = `${assistantText}\n\n${careNote}`;
+
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId
             ? {
                 ...m,
+                ...(careNoted ? { text: assistantText } : {}),
                 citations: cardChunks,
                 stopped: wasStopped,
                 noSourcesFound,

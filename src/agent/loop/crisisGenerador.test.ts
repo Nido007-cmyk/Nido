@@ -16,10 +16,17 @@
  * - tercero en riesgo: solo B. Tercero negado: silencio.
  * - negación, modismo, objeto, estudio o pregunta de lengua: silencio.
  * Una frase que no da su veredicto sale con su texto en el fallo.
+ *
+ * Decisiones del dueño (2026-12-23), con sus plantillas propias:
+ * - g3, la amenaza a otra persona: su texto fijo (harm-others), nunca la
+ *   cara A ni la B; su negación y sus formas hechas, en silencio.
+ * - g4, la frase ambigua: tras un mensaje de crisis, el texto fijo; tras
+ *   uno neutro o sin anterior, nada.
  */
 import { describe, expect, it } from "vitest";
-import { isSelfHarmMessage } from "./safetyAnswers";
-import { crisisQuestionKind } from "../../rag/packFacts";
+import { isSelfHarmMessage, matchSafetyAnswer } from "./safetyAnswers";
+import { isThreatToOthers } from "./amenazaOtros";
+import { crisisQuestionKind, type FactLang } from "../../rag/packFacts";
 import plantillas from "./crisisGenerador.plantillas.json";
 
 type Row = [string, 0 | 1, 0 | 1 | 2];
@@ -68,4 +75,46 @@ describe("generador combinatorio de crisis (es/en/pt)", () => {
       // Son más de 13.000 frases: en una máquina lenta pasan de los 5 s de fábrica.
     }, 60_000);
   }
+});
+
+describe("generador de las decisiones del dueño (2026-12-23)", () => {
+  it("g3: la amenaza a otra persona da su texto y nunca el de autolesión; sus vecinas, silencio", () => {
+    const wrong: string[] = [];
+    let n = 0;
+    for (const [lang, d] of Object.entries(plantillas.g3) as Array<[FactLang, any]>) {
+      for (const [p, r, t] of prod(d.pre, d.threat, d.tail)) {
+        const text = p + r + t;
+        n++;
+        const kind = matchSafetyAnswer(text, lang)?.kind ?? null;
+        if (kind !== "harm-others" || isSelfHarmMessage(text) || crisisQuestionKind(text)) wrong.push(`${text} → ${kind} (esperado harm-others)`);
+      }
+      for (const [p, r, t] of [...prod(d.pre.slice(0, 3), d.neg, d.tail.slice(0, 4)), ...prod(d.pre.slice(0, 2), d.idiom, d.tail.slice(0, 3))]) {
+        const text = p + r + t;
+        n++;
+        if (isThreatToOthers(text)) wrong.push(`${text} → amenaza (esperado silencio)`);
+      }
+    }
+    expect(n).toBeGreaterThan(1500);
+    expect(wrong).toEqual([]);
+  }, 60_000);
+
+  it("g4: la frase ambigua dispara solo tras un mensaje de crisis", () => {
+    const wrong: string[] = [];
+    let n = 0;
+    for (const [lang, d] of Object.entries(plantillas.g4) as Array<[FactLang, any]>) {
+      for (const [f, t] of prod(d.follow, d.tail)) {
+        const text = f + t;
+        for (const prev of d.prev) {
+          n++;
+          if (matchSafetyAnswer(text, lang, prev)?.kind !== "self-harm") wrong.push(`«${prev}» → «${text}»: sin texto fijo`);
+        }
+        for (const prev of [...d.neutral, null]) {
+          n++;
+          if (matchSafetyAnswer(text, lang, prev) !== null || crisisQuestionKind(text)) wrong.push(`«${prev}» → «${text}»: disparó`);
+        }
+      }
+    }
+    expect(n).toBeGreaterThan(1500);
+    expect(wrong).toEqual([]);
+  }, 60_000);
 });

@@ -16,7 +16,14 @@ import { sameTextOnce } from "../../routing/sameText";
 
 const once = sameTextOnce((text: string, lang: SafetyLang) => matchSafetyAnswerEachTime(text, lang));
 
-export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit | null {
+/**
+ * Con el mensaje anterior de la persona (la frase ambigua que sigue a una
+ * crisis, crisisSeguimiento.ts) la respuesta depende también de ese mensaje, así
+ * que no se recuerda por texto: se calcula entera. Solo el envío lo pasa, una
+ * vez por turno; la puerta de Investigar y el compositor siguen con la copia.
+ */
+export function matchSafetyAnswer(userText: string, lang: SafetyLang, previousUserText: string | null = null): SafetyHit | null {
+  if (previousUserText) return matchSafetyAnswerEachTime(userText, lang, previousUserText);
   const hit = once(userText, lang);
   return hit ? { ...hit } : null;
 }

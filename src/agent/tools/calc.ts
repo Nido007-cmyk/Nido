@@ -347,3 +347,164 @@ export function formatNumber(value: number): string {
   if (fixed === "0" && value !== 0) return String(Number(value.toPrecision(6)));
   return fixed;
 }
+
+// ------------------------------------------------- I-12 (resto): lo que se enseña
+
+/** Bits como mucho de un entero exacto (2^4000 tiene 1.205 cifras). */
+const MAX_EXACT_BITS = 4000;
+// Sin literales «0n» ni «**»: como hace @noble, BigInt(…) y potencia a mano, por si el transpilador no los conoce.
+const B0 = BigInt(0);
+const B1 = BigInt(1);
+const B2 = BigInt(2);
+
+/**
+ * Una cuenta hecha solo de enteros con + − × ^ y paréntesis, evaluada EXACTA
+ * con BigInt; null si lleva otra cosa (división, %, decimales, funciones,
+ * exponente negativo) o el resultado pasa de MAX_EXACT_BITS. Sirve para saber
+ * si un entero de más de 2^53 es exacto («100000000000*100000000000» es
+ * exactamente 10^22: no lleva «≈»).
+ */
+export function exactIntegerValue(expr: string): bigint | null {
+  const src = expr.replace(/\s+/g, "");
+  if (!src || src.length > 200 || !/^[0-9+\-*^()]+$/.test(src)) return null;
+  let pos = 0;
+  const fail = (): never => {
+    throw new Error("x");
+  };
+  const bits = (v: bigint): number => (v < B0 ? -v : v).toString(2).length;
+  const parseExpr = (): bigint => {
+    let v = parseTerm();
+    while (src[pos] === "+" || src[pos] === "-") {
+      const op = src[pos++];
+      const r = parseTerm();
+      v = op === "+" ? v + r : v - r;
+    }
+    return v;
+  };
+  const parseTerm = (): bigint => {
+    let v = parseUnary();
+    while (src[pos] === "*") {
+      pos++;
+      v *= parseUnary();
+      if (bits(v) > MAX_EXACT_BITS) fail();
+    }
+    return v;
+  };
+  const parseUnary = (): bigint => {
+    if (src[pos] === "-" || src[pos] === "+") {
+      const op = src[pos++];
+      const v = parseUnary();
+      return op === "-" ? -v : v;
+    }
+    return parsePower();
+  };
+  const parsePower = (): bigint => {
+    const base = parsePrimary();
+    if (src[pos] !== "^") return base;
+    pos++;
+    const exp = parseUnary();
+    if (exp < B0) fail();
+    if (base === B0 || base === B1 || base === -B1) return exp === B0 ? B1 : base === -B1 && exp % B2 === B0 ? B1 : base;
+    if (exp * BigInt(bits(base) - 1) > BigInt(MAX_EXACT_BITS)) fail();
+    // Potencia por cuadrados (sin «**», que el transpilador puede pasar a Math.pow).
+    let result = B1;
+    let b = base;
+    let e = exp;
+    while (e > B0) {
+      if (e % B2 === B1) result *= b;
+      e /= B2;
+      if (e > B0) b *= b;
+    }
+    return result;
+  };
+  const parsePrimary = (): bigint => {
+    if (src[pos] === "(") {
+      pos++;
+      const v = parseExpr();
+      if (src[pos] !== ")") fail();
+      pos++;
+      return v;
+    }
+    const start = pos;
+    while (pos < src.length && src[pos] >= "0" && src[pos] <= "9") pos++;
+    if (pos === start) fail();
+    return BigInt(src.slice(start, pos));
+  };
+  try {
+    const v = parseExpr();
+    return pos === src.length ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface ShownResult {
+  /** «≈» si lo que se enseña no es el valor exacto. */
+  approximate: boolean;
+  text: string;
+}
+
+/** Hasta aquí un entero exacto se escribe entero; más largo, en notación científica. */
+const MAX_FULL_DIGITS = 30;
+
+function scientific(mantissa: string, exponent: number): string {
+  return `${mantissa} × 10^${exponent}`;
+}
+
+/** «1.07150860718627e+301» → mantisa y exponente, con las cifras significativas pedidas. */
+function scientificOf(value: number, digits: number): { text: string } {
+  const [m, e] = value.toExponential(digits - 1).split("e");
+  return { text: scientific(String(Number(m)), Number(e)) };
+}
+
+/**
+ * Lo que se enseña de un resultado (I-12, resto): el entero exacto entero, o
+ * en notación científica «× 10^n» cuando es muy largo; el número muy pequeño
+ * por debajo de los normales (2^-1074) con «≈» y sus cifras, no «5e-324»; y la
+ * coma decimal si la persona escribió con coma o, en la notación científica,
+ * si la app va en español o portugués.
+ */
+export function showCalcResult(
+  value: number,
+  opts: { expr?: string; lang?: "es" | "en" | "pt"; decimalComma?: boolean } = {},
+): ShownResult {
+  let shown: ShownResult;
+  let sci = false;
+  if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+    const exact = opts.expr ? exactIntegerValue(opts.expr) : null;
+    if (exact !== null) {
+      const sign = exact < B0 ? "-" : "";
+      const digits = (exact < B0 ? -exact : exact).toString();
+      if (digits.length <= MAX_FULL_DIGITS) {
+        shown = { approximate: false, text: `${sign}${digits}` };
+      } else {
+        const head = Number(`${digits[0]}.${digits.slice(1, 17)}`);
+        let mant = String(Number(head.toPrecision(15)));
+        let exp = digits.length - 1;
+        if (mant === "10") {
+          mant = "1";
+          exp += 1;
+        }
+        const kept = mant.replace(".", "");
+        const exactShown = digits === kept + "0".repeat(digits.length - kept.length);
+        shown = { approximate: !exactShown, text: `${sign}${scientific(mant, exp)}` };
+        sci = true;
+      }
+    } else {
+      shown = { approximate: true, ...scientificOf(value, 15) };
+      sci = true;
+    }
+  } else if (value !== 0 && Math.abs(value) < 2.2250738585072014e-308) {
+    // Subnormal: pocas cifras de precisión; se enseñan seis, con «≈».
+    shown = { approximate: true, ...scientificOf(value, 6) };
+    sci = true;
+  } else {
+    const text = formatNumber(value);
+    const e = /^(-?[\d.]+)e([+-]\d+)$/.exec(text);
+    sci = e !== null;
+    shown = { approximate: isApproximate(value), text: e ? scientific(e[1], Number(e[2])) : text };
+  }
+  const comma = opts.decimalComma || (sci && opts.lang !== undefined && opts.lang !== "en");
+  return comma ? { ...shown, text: shown.text.replace(".", ",") } : shown;
+}
+

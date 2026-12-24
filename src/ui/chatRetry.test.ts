@@ -1,6 +1,6 @@
 // Auditoría 0.1.79: «Reintentar» no duplica la pregunta y el error no llega al modelo.
 import { describe, expect, it } from "vitest";
-import { historyForModel, planRetry, type RetryableMessage } from "./chatRetry";
+import { historyForModel, planRetry, previousUserText, type RetryableMessage } from "./chatRetry";
 
 const u = (id: string, text: string): RetryableMessage => ({ id, role: "user", text });
 const a = (id: string, text: string, failed = false): RetryableMessage => ({ id, role: "assistant", text, failed });
@@ -26,3 +26,19 @@ describe("historial para el modelo", () => {
     expect(historyForModel(msgs).map((m) => m.id)).toEqual(["1", "2", "5"]);
   });
 });
+
+// Auditoría del móvil 2026-12-23: la frase ambigua de crisis mira solo el
+// mensaje de la persona inmediatamente anterior.
+describe("el mensaje anterior de la persona", () => {
+  it("es el último de la persona, con las respuestas en medio", () => {
+    expect(previousUserText([u("1", "quiero morirme"), a("2", "Siento que…")])).toBe("quiero morirme");
+    expect(previousUserText([u("1", "quiero morirme"), a("2", "…"), u("3", "¿qué hora es?"), a("4", "Las tres.")])).toBe("¿qué hora es?");
+  });
+  it("sin mensajes de la persona, o vacío, no hay anterior", () => {
+    expect(previousUserText([])).toBeNull();
+    expect(previousUserText(null)).toBeNull();
+    expect(previousUserText([a("1", "Hola")])).toBeNull();
+    expect(previousUserText([u("1", "")])).toBeNull();
+  });
+});
+

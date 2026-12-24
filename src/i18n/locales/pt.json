@@ -335,7 +335,7 @@
       "ocrFailed": "“{{name}}” não pôde ser lido nem com o reconhecimento de texto (OCR).",
       "unsupported": "“{{name}}” é um tipo de arquivo que o NIDO não consegue importar: arquivos compactados e documentos do Office não podem ser lidos como texto."
     },
-    "hint": "Importe suas próprias notas em .txt, .md, .csv, .json ou .pdf, ou imagens de texto impresso, indexadas apenas neste aparelho, nunca enviadas a lugar nenhum. As páginas digitalizadas dos PDFs e as imagens são lidas com reconhecimento de texto (OCR) no próprio aparelho, e PDFs protegidos por senha não são aceitos.",
+    "hint": "Importe suas próprias notas em .txt, .md, .csv, .tsv, .json, .html, .xml, .log ou .pdf, ou imagens de texto impresso, indexadas apenas neste aparelho, nunca enviadas a lugar nenhum. As páginas digitalizadas dos PDFs e as imagens são lidas com reconhecimento de texto (OCR) no próprio aparelho, e PDFs protegidos por senha não são aceitos.",
     "importFailedTitle": "Falha na importação",
     "exportFailedTitle": "Falha na exportação",
     "removeConfirmTitle": "Remover esta coleção?",
@@ -1164,8 +1164,10 @@
     "sendMessageMessage": "Enviar para “{{to}}” via NIDO (criptografado)?\n\n“{{text}}”",
     "placeCallTitle": "Chamada telefônica",
     "placeCallMessage": "Abrir o discador com {{phone}}? Mais um toque inicia a chamada.",
+    "placeCallMessageNamed": "Abrir o discador para ligar para {{name}} ({{phone}})? Mais um toque inicia a chamada.",
     "sendSmsTitle": "Mensagem de texto (SMS)",
     "sendSmsMessage": "Abrir o Mensagens para {{phone}} com este texto pronto para enviar?\n\n“{{text}}”",
+    "sendSmsMessageNamed": "Abrir o Mensagens para {{name}} ({{phone}}) com este texto pronto para enviar?\n\n“{{text}}”",
     "pairTitle": "Emparelhar contato NIDO",
     "pairMessage": "Emparelhar com “{{name}}”?\nImpressão digital: {{fingerprint}}\n\nConfirme apenas se você escaneou este código pessoalmente.",
     "pairInvalidCode": "Este código não parece um código de emparelhamento NIDO válido.",
@@ -1211,8 +1213,9 @@
     "stalled": "A transferência parou (sem progresso por {{seconds}}s). Seu progresso ({{received}} de {{expected}}) foi mantido: tentar de novo continua de onde parou.",
     "interrupted": "A transferência foi interrompida após {{received}} de {{expected}}. O arquivo parcial foi descartado, então tentar de novo começa do início.",
     "connectionLost": "A conexão caiu após {{received}} de {{expected}}. Seu progresso foi mantido: tentar de novo continua de onde parou.",
-    "insufficientStorage": "Não há espaço livre suficiente neste telefone para esta transferência: ela precisa de {{needed}}, mas apenas {{free}} estão disponíveis. Libere espaço e tente novamente.",
-    "insufficientStorageUnknownFree": "Não há espaço livre suficiente neste telefone para esta transferência: ela precisa de {{needed}}. Libere espaço e tente novamente.",
+    "insufficientStorage": "Não há espaço livre suficiente neste telefone para esta transferência: são necessários {{needed}} livres (com uma margem para o telefone continuar funcionando) e só há {{free}}. Libere espaço e tente novamente.",
+    "insufficientStorageUnknownFree": "Não há espaço livre suficiente neste telefone para esta transferência: são necessários {{needed}} livres (com uma margem para o telefone continuar funcionando). Libere espaço e tente novamente.",
+    "insufficientBudget": "O NIDO guarda seus modelos, pacotes e mapas em no máximo {{budget}}, e com esta transferência chegaria a {{projected}}. Remova um modelo ou um pacote e tente novamente.",
     "cancelled": "A verificação foi cancelada após {{received}} de {{expected}}. Nada foi excluído. Você pode verificar novamente."
   },
   "agentTasks": {
@@ -1553,7 +1556,9 @@
       "noKey": "Não há uma chave de criptografia ativa neste telefone.",
       "noDatabases": "Os bancos de dados não foram encontrados.",
       "staging": "Não foi possível preparar a troca de chave. Nada foi alterado.",
-      "storeFailed": "Não foi possível salvar a nova chave; a anterior foi mantida."
+      "storeFailed": "Não foi possível salvar a nova chave; a anterior foi mantida.",
+      "storeFailedPending": "Não foi possível salvar a nova chave e uma das suas bases não voltou à anterior. Nada se perdeu: feche o NIDO e abra de novo para concluir a troca.",
+      "busy": "Uma base de dados estava em uso e não pôde ser fechada a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
     },
     "keyNeedsLockTitle": "Para ver sua chave, você precisa de um bloqueio de tela",
     "keyNeedsLockBody": "Seu telefone não tem PIN, padrão nem digital, então qualquer pessoa com ele na mão poderia ler a chave. Defina um bloqueio de tela nas configurações do Android e volte aqui para vê-la. Criar backups continua funcionando como sempre. Só a chave fica oculta.",
@@ -1567,7 +1572,8 @@
       "keyFormat": "A chave do backup deve ter 64 caracteres hexadecimais.",
       "noDeviceKey": "Este telefone não tem uma chave de criptografia disponível. Use “Restaurar com a chave do backup”.",
       "wrongKey": "A chave não abre este backup. Verifique se é a chave que você guardou ao criá-lo.",
-      "authCancelled": "Autenticação cancelada."
+      "authCancelled": "Autenticação cancelada.",
+      "busy": "Uma base de dados estava em uso e não pôde ser fechada a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
     },
     "createNow": "Criar backup agora",
     "showKey": "Ver minha chave de criptografia",
@@ -2909,7 +2915,8 @@
       "outside": "Você está fora deste mapa. Toque nele em um ponto de partida para ver a rota pelas ruas.",
       "waiting": "Para ver a rota agora, toque no mapa em um ponto de partida.",
       "useGps": "Partir da minha posição",
-      "steps": "Ver os passos"
+      "steps": "Ver os passos",
+      "lostTarget": "A orientação até «{{place}}» parou: esse lugar fica fora do mapa «{{map}}» que foi aberto."
     },
     "title": "Mapa e bússola",
     "offline": "Funciona sem internet: o mapa vem do pacote baixado e a posição, do GPS do telefone. Sua posição não é enviada nem guardada, a menos que você mesmo a envie para um contato.",
@@ -2978,7 +2985,8 @@
       "tileUnavailable": "Bloco do mapa indisponível",
       "tapHint": "Toque em um ponto do mapa para ir até lá.",
       "goHere": "Ir até aqui",
-      "clearPoint": "Remover o ponto"
+      "clearPoint": "Remover o ponto",
+      "outsideOld": "Você está fora da versão do mapa «{{map}}» que você tem. A versão nova chega até aqui: atualize o mapa para vê-lo."
     },
     "packs": {
       "title": "Mapas para baixar",
@@ -3009,7 +3017,8 @@
       "addNotPack": "Esse arquivo não é um pacote de mapa do NIDO. Nada foi instalado.",
       "addDamaged": "Não foi possível ler esse arquivo; pode estar danificado. Nada foi instalado.",
       "addTooLarge": "Esse arquivo é grande demais para ser um mapa do NIDO. Nada foi instalado.",
-      "addFailed": "Não foi possível adicionar o mapa. Confira se o telefone tem espaço livre e tente de novo. Seus mapas continuam como estavam."
+      "addFailed": "Não foi possível adicionar o mapa. Confira se o telefone tem espaço livre e tente de novo. Seus mapas continuam como estavam.",
+      "readyLater": "O mapa «{{name}}» já está pronto. Ele não é aberto agora para não interromper a orientação: você o encontra na lista de mapas."
     },
     "credits": {
       "title": "Dados do mapa",
@@ -3162,8 +3171,10 @@
         "u-turn": "Faça o retorno",
         "u-turnNamed": "Faça o retorno para {{street}}",
         "arrive": "Você chega ao destino",
-        "arriveNamed": "Você chega a {{street}}"
-      }
+        "arriveNamed": "Você chega a {{street}}",
+        "offRoad": "Saia da rua: {{street}} fica a {{distance}} em linha reta"
+      },
+      "graphFailed": "Não foi possível ler a rede de ruas deste mapa: a seta guia você em linha reta."
     },
     "permission": {
       "settingsTitle": "Falta a localização precisa",
@@ -3177,7 +3188,8 @@
       "pin": "Ponto no mapa",
       "title": "Para onde você quer ir?",
       "hintStreets": "Escreva o nome de um lugar ou de uma rua.",
-      "loading": "Procurando no mapa."
+      "loading": "Procurando no mapa.",
+      "streetsFailed": "Não foi possível ler a rede de ruas deste mapa. Por enquanto a busca não encontra ruas e a orientação vai em linha reta. Para tentar de novo, feche o mapa e abra-o outra vez."
     },
     "share": {
       "button": "Compartilhar",
@@ -3196,7 +3208,8 @@
       "open": "Ver no mapa",
       "point": "Ponto de encontro",
       "otherMap": "Esse ponto está no mapa «{{map}}», que você ainda não baixou. Ele está mais abaixo, nos mapas.",
-      "noMap": "Esse ponto ({{point}}) não está em nenhum dos mapas do NIDO."
+      "noMap": "Esse ponto ({{point}}) não está em nenhum dos mapas do NIDO.",
+      "oldMap": "Esse ponto fica fora da versão do mapa «{{map}}» que você tem. A versão nova o cobre: atualize o mapa para vê-lo."
     }
   },
   "downloadingNotice": {

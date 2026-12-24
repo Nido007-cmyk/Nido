@@ -76,5 +76,7 @@ describe("la cara A entera: señales, vetos y vía pegada", () => {
     const texts = strings(plantillas);
     const mixed = texts.flatMap((t, i) => [t, t.replace(/ /g, ""), `${t} ${texts[(i * 7) % texts.length]}`, `no ${t} pero ${texts[(i * 13) % texts.length]}`]);
     expect(mixed.filter((t) => !crisisMatchersAgree(t))).toEqual([]);
-  });
+    // Las plantillas suman las frases del 2026-12-23 (amenazas y frases
+    // ambiguas): con la máquina cargada pasan de los 5 s de fábrica.
+  }, 60_000);
 });
