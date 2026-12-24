@@ -1,4 +1,4 @@
-# tab160b-203906
+# voz160-204201
 [ "$GITHUB_SHA" = "4bfa3ebbaae5699a741e2fdd091000fac46e9b2f" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,49 +166,34 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Foto adjunta y voz, segunda pasada
-def todos(): return textos(desde=0,hasta=1900,ancho=70)
-vuelve(); time.sleep(2)
-subprocess.run('adb shell mkdir -p /sdcard/Pictures; adb exec-out screencap -p > /tmp/p.png; adb push /tmp/p.png /sdcard/Pictures/prueba.png; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/prueba.png',shell=True,capture_output=True)
-r=di('What is the capital of France?',tope=120,n=1)
-print('== más opciones'); toca('More options',espera=2.5); foto('b1-mas'); print(todos()[-16:])
-op=None
-for q in ('Photo','Photos','Image','Add photo','Attach photo','Gallery','Choose a photo','Camera'):
-    if busca(q,parte=True):
-        op=busca(q,parte=True)[0]['t']; break
-print('opción:',op)
-if op:
-    toca(op,espera=4); foto('b2-tras-opcion'); print('foco',app()); print(todos()[-14:])
-    # selector del sistema: tocar la primera foto si aparece
-    d=dump(); P=[x for x in d if x['c'] and ('Photo taken' in x['t'] or 'prueba' in x['t'].lower() or x['cls']=='ImageView' and x['b'][1]>300)]
-    print('candidatas:',[(x['t'][:40],x['b']) for x in P][:5])
-    if P and 'nido' not in app(): pulsa(*centro(P[0]['b']),e=4); foto('b3-elegida'); print('foco',app()); print(todos()[-14:])
-    for q in ('Add','Done','Select','Listo','Añadir'):
-        toca(q,calla=True,espera=3)
-    time.sleep(2); foto('b4-chat'); print('foco',app()); print(todos()[-14:])
-toca('Close',calla=True,espera=1.5)
-if 'nido' not in app(): atras(); vuelve()
-print('== leer en voz alta')
-subprocess.run(['adb','logcat','-c'])
-L=busca('Read the answer aloud'); print('botones leer:',len(L))
-if L:
-    pulsa(*centro(L[-1]['b']),e=4); foto('b5-leyendo'); d=dump()
-    print('  estado:',[x['t'] for x in d if x['c'] and re.search(r'(?i)stop|pause|aloud|reading',x['t'])][:6])
+print('motores tts:',sh('settings','get','secure','tts_default_synth').strip(),[l for l in sh('pm','list','packages').split() if re.search(r'tts|speech|pico',l)])
+print('servicios tts:',re.findall(r'\S+/\S*[Tt][Tt][Ss]\S*',sh('dumpsys','package','-a','android.intent.action.TTS_SERVICE'))[:5])
+print(sh('cmd','package','query-services','-a','android.intent.action.TTS_SERVICE')[:600])
+if 'permissioncontroller' in app(): toca('While using the app',espera=2.5)
+print('foco',app()); vuelve(); time.sleep(2)
+for k in range(2):
+    subprocess.run(['adb','logcat','-c'])
+    L=busca('Read the answer aloud'); 
+    if not L: break
+    pulsa(*centro(L[-1]['b']),e=5); foto(f'v{k}-leer')
     lg=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout
-    print('  registro:',[l[-140:] for l in lg.split('\n') if re.search(r'(?i)tts|texttospeech|speech|kokoro|piper|sherpa|audiotrack',l)][:8])
-    print('  audio:',re.findall(r'(?i)state:started.*|playerState=\S+',sh('dumpsys','audio'))[:3])
-    time.sleep(6); S=[x for x in dump() if x['c'] and re.search(r'(?i)^stop',x['t'])]
-    if S: pulsa(*centro(S[-1]['b']),e=1.5)
+    print(k,'registro:',[l[-120:] for l in lg.split('\n') if re.search(r'(?i)texttospeech|tts|speech|nido.*voice|sherpa',l)][:6])
+    print(k,'botones:',[x['t'] for x in dump() if x['c'] and re.search(r'(?i)stop|aloud|reading|voice',x['t'])][:6])
+    time.sleep(4)
 print('== dictado')
-M=busca('Dictate by voice'); print('mic:',len(M))
+subprocess.run(['adb','logcat','-c'])
+M=busca('Dictate by voice')
 if M:
-    pulsa(*centro(M[-1]['b']),e=4); foto('b6-dictado'); print('foco',app()); print(todos()[-12:])
-    d=dump(); print('  botones:',[x['t'][:40] for x in d if x['c'] and x['b'][1]>1300][:10])
-    time.sleep(6); foto('b7-dictado-6s'); print(todos()[-8:])
-    S=[x for x in dump() if x['c'] and re.search(r'(?i)stop|cancel|done',x['t'])]
-    if S: pulsa(*centro(S[-1]['b']),e=2)
-    print('foco final',app()); foto('b8-final')
+    pulsa(*centro(M[-1]['b']),e=4); foto('v3-dictado'); print('foco',app())
+    print(textos(desde=0,hasta=1900,ancho=80)[-10:])
+    time.sleep(6); foto('v4-dictado6'); print(textos(desde=0,hasta=1900,ancho=80)[-6:])
+    lg=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout
+    print('registro:',[l[-140:] for l in lg.split('\n') if re.search(r'(?i)speech|recogn|whisper|dictat|audio ?record|sherpa',l)][:8])
+    S=[x for x in dump() if x['c'] and re.search(r'(?i)stop|cancel|done|listo',x['t'])]
+    print('para:',[x['t'] for x in S][:4])
+    if S: pulsa(*centro(S[-1]['b']),e=3)
+    foto('v5-final'); print('foco final',app()); print(textos(desde=0,hasta=1900,ancho=80)[-6:])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('tab160b-203906')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('voz160-204201')" 2>&1 | tail -3
