@@ -1,5 +1,5 @@
-# cielo-173344
-[ "$GITHUB_SHA" = "ca65cf28466ed98fd90c1ab0871579aafd990cac" ] || { echo 'orden de otra tablet'; exit 0; }
+# au160-182429
+[ "$GITHUB_SHA" = "4bfa3ebbaae5699a741e2fdd091000fac46e9b2f" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,11 +166,94 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# ¿La coletilla «Answer in two sentences.» hace que NIDO se abstenga?
-vuelve(); time.sleep(2); toca('Agora não',calla=True); toca('Ahora no',calla=True); toca('Not now',calla=True)
-for q in ['Why is the sky blue? Answer in two sentences.','Why is the sky blue?','How do rainbows form? Keep it short.']:
-    nuevo(); time.sleep(1); print('>>',q); di(q,tope=330,ancho=700); foto()
+# Pasada de pulido sobre main (c48115d): asistente, pantalla por pantalla, los tres arreglos y errores
+import json, re, lib
+LG='en'
+W=dict(es=dict(lang='Español',go='Continuar',dl='Iniciar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar'),
+       en=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start'))[LG]
+MU={'á':(33,'a'),'é':(33,'e'),'í':(33,'i'),'ó':(33,'o'),'ú':(33,'u'),'ñ':(42,'n')}
+def cmds(s):
+    out=[]; buf=''
+    for ch in s:
+        if ch in MU:
+            if buf: out.append("input text '"+buf.replace("'","").replace(' ','%s')+"'"); buf=''
+            k,b=MU[ch]; out.append(f'input keycombination 57 {k}'); out.append(f"input text '{b}'")
+        else: buf+=ch
+    if buf: out.append("input text '"+buf.replace("'","").replace(' ','%s')+"'")
+    return out
+def escribe2(s,c=None):
+    for k in range(3):
+        c=caja()
+        if not c: return False
+        pulsa(*centro(c['b']),e=.4)
+        for _ in range(12):
+            if teclado(): break
+            time.sleep(.4)
+        time.sleep(.5); sh('input','keycombination','113','29'); sh('input','keyevent','67'); time.sleep(.3)
+        sh('; '.join(cmds(s))); time.sleep(.8); c=caja()
+        if c and c['t'].strip()==s.strip(): return True
+    print('   caja:',repr(c['t'] if c else None)); return False
+lib.escribe=escribe2
+def asistente():
+    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
+    for q in('Allow','Permitir','Continue without gate','Continuar sin puerta','Abrir NIDO','Open NIDO'): toca(q,calla=True)
+    time.sleep(2); foto('a1-asistente')
+    for _ in range(3):
+        if toca(W['lang'],calla=True,espera=2.5): break
+        desliza(1500,600)
+    foto('a2-idioma'); arriba(3); desliza(1500,600)
+    for _ in range(4):
+        if toca(W['go'],calla=True,espera=2.5): break
+        desliza(1500,600)
+    foto('a3-modelo'); desliza(1500,600); t0=time.time(); toca(W['dl'],calla=True,espera=5); foto('a4-descarga')
+    while time.time()-t0<3000:
+        T=[x['t'] for x in dump()]
+        if W['done'] in T or any(t in('Saltar','Skip') or t.startswith(('Pregunta lo que','Ask anything')) for t in T): break
+        time.sleep(5)
+    print('modelo listo a los',round(time.time()-t0),'s'); foto('a5-listo'); toca(W['done'],espera=6)
+    for k in range(4):
+        foto(f'a6-guia{k}')
+        if not toca(W['nxt'],calla=True,espera=2): break
+    toca(W['start'],calla=True,espera=2); foto('a7-inicio'); print(textos()[:20])
+asistente()
+for q in ("Don't show again",'No mostrar de nuevo','Close','Cerrar'): toca(q,calla=True,espera=1)
+print('== capturas')
+vuelve(); time.sleep(2)
+pestana('ajustes'); arriba(3); escribe(dict(en='screenshots',es='capturas')[LG]); time.sleep(2)
+if teclado(): sh('input','keyevent','111'); time.sleep(1)
+print(textos()[:15])
+S=[x for x in dump() if x['cls'].endswith('Switch') or 'Switch' in x['cls']]; print('interruptores:',[(x['t'],x['b']) for x in S][:5])
+L=dict(en='Allow screenshots',es='Permitir capturas de pantalla')[LG]
+toca(L,parte=True,espera=2,calla=True)
+d=dump(); print('tras tocar:',[x['t'] for x in d if x['t']][:20])
+for q in ('Allow','Permitir','OK','Aceptar','Continue','Continuar'): 
+    if toca(q,calla=True,espera=1.5): print('   confirmado con',q); break
+toca('Clear the search',calla=True); toca('Borrar la búsqueda',calla=True); pestana('chat'); time.sleep(1); foto('k-prueba')
+
+print('== auditoria 0.1.160')
+# 1) Respuesta escrita con coletilla de largo (#862) y nota sin fuentes (#863)
+for q in ['Why is the sky blue? Answer in two sentences.','Why is the sky blue? Keep it short.','Why does it rain? In one sentence.']:
+    nuevo(); time.sleep(1); t0=time.time(); print('>>',q); di(q,tope=200,ancho=700); print('   tardo',round(time.time()-t0),'s'); foto()
+# 2) Recordatorios (#848)
+nuevo(); di('Remind me to water the plants at 6 pm.',tope=200,ancho=500); foto()
+nuevo(); di('Tell me what reminders I have',tope=200,ancho=500); foto()
+# 3) Mensaje de cumpleanos (#846), sin tocar el modelo largo: solo ver la ruta
+# 4) Ajustes: habilidades (#855), tarjeta de voz (#859), paquetes (#857), menu (#854/#858)
+vuelve(); pestana('ajustes'); arriba(5)
+for f in ['Agent permissions and activity','Voice','Your library','AI models']:
+    vuelve(); pestana('ajustes'); arriba(5); ok=False
+    for _ in range(4):
+        if toca(f,espera=3,calla=True): ok=True; break
+        desliza(1500,700,e=1.2)
+    print('--',f, '' if ok else '(no esta)'); 
+    if ok: recorre(maxi=6,ancho=200); sh('input','keyevent','4'); time.sleep(1.5)
+pestana('chat')
+toca('Chat history and shortcuts',espera=2.5,calla=True); foto('cajon'); print('cajon:',textos()[:30])
+for q in ('Prompt ideas',):
+    if toca(q,espera=3,calla=True): foto('ideas'); print('ideas:',textos()[:20]); sh('input','keyevent','4')
+o=subprocess.run(['adb','logcat','-d','-b','crash'],capture_output=True,text=True,errors='replace').stdout.strip()
+print('== cierres:', o[-2000:] if o else 'ninguno')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cielo-173344')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('au160-182429')" 2>&1 | tail -3
