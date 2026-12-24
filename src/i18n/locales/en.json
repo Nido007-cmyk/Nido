@@ -59,7 +59,7 @@
     "removeModelTitle": "Remove Model Weights?",
     "removeCorpusMessage": "This deletes the local dataset and frees {{size}}. Its topics will not be searchable offline until re-downloaded.",
     "removeModelMessage": "This deletes the local weights file and frees {{size}}.",
-    "removeAssetButton": "Remove Asset",
+    "removeAssetButton": "Remove asset",
     "kind": {
       "llm": "LLM",
       "embedding": "Embedding",
@@ -85,7 +85,7 @@
     "downloadingAsset": "Downloading",
     "verifyingAsset": "Verifying",
     "eta": "ETA: {{eta}}",
-    "retryDownload": "Retry Download",
+    "retryDownload": "Retry download",
     "downloadAsset": "Download",
     "loadingModel": "Loading model…",
     "selectUse": "Select & Use",
@@ -143,7 +143,7 @@
       "title": "The conversation no longer fits in the model's memory"
     },
     "settings": "Settings",
-    "setupWizard": "Setup Wizard"
+    "setupWizard": "Setup wizard"
   },
   "usageStatsScreen": {},
   "systemMonitor": {},
@@ -160,7 +160,7 @@
     "sections": {
       "security": "Security",
       "tone": "How I talk to you",
-      "models": "AI Models",
+      "models": "AI models",
       "knowledgeBase": "Your library",
       "memory": "What I remember",
       "telemetry": "Measurements",
@@ -303,9 +303,9 @@
       "balanced": "Balanced",
       "creative": "Creative"
     },
-    "deepResearchTitle": "Deep Research Mode",
+    "deepResearchTitle": "Deep research mode",
     "deepResearchNote": "Breaks your question into sub-questions, researches each separately, then synthesizes one answer. Several sequential model calls on the same model, noticeably slower than a normal reply, not multiple AI models running at once. Independent from the response style above: it changes how much research goes into an answer, not its tone. The two combine (e.g. Deep Research + Succinct still synthesizes a short final answer).",
-    "adaptiveRoutingTitle": "Adaptive Routing",
+    "adaptiveRoutingTitle": "Adaptive routing",
     "adaptiveRoutingNote": "Classifies each message and picks which downloaded model answers it (e.g. a lightweight model for small talk, a stronger one for research/comparison questions), switching between them as needed. On by default and independent from Deep Research. If it fails for any reason, chat falls back to your normal active model automatically, it never leaves you without a response."
   },
   "corpusSettingsTab": {
@@ -402,11 +402,11 @@
     "autoTitlesValue": "Names new chats from your first message",
     "clearAllConfirmTitle": "Clear all chat history?",
     "clearAllConfirmMessage": "This permanently deletes every saved chat session and message on this device. This can't be undone.",
-    "clearAllButton": "Clear All",
-    "clearAllChatHistory": "Clear All Chat History"
+    "clearAllButton": "Clear all",
+    "clearAllChatHistory": "Clear all chat history"
   },
   "voiceSettings": {
-    "title": "Voice Input",
+    "title": "Voice input",
     "enabledLabel": "Voice input",
     "enabledValue": "Show the microphone button in the chat to dictate messages.",
     "speechEngineLabel": "Speech-to-text engine",
@@ -542,9 +542,9 @@
   "chatHeader": {
     "openDrawer": "Chat history and shortcuts",
     "localLlmCore": "Local model",
-    "cycleTone": "Cycle Assistant Tone",
+    "cycleTone": "Cycle assistant tone",
     "newChatSession": "New chat",
-    "deepResearch": "Deep Research",
+    "deepResearch": "Deep research",
     "statusLine": "Offline · private",
     "statusShort": "Offline",
     "sos": "SOS",
@@ -575,9 +575,9 @@
     "toneChanged": "Tone: {{tone}}",
     "modelDownloadComplete": "\"{{label}}\" download complete",
     "drawerItems": {
-      "prompts": "Prompt Ideas",
-      "myDocuments": "My Documents",
-      "memory": "My Memory",
+      "prompts": "Prompt ideas",
+      "myDocuments": "My documents",
+      "memory": "My memory",
       "settings": "Settings",
       "telemetry": "Measurements",
       "about": "About NIDO",
@@ -762,7 +762,7 @@
     "numberConflict": "One figure in the answer does not match the source, which says: “{{source}}”"
   },
   "promptIdeasCarousel": {
-    "title": "Prompt Ideas",
+    "title": "Prompt ideas",
     "dontShowAgain": "Don't show again",
     "items": [
       {
@@ -812,7 +812,7 @@
       "description": "Structured, thorough explanations with comparisons and reasoning."
     },
     "summary": {
-      "label": "Executive Summary",
+      "label": "Executive summary",
       "description": "One top-line takeaway, then 3 key bullet points."
     },
     "custom": {
@@ -867,7 +867,7 @@
     "loadTime": "Load",
     "ttft": "TTFT",
     "totalTime": "Total",
-    "memory": "Peak Mem",
+    "memory": "Peak memory",
     "tokens": "Tokens",
     "runEvaluation": "Evaluate",
     "missed": {
@@ -2667,7 +2667,7 @@
     "openBackupKey": "See my key or rotate it",
     "aboutSection": "About NIDO",
     "aboutDesc": "Version, privacy, limits, open source and licenses.",
-    "openAbout": "Open About",
+    "openAbout": "Open About NIDO",
     "eraseSection": "Erase everything"
   },
   "answering": {
