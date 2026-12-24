@@ -7,6 +7,7 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { readLook, type MascotLook } from "../mascot/look";
 import { AssetKind } from "./manifest";
+import { DEFAULT_CREATIVITY, isCreativity, type Creativity } from "./creativity";
 import { PersonalityId, DEFAULT_PERSONALITY_ID } from "../constants/personalities";
 import { ModelRole, RoutingPreset } from "../routing/types";
 import {
@@ -35,6 +36,8 @@ interface Settings {
   personalityId?: PersonalityId;
   customSystemPrompt?: string;
   maxTokens?: number;
+  /** 2026-12-24 (idea de BOAR #169): cuánto se suelta NIDO al charlar sin fuentes. */
+  chatCreativity?: string;
   hapticsEnabled?: boolean;
   voiceInputEnabled?: boolean;
   /** 0.1.79: permitir capturas de pantalla (FLAG_SECURE fuera). Default false. */
@@ -966,6 +969,18 @@ export async function getMaxTokens(): Promise<number> {
   // las píldoras pasa intacto, como el setter tampoco
   // ajusta a la píldora.
   return cappedOr(s.maxTokens, (n) => n >= 256 && n <= 2048, DEFAULT_MAX_TOKENS);
+}
+
+/** La creatividad de la charla; un valor raro en el fichero vale la de fábrica. */
+export async function getChatCreativity(): Promise<Creativity> {
+  const s = await readSettings();
+  return isCreativity(s.chatCreativity) ? s.chatCreativity : DEFAULT_CREATIVITY;
+}
+
+export async function setChatCreativity(c: Creativity): Promise<void> {
+  return mutateSettings((s) => {
+    s.chatCreativity = isCreativity(c) ? c : DEFAULT_CREATIVITY;
+  });
 }
 
 export async function setMaxTokens(maxTokens: number): Promise<void> {
