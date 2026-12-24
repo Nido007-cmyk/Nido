@@ -1,5 +1,5 @@
-# p160cen-155242
-[ "$GITHUB_SHA" = "ca65cf28466ed98fd90c1ab0871579aafd990cac" ] || { echo 'orden de otra tablet'; exit 0; }
+# p160ces-155259
+[ "$GITHUB_SHA" = "4afe57761f1178a6ddfc9b5f10aef1f628868e15" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -168,7 +168,7 @@ cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 # Pasada de pulido 3: preguntas (los arreglos de creativas en español y respuestas largas)
 import lib
-LG='en'
+LG='es'
 MU={'á':(33,'a'),'é':(33,'e'),'í':(33,'i'),'ó':(33,'o'),'ú':(33,'u'),'ñ':(42,'n')}
 def cmds(s):
     out=[]; buf=''
@@ -203,4 +203,4 @@ print('== cierres:', o[-3000:] if o else 'ninguno')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('p160cen-155242')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('p160ces-155259')" 2>&1 | tail -3
