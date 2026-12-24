@@ -6,6 +6,78 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## 0.1.160-alpha - 2026-12-24
+
+**NIDO answers in your language, closes less, and reads better on
+every screen.** This version comes from running the app on emulated
+Android tablets in Spanish, English and Portuguese, screen by screen,
+and fixing what we found, including the small things. If something
+doesn't work as described here, tell us and we will fix it:
+<https://github.com/Nido007-cmyk/Nido/issues>.
+
+### Your answers
+
+- **Your language, also for creative requests.** When you write in
+  Spanish or Portuguese, NIDO now tells the model to answer in your
+  language. "Dame tres ideas para un día de lluvia" used to get an
+  answer in English. "Suggest three games for…", "Sugiéreme tres
+  juegos para…" and "Sugira três jogos para…" are now treated as
+  creative requests and no longer search the guides.
+- **A birthday message is written, not searched.** "Write a short
+  birthday message for my sister" used to search the knowledge base
+  and could show an unrelated guide instead of the message.
+- **Quick answers stay quick with a length request.** "Why is the sky
+  blue? Answer in two sentences." gets NIDO's written answer at once,
+  cut to what you asked, instead of waiting minutes for the model.
+  The same goes for "keep it short", "en dos frases", "sé breve",
+  "em duas frases" and "seja breve".
+- **Cleaner guides.** A line such as "**2. Choose a method:**" no
+  longer shows its asterisks, and a section's heading no longer
+  appears twice in a row when a long section is shown in parts.
+- **A clearer note when there are no sources.** Under an answer that
+  comes only from the model, the note now says so: "No sources on this
+  phone cover this: the answer is from the model alone."
+
+### Reminders
+
+- **"Tell me what reminders I have" lists them**, as "show my
+  reminders" did, in Spanish, English and Portuguese.
+- **A reminder no longer keeps the final period** you typed at the end
+  of the sentence.
+
+### Stability
+
+- **NIDO no longer closes during a long answer.** Android could close
+  the app when the service that keeps an answer going was stopped and
+  started again quickly. NIDO now only stops it when no newer request
+  is waiting.
+- **Measurements tell the truth.** A turn that the adaptive route
+  couldn't answer, and the main model then answered, no longer shows as
+  "Failed".
+
+### New in the catalog
+
+- **LFM3 1.7B for Brazilian Portuguese**: a light, quick model made for
+  everyday questions in Portuguese (about 1.1 GB).
+
+### The app
+
+- **Settings in your language, with real names.** The agent's skills
+  show as "Analyze data", "Plan my day", "Plan my week" and "Summarize
+  a file", in the app's language, instead of internal names in Spanish.
+- **One name for each thing.** The menu says "About NIDO", like the
+  screen it opens. "Prompt ideas" has the same name in the menu and on
+  its sheet, and the idea that plans your week is called "Plan my week".
+- **Guide packs say how many guides they have in each language**, so
+  Settings and the Library show the same number.
+- **Labels written the same way.** In English and Portuguese, labels
+  are written like sentences everywhere ("AI models", "My memory",
+  "Resumo executivo"), and English uses "and" instead of "&". The voice
+  card is called "Dictation and read-aloud", which is what it holds.
+- **Small fixes**: "Choose files" shows an upload arrow, and the
+  Appearance preview says "sin conexión" and "sem conexão" in Spanish
+  and Portuguese.
+
 ## 0.1.159-alpha - 2026-12-24
 
 **NIDO listens better, keeps more of what you saw, and helps more people
