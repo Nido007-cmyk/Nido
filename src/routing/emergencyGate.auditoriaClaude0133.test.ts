@@ -70,7 +70,11 @@ corre("0.1.133 hallazgo 1 · lo que NO cambia", [
   ["the baby swallowed a small coin", true, false],
   ["the baby swallowed a small magnet", true, false],
   ["mi hijo se puso jabón en la boca", true, false],
-  ["se tomó un frasco de pastillas", true, false],
+  // Enmienda del dueño, 23 dic: una sobredosis es urgencia médica. La
+  // toma masiva ya tomada declara también la situación (ver la B-4 de
+  // emergencyGate.auditoria2.test.ts); la ingesta corriente de arriba
+  // no cambia.
+  ["se tomó un frasco de pastillas", true, true],
   // El falso amigo del cajero sigue fuera de las dos caras.
   ["the ATM swallowed my card", false, false],
   // La errata española gobernada sigue viva: «dele» tras

@@ -47,7 +47,20 @@ export interface StorageCheckInput {
 
 export type StorageCheck =
   | { ok: true; projectedBytes: number }
-  | { ok: false; reason: "budget" | "disk"; projectedBytes: number; message: string };
+  | {
+      ok: false;
+      reason: "budget" | "disk";
+      projectedBytes: number;
+      /**
+       * DN-1 (auditoría 2026-12-23): con reason "disk", el espacio libre que
+       * la comprobación de verdad pide (lo que falta, lo que aún necesitan las
+       * otras descargas, la instantánea si la hay y el margen). El mensaje a
+       * la persona dice esta cifra: decía solo lo que falta por bajar y salía
+       * «necesita 1,2 GB pero solo hay 3 GB».
+       */
+      neededFreeBytes?: number;
+      message: string;
+    };
 
 // L-32: el cómputo divide por 1024³ (binario): la etiqueta es GiB.
 const gb = (b: number) => `${(b / 1024 ** 3).toFixed(1)}GiB`;
@@ -71,14 +84,13 @@ export function checkStorageForDownload(input: StorageCheckInput): StorageCheck 
   // remainder. Until now reservedBytes only fed the budget leg, so
   // two downloads admitted together could jointly overrun the disk
   // even though each one "fit" on its own.
-  if (
-    input.freeDiskBytes !== null &&
-    stillNeeded + input.reservedBytes + snapshotBytes + FREE_SPACE_MARGIN_BYTES > input.freeDiskBytes
-  ) {
+  const neededFreeBytes = stillNeeded + input.reservedBytes + snapshotBytes + FREE_SPACE_MARGIN_BYTES;
+  if (input.freeDiskBytes !== null && neededFreeBytes > input.freeDiskBytes) {
     return {
       ok: false,
       reason: "disk",
       projectedBytes,
+      neededFreeBytes,
       message:
         (input.reservedBytes > 0
           ? `Not enough free space on this phone: the download needs ${gb(stillNeeded)} and other downloads ` +

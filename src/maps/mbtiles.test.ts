@@ -14,8 +14,14 @@ vi.mock("../models/modelTrust", () => ({
 
 const sqlite = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock("expo-sqlite", () => ({ openDatabaseAsync: sqlite.open }));
+// B-13: el pack se abre en solo lectura y solo si el fichero está.
+const fsInfo = vi.hoisted(() => ({ exists: true, isDirectory: false, size: 10 }));
+vi.mock("expo-file-system/legacy", () => ({
+  getInfoAsync: vi.fn(async () => fsInfo),
+  deleteAsync: vi.fn(async () => undefined),
+}));
 
-import { openMapPack, TileCache } from "./mbtiles";
+import { openMapPack, STREETS_RETRY_MS, TileCache } from "./mbtiles";
 import { FLAG_CAR_BWD, FLAG_CAR_FWD, FLAG_FOOT, ROUTE_CLASSES } from "./routing";
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
@@ -58,6 +64,7 @@ function fakeDb(tiles: Record<string, unknown>) {
       return v === undefined ? null : { tile_data: v };
     }),
     closeAsync: vi.fn(async () => undefined),
+    execAsync: vi.fn(async (_sql: string) => undefined),
   };
 }
 
@@ -77,6 +84,17 @@ beforeEach(() => {
 });
 
 describe("openMapPack", () => {
+  it("B-13: si el fichero ya no está al abrirlo, dice «missing» y no abre SQLite", async () => {
+    fsInfo.exists = false;
+    try {
+      const r = await openMapPack(ASSET);
+      expect(r).toMatchObject({ ok: false, reason: "missing" });
+      expect(sqlite.open).not.toHaveBeenCalled();
+    } finally {
+      fsInfo.exists = true;
+    }
+  });
+
   it("no abre nada que no sea un pack de mapa", async () => {
     expect(await openMapPack({ ...ASSET, kind: "corpus" } as CatalogModel)).toEqual({ ok: false, reason: "not-a-map-pack" });
     expect(trust.check).not.toHaveBeenCalled();
@@ -262,6 +280,103 @@ describe("openMapPack", () => {
     await r.pack.router();
     expect(graphCalls).toBe(2);
     warn.mockRestore();
+  });
+});
+
+describe("MN-2: una red de calles que falla siempre", () => {
+  /** Una red que no decodifica nunca (largos NaN): como un constructor con un fallo. */
+  function brokenGraph() {
+    return graphRows().map((r) => (r.name === "el" ? { name: "el", data: new Uint8Array(new Float32Array([Number.NaN]).buffer) } : r));
+  }
+
+  it("no se relee en cada búsqueda: tras el primer fallo se reintenta una vez, luego se espera, y al final no se relee", async () => {
+    const db = fakeDb({});
+    let graphReads = 0;
+    db.getAllAsync.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM graph")) {
+        graphReads++;
+        return brokenGraph();
+      }
+      return META_FULL;
+    });
+    sqlite.open.mockResolvedValue(db);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    try {
+      const r = await openMapPack(ASSET);
+      if (!r.ok) throw new Error("debía abrir");
+      // Cinco teclas seguidas: dos lecturas (el fallo pasajero de M-105 se reintenta enseguida), no cinco.
+      for (let i = 0; i < 5; i++) expect(await r.pack.router()).toBeNull();
+      expect(graphReads).toBe(2);
+      // Pasada la espera, un último intento; después ya no se relee aunque pase el tiempo.
+      now += STREETS_RETRY_MS[1] + 1;
+      expect(await r.pack.router()).toBeNull();
+      expect(graphReads).toBe(3);
+      now += 3_600_000;
+      for (let i = 0; i < 5; i++) expect(await r.pack.router()).toBeNull();
+      expect(graphReads).toBe(3);
+      // Abrir el mapa de nuevo vuelve a probar (lo que el aviso de la pantalla propone).
+      const again = await openMapPack(ASSET);
+      if (!again.ok) throw new Error("debía abrir");
+      await again.pack.router();
+      expect(graphReads).toBe(4);
+    } finally {
+      clock.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
+  it("un acierto tras un fallo limpia la cuenta", async () => {
+    const db = fakeDb({});
+    let graphReads = 0;
+    db.getAllAsync.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM graph")) {
+        graphReads++;
+        if (graphReads === 1) throw new Error("ocupada");
+        return graphRows();
+      }
+      return META_FULL;
+    });
+    sqlite.open.mockResolvedValue(db);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const r = await openMapPack(ASSET);
+    if (!r.ok) throw new Error("debía abrir");
+    expect(await r.pack.router()).toBeNull();
+    expect(await r.pack.router()).not.toBeNull();
+    expect(graphReads).toBe(2);
+    warn.mockRestore();
+  });
+});
+
+describe("MN-4: nido_named se contrasta con la tabla named", () => {
+  it("con nido_named=0 y la tabla llena, manda la tabla y la búsqueda por nombre consulta", async () => {
+    const db = fakeDb({});
+    db.getAllAsync.mockImplementation(async (sql: string) =>
+      sql.includes("FROM named")
+        ? [{ kind: "park", name: "Balboa Park", key: " balboa park", lat: 0.1, lon: 0.1 }]
+        : [...META, { name: "nido_named", value: "0" }]
+    );
+    db.getFirstAsync.mockImplementation(async (sql: string) =>
+      (sql.includes("FROM named") ? { n: 1 } : null) as unknown as { tile_data: unknown } | null
+    );
+    sqlite.open.mockResolvedValue(db);
+    const r = await openMapPack(ASSET);
+    if (!r.ok) throw new Error("debía abrir");
+    expect(r.pack.meta.namedCount).toBe(1);
+    expect((await r.pack.named("balboa", (k) => k, null))[0]?.hit).toMatchObject({ name: "Balboa Park" });
+  });
+
+  it("sin tabla que contar, manda la metadata como antes", async () => {
+    const db = fakeDb({});
+    db.getAllAsync.mockImplementation(async () => [...META, { name: "nido_named", value: "7" }]);
+    db.getFirstAsync.mockImplementation(async () => {
+      throw new Error("no such table: named");
+    });
+    sqlite.open.mockResolvedValue(db);
+    const r = await openMapPack(ASSET);
+    if (!r.ok) throw new Error("debía abrir");
+    expect(r.pack.meta.namedCount).toBe(7);
   });
 });
 

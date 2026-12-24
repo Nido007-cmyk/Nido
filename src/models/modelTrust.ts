@@ -94,8 +94,30 @@ function dlog(assetId: string, message: string): void {
   console.debug(`[ModelManager:${assetId}] ${message}`);
 }
 
+/**
+ * D-17 (auditoría 2026-12-23): la URI de un fichero bajo documentDirectory,
+ * con cada tramo de la ruta codificado como en packImporter.packFileUri. El
+ * nativo hace Uri.parse(uri).path: con el nombre crudo, un pack importado
+ * como «pack #1.sqlite» se buscaba en «corpus/pack » (corta en '#') y nunca
+ * se abría. Los nombres del catálogo (letras, cifras, '.', '-', '_') se
+ * codifican a sí mismos, así que sus rutas no cambian.
+ */
+export function documentFileUri(relativePath: string): string {
+  return `${FileSystem.documentDirectory}${relativePath.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+/** La ruta de disco de una URI file:// (lo que esperan SQLite y los módulos que leen rutas). */
+export function fileUriToPath(uri: string): string {
+  const path = uri.replace(/^file:\/\//, "");
+  try {
+    return decodeURIComponent(path);
+  } catch { // silencio-justificado: una URI con un '%' suelto no venía codificada; se usa tal cual
+    return path;
+  }
+}
+
 export function assetPath(asset: Pick<CatalogModel, "filename">): string {
-  return `${FileSystem.documentDirectory}${asset.filename}`;
+  return documentFileUri(asset.filename);
 }
 
 /**
@@ -105,6 +127,23 @@ export function assetPath(asset: Pick<CatalogModel, "filename">): string {
  */
 export function stagingPathFor(asset: Pick<CatalogModel, "filename">): string {
   return `${assetPath(asset)}.partial`;
+}
+
+/**
+ * La instantánea `.next` de un parcial que se reanuda (D-03), en los builds
+ * sin recorte nativo (DN-1). Si el sistema mata la app a mitad, queda aquí:
+ * la reconciliación, descartar y borrar el modelo la limpian (DN-7).
+ */
+export function resumeSnapshotPathFor(asset: Pick<CatalogModel, "filename">): string {
+  return `${stagingPathFor(asset)}.next`;
+}
+
+/**
+ * El temporal de una copia nativa (USB o desde el APK) junto a su destino:
+ * BundledAssetsCore.partOf, `<destino>.part`.
+ */
+export function nativeCopyPartFor(asset: Pick<CatalogModel, "filename">): string {
+  return `${assetPath(asset)}.part`;
 }
 
 /** Resume-token path for paused downloads (see ModelManager). */
@@ -187,6 +226,29 @@ async function reconcileInstallState(catalog: CatalogModel[]): Promise<void> {
     // anterior en `.previous`: vuelve a su sitio antes de juzgar nada.
     if (await restoreAsideIfOrphaned(assetPath(asset)).catch(() => false)) {
       dlog(asset.id, "reconcile: restored the previous file left aside by an interrupted promotion");
+    }
+    // DN-5 (auditoría 2026-12-23): una copia por USB o desde el APK que
+    // murió a mitad (Android cerró la app) deja `<destino>.part` junto al
+    // fichero bueno, hasta 5 GB que nada más limpia. Aquí no corre ninguna
+    // copia todavía: todas pasan antes por esta reconciliación (statusOf).
+    await FileSystem.deleteAsync(nativeCopyPartFor(asset), { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo; se vuelve a mirar en el próximo arranque y la copia siguiente lo reemplaza
+    // DN-7 (auditoría 2026-12-23): una reanudación que el sistema mató deja
+    // su instantánea `.next` (una copia de todo lo bajado, hasta 5 GB que no
+    // salen en ninguna pantalla). Aquí no corre ninguna descarga todavía:
+    // si el staging desapareció justo al restaurarla y el token la respalda,
+    // la instantánea vuelve a ser el staging; en cualquier otro caso sobra.
+    const snapshotInfo = await FileSystem.getInfoAsync(resumeSnapshotPathFor(asset)).catch(() => null); // silencio-justificado: sin instantánea legible no hay nada que restaurar; se sigue con el staging tal cual
+    if (snapshotInfo?.exists && !snapshotInfo.isDirectory) {
+      const snapSize = snapshotInfo.size ?? 0;
+      const stagingBefore = await FileSystem.getInfoAsync(stagingPathFor(asset)).catch(() => null); // silencio-justificado: sin stat se toma como que no hay staging y se restaura la instantánea
+      const tokenBefore = await FileSystem.getInfoAsync(resumeTokenPathFor(asset)).catch(() => null); // silencio-justificado: sin stat se toma como que no hay ficha de reanudación
+      if (!stagingBefore?.exists && !!tokenBefore?.exists && snapSize > 0 && snapSize <= asset.sizeBytes) {
+        await FileSystem.moveAsync({ from: resumeSnapshotPathFor(asset), to: stagingPathFor(asset) }).catch(() => {}); // silencio-justificado: si no se mueve, el stat de abajo dice que no hay staging y se descarta como intento muerto
+        dlog(asset.id, `reconcile: restored the resume snapshot (${snapSize} bytes) as the staging file`);
+      } else {
+        dlog(asset.id, "reconcile: discarding an orphaned resume snapshot");
+      }
+      await FileSystem.deleteAsync(resumeSnapshotPathFor(asset), { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo; se vuelve a mirar en el próximo arranque
     }
     const stagingInfo = await FileSystem.getInfoAsync(stagingPathFor(asset)).catch(() => null);
     const stagingExists = !!stagingInfo?.exists && !stagingInfo?.isDirectory;

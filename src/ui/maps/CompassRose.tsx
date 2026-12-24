@@ -54,7 +54,23 @@ export function roseGeometry(size: number) {
   } as const;
 }
 
-export function CompassRose({ headingDeg, size = 80 }: { headingDeg: number | null; size?: number }) {
+/** Sin lectura: qué dice la rosa. B-4: al arrancar es «esperando», no «no hay brújula». */
+const UNKNOWN_KEY = {
+  waiting: "mapScreen.compass.waiting",
+  none: "mapScreen.compass.none",
+  failed: "mapScreen.compass.failed",
+} as const;
+
+export function CompassRose({
+  headingDeg,
+  size = 80,
+  unknown = "waiting",
+}: {
+  headingDeg: number | null;
+  size?: number;
+  /** Lo que pasa con la brújula mientras no hay lectura. */
+  unknown?: keyof typeof UNKNOWN_KEY;
+}) {
   const { t } = useTranslation();
   const g = roseGeometry(size);
   const known = headingDeg !== null && Number.isFinite(headingDeg);
@@ -66,7 +82,7 @@ export function CompassRose({ headingDeg, size = 80 }: { headingDeg: number | nu
       style={[styles.ring, { width: size, height: size, borderRadius: size / 2 }]}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={known ? t("mapScreen.compass.a11y", { degrees: deg, cardinal }) : t("mapScreen.compass.none")}
+      accessibilityLabel={known ? t("mapScreen.compass.a11y", { degrees: deg, cardinal }) : t(UNKNOWN_KEY[unknown])}
     >
       <View style={[StyleSheet.absoluteFill, { transform: [{ rotate: `${-deg}deg` }] }]}>
         {ROSE_TICKS.map((a) => (

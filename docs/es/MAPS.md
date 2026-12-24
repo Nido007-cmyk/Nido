@@ -63,7 +63,7 @@ Lo escribe `scripts/build-map-pack.py` y lo comprueba
 | `format`, `tile_size` | `png`, `512` (dibujadas a 256 puntos: los zooms significan lo mismo que en openstreetmap.org) |
 | `minzoom`, `maxzoom` | hasta 17; el visor acerca 2 niveles más allá del pack |
 | `bounds`, `center` | `O,S,E,N` y `lon,lat,zoom` |
-| `attribution` | tiene que nombrar OpenStreetMap, o la app rechaza el pack |
+| `attribution` | tiene que llevar el aviso canónico `© OpenStreetMap contributors` (sin importar mayúsculas ni espacios), o la app rechaza el pack; nombrar OpenStreetMap de pasada no basta |
 | `license` | tiene que nombrar la ODbL, o la app rechaza el pack |
 | `osm_data_date`, `source`, `builder`, `tile_count` | procedencia, que se enseña en los créditos |
 

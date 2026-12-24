@@ -259,6 +259,14 @@ export { fold };
  * del título y entre sí, sin fechas ni listas. Los que son el título de otro
  * artículo de la enciclopedia no valen.
  */
+/**
+ * Los otros nombres que son una frase de crisis («Kill myself», «Quitarse la
+ * vida», «Desearlo con todas tus fuerzas») no son un nombre del tema: con
+ * ellos la búsqueda por erratas llevaba esa frase al artículo (auditoría del
+ * móvil 2026-12-23, RN-10). Se quedan fuera.
+ */
+const CRISIS_ALIAS = /\b(?:kill (?:myself|oneself|yourself)|end (?:my|one's|your) life|matar(?:se|me|te)|quitar(?:se|me|te) la vida|desearlo con todas tus fuerzas|(?:se|me) matar|tirar a (?:pr[oó]pria|minha) vida)\b/i;
+
 export function pickAliases(title, names, taken = new Set(), max = 14) {
   const seen = new Set([bare(title)]);
   const good = [];
@@ -269,6 +277,7 @@ export function pickAliases(title, names, taken = new Set(), max = 14) {
     if (seen.has(f) || taken.has(clean.toLowerCase())) continue;
     if (/[:/#*{}[\]|<>«»“”"]|^\d|\b\d{3,}\b|^(?:lista|list|anexo|categor|historia de|history of|história)/i.test(clean)) continue;
     if (!/\p{Script=Latin}/u.test(clean) || /[^\p{Script=Latin}\p{N}\s\p{P}]/u.test(clean)) continue;
+    if (CRISIS_ALIAS.test(clean) || CRISIS_ALIAS.test(f)) continue;
     seen.add(f);
     good.push(clean);
   }

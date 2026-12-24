@@ -32,12 +32,13 @@ export const HANDS_FREE_KEEP_AWAKE_TAG = "nido-hands-free";
  * que el dictado use Whisper y no el reconocedor del teléfono.
  */
 export async function makeRoomForListening(): Promise<void> {
-  const { installedWhisper } = await import("../../voice/VoiceInput");
+  const { installedWhisper, whisperSlowIds } = await import("../../voice/VoiceInput");
   const installed = await installedWhisper();
   if (installed.length === 0) return;
   const { whisperToUse } = await import("../../voice/whisperDictation");
   const { readRamSnapshot } = await import("../../inference/ramBudget");
-  if (whisperToUse(installed, readRamSnapshot())) return;
+  // VN-13: con el mismo criterio que el dictado (los modelos lentos, de lado).
+  if (whisperToUse(installed, readRamSnapshot(), await whisperSlowIds())) return;
   const { kokoroEngine } = await import("../../voice/kokoro/engine");
   await kokoroEngine.unload();
 }
@@ -49,16 +50,20 @@ export interface UseHandsFreeOptions {
   setDictating: (busy: boolean) => void;
   /** Texto de un aviso hablado, ya traducido. */
   notice: (key: string) => string;
+  /** H-8: corta el turno en curso («Terminar» mientras NIDO piensa). */
+  stopTurn?: () => void;
 }
 
-export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptions) {
+export function useHandsFree({ submit, setDictating, notice, stopTurn }: UseHandsFreeOptions) {
   const [state, setState] = useState<HandsFreeState>("idle");
   const sessionRef = useRef<HandsFreeSession | null>(null);
   // Las piezas cambian con cada render; el bucle siempre usa las últimas.
   const submitRef = useRef(submit);
   const noticeRef = useRef(notice);
+  const stopTurnRef = useRef(stopTurn);
   submitRef.current = submit;
   noticeRef.current = notice;
+  stopTurnRef.current = stopTurn;
 
   const end = useCallback((reason: HandsFreeEndReason = "user") => {
     sessionRef.current?.end(reason);
@@ -116,6 +121,7 @@ export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptio
         if (cutByNewer) await whenSpeechIdle();
       },
       stopSpeaking,
+      stopThinking: () => stopTurnRef.current?.(),
       notice: (key) => noticeRef.current(`chatScreen.handsFree.notice.${key}`),
       prepareToListen: makeRoomForListening,
       keepAwake: (on) => {

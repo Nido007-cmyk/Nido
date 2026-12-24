@@ -52,6 +52,11 @@ class NidoFileHashModule : Module() {
       }
     }.runOnQueue(scope)
 
+    /** DN-1: recorta el fichero a [size] bytes; devuelve el tamaño final. */
+    AsyncFunction("truncate") { uri: String, size: Double ->
+      FileHashCore.truncateTo(fileOf(uri), size.toLong()).toDouble()
+    }.runOnQueue(scope)
+
     Function("cancel") { id: String ->
       cancelled.add(id)
       true

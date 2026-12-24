@@ -10,6 +10,8 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 /**
@@ -51,11 +53,14 @@ object BundledAssetsCore {
   fun copy(input: InputStream, dest: File, sha256: String? = null, onBytes: ((Long) -> Unit)? = null): Long {
     val dir = requireNotNull(dest.absoluteFile.parentFile) { "no parent directory" }
     if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) throw IOException("cannot create ${dir.path}")
-    val part = File(dir, "${dest.name}.part")
+    val part = partOf(dest)
     val digest = sha256?.let { MessageDigest.getInstance("SHA-256") }
     var done = 0L
     var told = 0L
     try {
+      // DN-5: el `.part` de una copia que murió a mitad (la app cerrada) se
+      // va antes de empezar, no se reescribe encima.
+      Files.deleteIfExists(part.toPath())
       FileOutputStream(part).use { out ->
         val buffer = ByteArray(CHUNK_BYTES)
         while (true) {
@@ -73,8 +78,13 @@ object BundledAssetsCore {
         out.fd.sync()
       }
       if (digest != null && !digest.digest().joinToString("") { "%02x".format(it) }.equals(sha256, ignoreCase = true)) throw Mismatch(dest.name)
-      if (dest.exists() && !dest.delete()) throw IOException("cannot replace ${dest.path}")
-      if (!part.renameTo(dest)) throw IOException("cannot finalize ${dest.path}")
+      // DN-5: rename(2) reemplaza el anterior de una vez. Borrarlo antes
+      // dejaba un rato sin fichero (y sin nada si el renombrado fallaba).
+      try {
+        Files.move(part.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+      } catch (e: Exception) {
+        throw IOException("cannot finalize ${dest.path}: ${e.message}")
+      }
     } catch (e: Exception) {
       part.delete()
       throw e
@@ -85,6 +95,9 @@ object BundledAssetsCore {
 
   /** Un nombre de fichero, y nada más: ni carpetas ni «..». */
   fun plainName(name: String): Boolean = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,150}").matches(name) && ".." !in name
+
+  /** El `.part` que deja [copy] junto a [dest] mientras copia. */
+  fun partOf(dest: File): File = File(requireNotNull(dest.absoluteFile.parentFile) { "no parent directory" }, "${dest.name}.part")
 
   /** ¿[file] queda dentro de [dir], también después de seguir los enlaces? */
   fun inside(dir: File, file: File): Boolean = file.canonicalPath.startsWith(dir.canonicalPath + File.separator)

@@ -128,7 +128,7 @@ describe("DestinationCard", () => {
     expect(screen.getByText("mapScreen.search.loading")).toBeTruthy();
     await wait(200);
     expect(searchStreets).toHaveBeenCalledTimes(1);
-    expect(searchStreets).toHaveBeenCalledWith("speed", here, 8);
+    expect(searchStreets).toHaveBeenCalledWith("speed", here, 8, expect.any(Function));
     await tap(/East Speedway Boulevard, mapScreen\.search\.street/);
     expect(onGo).toHaveBeenCalledWith(expect.objectContaining({ kind: "street", name: "East Speedway Boulevard" }));
   });
