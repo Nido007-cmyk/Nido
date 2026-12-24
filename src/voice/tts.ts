@@ -121,7 +121,7 @@ export function otherScriptLocale(text: string): string | null {
 export interface VoiceUsed {
   engine: "kokoro" | "system";
   /** V-12: «other-script», el texto está en una escritura que la voz NIDO no lee. */
-  reason?: KokoroSkip | "speak-failed" | "kokoro-error" | "other-script";
+  reason?: KokoroSkip | "speak-failed" | "kokoro-error" | "other-script" | "no-system-voice";
   lang: string;
 }
 
@@ -178,17 +178,24 @@ export function chooseVoice(voices: readonly VoiceLike[], locale: string): strin
   return pick?.identifier ?? null;
 }
 
-/** Elige la mejor voz del idioma de lectura disponible en el dispositivo. */
-async function pickVoice(locale: string): Promise<string | undefined> {
+/**
+ * Elige la mejor voz del idioma de lectura disponible en el dispositivo.
+ * `none`: el motor del teléfono no dio ninguna voz (pruebas de tableta,
+ * 2026-12-24: sin motor enlazado, Android contesta «not bound to TTS
+ * engine», la lectura no suena y el botón seguía en «Parar» sin decir
+ * nada). Se sigue intentando leer: un motor antiguo puede no listar voces
+ * y leer igual.
+ */
+async function pickVoice(locale: string): Promise<{ voice?: string; none: boolean }> {
   const cached = voiceCache.get(locale);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) return { voice: cached, none: false };
   try {
     const voices = await Speech.getAvailableVoicesAsync();
     const pick = chooseVoice(voices, locale);
     if (pick) voiceCache.set(locale, pick);
-    return pick ?? undefined;
+    return { voice: pick ?? undefined, none: voices.length === 0 };
   } catch {
-    return undefined;
+    return { voice: undefined, none: true };
   }
 }
 
@@ -472,8 +479,9 @@ async function speakAloudWhole(
   };
   const speakWithSystemVoice = async (what: string = clean) => {
     const locale = speechLocaleFor(lang);
-    const voice = await pickVoice(locale);
+    const { voice, none } = await pickVoice(locale);
     if (stale()) return;
+    if (none) report({ engine: "system", reason: "no-system-voice" });
     // VN-3, VN-5: el motor del teléfono lee las cifras solo, pero «988»
     // como cantidad y «< 2» o «½» a su manera: le llegan ya resueltos.
     const readLang = kokoroLangFor(lang);

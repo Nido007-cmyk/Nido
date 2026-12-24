@@ -713,7 +713,8 @@
       "failed": "The NIDO voice could not open this time, so the system voice read it.",
       "noVoice": "You do not have the NIDO voice for this language, so the system voice read it. You can download it in Voice.",
       "unreadable": "The NIDO voice couldn't read this text, possibly because of its language, so the system voice read it.",
-      "otherScript": "This reply is in a script the NIDO voice can't read, so the phone's voice reads it if it has that language. If it doesn't, you may hear nothing."
+      "otherScript": "This reply is in a script the NIDO voice can't read, so the phone's voice reads it if it has that language. If it doesn't, you may hear nothing.",
+      "noSystemVoice": "This phone has no voice ready to read aloud, so you may hear nothing. You can download the NIDO voice in Voice."
     }
   },
   "aboutScreen": {

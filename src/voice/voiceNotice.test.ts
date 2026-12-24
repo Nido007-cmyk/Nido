@@ -53,3 +53,19 @@ describe("voiceNotice: por qué sonó la voz del sistema", () => {
     }
   });
 });
+
+describe("pruebas de tableta (2026-12-24): sin voz del sistema lista", () => {
+  beforeEach(() => _resetVoiceNotices());
+  it("se avisa una vez, con o sin la voz NIDO instalada", () => {
+    expect(voiceNoticeKey({ engine: "system", reason: "no-system-voice", lang: "es" })).toBe("noSystemVoice");
+    expect(takeVoiceNotice({ engine: "system", reason: "no-system-voice", lang: "es" })).toBe("noSystemVoice");
+    expect(takeVoiceNotice({ engine: "system", reason: "no-system-voice", lang: "es" })).toBeNull();
+  });
+  it.each([["en", en], ["es", es], ["pt", pt]] as const)("%s: el aviso existe, dice que puede no oírse y dónde está la voz NIDO", (_l, d) => {
+    const loc = d as unknown as { chatScreen: { voiceNotice: Record<string, string> }; modelSetupScreen: { sections: { voice: string } } };
+    const msg = loc.chatScreen.voiceNotice.noSystemVoice;
+    expect(msg).toBeTruthy();
+    expect(msg).toContain(loc.modelSetupScreen.sections.voice + ".");
+    expect(msg).not.toMatch(/—/);
+  });
+});
