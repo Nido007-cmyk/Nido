@@ -131,7 +131,7 @@
     "shareCode": "Compartir",
     "deepResearchBanner": "Investigación profunda · Descomponiendo → Buscando sin conexión → Sintetizando",
     "drawerItems": {
-      "about": "Acerca de e información",
+      "about": "Acerca de NIDO",
       "memory": "Mi memoria",
       "myDocuments": "Mis documentos",
       "prompts": "Ideas para preguntar",
@@ -798,7 +798,7 @@
   },
   "promptIdeasCarousel": {
     "dontShowAgain": "No mostrar de nuevo",
-    "title": "Prueba preguntar",
+    "title": "Ideas para preguntar",
     "items": [
       {
         "category": "Memoria privada",
@@ -813,7 +813,7 @@
         "prompt": "Quiero entender cómo funciona la fotosíntesis. Explícamelo paso a paso con ejemplos de plantas que conozco."
       },
       {
-        "category": "Organiza mi día",
+        "category": "Organiza mi semana",
         "prompt": "Ayúdame a planear mi semana: trabajo de 9 a 6, quiero hacer ejercicio 3 veces y pasar tiempo con mi familia. Sugiere un horario realista."
       },
       {
@@ -822,7 +822,7 @@
       },
       {
         "category": "Privacidad total",
-        "prompt": "¿Qué significa que seas 100% offline? ¿Mis conversaciones salen de este dispositivo en algún momento?"
+        "prompt": "¿Qué significa que funciones 100 % sin conexión? ¿Mis conversaciones salen de este dispositivo en algún momento?"
       }
     ]
   },
@@ -1652,7 +1652,13 @@
   },
   "skillsCard": {
     "title": "Qué sabe hacer el agente",
-    "body": "Habilidades que NIDO puede seguir paso a paso. Las acciones que cambian algo siempre te preguntan primero."
+    "body": "Habilidades que NIDO puede seguir paso a paso. Las acciones que cambian algo siempre te preguntan primero.",
+    "builtIn": {
+      "analiza-datos": { "name": "Analizar datos", "description": "Analiza archivos de tablas (CSV/TSV): estadísticas, filtros y respuestas con cifras exactas." },
+      "planifica-mi-dia": { "name": "Planear mi día", "description": "Arma el plan del día: combina tu calendario, la hora actual y tus notas en un orden por horas." },
+      "planifica-mi-semana": { "name": "Planear mi semana", "description": "Arma el plan de la semana: reparte tareas y ejercicio en 7 días sin que se crucen." },
+      "resume-archivo": { "name": "Resumir un archivo", "description": "Resume un archivo que tú eliges: de qué trata, puntos clave y qué hacer después." }
+    }
   },
   "securityStatus": {
     "title": "Comprobación de seguridad",

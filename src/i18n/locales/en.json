@@ -580,7 +580,7 @@
       "memory": "My Memory",
       "settings": "Settings",
       "telemetry": "Measurements",
-      "about": "About & Info",
+      "about": "About NIDO",
       "map": "Map and compass"
     },
     "inputPlaceholder": "Ask anything…",
@@ -762,7 +762,7 @@
     "numberConflict": "One figure in the answer does not match the source, which says: “{{source}}”"
   },
   "promptIdeasCarousel": {
-    "title": "Try asking",
+    "title": "Prompt Ideas",
     "dontShowAgain": "Don't show again",
     "items": [
       {
@@ -778,7 +778,7 @@
         "prompt": "I want to understand how photosynthesis works. Explain it step by step with examples of plants I know."
       },
       {
-        "category": "Organize my day",
+        "category": "Plan my week",
         "prompt": "Help me plan my week: I work 9 to 6, want to exercise 3 times and spend time with family. Suggest a realistic schedule."
       },
       {
@@ -1652,7 +1652,13 @@
   },
   "skillsCard": {
     "title": "What the agent can do",
-    "body": "Step-by-step skills NIDO can follow. Actions that change something always ask you first."
+    "body": "Step-by-step skills NIDO can follow. Actions that change something always ask you first.",
+    "builtIn": {
+      "analiza-datos": { "name": "Analyze data", "description": "Analyzes table files (CSV/TSV): statistics, filters and answers with exact figures." },
+      "planifica-mi-dia": { "name": "Plan my day", "description": "Builds the day's plan: combines your calendar, the current time and your notes into an hour-by-hour order." },
+      "planifica-mi-semana": { "name": "Plan my week", "description": "Builds the week's plan: spreads tasks and exercise over 7 days with no overlaps." },
+      "resume-archivo": { "name": "Summarize a file", "description": "Summarizes a file you pick: what it is about, key points and a suggested next step." }
+    }
   },
   "securityStatus": {
     "title": "Security check",
