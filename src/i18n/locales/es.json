@@ -919,7 +919,7 @@
     "enabledLabel": "Entrada de voz",
     "enabledValue": "Muestra el botón del micrófono en el chat para dictar mensajes.",
     "speechEngineLabel": "Motor de voz a texto",
-    "title": "Entrada de voz",
+    "title": "Dictado y lectura en voz alta",
     "unavailable": "No disponible en este dispositivo",
     "unavailableNote": "No se encontró ningún servicio de reconocimiento de voz del sistema, algo común en GrapheneOS y en versiones sin Google. Descarga el modelo de voz Whisper de esta sección para dictar sin depender de él.",
     "readAloudLabel": "Lectura en voz alta",

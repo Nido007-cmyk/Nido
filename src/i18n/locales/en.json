@@ -88,7 +88,7 @@
     "retryDownload": "Retry Download",
     "downloadAsset": "Download",
     "loadingModel": "Loading model…",
-    "selectUse": "Select & Use",
+    "selectUse": "Select and use",
     "indexedNote": "In your knowledge base",
     "activeNote": "Currently in use",
     "deleteAccessibility": "Delete model asset",
@@ -195,7 +195,7 @@
       "wizardButton": "Reopen setup wizard",
       "dangerBadge": "Danger zone",
       "dangerDesc": "Permanently deletes all downloaded models, your knowledge base, and your chats from this device.",
-      "dangerButton": "Delete all data & reset app"
+      "dangerButton": "Delete all data and reset app"
     },
     "dangerModal": {
       "title": "Confirm reset",
@@ -292,7 +292,7 @@
     }
   },
   "personalitySettings": {
-    "title": "Assistant tone & response style",
+    "title": "Assistant tone and response style",
     "customPromptPlaceholder": "Write your own instructions for how NIDO answers…",
     "maxOutputTokens": "Max output tokens",
     "maxOutputTokensNote": "Caps how long a single response can be. Lower is faster and more battery-friendly on phone hardware.",
@@ -392,7 +392,7 @@
     "exportFailedBody": "The document could not be exported."
   },
   "memorySettings": {
-    "title": "Chat history & memory",
+    "title": "Chat history and memory",
     "autoSummarizeLabel": "Background context summarization",
     "autoSummarizeValue": "Condenses older turns so long chats don't lose context",
     "turnsBeforeSummarizing": "Recent turns before summarizing",
@@ -406,7 +406,7 @@
     "clearAllChatHistory": "Clear All Chat History"
   },
   "voiceSettings": {
-    "title": "Voice Input",
+    "title": "Dictation and read-aloud",
     "enabledLabel": "Voice input",
     "enabledValue": "Show the microphone button in the chat to dictate messages.",
     "speechEngineLabel": "Speech-to-text engine",
@@ -804,11 +804,11 @@
   },
   "personalities": {
     "succinct": {
-      "label": "Succinct & Direct",
+      "label": "Succinct and direct",
       "description": "Fastest: 2–3 brief paragraphs or bullets, no preamble. Default for mobile."
     },
     "detailed": {
-      "label": "Thorough & Detailed",
+      "label": "Thorough and detailed",
       "description": "Structured, thorough explanations with comparisons and reasoning."
     },
     "summary": {
@@ -1951,7 +1951,7 @@
     "strictConfirm": "NIDO will close completely when you leave the app for longer than the chosen time, and you'll need to unlock it again. While closed you won't receive NIDO messages (they arrive when you open it)."
   },
   "multilingual": {
-    "title": "Spanish & Portuguese search",
+    "title": "Spanish and Portuguese search",
     "body": "Understands questions in Spanish and Portuguese and finds the right articles even when they're written in English. Downloads a 132 MB model and rebuilds the search index in the background; keyword search keeps working meanwhile. All of this happens on this device.",
     "statusOn": "On: multilingual search model in use.",
     "statusOff": "Off: English-only search model.",
@@ -1960,9 +1960,9 @@
     "enabled": "Done. Search now understands Spanish and Portuguese.",
     "disabled": "Back to the English-only search model.",
     "failed": "Couldn't change the search model: {{error}}",
-    "confirmOnTitle": "Turn on Spanish & Portuguese search?",
+    "confirmOnTitle": "Turn on Spanish and Portuguese search?",
     "confirmOnBody": "NIDO will download a 132 MB model (only once) and rebuild the search index in the background. It can take a few minutes and you can keep chatting. If you use the Wikipedia Vital pack, download its multilingual version below to search it in Spanish or Portuguese.",
-    "confirmOffTitle": "Turn off Spanish & Portuguese search?",
+    "confirmOffTitle": "Turn off Spanish and Portuguese search?",
     "confirmOffBody": "NIDO will go back to the English-only search model and rebuild the search index in the background.",
     "turnOn": "Turn on",
     "turnOff": "Turn off",
