@@ -1,4 +1,4 @@
-# cap2-195711
+# cap3-195822
 [ "$GITHUB_SHA" = "658d70154f76f564c14f3ff20af1b15941161e34" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -168,21 +168,28 @@ cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 vuelve(); time.sleep(2)
 for q in ("Don't show again",'Close','Not now'): toca(q,calla=True,espera=1)
-D=dump(); print('abajo:',[(x['t'],x['b'],x['c']) for x in D if x['t'] in ('Settings','Chat','Emergency')])
-B=[x for x in D if x['t']=='Settings']
-if B: pulsa(*centro(B[-1]['b']),e=3)
-D=dump(); print('ajustes:',[x['t'] for x in D if x['t']][:12]); E=[(x['t'],x['b']) for x in D if x['cls']=='EditText']; print('cajas:',E)
-if E:
-    pulsa(*centro(E[0][1]),e=1); sh('input','text','screenshot'); time.sleep(2.5)
-    if teclado(): sh('input','keyevent','111'); time.sleep(1)
-    D=dump(); print('tras buscar:',[(x['t'][:50],x['c'],x['cls'][-8:]) for x in D if x['t'] or 'Switch' in x['cls']][:25])
-    S=[x for x in D if 'Switch' in x['cls']] or [x for x in D if 'llow screenshot' in x['t']]
-    if S: pulsa(*centro(S[0]['b']),e=2); print('tocado',S[0]['t'][:40])
-    D=dump(); print('dialogo:',[x['t'] for x in D if x['t']][:10])
-    for q in ('Allow','OK','Continue','Turn on','Allow screenshots'):
-        if toca(q,calla=True,espera=2): print('confirmado',q); break
-print('seguras:',sh('dumpsys','window','windows').count('SECURE'))
+B=[x for x in dump() if x['t']=='Settings']
+if B: pulsa(*centro(B[0]['b']),e=3)
+E=[x for x in dump() if x['cls']=='EditText']
+pulsa(*centro(E[0]['b']),e=1); sh('input','keycombination','113','29'); sh('input','keyevent','67'); sh('input','text','screenshot'); time.sleep(2.5)
+if teclado(): sh('input','keyevent','111'); time.sleep(1)
+# volver a encender «Private hello» si quedó apagado
+P=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith('Private hello. ')]
+if P and not P[0]['ck']: pulsa(*centro(P[0]['b']),e=1.5); print('private hello vuelto a encender')
+print('private hello:',[x['ck'] for x in dump() if x['cls']=='Switch' and x['t'].startswith('Private hello. ')])
+hecho=False
+for k in range(8):
+    S=[x for x in dump() if x['cls']=='Switch' and 'screenshot' in x['t'].lower()]
+    if S:
+        print('fila:',S[0]['t'][:60],'ck',S[0]['ck'])
+        if not S[0]['ck']: pulsa(*centro(S[0]['b']),e=2)
+        for q in ('Allow','OK','Continue','Turn on'):
+            if toca(q,calla=True,espera=2): print('confirmado',q); break
+        hecho=True; break
+    desliza(1200,500,x=360,e=1.2)
+print('hecho',hecho,'seguras:',sh('dumpsys','window','windows').count('SECURE'))
+toca('Clear the search',calla=True); vuelve()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cap2-195711')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cap3-195822')" 2>&1 | tail -3
