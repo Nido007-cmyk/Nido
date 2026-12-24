@@ -37,6 +37,7 @@ import { moonAnswer, moonIsAnswer, phaseAnswer, sunAnswer } from "./sky";
 import { riddleReply, talkAnswer, type TalkKind } from "./talk";
 import { commaStyle, LANGS, plain, readNumber, show, strip, tr, unhyphenNumbers, wordsToDigits, type InstantCtx, type InstantHit, type Lang } from "./text";
 import { unitsAnswer } from "./units";
+import { firstSentences, splitLengthAsk } from "./lengthAsk";
 import { timeDifference, timeInPlace } from "./zones";
 
 export type { InstantCtx, InstantHit } from "./text";
@@ -289,7 +290,13 @@ function inLang(p: string, raw: string, ctx: InstantCtx, l: Lang): InstantHit | 
 /** La respuesta exacta a una pregunta de todos los días, o null si no es de aquí. */
 export function instantAnswer(raw: string, ctx: InstantCtx): InstantHit | null {
   const hit = find(raw, ctx);
-  return hit && { ...hit, text: singularOne(hit.text) };
+  if (hit) return { ...hit, text: singularOne(hit.text) };
+  // «Why is the sky blue? Answer in two sentences.»: la coletilla de largo
+  // tapaba la respuesta escrita. Se busca sin ella y se respeta lo pedido.
+  const ask = splitLengthAsk(raw);
+  if (!ask) return null;
+  const bare = find(ask.rest, ctx);
+  return bare && { ...bare, text: firstSentences(singularOne(bare.text), ask.sentences) };
 }
 
 function find(raw: string, ctx: InstantCtx): InstantHit | null {
