@@ -17,7 +17,7 @@ import { GUIDE_PICK_CHUNKS, buildGuidePickCandidates } from "./guidePickCandidat
 import type { RetrievedChunk } from "./retrieve.types";
 import { detectTextLang, type GroundingLang, type GroundingResult } from "./grounding";
 import type { SentenceProvenance } from "./provenance";
-import { adultGuideFor, composeGuideAnswer, isEssentialsChunk, isLiteralGuideChunk, isLiteralGuidePack, pickGuideChunk, pickIsSignDenied, stripShortRequest, wantsShortGuide, WITHOUT_GUIDE, type LiteralRouteContext } from "./guideAnswer";
+import { adultGuideFor, composeGuideAnswer, isEssentialsChunk, isLiteralGuideChunk, isLiteralGuidePack, pickGuideChunk, pickIsSignDenied, stripShortRequest, wantsShortGuide, WITHOUT_GUIDE, CHILD_SIGNS_FIRST, CHILD_IF_NO_SIGNS, type LiteralRouteContext } from "./guideAnswer";
 import { verifiedImportedPacks } from "../services/packImporter";
 import { isEmergencySituation } from "../routing/emergencyGate";
 
@@ -104,6 +104,18 @@ export async function crisisFirstAid(query: string, lang: GroundingLang): Promis
  * runs with it, while guide picking and the short-guide rewrite keep
  * working on the question as asked.
  */
+/**
+ * La cita si no mejora, al final de la guía y antes de la línea de fuentes
+ * (que es lo último que se lee de una respuesta de guía).
+ */
+function withChildTail(text: string, lang: GroundingLang): string {
+  const paras = text.split("\n\n");
+  const src = paras.findIndex((p) => /^(Fuentes de la guía|Guide sources|Fontes do guia): /.test(p));
+  if (src < 0) return `${text}\n\n${CHILD_IF_NO_SIGNS[lang]}`;
+  paras.splice(src, 0, CHILD_IF_NO_SIGNS[lang]);
+  return paras.join("\n\n");
+}
+
 export async function answerFromGuide(
   query: string,
   lang: GroundingLang,
@@ -120,7 +132,10 @@ export async function answerFromGuide(
     // Una molestia de la que no habla ninguna guía: se dice, y se enseña cuándo no hay que esperar.
     const none = short ? null : withoutGuide(query);
     if (none === "health") {
-      const signs = await answerFromGuideKey(namesChild(query) ? "ninos-cuando-ir-a-urgencias" : "esencial-signos-de-alarma", lang, true);
+      const child = namesChild(query);
+      const signs = await answerFromGuideKey(child ? "ninos-cuando-ir-a-urgencias" : "esencial-signos-de-alarma", lang, true);
+      // Con un niño, los signos de peligro van primero y la cita si no mejora, al final.
+      if (signs && child) return { answer: { ...signs, text: withChildTail(`${CHILD_SIGNS_FIRST[lang]}\n\n${signs.text}`, lang) }, retrieved };
       if (signs) return { answer: { ...signs, text: `${WITHOUT_GUIDE[lang]}\n\n${signs.text}` }, retrieved };
     }
     retrieved = await retrieve(short ? stripShortRequest(query) : (retrievalQuery ?? query), ANSWER_CONTEXT_CHUNKS);
