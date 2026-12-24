@@ -19,6 +19,7 @@
  */
 import { guideForWord } from "./guideWords";
 import { foldText } from "./packFacts";
+import { petIsThePatient } from "../routing/petPatient";
 
 const LIMB_ES = "(?:brazo|pierna|mano|pie|muneca|tobillo|dedos?|hueso|costillas?|clavicula|codo|rodilla|cadera|nariz)";
 const LIMB_EN = "(?:arm|leg|hand|foot|wrist|ankle|finger|toe|bone|ribs?|collarbone|elbow|knee|hip|nose)";
@@ -209,7 +210,8 @@ const NOT_NOW = / (?:hace (?:[a-z0-9]+ )?(?:anos|meses)|ha (?:[a-z0-9]+ )?(?:ano
 /** Más largo que esto es un texto pegado, no alguien pidiendo ayuda. */
 const MAX_CHARS = 300;
 
-const ruleFor = (t: string) => (t.length > MAX_CHARS || ABOUT_WORDS.test(t) || NOT_NOW.test(t) ? undefined : RULES.find((r) => r.said.test(t) && !r.not?.test(t)));
+// 2026-12-23 (tablet): lo que le pasa a un perro o a un gato no abre una guía de personas (petPatient.ts).
+const ruleFor = (t: string) => (t.length > MAX_CHARS || ABOUT_WORDS.test(t) || NOT_NOW.test(t) || petIsThePatient(t) ? undefined : RULES.find((r) => r.said.test(t) && !r.not?.test(t)));
 
 /** `leads`: solo las que mandan también sobre la guía que eligió la búsqueda. */
 export function guideForStatement(text: string, leads = false): string | null {

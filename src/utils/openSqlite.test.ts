@@ -16,9 +16,14 @@ import { describe, expect, it, vi } from "vitest";
 
 const sqlite = vi.hoisted(() => ({ open: vi.fn(async (..._args: unknown[]) => ({ closeAsync: async () => {} })) }));
 vi.mock("expo-sqlite", () => ({ openDatabaseAsync: sqlite.open }));
+const fs = vi.hoisted(() => ({
+  info: vi.fn(async (_uri: string): Promise<unknown> => ({ exists: true, isDirectory: false, size: 4096 })),
+  remove: vi.fn(async (_uri: string, _o?: unknown) => undefined),
+}));
+vi.mock("expo-file-system/legacy", () => ({ getInfoAsync: fs.info, deleteAsync: fs.remove }));
 
 import { closeOrWarn } from "./closeOrWarn";
-import { FOLDER_RACE, openSqlite, SQLITE_OPEN_OPTIONS } from "./openSqlite";
+import { FOLDER_RACE, openSqlite, openSqliteReadOnly, SQLITE_MISSING, SQLITE_OPEN_OPTIONS } from "./openSqlite";
 
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -74,5 +79,49 @@ describe("la única puerta para abrir una base", () => {
   it("la librería instalada sigue leyendo esa opción al cerrar", () => {
     const kt = readFileSync("node_modules/expo-sqlite/android/src/main/java/expo/modules/sqlite/SQLiteModule.kt", "utf8");
     expect(kt).toMatch(/if \(!database\.openOptions\.finalizeUnusedStatementsBeforeClosing\) \{\s*return/);
+  });
+});
+
+describe("B-13: abrir un fichero que solo se lee", () => {
+  const db = () => ({ closeAsync: vi.fn(async () => {}), execAsync: vi.fn(async (_sql: string) => {}) });
+
+  it("no abre (ni crea) lo que no existe", async () => {
+    sqlite.open.mockClear();
+    fs.info.mockResolvedValueOnce({ exists: false, isDirectory: false });
+    await expect(openSqliteReadOnly("/docs/maps/a.mbtiles")).rejects.toThrow(SQLITE_MISSING);
+    expect(sqlite.open).not.toHaveBeenCalled();
+  });
+
+  it("la conexión queda en solo lectura (query_only)", async () => {
+    sqlite.open.mockClear();
+    const d = db();
+    sqlite.open.mockResolvedValueOnce(d);
+    await expect(openSqliteReadOnly("/docs/maps/a.mbtiles")).resolves.toBe(d);
+    expect(sqlite.open).toHaveBeenCalledWith("a.mbtiles", expect.anything(), "/docs/maps");
+    expect(fs.info).toHaveBeenCalledWith("file:///docs/maps/a.mbtiles");
+    expect(d.execAsync).toHaveBeenCalledWith("PRAGMA query_only = ON");
+  });
+
+  it("si desapareció justo antes de abrir, cierra y borra el fichero vacío que dejó SQLite", async () => {
+    fs.remove.mockClear();
+    const d = db();
+    sqlite.open.mockResolvedValueOnce(d);
+    fs.info
+      .mockResolvedValueOnce({ exists: true, isDirectory: false, size: 4096 })
+      .mockResolvedValueOnce({ exists: true, isDirectory: false, size: 0 })
+      .mockResolvedValueOnce({ exists: true, isDirectory: false, size: 0 });
+    await expect(openSqliteReadOnly("/docs/maps/a.mbtiles")).rejects.toThrow(SQLITE_MISSING);
+    expect(d.closeAsync).toHaveBeenCalled();
+    expect(fs.remove).toHaveBeenCalledWith("file:///docs/maps/a.mbtiles", { idempotent: true });
+  });
+
+  it("un fallo de otra clase no borra nada", async () => {
+    fs.remove.mockClear();
+    const d = db();
+    d.execAsync.mockRejectedValueOnce(new Error("database is locked"));
+    sqlite.open.mockResolvedValueOnce(d);
+    await expect(openSqliteReadOnly("/docs/maps/a.mbtiles")).rejects.toThrow("database is locked");
+    expect(d.closeAsync).toHaveBeenCalled();
+    expect(fs.remove).not.toHaveBeenCalled();
   });
 });

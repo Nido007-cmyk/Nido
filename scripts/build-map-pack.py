@@ -18,7 +18,7 @@ cerca» de la app.
 Formato del pack (lo comprueba src/maps/mapPackMeta.ts antes de abrirlo):
   * tabla `metadata` con nido_format=nido-map-pack, nido_format_version=1,
     format=png, tile_size=512, minzoom, maxzoom, bounds, center, name,
-    attribution (con «OpenStreetMap»), license (ODbL 1.0), osm_data_date,
+    attribution («© OpenStreetMap contributors»), license (ODbL 1.0), osm_data_date,
     source, builder y tile_count;
   * tabla `tiles` con el esquema MBTiles 1.3 (filas TMS), PNG de 512 px
     que la app dibuja a 256 puntos: los niveles de zoom significan lo mismo

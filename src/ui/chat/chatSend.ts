@@ -13,7 +13,8 @@
  */
 
 import { answerFromPackFacts, packCountryNames } from "../../rag/packs";
-import { crisisWithoutLine } from "../../rag/packFacts";
+import { crisisWithoutLine, foldText } from "../../rag/packFacts";
+import { petIsThePatient } from "../../routing/petPatient";
 import { answerFromGuide, answerFromGuideKey, coherenceSubstitute, crisisFirstAid } from "../../rag/guideAnswerRun";
 import { withFirstAid } from "../../rag/saidGuide";
 import { verifiedImportedPacks } from "../../services/packImporter";
@@ -47,7 +48,7 @@ import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsG
 import { buildToolHandlers, searchPhoneContacts } from "../../agent/tools/handlers";
 import { matchSmallTalk, smallTalkSessionTitle } from "../../agent/loop/smallTalk";
 import { leaveInBox } from "./leaveInBox";
-import { emergencyTableTextForRegion, unknownCountryText, withCountryNumber } from "../../agent/loop/safetyAnswers";
+import { emergencyTableTextForRegion, unknownCountryText, withCountryNumber, withEmergencyCall } from "../../agent/loop/safetyAnswers";
 // IN-15: la tabla de seguridad, una vez por texto (la puerta de Investigar y el compositor la piden también).
 import { matchSafetyAnswer } from "../../agent/loop/safetyAnswerOnce";
 import { agentFallbackText, generationCutNote, toFallbackLang } from "../../agent/loop/fallbackText";
@@ -77,7 +78,7 @@ import { trimRepetitionLoop } from "../../inference/repetitionGuard";
 import { trimToCompleteSentences } from "../../inference/completeSentences";
 import { getMemoryInfo } from "ram-monitor";
 import { userFacingError } from "../userFacingError";
-import { historyForModel } from "../chatRetry";
+import { historyForModel, previousUserText } from "../chatRetry";
 import { VERBATIM_MESSAGE_COUNT, researchStageLabel, resolveActiveModel } from "./chatScreenModel";
 import type { Message } from "./chatScreenModel";
 import type { IconName } from "../components/icons/iconRegistry";
@@ -195,6 +196,10 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // sus tablas léxicas enteras.
     const turnIsEmergency = isEmergencySituation(query);
     const turnIsHealth = isHealthQuestion(query);
+    // 2026-12-23 (tablet): lo que le pasa a un perro o a un gato no es salud
+    // de una persona: tampoco la capa por significado lo cambia por el texto
+    // de salud para personas (petPatient.ts).
+    const turnIsPet = petIsThePatient(foldText(query));
     // FIX 2026-10-09: no enviar antes de que los motores estén listos.
     // El carrusel de sugerencias llena el input programáticamente (evade
     // `editable={ready}`) y el teclado puede disparar onSubmitEditing
@@ -213,6 +218,13 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // passes through it, so the button can never be left permanently blocked.
     if (!sendGuardRef.current.tryAcquire()) return;
     try {
+    // Auditoría 2026-12-23 (decisión del dueño): el mensaje de la persona
+    // inmediatamente anterior en esta conversación, leído aquí, antes de
+    // que el turno de ahora entre en la lista. Solo él llega a la decisión
+    // de crisis (matchSafetyAnswer → crisisFollowUpFires), y solo su texto:
+    // se vuelve a juzgar con las mismas funciones puras. Sin conversación
+    // abierta no hay anterior.
+    const priorUserText = activeSessionId ? previousUserText(messagesRef.current) : null;
     // Optimización 2026-11-08 (fase 1): el modelo es residente bajo
     // demanda. 2026-11-11 (carga cuando se necesita): «bajo demanda» es cuando el turno lo NECESITA,
     // no al pulsar enviar. Hasta la 0.1.93 el envío cargaba el modelo
@@ -372,7 +384,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     //    (23 países, con fuente y fecha); 3) la tabla fija de safetyAnswers
     //    (8 países, o «¿en qué país estás?») solo si ningún pack respondió.
     // Lo pegado o compartido (inertRouting) no cuenta como pregunta.
-    const safetyHit = inertRouting ? null : matchSafetyAnswer(query, uiLang);
+    const safetyHit = inertRouting ? null : matchSafetyAnswer(query, uiLang, priorUserText);
     let coHit = safetyHit !== null && safetyHit.kind !== "emergency-number" ? safetyHit : null;
     const smallTalkHit = safetyHit === null && kbQueryMeta === null ? matchSmallTalk(query, uiLang) : null;
     const packFactsHit =
@@ -398,9 +410,18 @@ export async function runChatSend(override: { text: string; draft: string; segme
     const packCrisisHit = packFactsHit !== null && packFactsHit.facts.some((f) => f.key.startsWith("crisis."));
     const firstAid =
       coHit?.kind === "self-harm" || crisisLineText !== null || packCrisisHit ? await crisisFirstAid(query, uiLang) : null;
-    if (coHit?.kind === "self-harm" && firstAid) coHit = { ...coHit, text: withFirstAid(coHit.text, firstAid) };
-    const factsHit = packFactsHit && packCrisisHit ? { ...packFactsHit, text: withFirstAid(packFactsHit.text, firstAid) } : packFactsHit;
-    const crisisText = crisisLineText === null ? null : withFirstAid(crisisLineText, firstAid);
+    // Enmienda del dueño (2026-12-23): «una sobredosis es urgencia médica».
+    // Si la puerta declara una emergencia viva (la toma masiva ya tomada,
+    // el ahorcado, los cortes que sangran) y el turno recibe un texto fijo
+    // de crisis, ese texto abre con la ayuda de urgencia: llamar ya y el
+    // número del país nombrado o del elegido en Emergencia
+    // (withEmergencyCall). El texto de crisis y la guía van debajo.
+    const urgentCrisis = turnIsEmergency && (coHit?.kind === "self-harm" || packCrisisHit || crisisLineText !== null);
+    const urgencyRegion = urgentCrisis ? await getChosenEmergencyRegion().catch(() => null) : null; // silencio-justificado: sin región legible la urgencia va con la frase de llamar sola
+    const urgent = (text: string): string => (urgentCrisis ? withEmergencyCall(text, uiLang, query, urgencyRegion) : text);
+    if (coHit?.kind === "self-harm") coHit = { ...coHit, text: urgent(firstAid ? withFirstAid(coHit.text, firstAid) : coHit.text) };
+    const factsHit = packFactsHit && packCrisisHit ? { ...packFactsHit, text: urgent(withFirstAid(packFactsHit.text, firstAid)) } : packFactsHit;
+    const crisisText = crisisLineText === null ? null : urgent(withFirstAid(crisisLineText, firstAid));
     // La guía que contesta (2026-12-21): «¿cómo hago un respaldo?» se
     // responde con la lección de la guía integrada, sin modelo. Va detrás
     // de todo lo que puede salvar una vida y nunca en una emergencia.
@@ -1307,7 +1328,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // que se dice de otra forma. Solo se consulta aquí, sin
           // fuentes, y si la lista no cerró ya.
           const lexicalDanger = turnIsHealth || turnIsEmergency;
-          const semanticHit = noSources && !lexicalDanger ? await semanticDanger(query) : false;
+          const semanticHit = noSources && !lexicalDanger && !turnIsPet ? await semanticDanger(query) : false;
           if (
             noSources &&
             noSourcesOutcome({
@@ -1659,7 +1680,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // 0.1.93: la misma capa por significado que la puerta previa
           // (en la ruta fija ya está calculada para esta pregunta).
           const postSemanticHit =
-            turnIsHealth || turnIsEmergency ? false : await semanticDanger(query);
+            turnIsHealth || turnIsEmergency || turnIsPet ? false : await semanticDanger(query);
           if (
             noSourcesOutcome({
               isHealth: turnIsHealth || postSemanticHit,

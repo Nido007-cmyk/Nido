@@ -296,26 +296,35 @@ describe("defecto 2026-11-08, segunda vuelta: calibración y crédito simétrico
 });
 
 describe("batchForRam (optimización 2026-11-08, fase 2)", () => {
-  it("la escalera por clase: ≤3,5 GiB → 256/128; ≤4,5 GiB → 384/192; resto → 512/256", () => {
-    expect(batchForRam(3.3 * GiB)).toEqual({ nBatch: 256, nUbatch: 128 });
-    expect(batchForRam(3.5 * GiB)).toEqual({ nBatch: 256, nUbatch: 128 });
-    expect(batchForRam(4 * GiB)).toEqual({ nBatch: 384, nUbatch: 192 });
-    expect(batchForRam(4.5 * GiB)).toEqual({ nBatch: 384, nUbatch: 192 });
-    expect(batchForRam(8 * GiB)).toEqual({ nBatch: 512, nUbatch: 256 });
-    expect(batchForRam(12 * GiB)).toEqual({ nBatch: 512, nUbatch: 256 });
+  it("la escalera por clase: ≤3,5 GiB → 128/128; ≤4,5 GiB → 192/192; resto → 256/256 (n_batch igual a n_ubatch desde el 2026-12-23)", () => {
+    expect(batchForRam(3.3 * GiB)).toEqual({ nBatch: 128, nUbatch: 128 });
+    expect(batchForRam(3.5 * GiB)).toEqual({ nBatch: 128, nUbatch: 128 });
+    expect(batchForRam(4 * GiB)).toEqual({ nBatch: 192, nUbatch: 192 });
+    expect(batchForRam(4.5 * GiB)).toEqual({ nBatch: 192, nUbatch: 192 });
+    expect(batchForRam(8 * GiB)).toEqual({ nBatch: 256, nUbatch: 256 });
+    expect(batchForRam(12 * GiB)).toEqual({ nBatch: 256, nUbatch: 256 });
   });
 
   it("a ciegas manda el lote de siempre: null, cero y basura no cambian nada", () => {
-    expect(batchForRam(null)).toEqual({ nBatch: 512, nUbatch: 256 });
-    expect(batchForRam(0)).toEqual({ nBatch: 512, nUbatch: 256 });
-    expect(batchForRam(Number.NaN)).toEqual({ nBatch: 512, nUbatch: 256 });
+    expect(batchForRam(null)).toEqual({ nBatch: 256, nUbatch: 256 });
+    expect(batchForRam(0)).toEqual({ nBatch: 256, nUbatch: 256 });
+    expect(batchForRam(Number.NaN)).toEqual({ nBatch: 256, nUbatch: 256 });
+  });
+
+  it("2026-12-23: n_batch es siempre igual a n_ubatch, para que Parar no espere a un trozo doble", () => {
+    for (const ram of [null, 0, 2 * GiB, 3.5 * GiB, 4 * GiB, 6 * GiB, 16 * GiB]) {
+      for (const cap of [undefined, null, 64, 128, 192, 256, 512]) {
+        const b = batchForRam(ram, cap);
+        expect(b.nBatch, `${ram} ${cap}`).toBe(b.nUbatch);
+      }
+    }
   });
 
   it("la presión (fase 3) baja el techo de n_ubatch en cualquier clase, sin subirlo jamás", () => {
-    expect(batchForRam(12 * GiB, 128)).toEqual({ nBatch: 512, nUbatch: 128 });
-    expect(batchForRam(4 * GiB, 128)).toEqual({ nBatch: 384, nUbatch: 128 });
-    expect(batchForRam(3.3 * GiB, 256)).toEqual({ nBatch: 256, nUbatch: 128 });
-    expect(batchForRam(12 * GiB, null)).toEqual({ nBatch: 512, nUbatch: 256 });
+    expect(batchForRam(12 * GiB, 128)).toEqual({ nBatch: 128, nUbatch: 128 });
+    expect(batchForRam(4 * GiB, 128)).toEqual({ nBatch: 128, nUbatch: 128 });
+    expect(batchForRam(3.3 * GiB, 256)).toEqual({ nBatch: 128, nUbatch: 128 });
+    expect(batchForRam(12 * GiB, null)).toEqual({ nBatch: 256, nUbatch: 256 });
   });
 });
 
@@ -408,7 +417,7 @@ describe("defecto 2026-11-08, tercera vuelta (0.1.85): la foto exacta de las 19:
   // no los 3,54 GiB que la suite de la 0.1.84 modelaba —, la app en
   // uso 367 MiB, libre 842 MiB, límite del sistema 216 MiB, contexto
   // elegido 1024 / pedido 4096, freno del CrashGuard 0,65. Con total
-  // 3416 MiB (3,336 GiB) batchForRam da el lote 256/128: el coste que
+  // 3416 MiB (3,336 GiB) batchForRam da el lote 128/128: el coste que
   // el instrumento vio sale exacto con n_ubatch 128.
   const PHOTO = {
     totalRamBytes: 3416 * MiB,
@@ -418,8 +427,8 @@ describe("defecto 2026-11-08, tercera vuelta (0.1.85): la foto exacta de las 19:
   };
   const Q05_REAL = { fileSizeBytes: 397_808_192, nLayer: 24, nKvHeads: 2, headDim: 64, nUbatch: 128 };
 
-  it("batchForRam con la RAM total REAL de la foto (3416 MiB) da el lote 256/128", () => {
-    expect(batchForRam(PHOTO.totalRamBytes)).toEqual({ nBatch: 256, nUbatch: 128 });
+  it("batchForRam con la RAM total REAL de la foto (3416 MiB) da el lote 128/128", () => {
+    expect(batchForRam(PHOTO.totalRamBytes)).toEqual({ nBatch: 128, nUbatch: 128 });
   });
 
   it("el coste fp16 a 1024 es el que el instrumento registró: 458.644.032 B (437,4 MiB)", () => {

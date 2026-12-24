@@ -147,6 +147,23 @@ describe("useHandsFree", () => {
     expect(calls).toContain("sleep:nido-hands-free");
   });
 
+  it("H-8: Terminar mientras NIDO piensa corta ese turno (stopTurn)", async () => {
+    mockState.heard = ["hola"];
+    const stopTurn = jest.fn(() => calls.push("stopTurn"));
+    const submit = jest.fn(async (text: string) => {
+      calls.push(`submit:${text}`);
+      return new Promise(() => {});
+    });
+    const { result } = await renderHook(() =>
+      useHandsFree({ submit, setDictating: () => {}, notice: (k: string) => k, stopTurn }),
+    );
+    await act(async () => result.current.start());
+    await waitFor(() => expect(result.current.state).toBe("thinking"));
+    await act(async () => result.current.end());
+    expect(stopTurn).toHaveBeenCalledTimes(1);
+    expect(result.current.state).toBe("idle");
+  });
+
   it("dos toques en el chip abren una sola conversación", async () => {
     const { result } = await setup();
     await act(async () => {

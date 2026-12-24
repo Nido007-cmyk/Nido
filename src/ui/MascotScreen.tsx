@@ -26,7 +26,8 @@ import { fontFace, radius, space, TOUCH, useKit } from "./kit/theme";
 import { Toast } from "./kit/Toast";
 import { TopBar } from "./kit/TopBar";
 import { MASCOT_THUMBS } from "./mascot/layers.generated";
-import { saveLook, useMascotLook, useMascotUntouched } from "./mascot/lookStore";
+import { saveHidden, saveLook, useMascotHidden, useMascotLook, useMascotUntouched } from "./mascot/lookStore";
+import { ListRow } from "./kit/ListRow";
 import { MascotFigure } from "./mascot/MascotFigure";
 
 /** Desde este ancho, NIDO y las opciones van uno al lado de las otras. */
@@ -62,6 +63,7 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>("sets");
   const [cheer, setCheer] = useState({ times: 0, smiling: true });
   const [failed, setFailed] = useState(false);
+  const hidden = useMascotHidden();
 
   // Al entrar por primera vez queda apuntado: el chat deja de ofrecer «Vísteme».
   const untouched = useMascotUntouched();
@@ -103,6 +105,14 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
         <View style={wide ? styles.fill : undefined}>
           <PartTabs tab={tab} onPick={setTab} />
           <View style={wide ? styles.fill : { height: shelf }}>{tab === "sets" ? <Sets look={look} room={room} onWear={wear} /> : <Options key={tab} part={tab} look={look} room={room} onWear={wear} />}</View>
+          {/* 2026-12-23: esconder a NIDO en toda la app. De fábrica, apagado: NIDO se ve. Aquí sigue a la vista, para poder volver a encenderlo. */}
+          <ListRow
+            title={t("mascot.hide.title")}
+            subtitle={t("mascot.hide.desc")}
+            toggle={{ value: hidden, onValueChange: (v) => void saveHidden(v).catch(() => setFailed(true)) }}
+            divider={false}
+            testID="mascot-hide"
+          />
           <View style={[styles.actions, { borderTopColor: kit.c.divider, paddingBottom: space[3] + insets.bottom }]}>
             <Button label={t("mascot.surprise")} icon="wizard" variant="secondary" onPress={() => wear(surpriseLook(look))} style={styles.action} />
             <Button label={t("mascot.reset")} variant="tertiary" disabled={isOfficial(look)} onPress={() => wear(OFFICIAL_LOOK)} style={styles.action} />
@@ -164,8 +174,8 @@ function PartTabs({ tab, onPick }: { tab: Tab; onPick: (tab: Tab) => void }) {
 
 /** Lo que mide la muestra de un conjunto y lo que mide la de una pieza, y cuántas caben como poco. */
 const [SETS_IDEAL, SETS_LEAST, PIECES_IDEAL, PIECES_LEAST] = [124, 3, 96, 4];
-/** La barra de arriba, las pestañas y los botones de abajo. */
-const FRAME = 200;
+/** La barra de arriba, las pestañas, el interruptor de esconderlo y los botones de abajo. */
+const FRAME = 272;
 const STAGE_LEAST = 130;
 /** El aire que necesita para saltar sin salirse del escenario. */
 const HOP_ROOM = 12;

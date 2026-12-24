@@ -393,3 +393,92 @@ describe("VN-19 (auditoría del 23 dic): «parar» justo cuando la voz NIDO arra
     expect(engine.isSpeaking()).toBe(true);
   });
 });
+
+describe("K-11: una respuesta larga empieza a sonar sin prepararla entera", () => {
+  type Piece = { ids: number[]; text: string };
+  const P = (n: number): Piece => ({ ids: [50 + n, 156, 57], text: `trozo ${n}` });
+
+  /** Un nativo con lectura abierta y un toPieces que da el principio y espera al resto. */
+  function streaming() {
+    let finish: (all: Piece[]) => void = () => {};
+    let fail: (e: Error) => void = () => {};
+    const toPieces = vi.fn(
+      (_t: string, _l: string, opts?: { onFirst?: (first: Piece[]) => void }) =>
+        new Promise<Piece[]>((resolve, reject) => {
+          opts?.onFirst?.([P(1), P(2)]);
+          finish = resolve;
+          fail = reject;
+        }),
+    );
+    const s = setup({ toPieces: toPieces as KokoroDeps["toPieces"] });
+    const speakFirst = vi.fn(async (_id: string, _u: number[][], _v: string, _s: number) => {});
+    const append = vi.fn(async (_id: string, _u: number[][], _last: boolean) => {});
+    Object.assign(s.native, { speakFirst, append });
+    return { ...s, speakFirst, append, finish: (all: Piece[]) => finish(all), fail: (e: Error) => fail(e) };
+  }
+
+  it("con el principio preparado ya lee, y el resto se añade y cierra la lectura", async () => {
+    const s = streaming();
+    expect(await s.engine.speak("respuesta larga", "es", () => {})).toEqual({ started: true });
+    // Ya suena con los dos primeros trozos, sin esperar al resto.
+    expect(s.speakFirst).toHaveBeenCalledTimes(1);
+    expect(s.speakFirst.mock.calls[0][1]).toEqual([P(1).ids, P(2).ids]);
+    expect(s.native.speak).not.toHaveBeenCalled();
+    expect(s.append).not.toHaveBeenCalled();
+    s.finish([P(1), P(2), P(3), P(4)]);
+    await vi.waitFor(() => expect(s.append).toHaveBeenCalledTimes(1));
+    const [id, more, last] = s.append.mock.calls[0];
+    expect(id).toBe(s.speakFirst.mock.calls[0][0]);
+    expect(more).toEqual([P(3).ids, P(4).ids]);
+    expect(last).toBe(true);
+  });
+
+  it("si falla a media lectura, la voz del sistema sigue también con lo añadido", async () => {
+    const s = streaming();
+    const onEnd = vi.fn();
+    await s.engine.speak("respuesta larga", "es", onEnd);
+    s.finish([P(1), P(2), P(3)]);
+    await vi.waitFor(() => expect(s.append).toHaveBeenCalled());
+    s.emit("onKokoroError", { requestId: s.speakFirst.mock.calls[0][0], played: true, linesPlayed: 2 } as never);
+    expect(onEnd).toHaveBeenCalledWith({ outcome: "error", played: true, remainingText: "trozo 3" });
+  });
+
+  it("parada antes de tener el resto: no se añade nada a una lectura ya cortada", async () => {
+    const s = streaming();
+    await s.engine.speak("respuesta larga", "es", () => {});
+    await s.engine.stop();
+    s.finish([P(1), P(2), P(3)]);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(s.append).not.toHaveBeenCalled();
+  });
+
+  it("si el resto no se puede preparar, la lectura se cierra igual (no queda abierta)", async () => {
+    const s = streaming();
+    await s.engine.speak("respuesta larga", "es", () => {});
+    s.fail(new Error("fonemas"));
+    await vi.waitFor(() => expect(s.append).toHaveBeenCalledWith(s.speakFirst.mock.calls[0][0], [], true));
+  });
+
+  it("si el nativo no acepta el resto, se da por fallida y sigue la voz del sistema desde ahí", async () => {
+    const s = streaming();
+    s.append.mockRejectedValueOnce(new Error("gone"));
+    const onEnd = vi.fn();
+    await s.engine.speak("respuesta larga", "es", onEnd);
+    s.finish([P(1), P(2), P(3)]);
+    await vi.waitFor(() => expect(onEnd).toHaveBeenCalled());
+    expect(onEnd).toHaveBeenCalledWith({ outcome: "error", played: true, remainingText: "trozo 3" });
+    expect(s.native.stop).toHaveBeenCalled();
+    expect(s.engine.isSpeaking()).toBe(false);
+  });
+
+  it("un nativo sin lectura abierta espera a tenerlo todo, como antes", async () => {
+    const s = setup({
+      toPieces: (async (_t: string, _l: string, opts?: { onFirst?: (f: Piece[]) => void }) => {
+        opts?.onFirst?.([P(1)]);
+        return [P(1), P(2)];
+      }) as KokoroDeps["toPieces"],
+    });
+    await s.engine.speak("respuesta", "es", () => {});
+    expect(s.native.speak.mock.calls[0][1]).toEqual([P(1).ids, P(2).ids]);
+  });
+});

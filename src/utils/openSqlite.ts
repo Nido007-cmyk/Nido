@@ -23,6 +23,7 @@
  * carpeta ya estaba (tablet emulada, 2026-12-23): se vuelve a intentar una vez.
  */
 import * as SQLite from "expo-sqlite";
+import * as FileSystem from "expo-file-system/legacy";
 
 export const SQLITE_OPEN_OPTIONS = {
   useNewConnection: true,
@@ -43,3 +44,40 @@ export async function openSqlite(path: string): Promise<SQLite.SQLiteDatabase> {
     return open();
   }
 }
+
+/** Lo que lanza openSqliteReadOnly cuando el fichero no está. */
+export const SQLITE_MISSING = "sqlite: el fichero no existe";
+
+/**
+ * B-13 (auditoría del 19 dic): abre un fichero que solo se lee (un pack de
+ * mapa, uno que se va a importar). expo-sqlite no tiene modo de solo
+ * lectura: abre en lectura y escritura, y si el fichero falta lo crea. Aquí
+ * no se abre lo que no existe; si desapareció justo entre la comprobación y
+ * la apertura, el fichero vacío que dejó SQLite se borra; y la conexión
+ * queda en `query_only`, así que no puede escribir en él.
+ */
+export async function openSqliteReadOnly(path: string): Promise<SQLite.SQLiteDatabase> {
+  const uri = path.startsWith("file://") ? path : `file://${path}`;
+  const before = await FileSystem.getInfoAsync(uri);
+  if (!before?.exists || before.isDirectory) throw new Error(SQLITE_MISSING);
+  const db = await openSqlite(uri.replace(/^file:\/\//, ""));
+  try {
+    await db.execAsync("PRAGMA query_only = ON");
+    const after = await FileSystem.getInfoAsync(uri);
+    if (!after?.exists || after.isDirectory || after.size === 0) {
+      throw new Error(SQLITE_MISSING);
+    }
+    return db;
+  } catch (err) {
+    await db.closeAsync().catch(() => undefined); // silencio-justificado: cerrar tras un fallo de apertura es limpieza; el error que importa es el de arriba
+    if (err instanceof Error && err.message === SQLITE_MISSING) {
+      // Solo el fichero vacío que acaba de crear esta apertura: nunca uno con datos.
+      const left = await FileSystem.getInfoAsync(uri).catch(() => null); // silencio-justificado: sin poder mirarlo no se borra nada
+      if (left?.exists && !left.isDirectory && left.size === 0) {
+        await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined); // silencio-justificado: queda un fichero vacío, que la puerta de confianza ya rechaza
+      }
+    }
+    throw err;
+  }
+}
+

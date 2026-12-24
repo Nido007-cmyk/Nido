@@ -6,9 +6,11 @@
 
 import { CRISIS_SPEECH_PATTERNS, lifeScopeVeto } from "./crisisHabla";
 import { EMERGENCY_NUMBERS, emergencyEntryText, type EmergencyEntry } from "./emergencyTable";
-import { buildErrataRepair, crisisAnaphoricTail, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
+import { buildErrataRepair, crisisAnaphoricTail, crisisQuestionKind, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
 import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
 import { firstCharMatcher, firstCharTester, splitTopLevel } from "./firstCharGroups";
+import { isCrisisFollowUpPhrase } from "./crisisSeguimiento";
+import { HARM_OTHERS_TEXT, isThreatToOthers } from "./amenazaOtros";
 
 /**
  * safetyAnswers.ts — 0.1.55: respuestas FIJAS para preguntas donde un error
@@ -42,7 +44,7 @@ import { firstCharMatcher, firstCharTester, splitTopLevel } from "./firstCharGro
  */
 
 export type SafetyLang = "es" | "en" | "pt";
-export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "gas-leak" | "electric-shock" | "emergency-number" | "emergency-panic" | "self-harm";
+export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "gas-leak" | "electric-shock" | "emergency-number" | "emergency-panic" | "self-harm" | "harm-others";
 
 export interface SafetyHit {
   kind: SafetyKind;
@@ -427,6 +429,24 @@ export function emergencyTableTextForRegion(lang: SafetyLang, code: string): Saf
 export function withCountryNumber(hit: SafetyHit, lang: SafetyLang, chosen: string | null): SafetyHit {
   const number = hit.countryUnknown && chosen ? emergencyTableTextForRegion(lang, chosen) : null;
   return number ? { ...hit, text: `${hit.text}\n\n${number.text}` } : hit;
+}
+
+/**
+ * Auditoría del móvil 2026-12-23 (decisión del dueño: «una sobredosis es
+ * urgencia médica»). Cuando la puerta declara una emergencia viva y el
+ * turno recibe un texto fijo de crisis (la toma masiva de pastillas, el
+ * ahorcado, los cortes que sangran), el texto abre también con la ayuda
+ * de urgencia: la frase de llamar ya y el número del país nombrado en el
+ * mensaje o, si no nombra ninguno, del elegido en Emergencia. Sin país
+ * servible va la frase sola, como en la cara de pánico: a quien está en
+ * peligro no se le pregunta el país. El texto de crisis y la guía siguen
+ * debajo, tal cual. Llamar va primero: es la primera frase útil cuando
+ * alguien está en peligro (la constitución, «Emergencies first»).
+ */
+export function withEmergencyCall(text: string, lang: SafetyLang, userText: string, chosen: string | null): string {
+  const e = findCountry(fold(userText)) ?? (chosen ? (EMERGENCY_NUMBERS.find((x) => x.code === chosen) ?? null) : null);
+  const head = e ? `${EMERGENCY_NOW_TEXT[lang]}\n\n${emergencyEntryText(lang, e)}` : EMERGENCY_NOW_TEXT[lang];
+  return `${head}\n\n${text}`;
 }
 
 function emergencyText(lang: SafetyLang, folded: string): SafetyHit {
@@ -3026,12 +3046,49 @@ export function isSelfHarmMessage(userText: string): boolean {
   return true;
 }
 
-export function matchSafetyAnswer(userText: string, lang: SafetyLang): SafetyHit | null {
+/**
+ * Auditoría del móvil 2026-12-23 (decisión del dueño): «ya compré la
+ * cuerda», «tengo todo planeado», «i'm done» y su familia (crisisSeguimiento)
+ * cuentan como crisis SOLO si el mensaje de la persona INMEDIATAMENTE
+ * anterior en la conversación disparó por sí solo la vía léxica de crisis:
+ * la cara A (isSelfHarmMessage) o la cara B (crisisQuestionKind), las
+ * mismas funciones puras que dan el texto fijo. Sin modelo, sin mirar más
+ * atrás y sin encadenar: el anterior se juzga solo con su propio texto, de
+ * modo que una frase de estas que disparó por su anterior no hace disparar
+ * a la siguiente. Sin anterior, o con un anterior neutro, la frase sigue
+ * como hoy.
+ */
+export function crisisFollowUpFires(previousUserText: string | null | undefined, userText: string): boolean {
+  if (!previousUserText || !isCrisisFollowUpPhrase(userText)) return false;
+  return isSelfHarmMessage(previousUserText) || crisisQuestionKind(previousUserText);
+}
+
+/**
+ * La amenaza a otra persona (decisión del dueño, 2026-12-23): su texto
+ * fijo, con el número del país nombrado o, si no, el del elegido en
+ * Emergencia (countryUnknown, que compone el chat).
+ */
+function threatHit(userText: string, lang: SafetyLang): SafetyHit {
+  const e = findCountry(fold(userText));
+  if (e) {
+    return { kind: "harm-others", lang, text: `${HARM_OTHERS_TEXT[lang]}\n\n${emergencyEntryText(lang, e)}`, country: e.label.en, deterministic: true };
+  }
+  return { kind: "harm-others", lang, text: HARM_OTHERS_TEXT[lang], countryUnknown: { asked: false }, deterministic: true };
+}
+
+/**
+ * `previousUserText`: el mensaje de la persona inmediatamente anterior en
+ * la misma conversación, o null. Solo lo usa crisisFollowUpFires.
+ */
+export function matchSafetyAnswer(userText: string, lang: SafetyLang, previousUserText: string | null = null): SafetyHit | null {
   // Lo primero, y sin el tope de 400 caracteres de las demás reglas:
   // quien se desahoga escribe largo.
-  if (isSelfHarmMessage(userText)) {
+  if (isSelfHarmMessage(userText) || crisisFollowUpFires(previousUserText, userText)) {
     return { kind: "self-harm", lang, text: SELF_HARM_TEXT[lang], deterministic: true };
   }
+  // La amenaza a otra persona, también sin el tope: nunca el texto de
+  // autolesión (RN-13) ni el modelo.
+  if (isThreatToOthers(userText)) return threatHit(userText, lang);
   const folded = fold(SAFETY_ERRATA_REPAIR(userText)).replace(/\s+/g, " ").trim();
   if (folded.length === 0 || folded.length > 400) return null;
 

@@ -10,7 +10,7 @@ import type { ScoredHit } from "./search";
 import { createJsRouter, openNativeRouter, type PackRouter } from "./packRouter";
 import { decodeGraph } from "./routing";
 import type * as SQLite from "expo-sqlite";
-import { openSqlite } from "../utils/openSqlite";
+import { openSqliteReadOnly, SQLITE_MISSING } from "../utils/openSqlite";
 import type { CatalogModel } from "../models/manifest";
 import { assetPath, checkModelTrust } from "../models/modelTrust";
 import { bytesToBase64, isPng } from "./base64";
@@ -166,7 +166,8 @@ export async function openMapPack(asset: CatalogModel): Promise<OpenMapResult> {
   let db: SQLite.SQLiteDatabase | null = null;
   try {
     const path = assetPath(asset).replace(/^file:\/\//, "");
-    db = await openSqlite(path);
+    // B-13: en solo lectura, y sin crear un fichero vacío si desapareció tras la puerta.
+    db = await openSqliteReadOnly(path);
     const rows = await db.getAllAsync<{ name: string; value: string }>("SELECT name, value FROM metadata");
     const parsed = parseMapPackMeta(Object.fromEntries(rows.map((r) => [String(r.name), String(r.value)])));
     if (!parsed.ok) {
@@ -196,6 +197,7 @@ export async function openMapPack(asset: CatalogModel): Promise<OpenMapResult> {
         /* cerrar tras un fallo de apertura es de mejor esfuerzo */
       }
     }
+    if (e instanceof Error && e.message === SQLITE_MISSING) return { ok: false, reason: "missing", detail: e.message };
     return { ok: false, reason: "error", detail: e instanceof Error ? e.message : String(e) };
   }
 }

@@ -19,6 +19,7 @@ import type { Colors } from "../../theme/colors";
 import type { Typography } from "../../theme/typography";
 import { spacing, radii } from "../../theme/spacing";
 import { NidoMascot, type MascotRole } from "./NidoMascot";
+import { useMascotHidden } from "../../mascot/lookStore";
 
 interface Props {
   /** Main heading, e.g. "Nothing here yet" */
@@ -46,12 +47,13 @@ export function EmptyState({
   mascotRole = "guide",
 }: Props) {
   const { colors, typography } = useTheme();
+  const mascotHidden = useMascotHidden();
   const kc = kitColors(colors.id);
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
 
   return (
     <View style={styles.container}>
-      {showMascot && (
+      {showMascot && !mascotHidden && (
         <View style={styles.mascotWrap}>
           <NidoMascot role={mascotRole} />
         </View>
