@@ -21,7 +21,7 @@ permissions:
   checks: write
 
 env:
-  VERSION: pruebas/todo-junto
+  VERSION: v0.1.159-alpha
 
 jobs:
   # El APK publicado es solo arm64. Traducido a x86_64 por el emulador, ONNX
@@ -174,3 +174,4 @@ jobs:
 # construcción: 14:35 guías sin esperar y cada una arriba
 # construcción: 14:35 lo mismo, para teléfono
 # construcción: 15:15 la letra al doble
+# construcción: 03:15 video con la 0.1.159 publicada
