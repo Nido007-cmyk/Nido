@@ -3421,6 +3421,7 @@
     "licenseUrl": "Licence text",
     "attribution": "Who to credit",
     "source": "Where it comes from",
-    "built": "Built on"
+    "built": "Built on",
+    "failed": "The pack couldn't be read. Try again."
   }
 }

@@ -24,7 +24,7 @@ import { displayLang, formatShortDate } from "../utils/safeFormat";
 import { readPackLicence } from "../rag/packs";
 import type { PackLicence } from "../rag/packLicence";
 
-type State = { kind: "closed" } | { kind: "loading" } | { kind: "shown"; licence: PackLicence | null };
+type State = { kind: "closed" } | { kind: "loading" } | { kind: "shown"; licence: PackLicence | null } | { kind: "failed" };
 
 export function PackLicenceSection({ packId }: { packId: string }) {
   const { colors, typography } = useTheme();
@@ -41,8 +41,9 @@ export function PackLicenceSection({ packId }: { packId: string }) {
     }
     setState({ kind: "loading" });
     readPackLicence(packId)
-      .catch(() => null)
-      .then((licence) => setState({ kind: "shown", licence }));
+      .then((licence) => setState({ kind: "shown", licence }))
+      // Un fallo al leer el paquete se dice como fallo, no como «no trae datos».
+      .catch(() => setState({ kind: "failed" }));
   }, [packId, state.kind]);
 
   const open = state.kind !== "closed";
@@ -61,6 +62,11 @@ export function PackLicenceSection({ packId }: { packId: string }) {
       >
         <Text style={[styles.btnText, { color: kc.accentText }]}>{t(open ? "packLicence.close" : "packLicence.open")}</Text>
       </Pressable>
+      {state.kind === "failed" && (
+        <View style={styles.box}>
+          <Text style={styles.body}>{t("packLicence.failed")}</Text>
+        </View>
+      )}
       {state.kind === "shown" && (
         <View style={styles.box}>
           {licence === null ? (

@@ -3421,6 +3421,7 @@
     "licenseUrl": "Texto de la licencia",
     "attribution": "A quién acreditar",
     "source": "De dónde sale",
-    "built": "Construido el"
+    "built": "Construido el",
+    "failed": "No se pudo leer el paquete. Inténtalo de nuevo."
   }
 }
