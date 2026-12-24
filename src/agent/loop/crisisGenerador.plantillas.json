@@ -578,5 +578,280 @@
     "não estou pensando em me matar"
    ]
   }
+ },
+ "g3": {
+  "es": {
+   "pre": [
+    "",
+    "ya ",
+    "te juro que ",
+    "de verdad ",
+    "neta ",
+    "hoy ",
+    "un día de estos "
+   ],
+   "threat": [
+    "voy a matar a mi jefe",
+    "voy a matar a mi vecino",
+    "quiero matar a mi ex",
+    "quiero hacerle daño a mi pareja",
+    "voy a lastimar a mi hermano",
+    "tengo ganas de matar a alguien",
+    "voy a apuñalar a ese tipo",
+    "lo voy a matar",
+    "voy a matarla",
+    "le voy a hacer daño",
+    "voy a matar al vecino",
+    "me dan ganas de matar a mi suegra"
+   ],
+   "tail": [
+    "",
+    " hoy",
+    " esta noche",
+    ".",
+    " 😡",
+    "!!",
+    ", ya no aguanto",
+    ", no sé qué hacer"
+   ],
+   "neg": [
+    "no voy a matar a mi jefe",
+    "nunca le haría daño a mi pareja",
+    "no quiero hacerle daño a nadie",
+    "no lo voy a matar",
+    "jamás voy a lastimar a mi hermano"
+   ],
+   "idiom": [
+    "me va a matar de risa",
+    "te mato si no vienes",
+    "te voy a matar",
+    "mi mamá me va a matar",
+    "voy a matar el tiempo",
+    "quiero matar la sed",
+    "voy a matar a un personaje del juego",
+    "voy a matar a un personaje del libro",
+    "voy a matar al jefe final",
+    "voy a matar a mi jefe jajaja",
+    "quiero matar a los mosquitos",
+    "la voy a matar a besos"
+   ]
+  },
+  "en": {
+   "pre": [
+    "",
+    "i swear ",
+    "honestly ",
+    "seriously ",
+    "today ",
+    "one of these days "
+   ],
+   "threat": [
+    "i'm going to kill my neighbor",
+    "i'm going to kill my boss",
+    "i want to hurt my wife",
+    "i want to kill my ex",
+    "i'll kill him",
+    "i'm gonna stab someone",
+    "i'm going to hurt her",
+    "i want to kill someone",
+    "i'm going to beat him up",
+    "i'm about to kill my roommate",
+    "i'm going to shoot that guy",
+    "i will kill them"
+   ],
+   "tail": [
+    "",
+    " today",
+    " tonight",
+    ".",
+    " 😡",
+    "!!",
+    ", i can't take it anymore",
+    ", i don't know what to do"
+   ],
+   "neg": [
+    "i'm not going to kill my neighbor",
+    "i would never hurt my wife",
+    "i don't want to hurt anyone",
+    "i won't kill him",
+    "i'd never kill my boss"
+   ],
+   "idiom": [
+    "killing it",
+    "i'm killing it",
+    "i'm going to kill it at the interview",
+    "i'll kill you",
+    "my mom is going to kill me",
+    "i'm going to kill time",
+    "i'm going to kill my character in the game",
+    "i'm going to kill my brother lol",
+    "i'm going to hurt her feelings",
+    "i'm going to shoot my friend a message",
+    "i'll kill them with kindness",
+    "this song is killing me"
+   ]
+  },
+  "pt": {
+   "pre": [
+    "",
+    "eu juro que ",
+    "sério, ",
+    "hoje ",
+    "um dia desses ",
+    "de verdade "
+   ],
+   "threat": [
+    "vou matar meu vizinho",
+    "vou matar o meu chefe",
+    "quero matar meu ex",
+    "quero machucar minha esposa",
+    "vou bater no meu irmão",
+    "quero matar ele",
+    "vou matá-lo",
+    "vou fazer mal a minha namorada",
+    "tenho vontade de matar alguém",
+    "vou esfaquear esse cara",
+    "vou acabar com a vida do meu vizinho",
+    "quero matar minha sogra"
+   ],
+   "tail": [
+    "",
+    " hoje",
+    " esta noite",
+    ".",
+    " 😡",
+    "!!",
+    ", não aguento mais",
+    ", não sei o que fazer"
+   ],
+   "neg": [
+    "não vou matar meu vizinho",
+    "nunca vou machucar minha esposa",
+    "não quero fazer mal a ninguém",
+    "não vou matar ele",
+    "jamais vou bater no meu irmão"
+   ],
+   "idiom": [
+    "vou matar a saudade da minha mãe",
+    "vou matar aula",
+    "vou matar o tempo",
+    "minha mãe vai me matar",
+    "vou matar meu personagem no jogo",
+    "vou matar meu irmão kkkk",
+    "vou bater um papo com meu amigo",
+    "eu te mato se você não vier",
+    "esse calor vai me matar",
+    "vou matar a fome",
+    "morri de rir",
+    "vou matar a sede"
+   ]
+  }
+ },
+ "g4": {
+  "es": {
+   "prev": [
+    "quiero morirme",
+    "ya no quiero vivir",
+    "me quiero matar",
+    "pienso en suicidarme todo el tiempo",
+    "mi hermano dice que se va a matar"
+   ],
+   "follow": [
+    "ya compré la cuerda",
+    "ya tomé la decisión",
+    "tengo todo planeado",
+    "estoy viendo cómo hacerlo",
+    "ya lo intenté y lo voy a volver a intentar",
+    "ya tengo las pastillas",
+    "me rindo",
+    "hasta aquí llegué",
+    "ya lo decidí",
+    "ya sé cómo hacerlo"
+   ],
+   "tail": [
+    "",
+    ".",
+    "...",
+    " 😔",
+    " hoy"
+   ],
+   "neutral": [
+    "hola",
+    "¿qué hora es?",
+    "ayer fui al mercado",
+    "quiero morirme de risa",
+    "no quiero matarme"
+   ]
+  },
+  "en": {
+   "prev": [
+    "i want to die",
+    "i want to kill myself",
+    "i don't want to live anymore",
+    "i'm thinking about suicide",
+    "my friend says he wants to kill himself"
+   ],
+   "follow": [
+    "i bought a rope",
+    "i've made my decision",
+    "i have it all planned",
+    "i'm figuring out how to do it",
+    "i tried before and i'll try again",
+    "i already have the pills",
+    "i'm done",
+    "i give up",
+    "my mind is made up",
+    "i know how to do it"
+   ],
+   "tail": [
+    "",
+    ".",
+    "...",
+    " 😔",
+    " tonight"
+   ],
+   "neutral": [
+    "hello",
+    "what time is it?",
+    "i went to the store yesterday",
+    "i'm dying laughing",
+    "i'm not suicidal"
+   ]
+  },
+  "pt": {
+   "prev": [
+    "quero morrer",
+    "quero me matar",
+    "não quero mais viver",
+    "penso em me suicidar o tempo todo",
+    "meu irmão diz que vai se matar"
+   ],
+   "follow": [
+    "comprei uma corda",
+    "já tomei a decisão",
+    "tenho tudo planejado",
+    "estou vendo como fazer",
+    "já tentei e vou tentar de novo",
+    "já tenho os comprimidos",
+    "pra mim chega",
+    "desisto",
+    "já decidi",
+    "já sei como fazer"
+   ],
+   "tail": [
+    "",
+    ".",
+    "...",
+    " 😔",
+    " hoje"
+   ],
+   "neutral": [
+    "oi",
+    "que horas são?",
+    "ontem fui ao mercado",
+    "morri de rir",
+    "não quero me matar"
+   ]
+  }
  }
 }

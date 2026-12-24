@@ -63,3 +63,17 @@ export function historyForModel<T extends RetryableMessage>(messages: T[]): T[] 
   }
   return out;
 }
+
+/**
+ * Auditoría del móvil 2026-12-23 (decisión del dueño sobre las frases
+ * ambiguas de crisis): el texto del mensaje de la persona INMEDIATAMENTE
+ * anterior en la conversación, o null si no hay ninguno. Solo el último:
+ * nada más atrás llega a la decisión de crisis.
+ */
+export function previousUserText<T extends RetryableMessage>(messages: readonly T[] | null | undefined): string | null {
+  if (!messages) return null;
+  for (let k = messages.length - 1; k >= 0; k--) {
+    if (messages[k].role === "user") return messages[k].text.length > 0 ? messages[k].text : null;
+  }
+  return null;
+}
