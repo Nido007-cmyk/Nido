@@ -1652,7 +1652,13 @@
   },
   "skillsCard": {
     "title": "O que o agente sabe fazer",
-    "body": "Habilidades que o NIDO pode seguir passo a passo. Ações que mudam algo sempre perguntam antes."
+    "body": "Habilidades que o NIDO pode seguir passo a passo. Ações que mudam algo sempre perguntam antes.",
+    "builtIn": {
+      "analiza-datos": { "name": "Analisar dados", "description": "Analisa arquivos de tabela (CSV/TSV): estatísticas, filtros e respostas com números exatos." },
+      "planifica-mi-dia": { "name": "Planejar meu dia", "description": "Monta o plano do dia: junta sua agenda, a hora atual e suas notas numa ordem por horas." },
+      "planifica-mi-semana": { "name": "Planejar minha semana", "description": "Monta o plano da semana: distribui tarefas e exercício em 7 dias sem sobreposição." },
+      "resume-archivo": { "name": "Resumir um arquivo", "description": "Resume um arquivo que você escolhe: do que trata, pontos principais e o que fazer depois." }
+    }
   },
   "securityStatus": {
     "title": "Verificação de segurança",
