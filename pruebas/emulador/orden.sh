@@ -1,4 +1,4 @@
-# qs-194852
+# qs2-194952
 [ "$GITHUB_SHA" = "658d70154f76f564c14f3ff20af1b15941161e34" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,19 +166,12 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-import subprocess
-print(subprocess.run('adb root; sleep 3; adb wait-for-device; adb shell id',shell=True,capture_output=True,text=True).stdout)
-print('antes:',sh('settings','get','secure','sysui_qs_tiles'))
-sh('settings','put','secure','sysui_qs_tiles','internet,bt,rotation,dnd,alarm,airplane,location,battery'); time.sleep(2)
-print('despues:',sh('settings','get','secure','sysui_qs_tiles'))
-sh('cmd','statusbar','expand-settings'); time.sleep(3); print('panel:',[x['t'] for x in dump() if x['t']][:30]); sh('cmd','statusbar','collapse'); time.sleep(1)
-print(sh('pkill','-f','com.android.systemui')); time.sleep(8)
-sh('cmd','statusbar','expand-settings'); time.sleep(3); print('panel2:',[x['t'] for x in dump() if x['t']][:30]); sh('cmd','statusbar','collapse')
-print(subprocess.run(['adb','emu','network','speed','lte'],capture_output=True,text=True).stdout)
-print(subprocess.run(['adb','emu','gsm','data','home'],capture_output=True,text=True).stdout)
-time.sleep(5); sh('cmd','statusbar','expand-settings'); time.sleep(3); print('panel3:',[x['t'] for x in dump() if x['t']][:12]); sh('cmd','statusbar','collapse')
-print('seguro:',sh('dumpsys','window','windows').count('SECURE'))
+T='internet,bt,rotation,dnd,alarm,airplane,location,battery'
+print(sh('settings','put','--user','0','secure','sysui_qs_tiles',T)); print('ya:',sh('settings','get','--user','0','secure','sysui_qs_tiles')[:80])
+time.sleep(3); print('3s:',sh('settings','get','--user','0','secure','sysui_qs_tiles')[:80])
+print(sh('cmd','settings','put','--user','current','secure','sysui_qs_tiles',T)); time.sleep(2); print('cmd:',sh('settings','get','secure','sysui_qs_tiles')[:80])
+print('qs-tiles-default?', sh('cmd','statusbar','help')[:600])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('qs-194852')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('qs2-194952')" 2>&1 | tail -3
