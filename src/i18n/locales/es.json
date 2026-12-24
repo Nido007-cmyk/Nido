@@ -131,7 +131,7 @@
     "shareCode": "Compartir",
     "deepResearchBanner": "Investigación profunda · Descomponiendo → Buscando sin conexión → Sintetizando",
     "drawerItems": {
-      "about": "Acerca de e información",
+      "about": "Acerca de NIDO",
       "memory": "Mi memoria",
       "myDocuments": "Mis documentos",
       "prompts": "Ideas para preguntar",
@@ -798,7 +798,7 @@
   },
   "promptIdeasCarousel": {
     "dontShowAgain": "No mostrar de nuevo",
-    "title": "Prueba preguntar",
+    "title": "Ideas para preguntar",
     "items": [
       {
         "category": "Memoria privada",
@@ -813,7 +813,7 @@
         "prompt": "Quiero entender cómo funciona la fotosíntesis. Explícamelo paso a paso con ejemplos de plantas que conozco."
       },
       {
-        "category": "Organiza mi día",
+        "category": "Organiza mi semana",
         "prompt": "Ayúdame a planear mi semana: trabajo de 9 a 6, quiero hacer ejercicio 3 veces y pasar tiempo con mi familia. Sugiere un horario realista."
       },
       {
@@ -822,7 +822,7 @@
       },
       {
         "category": "Privacidad total",
-        "prompt": "¿Qué significa que seas 100% offline? ¿Mis conversaciones salen de este dispositivo en algún momento?"
+        "prompt": "¿Qué significa que funciones 100 % sin conexión? ¿Mis conversaciones salen de este dispositivo en algún momento?"
       }
     ]
   },
