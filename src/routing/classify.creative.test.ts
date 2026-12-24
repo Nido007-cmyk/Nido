@@ -92,3 +92,43 @@ describe("N-07 · creativo cortés", () => {
     expect(isCreativeRequest(q)).toBe(false);
   });
 });
+
+// 2026-12-24 (grabación del video de la 0.1.159, tablet emulada): «Write a
+// short birthday message for my sister» se buscaba en los paquetes; casó el
+// plan de seguridad de crisis y el verificador cambió el mensaje por el
+// «no lo sé» con ese extracto. El mensaje de una ocasión es una creación, y
+// el objeto creado cuenta aunque lleve delante una o dos palabras.
+describe("mensajes de ocasión y objetos con adjetivos: creativos", () => {
+  it.each([
+    "Write a short birthday message for my sister.",
+    "write a birthday message for my mom",
+    "Write me a thank-you note for my neighbor",
+    "compose a happy birthday text for my brother",
+    "write a short story about a lighthouse",
+    "write a funny poem about cats",
+    "Escríbeme un mensaje de cumpleaños para mi hermana",
+    "escribe una tarjeta corta de navidad para mis abuelos",
+    "escribe un breve poema sobre el mar",
+    "escribe una felicitación para mi madre",
+    "Escreva uma mensagem de aniversário para a minha irmã",
+    "escreva um cartão de natal para os meus avós",
+    "escreva um pequeno poema sobre o mar",
+  ])("%s", (q) => {
+    expect(isCreativeRequest(q)).toBe(true);
+    expect(isRetrievalIrrelevant(classifyTask(q))).toBe(true);
+  });
+
+  it.each([
+    // Sin ocasión, un mensaje es un recado para alguien, no una creación.
+    "write a message to Ana",
+    "escribe un mensaje a Ana",
+    "escreva uma mensagem para a Ana",
+    "write a note: buy milk",
+    "escribe una nota: comprar leche",
+    // Datos con palabras de la lista no se vuelven creativos.
+    "what is a birthday paradox",
+    "cuándo es el cumpleaños de Benito Juárez",
+  ])("«%s» no es creativa", (q) => {
+    expect(isCreativeRequest(q)).toBe(false);
+  });
+});

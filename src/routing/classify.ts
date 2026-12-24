@@ -128,7 +128,10 @@ const CREATIVE_RE = new RegExp(
     // es
     "\\b(?:dame|sugi[eé]reme|sugiere|prop[oó]n(?:me)?|recomi[eé]ndame)\\s+(?:\\d+\\s+|unas?\\s+|algunas?\\s+|dos\\s+|tres\\s+|cinco\\s+)?ideas?\\b",
     "\\bqu[eé]\\s+puedo\\s+(?:cocinar|preparar|hacer\\s+de\\s+(?:comer|cenar|desayunar))\\b",
-    "\\b(?:escr[ií]be(?:me)?|inv[eé]nta(?:me)?|redacta(?:me)?|crea(?:me)?)\\s+(?:un|una)\\s+(?:poema|cuento|historia|canci[oó]n|carta)\\b",
+    "\\b(?:escr[ií]be(?:me)?|inv[eé]nta(?:me)?|redacta(?:me)?|crea(?:me)?)\\s+(?:un|una)\\s+(?:[^\\s]+\\s+){0,2}?(?:poema|cuento|historia|canci[oó]n|carta|felicitaci[oó]n|dedicatoria|brindis)\\b",
+    // 2026-12-24: el mensaje o la tarjeta de una ocasión es una creación («escríbeme un mensaje de
+    // cumpleaños para mi hermana»); «escribe un mensaje a Ana» no lo es.
+    "\\b(?:escr[ií]be(?:me)?|redacta(?:me)?|crea(?:me)?|inv[eé]nta(?:me)?)\\s+(?:un|una)\\s+(?:[^\\s]+\\s+){0,2}?(?:mensaje|tarjeta|nota|texto|discurso)\\s+(?:[^\\s]+\\s+)?(?:de|por|para)\\s+(?:(?:su|tu|mi|el|la|un|una)\\s+)?(?:cumplea[nñ]os|aniversario|boda|navidad|a[nñ]o\\s+nuevo|agradecimiento|felicitaci[oó]n|despedida|bienvenida|graduaci[oó]n|jubilaci[oó]n|p[eé]same|condolencias|san\\s+valent[ií]n|disculpa)\\b",
     // 2026-10-30 (prueba física): «Cuéntame un cuento largo sobre un zorro
     // que vive en un faro» no era creativo para esta lista y la respuesta
     // quedó capturada por un documento del propio usuario. La familia de
@@ -151,12 +154,19 @@ const CREATIVE_RE = new RegExp(
     // en
     "\\b(?:give\\s+me|suggest|brainstorm)\\s+(?:\\d+\\s+|some\\s+|a\\s+few\\s+|two\\s+|three\\s+|five\\s+)?ideas?\\b",
     "\\bwhat\\s+can\\s+i\\s+(?:cook|make\\s+for\\s+(?:dinner|lunch|breakfast))\\b",
-    "\\bwrite\\s+(?:me\\s+)?(?:a|an)\\s+(?:poem|story|song|letter)\\b",
+    "\\b(?:write|compose|draft)\\s+(?:me\\s+)?(?:a|an)\\s+(?:[^\\s]+\\s+){0,2}?(?:poem|story|song|letter|haiku|limerick|toast)\\b",
     "\\btell\\s+(?:me\\s+)?(?:a|an)\\s+(?:story|tale)\\b",
+    // 2026-12-24 (grabación del video, 0.1.159): «Write a short birthday message for my sister» no era
+    // creativa (el objeto no seguía al artículo y «message» no estaba en la lista); la búsqueda trajo
+    // el plan de seguridad de crisis y el verificador cambió el mensaje por el «no lo sé» con ese
+    // extracto. Un mensaje o una tarjeta de OCASIÓN es una creación; «write a message to Ana», no.
+    "\\b(?:write|compose|draft)\\s+(?:me\\s+)?(?:a|an)\\s+(?:[^\\s]+\\s+){0,2}?(?:happy\\s+)?(?:birthday|thank[\\s-]you|congratulations|anniversary|wedding|get[\\s-]well|condolence|sympathy|farewell|goodbye|welcome|holiday|christmas|new[\\s-]year|valentine'?s?|love|apology|retirement|graduation)\\s+(?:message|card|note|wish(?:es)?|speech|text)\\b",
     // pt
     "\\b(?:me\\s+d[aáê]|sugira|sugere)\\s+(?:\\d+\\s+|algumas\\s+|umas\\s+|duas\\s+|tr[eê]s\\s+)?ideias?\\b",
     "\\bo\\s+que\\s+(?:eu\\s+)?posso\\s+(?:cozinhar|preparar|fazer\\s+para\\s+(?:o\\s+)?(?:jantar|almo[cç]o))\\b",
-    "\\b(?:escreva|escreve)\\s+(?:um|uma)\\s+(?:poema|hist[oó]ria|can[cç][aã]o|carta)\\b",
+    "\\b(?:escreva|escreve|crie|cria)\\s+(?:um|uma)\\s+(?:[^\\s]+\\s+){0,2}?(?:poema|hist[oó]ria|can[cç][aã]o|carta|dedicat[oó]ria|brinde)\\b",
+    // 2026-12-24: mensagem ou cartão de uma ocasião é uma criação; «escreva uma mensagem para a Ana», não.
+    "\\b(?:escreva|escreve|crie|cria)(?:-me)?\\s+(?:um|uma)\\s+(?:[^\\s]+\\s+){0,2}?(?:mensagem|cart[aã]o|nota|texto|discurso)\\s+(?:[^\\s]+\\s+)?(?:de|para\\s+o|para\\s+a)\\s+(?:anivers[aá]rio|casamento|natal|ano\\s+novo|agradecimento|parab[eé]ns|despedida|boas[\\s-]vindas|formatura|aposentadoria|p[eê]sames|condol[eê]ncias|dia\\s+dos\\s+namorados|desculpas)\\b",
     // N-07 (pt): el infinitivo tras la cortesía («Podes escrever um
     // poema…?» → false; la forma «Você me escreve…» ya entraba por
     // subcadena de escreve). Mismo guarda: objeto creado de la lista.
