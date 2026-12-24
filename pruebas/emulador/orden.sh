@@ -1,4 +1,4 @@
-# r159es-g-131327
+# r159-g-132317
 [ "$GITHUB_SHA" = "104b5c00ef64fba2efe4bce1a1f7d675d5baa910" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='r159es-131327'; ARGS='inicio avion agua auxilios mascota mapas memoria documentos ideas'.split()
+ORDEN='r159-132317'; ARGS='ingles inicio avion'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -233,7 +233,7 @@ def manda(orden,n):
             time.sleep(6)
         else: print('   no subió el trozo',i,r.stderr[:160])
         time.sleep(.55)
-LANG='es'
+LANG='en'
 # Las tomas del anuncio. ARGS: qué escenas grabar (todas si no se dice)
 def quiere(n): return not ARGS or n in ARGS
 def limpio():
@@ -242,26 +242,26 @@ def limpio():
     if 'team.nido.app' not in app(): vuelve(); time.sleep(3)
     if teclado(): sh('input','keyevent','111'); time.sleep(1)
     tb('Chat') or tb('Chat'); toca('New chat',calla=True,espera=2) or toca('Nuevo chat',calla=True,espera=2)
-    for q in("Don't show again",'Close','Not now','No mostrar de nuevo','Cerrar','Ahora no'): toca(q,calla=True,espera=1)
-subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True); telefono(); sh('cmd','statusbar','collapse'); sh('input','keyevent','3'); time.sleep(1); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(5); [toca(q,calla=True,espera=3) for q in('Open NIDO','Continue without gate','Abrir NIDO')]; toca("Don't show again",calla=True,espera=.6); toca('No mostrar de nuevo',calla=True,espera=.6); toca('Close',calla=True,espera=1); toca('Cerrar',calla=True,espera=1); hora('09:41:00'); barra('0941',False); limpio(); foto('00-inicio')
+    for q in("Don't show again",'Close','Not now'): toca(q,calla=True,espera=1)
+subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True); telefono(); sh('cmd','statusbar','collapse'); sh('input','keyevent','3'); time.sleep(1); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(5); [toca(q,calla=True,espera=3) for q in('Open NIDO','Continue without gate')]; toca("Don't show again",calla=True,espera=.6); toca('Close',calla=True,espera=1); hora('09:41:00'); barra('0941',False); limpio(); foto('00-inicio')
 CAJA=None; ENVIAR=None
 def aprende():
     global CAJA,ENVIAR
-    c=caja(); CAJA=centro(c['b']); pulsa(*CAJA,e=.8); sh('input','text','a'); time.sleep(.8); ENVIAR=p('^(Send message|Enviar mensaje)$'); sh('input','keyevent','67'); time.sleep(.5); print('caja',CAJA,'enviar',ENVIAR)
+    c=caja(); CAJA=centro(c['b']); pulsa(*CAJA,e=.8); sh('input','text','a'); time.sleep(.8); ENVIAR=p('^Send message$'); sh('input','keyevent','67'); time.sleep(.5); print('caja',CAJA,'enviar',ENVIAR)
 aprende()
 def espera_fin(g,tope):
     """Graba hasta que la respuesta termina de verdad (sale «Good response») o se acaba el tope."""
     t0=time.time(); g.nota('enviada')
     while time.time()-t0<tope:
         d=dump()
-        if d and not any(x['t'].startswith(('Stop gen','Thinking','Searching','Detener','Pensando','Buscando')) for x in d) and any(('Good response' in x['t'] or 'Buena respuesta' in x['t']) for x in d): break
+        if d and not any(x['t'].startswith(('Stop gen','Thinking','Searching')) for x in d) and any('Good response' in x['t'] for x in d): break
         time.sleep(1.2)
     g.nota('terminada'); print('   respuesta a los',round(time.time()-t0),'s')
 def vacia():
     """La caja vacía de verdad: lo que quedara de antes fuera."""
     for _ in range(3):
         pulsa(*CAJA,e=.6); sh('input','keycombination','113','29'); sh('input','keyevent','67'); time.sleep(.5); c=caja()
-        if c and c['t'] in ('','Ask anything...','Ask anything…','Pregunta lo que sea…','Pregunta lo que sea...'): break
+        if c and c['t'] in ('','Ask anything...','Ask anything…'): break
     sh('input','keyevent','111'); time.sleep(.8); print('   caja:',repr(caja()['t'] if caja() else None))
 def pregunta(nombre,frase,antes=None,lento=False):
     """Toma A: escribir y mandar. Sin grabar mientras el modelo lee la pregunta. Toma B: la respuesta saliendo, hasta el final."""
@@ -272,7 +272,7 @@ def pregunta(nombre,frase,antes=None,lento=False):
     t0=time.time()
     while time.time()-t0<480:
         d=dump()
-        if d and not any(x['t'].startswith(('Thinking','Searching','Pensando','Buscando')) for x in d): break
+        if d and not any(x['t'].startswith(('Thinking','Searching')) for x in d): break
         time.sleep(.6)
     print('   empieza a contestar a los',round(time.time()-t0+5),'s después de mandar')
     with Toma(nombre+'B',120) as g:
@@ -283,9 +283,9 @@ def pregunta(nombre,frase,antes=None,lento=False):
         else: time.sleep(1.5); g.desliza(1150,560,900,e=1.4); g.desliza(1150,560,900,e=1.6)
     foto('15-'+nombre); print(todo(300)[:14]); manda(ORDEN,nombre+'A'); manda(ORDEN,nombre+'B')
 def tarjeta_mascota():
-    (tb('Settings') or tb('Ajustes')); arriba(4)
+    tb('Settings'); arriba(4)
     for k in range(8):
-        M=p('^(Dress up your mascot|Your mascot|Vestir a tu mascota|Tu mascota)')
+        M=p('^(Dress up your mascot|Your mascot)')
         if M: return M
         if k==1:
             N=[x for x in dump() if x['t'].split(',')[0]=='NIDO' and 150<x['b'][1]<700 and x['c']]
@@ -294,10 +294,20 @@ def tarjeta_mascota():
     print('   ajustes:',todo(60)[:20]); return None
 
 TXT=dict(
- es=dict(agua='Explícame cómo purificar el agua.',cielo='Explícame por qué el cielo es azul.',ideas='Dame tres ideas para un día de lluvia con niños.',r1='Recuérdame regar las plantas a las 6 de la tarde',r2='Muéstrame mis recordatorios',doc='Dime cuándo vence la renta'),
  en=dict(agua='How do I purify water?',cielo='Why is the sky blue?',ideas='Give me three ideas for a rainy day with kids.',r1='Remind me to water the plants at 6 pm',r2='What are my reminders?',doc='When is my rent due?'),
 )[LANG]
 def barra941(avion=True): hora('09:41:00'); barra('0941',avion)
+if quiere('ingles'):
+    print('== idioma inglés'); vuelve(); time.sleep(2)
+    for l in ('Settings','Ajustes'):
+        B=[x for x in dump() if x['t']==l and x['c'] and x['b'][1]>1300]
+        if B: pulsa(*centro(B[0]['b']),e=2); break
+    arriba(3); escribe('language'); time.sleep(1.5)
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+    print('   inglés:',toca('English',parte=True,espera=4,calla=True)); time.sleep(2); toca('Clear the search',calla=True); toca('Borrar la búsqueda',calla=True)
+    for l in ('Chat',):
+        B=[x for x in dump() if x['t']==l and x['c'] and x['b'][1]>1300]
+        if B: pulsa(*centro(B[0]['b']),e=2)
 if quiere('inicio'):
     print('== inicio'); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(1.5); barra941(True); limpio(); time.sleep(2)
     with Toma('inicio',9) as g: time.sleep(8)
@@ -305,11 +315,12 @@ if quiere('inicio'):
 if quiere('avion'):
     print('== avion'); sh('cmd','connectivity','airplane-mode','disable'); time.sleep(4); barra941(False); limpio()
     sh('cmd','statusbar','expand-settings'); time.sleep(2.5); A=p('(?i)^airplane|^modo avi'); sh('cmd','statusbar','collapse'); time.sleep(2)
-    with Toma('avion',16) as g:
-        time.sleep(1.5); sh('cmd','statusbar','expand-settings'); g.nota('ajustes'); time.sleep(2.0)
-        if A: g.toca(A,0.6,'avion')
+    sh('cmd','statusbar','expand-settings'); time.sleep(3.0)
+    with Toma('avion',14) as g:
+        g.nota('ajustes'); time.sleep(2.2)
+        if A: g.toca(A,0.25,'avion')
         else: sh('cmd','connectivity','airplane-mode','enable')
-        barra941(True); time.sleep(3.2); sh('cmd','statusbar','collapse'); g.nota('cerrado'); time.sleep(3)
+        barra941(True); time.sleep(4.5); sh('cmd','statusbar','collapse'); g.nota('cerrado'); time.sleep(2.5)
     print('   avión:',sh('settings','get','global','airplane_mode_on').strip()); manda(ORDEN,'avion')
 for nombre,clave in (('agua','agua'),('cielo','cielo'),('ideas','ideas')):
     if quiere(nombre):
@@ -326,7 +337,7 @@ if quiere('mascota'):
         for _ in range(10):
             if busca('Surprise me') or busca('Sorpréndeme'): break
             time.sleep(1)
-        toca('Back to original',calla=True,espera=1.5); toca('Como de fábrica',calla=True,espera=1.5)
+        toca('Back to original',calla=True,espera=1.5); toca('Volver al original',calla=True,espera=1.5)
         D=dump(); TAB={x['t']:centro(x['b']) for x in D if x['c'] and x['t'] in ('Outfits','Clothes','Hat','In hand','Face','Conjuntos','Ropa','Sombrero','En la mano','Cara')}; print('   pestañas',TAB)
         def celdas():
             return [centro(x['b']) for x in dump() if x['c'] and 780<x['b'][1]<1300 and x['b'][2]-x['b'][0]<300 and x['b'][3]-x['b'][1]>120]
@@ -346,7 +357,7 @@ if quiere('mascota'):
             for t,C in plan:
                 g.toca(t,1.2,'pestaña')
                 for c in C[:2]: g.toca(c,1.6,'elige')
-        foto('80-mascota'); toca('Back to original',calla=True,espera=1); toca('Como de fábrica',calla=True,espera=1); atras(2); manda(ORDEN,'mascota')
+        foto('80-mascota'); toca('Back to original',calla=True,espera=1); toca('Volver al original',calla=True,espera=1); atras(2); manda(ORDEN,'mascota')
 def abre_mapa():
     for k in range(3):
         limpio(); toca('Chat history and shortcuts',espera=2.5,calla=True) or toca('Historial de chats y atajos',espera=2.5,calla=True)
@@ -375,4 +386,4 @@ if quiere('documentos'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 4000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('r159es-g-131327')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('r159-g-132317')" 2>&1 | tail -3
