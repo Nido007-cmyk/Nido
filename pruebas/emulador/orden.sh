@@ -1,4 +1,4 @@
-# t159a-104024
+# t159a2-105144
 [ "$GITHUB_SHA" = "104b5c00ef64fba2efe4bce1a1f7d675d5baa910" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,65 +166,30 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Preparar la tablet para grabar el anuncio: app en inglés desde cero, mapa San Diego–Tijuana, un documento y los avisos
-import json
-W=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start')
-def todo(ancho=150,hasta=1900): return textos(desde=0,hasta=hasta,ancho=ancho)
-def geo(lon,lat): subprocess.run(['adb','emu','geo','fix',str(lon),str(lat)])
-def asistente():
-    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
-    for q in('Allow','Permitir','Open NIDO','Abrir NIDO','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
-    time.sleep(2)
-    for _ in range(3):
-        if toca(W['lang'],calla=True,espera=2.5): break
-        desliza(1500,600)
-    arriba(3); desliza(1500,600)
-    for _ in range(4):
-        if toca(W['go'],calla=True,espera=2.5): break
-        desliza(1500,600)
-    desliza(1500,600); t0=time.time(); toca(W['dl'],calla=True,espera=5)
-    while time.time()-t0<1200:
-        if W['done'] in [x['t'] for x in dump()]: break
-        time.sleep(5)
-    print('listo a los',round(time.time()-t0),'s'); toca(W['done'],espera=6)
-    for k in range(3):
-        if not toca(W['nxt'],calla=True,espera=2): break
-    toca(W['start'],calla=True,espera=2)
-sh('wm','size','reset'); sh('wm','density','reset'); subprocess.run('adb shell am force-stop team.nido.app; adb shell pm clear team.nido.app',shell=True); time.sleep(2)
-for q in('POST_NOTIFICATIONS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','RECORD_AUDIO','BLUETOOTH_CONNECT','BLUETOOTH_SCAN','BLUETOOTH_ADVERTISE','NEARBY_WIFI_DEVICES'): sh('pm','grant','team.nido.app','android.permission.'+q)
-asistente(); foto('a1-inicio'); print(todo(60)[:14])
-if any('Try asking' in t for t in todo()): toca("Don't show again",calla=True,espera=.6); toca('Close',calla=True,espera=1.5)
-def capturas():
-    pestana('ajustes'); arriba(3); escribe('screenshots'); time.sleep(1.2)
-    if teclado(): sh('input','keyevent','111'); time.sleep(1)
-    N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith('Allow screenshots')]; print('capturas:',[(x['t'][:40],x['ck'],x['b']) for x in N])
-    if N and not N[-1]['ck']: pulsa(*centro(N[-1]['b']),e=2)
-    print('capturas ya:',[x['ck'] for x in dump() if x['cls']=='Switch' and x['t'].startswith('Allow screenshots')]); toca('Clear search',calla=True); arriba(3)
-capturas(); sh('rm','-f','/sdcard/pr.png'); sh('screencap','-p','/sdcard/pr.png'); print('   captura de Ajustes, bytes:',sh('stat','-c','%s','/sdcard/pr.png').strip()); pestana('chat')
-
-def todo2(): return textos(desde=0,hasta=1920,ancho=160)
-print('== modelo de fotos')
+# Bajar el modelo de fotos (LFM2-VL y su parte de visión) desde Ajustes
+def todo2(): return textos(desde=0,hasta=2000,ancho=160)
+vuelve(); time.sleep(3)
 pestana('ajustes'); arriba(3); escribe('photos'); time.sleep(1.5)
 if teclado(): sh('input','keyevent','111'); time.sleep(1)
-foto('f1-busca'); print(todo2()[:25])
-toca('Ask about photos',parte=True,espera=2.5,calla=True); foto('f2-seccion'); print(todo2()[:30])
-hechos=0
-for _ in range(10):
-    D=dump(); B=[x for x in D if x['c'] and re.search(r'^Download|Download \(',x['t']) and ('LFM2-VL' in x['t'] or 'Photos' in x['t'] or 'eyes' in x['t'])]
-    if not B:
-        B=[x for x in D if x['c'] and x['t'].startswith('Download') and 200<x['b'][1]<1800]
-    if not B: break
-    print('   pulsa:',B[0]['t'][:80]); pulsa(*centro(B[0]['b']),e=3); hechos+=1
-    t0=time.time()
-    while time.time()-t0<300:
-        T=' | '.join(todo2())
-        if not re.search(r'Downloading|Verifying|Checking|\d+ ?%',T): break
-        time.sleep(4)
-    print('   tras',round(time.time()-t0),'s:',todo2()[:12])
-    if hechos>=2: break
-foto('f3-fotos-listas'); print('modelo de fotos, pulsados',hechos,todo2()[:25])
+hechos=[]
+for vuelta in range(30):
+    D=dump(); T=[x for x in D if re.search(r'LFM2-VL',x['t'])]
+    for t in T:
+        y=t['b'][1]; B=[x for x in D if x['c'] and x['t'].startswith('Download') and y<x['b'][1]<y+420]
+        if B and t['t'][:40] not in hechos:
+            print('   baja:',t['t'][:70],'|',B[0]['t'][:40]); pulsa(*centro(B[0]['b']),e=3); hechos.append(t['t'][:40]); t0=time.time()
+            while time.time()-t0<400:
+                X=' | '.join(todo2())
+                if not re.search(r'Downloading|Verifying|Checking|\d+ ?%',X): break
+                time.sleep(4)
+            print('   tras',round(time.time()-t0),'s'); break
+    else:
+        if len(hechos)>=2: break
+        desliza(1500,800,e=1.2); continue
+    if len(hechos)>=2: break
+foto('v1-fotos'); print('bajados',hechos); print(todo2()[:30])
 toca('Clear search',calla=True); pestana('chat')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('t159a-104024')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('t159a2-105144')" 2>&1 | tail -3
