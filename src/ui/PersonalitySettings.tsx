@@ -27,8 +27,11 @@ import {
   setDeepResearchMode,
   getAdaptiveRoutingEnabled,
   setAdaptiveRoutingEnabled,
+  getChatCreativity,
+  setChatCreativity,
   MAX_CUSTOM_SYSTEM_PROMPT_CHARS,
 } from "../models/settings";
+import { CREATIVITIES, DEFAULT_CREATIVITY, type Creativity } from "../inference/creativity";
 import { NidoIcon } from "./components/icons/NidoIcon";
 
 /**
@@ -47,6 +50,7 @@ export function PersonalitySettings() {
   const [maxTokens, setMaxTokensState] = useState(512);
   const [deepResearch, setDeepResearchState] = useState(false);
   const [adaptiveRouting, setAdaptiveRoutingState] = useState(false);
+  const [creativity, setCreativityState] = useState<Creativity>(DEFAULT_CREATIVITY);
 
   useEffect(() => {
     (async () => {
@@ -55,6 +59,7 @@ export function PersonalitySettings() {
       setMaxTokensState(await getMaxTokens());
       setDeepResearchState(await getDeepResearchMode());
       setAdaptiveRoutingState(await getAdaptiveRoutingEnabled());
+      setCreativityState(await getChatCreativity());
     })();
   }, []);
 
@@ -88,6 +93,17 @@ export function PersonalitySettings() {
   const updateCustomPrompt = async (text: string) => {
     setCustomPromptState(text);
     await setCustomSystemPrompt(text);
+  };
+
+  // BOAR #169: con fuentes NIDO responde siempre preciso; esto es la charla.
+  const selectCreativity = async (c: Creativity) => {
+    const prev = creativity;
+    setCreativityState(c);
+    try {
+      await setChatCreativity(c);
+    } catch {
+      setCreativityState(prev);
+    }
   };
 
   const selectMaxTokens = async (n: number) => {
@@ -148,6 +164,24 @@ export function PersonalitySettings() {
         ))}
       </View>
       <Text style={styles.note}>{t("personalitySettings.maxOutputTokensNote")}</Text>
+
+      <Text style={styles.subheading}>{t("personalitySettings.creativityTitle")}</Text>
+      <View style={styles.tokenRow}>
+        {CREATIVITIES.map((c) => (
+          <Pressable accessibilityRole="button"
+            accessibilityState={{ selected: creativity === c }}
+            key={c}
+            testID={`creativity-${c}`}
+            style={[styles.tokenPill, creativity === c && styles.tokenPillSelected]}
+            onPress={() => selectCreativity(c)}
+          >
+            <Text style={[styles.tokenPillText, creativity === c && styles.tokenPillTextSelected]}>
+              {t(`personalitySettings.creativity.${c}`)}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={styles.note}>{t("personalitySettings.creativityNote")}</Text>
       </View>
 
       <View style={styles.card}>

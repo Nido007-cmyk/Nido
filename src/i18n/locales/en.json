@@ -296,6 +296,13 @@
     "customPromptPlaceholder": "Write your own instructions for how NIDO answers…",
     "maxOutputTokens": "Max output tokens",
     "maxOutputTokensNote": "Caps how long a single response can be. Lower is faster and more battery-friendly on phone hardware.",
+    "creativityTitle": "Creativity",
+    "creativityNote": "How freely NIDO writes when it chats. With sources, NIDO always answers precisely.",
+    "creativity": {
+      "precise": "Precise",
+      "balanced": "Balanced",
+      "creative": "Creative"
+    },
     "deepResearchTitle": "Deep Research Mode",
     "deepResearchNote": "Breaks your question into sub-questions, researches each separately, then synthesizes one answer. Several sequential model calls on the same model, noticeably slower than a normal reply, not multiple AI models running at once. Independent from the response style above: it changes how much research goes into an answer, not its tone. The two combine (e.g. Deep Research + Succinct still synthesizes a short final answer).",
     "adaptiveRoutingTitle": "Adaptive Routing",

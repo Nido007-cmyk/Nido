@@ -771,6 +771,13 @@
     "deepResearchTitle": "Modo de investigación profunda",
     "maxOutputTokens": "Máximo de tokens de salida",
     "maxOutputTokensNote": "Limita la longitud de una respuesta: valores más bajos son más rápidos y ahorran batería en el teléfono.",
+    "creativityTitle": "Creatividad",
+    "creativityNote": "Cuánto se suelta NIDO al charlar. Con fuentes, NIDO responde siempre con precisión.",
+    "creativity": {
+      "precise": "Precisa",
+      "balanced": "Equilibrada",
+      "creative": "Creativa"
+    },
     "title": "Tono del asistente y estilo de respuesta"
   },
   "processingIndicator": {

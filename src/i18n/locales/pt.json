@@ -296,6 +296,13 @@
     "customPromptPlaceholder": "Escreva suas próprias instruções sobre como o NIDO responde…",
     "maxOutputTokens": "Máximo de tokens de saída",
     "maxOutputTokensNote": "Limita o tamanho de uma única resposta: quanto menor, mais rápido e mais econômico para a bateria do celular.",
+    "creativityTitle": "Criatividade",
+    "creativityNote": "Quanto o NIDO se solta ao conversar. Com fontes, o NIDO responde sempre com precisão.",
+    "creativity": {
+      "precise": "Precisa",
+      "balanced": "Equilibrada",
+      "creative": "Criativa"
+    },
     "deepResearchTitle": "Modo Pesquisa Profunda",
     "deepResearchNote": "Divide sua pergunta em subperguntas, pesquisa cada uma separadamente e depois sintetiza uma resposta. Várias chamadas sequenciais ao mesmo modelo, visivelmente mais lento que uma resposta normal, não é o mesmo que múltiplos modelos de IA rodando ao mesmo tempo. Independente do estilo de resposta acima: isso muda o quanto de pesquisa entra na resposta, não o seu tom. Os dois se combinam (ex.: Pesquisa Profunda + Sucinto ainda sintetiza uma resposta final curta).",
     "adaptiveRoutingTitle": "Roteamento Adaptativo",
