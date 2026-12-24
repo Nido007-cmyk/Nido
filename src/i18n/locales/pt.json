@@ -406,7 +406,7 @@
     "clearAllChatHistory": "Limpar todo o histórico de conversas"
   },
   "voiceSettings": {
-    "title": "Entrada de voz",
+    "title": "Ditado e leitura em voz alta",
     "enabledLabel": "Entrada por voz",
     "enabledValue": "Mostra o botão de microfone no chat para ditar mensagens.",
     "speechEngineLabel": "Mecanismo de reconhecimento de voz",
