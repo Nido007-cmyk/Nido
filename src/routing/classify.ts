@@ -127,6 +127,10 @@ const CREATIVE_RE = new RegExp(
   [
     // es
     "\\b(?:dame|sugi[eé]reme|sugiere|prop[oó]n(?:me)?|recomi[eé]ndame)\\s+(?:\\d+\\s+|unas?\\s+|algunas?\\s+|dos\\s+|tres\\s+|cinco\\s+)?ideas?\\b",
+    // 2026-12-24 (grabación del video, 0.1.159): «Sugiéreme tres juegos para un día de lluvia con
+    // niños» buscaba en las guías y salía la de fiebre infantil. Juegos y actividades para hacer
+    // son una creación como las ideas.
+    "\\b(?:dame|sugi[eé]reme|sugiere|prop[oó]n(?:me)?|recomi[eé]ndame)\\s+(?:\\d+\\s+|unos?\\s+|unas?\\s+|algunos?\\s+|algunas?\\s+|dos\\s+|tres\\s+|cinco\\s+)?(?:juegos|actividades)\\s+(?:para|de|con)\\b",
     "\\bqu[eé]\\s+puedo\\s+(?:cocinar|preparar|hacer\\s+de\\s+(?:comer|cenar|desayunar))\\b",
     "\\b(?:escr[ií]be(?:me)?|inv[eé]nta(?:me)?|redacta(?:me)?|crea(?:me)?)\\s+(?:un|una)\\s+(?:[^\\s]+\\s+){0,2}?(?:poema|cuento|historia|canci[oó]n|carta|felicitaci[oó]n|dedicatoria|brindis)\\b",
     // 2026-12-24: el mensaje o la tarjeta de una ocasión es una creación («escríbeme un mensaje de
@@ -153,6 +157,7 @@ const CREATIVE_RE = new RegExp(
     "\\b(?:n[aá]rra(?:me)?|relata(?:me)?)\\s+(?:un|una)\\s+(?:cuento|historia|relato|leyenda|f[aá]bula)\\b",
     // en
     "\\b(?:give\\s+me|suggest|brainstorm)\\s+(?:\\d+\\s+|some\\s+|a\\s+few\\s+|two\\s+|three\\s+|five\\s+)?ideas?\\b",
+    "\\b(?:give\\s+me|suggest|brainstorm)\\s+(?:\\d+\\s+|some\\s+|a\\s+few\\s+|two\\s+|three\\s+|five\\s+)?(?:games|activities)\\s+(?:for|to|with)\\b",
     "\\bwhat\\s+can\\s+i\\s+(?:cook|make\\s+for\\s+(?:dinner|lunch|breakfast))\\b",
     "\\b(?:write|compose|draft)\\s+(?:me\\s+)?(?:a|an)\\s+(?:[^\\s]+\\s+){0,2}?(?:poem|story|song|letter|haiku|limerick|toast)\\b",
     "\\btell\\s+(?:me\\s+)?(?:a|an)\\s+(?:story|tale)\\b",
@@ -163,6 +168,7 @@ const CREATIVE_RE = new RegExp(
     "\\b(?:write|compose|draft)\\s+(?:me\\s+)?(?:a|an)\\s+(?:[^\\s]+\\s+){0,2}?(?:happy\\s+)?(?:birthday|thank[\\s-]you|congratulations|anniversary|wedding|get[\\s-]well|condolence|sympathy|farewell|goodbye|welcome|holiday|christmas|new[\\s-]year|valentine'?s?|love|apology|retirement|graduation)\\s+(?:message|card|note|wish(?:es)?|speech|text)\\b",
     // pt
     "\\b(?:me\\s+d[aáê]|sugira|sugere)\\s+(?:\\d+\\s+|algumas\\s+|umas\\s+|duas\\s+|tr[eê]s\\s+)?ideias?\\b",
+    "\\b(?:me\\s+d[aáê]|sugira|sugere)\\s+(?:\\d+\\s+|alguns\\s+|algumas\\s+|uns\\s+|umas\\s+|dois\\s+|duas\\s+|tr[eê]s\\s+)?(?:jogos|atividades)\\s+(?:para|de|com)\\b",
     "\\bo\\s+que\\s+(?:eu\\s+)?posso\\s+(?:cozinhar|preparar|fazer\\s+para\\s+(?:o\\s+)?(?:jantar|almo[cç]o))\\b",
     "\\b(?:escreva|escreve|crie|cria)\\s+(?:um|uma)\\s+(?:[^\\s]+\\s+){0,2}?(?:poema|hist[oó]ria|can[cç][aã]o|carta|dedicat[oó]ria|brinde)\\b",
     // 2026-12-24: mensagem ou cartão de uma ocasião é uma criação; «escreva uma mensagem para a Ana», não.

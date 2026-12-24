@@ -1539,7 +1539,7 @@ export function assemblePrompt(
       `${summarySection}${turnsSection}` +
       `${contextSection}` +
       `${hasContext ? `${GROUNDED_QUESTION_REMINDER}\n\n` : ""}` +
-      `Question: ${userQuery}${styleSection(styleReminder)}${absentSection(noSourcesFoundNote)}\n\nAnswer:`;
+      `Question: ${userQuery}${styleSection(styleReminder)}${replyLanguageSection(userQuery)}${absentSection(noSourcesFoundNote)}\n\nAnswer:`;
   };
 
   let prompt = buildPrompt(chunks, history?.turns);
@@ -1657,7 +1657,7 @@ export function assembleChatMessages(
         : "";
     return {
       role: "user",
-      content: `${sourcesBlock}${userQuery}${styleSection(styleReminder)}${absentSection(noSourcesFoundNote)}`,
+      content: `${sourcesBlock}${userQuery}${styleSection(styleReminder)}${replyLanguageSection(userQuery)}${absentSection(noSourcesFoundNote)}`,
     };
   };
 
@@ -1779,6 +1779,17 @@ export function assembleChatMessages(
 /** Lo que la biblioteca no trae, dicho junto a la pregunta: es lo último que lee el modelo. */
 function absentSection(note: boolean | string): string {
   return typeof note === "string" && note ? `\n\n(${note})` : "";
+}
+
+/**
+ * 2026-12-24 (grabación del video, 0.1.159): «Dame tres ideas para un dia de lluvia con ninos»
+ * se contestaba en inglés. Sin fuentes, el prompt (todo en inglés por diseño) no decía en qué
+ * idioma responder y el modelo pequeño se iba al inglés. La pregunta en español o portugués
+ * lleva pegada la orden del idioma, lo último que lee el modelo. En inglés no cambia nada.
+ */
+export function replyLanguageSection(userQuery: string): string {
+  const lang = detectLexicalLang(userQuery);
+  return lang === "es" ? "\n\n(Answer in Spanish.)" : lang === "pt" ? "\n\n(Answer in Portuguese.)" : "";
 }
 
 function styleSection(styleReminder: string | undefined): string {
