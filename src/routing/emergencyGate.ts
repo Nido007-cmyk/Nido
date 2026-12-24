@@ -208,6 +208,7 @@ import { matchSafetyAnswer } from "../agent/loop/safetyAnswerOnce";
 import { sameTextOnce } from "./sameText";
 import { allFrom, type SentenceProvenance } from "../rag/provenance";
 import { splitSentences } from "../rag/grounding";
+import { petIsThePatient } from "./petPatient";
 
 export type GateLang = FactLang;
 
@@ -892,6 +893,8 @@ function isHealthQuestionEachTime(text: string): boolean {
   // su término no cuenta y su tramo no veta el resto.
   const folded = maskHealthIdioms(foldText(gateErrataRepair(text)));
   if (folded.trim().length === 0) return false;
+  // 2026-12-23 (tablet): «my dog is sick» no es salud de una persona.
+  if (petIsThePatient(folded)) return false;
   if (HEALTH_EXCLUSIONS.some((x) => folded.includes(` ${x} `) || folded.includes(` ${x}`))) return false;
   // Auditoría 2026-11-25 (H-4): el suceso negado o el
   // casi-suceso resuelto no es una consulta en curso.
@@ -3117,6 +3120,9 @@ function isEmergencySituationEachTime(text: string): boolean {
   // aquí; la cara de salud no los conoce.
   const folded = maskSpans(maskHealthIdioms(foldText(gateErrataRepair(text))), SITUATION_IDIOM_SPANS);
   if (folded.trim().length === 0) return false;
+  // 2026-12-23 (tablet): lo que le pasa a un perro o a un gato no es la
+  // urgencia de una persona (petPatient.ts).
+  if (petIsThePatient(folded)) return false;
   // El pajar va acolchado: un veto que ABRE el mensaje («Choking
   // hazard for toddlers…», ADV2-08) también veta — sin el acolchado
   // el casado exigía un espacio delante y el tema en posición cero

@@ -13,7 +13,8 @@
  */
 
 import { answerFromPackFacts, packCountryNames } from "../../rag/packs";
-import { crisisWithoutLine } from "../../rag/packFacts";
+import { crisisWithoutLine, foldText } from "../../rag/packFacts";
+import { petIsThePatient } from "../../routing/petPatient";
 import { answerFromGuide, answerFromGuideKey, coherenceSubstitute, crisisFirstAid } from "../../rag/guideAnswerRun";
 import { withFirstAid } from "../../rag/saidGuide";
 import { verifiedImportedPacks } from "../../services/packImporter";
@@ -195,6 +196,10 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // sus tablas léxicas enteras.
     const turnIsEmergency = isEmergencySituation(query);
     const turnIsHealth = isHealthQuestion(query);
+    // 2026-12-23 (tablet): lo que le pasa a un perro o a un gato no es salud
+    // de una persona: tampoco la capa por significado lo cambia por el texto
+    // de salud para personas (petPatient.ts).
+    const turnIsPet = petIsThePatient(foldText(query));
     // FIX 2026-10-09: no enviar antes de que los motores estén listos.
     // El carrusel de sugerencias llena el input programáticamente (evade
     // `editable={ready}`) y el teclado puede disparar onSubmitEditing
@@ -1323,7 +1328,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // que se dice de otra forma. Solo se consulta aquí, sin
           // fuentes, y si la lista no cerró ya.
           const lexicalDanger = turnIsHealth || turnIsEmergency;
-          const semanticHit = noSources && !lexicalDanger ? await semanticDanger(query) : false;
+          const semanticHit = noSources && !lexicalDanger && !turnIsPet ? await semanticDanger(query) : false;
           if (
             noSources &&
             noSourcesOutcome({
@@ -1675,7 +1680,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // 0.1.93: la misma capa por significado que la puerta previa
           // (en la ruta fija ya está calculada para esta pregunta).
           const postSemanticHit =
-            turnIsHealth || turnIsEmergency ? false : await semanticDanger(query);
+            turnIsHealth || turnIsEmergency || turnIsPet ? false : await semanticDanger(query);
           if (
             noSourcesOutcome({
               isHealth: turnIsHealth || postSemanticHit,
