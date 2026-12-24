@@ -43,7 +43,16 @@ class NidoStreetsModule : Module() {
   private val streetScope = CoroutineScope(SupervisorJob() + streetThread.asCoroutineDispatcher())
   private val tileScope = CoroutineScope(SupervisorJob() + tileThreads.asCoroutineDispatcher())
 
-  /** Solo la toca el hilo de calles. Una red a la vez: la del mapa abierto. */
+  /**
+   * MN-8: cada apertura de un pack en JavaScript trae su propia llave
+   * (attachStreets en index.ts), y todo lo de aquí va por esa llave, no
+   * por la ruta del fichero: al reabrir el mismo mapa, cerrar la apertura
+   * vieja ya no suelta la red ni la conexión de imágenes de la nueva, y la
+   * nueva no lee imágenes de una conexión que apunta al fichero anterior.
+   */
+  private val packs = HashMap<String, String>()
+
+  /** Solo la toca el hilo de calles. Una red a la vez: la de la última apertura que la pidió. */
   private var engine: Pair<String, StreetEngine>? = null
   private val tileDbs = HashMap<String, SQLiteDatabase>()
 
@@ -53,16 +62,22 @@ class NidoStreetsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("NidoStreets")
 
-    /** Monta la red de calles del pack. Devuelve cuántos tramos tiene. */
-    AsyncFunction("open") { path: String -> engineFor(path).graph.edgeCount }.runOnQueue(streetScope)
+    /** Da de alta una apertura del pack (MN-8): su llave y el fichero ya verificado. */
+    Function("attach") { pack: String, path: String ->
+      synchronized(packs) { packs[pack] = path }
+      true
+    }
+
+    /** Monta la red de calles de esa apertura. Devuelve cuántos tramos tiene. */
+    AsyncFunction("open") { pack: String -> engineFor(pack).graph.edgeCount }.runOnQueue(streetScope)
 
     Function("wantRoute") { id: Int ->
       wantedRoute = id
       true
     }
 
-    AsyncFunction("route") { path: String, id: Int, from: List<Double>, to: List<Double>, mode: String ->
-      val r = engineFor(path).route(
+    AsyncFunction("route") { pack: String, id: Int, from: List<Double>, to: List<Double>, mode: String ->
+      val r = engineFor(pack).route(
         from[0], from[1], to[0], to[1],
         if (mode == "car") StreetGraph.CAR else StreetGraph.FOOT,
       ) { wantedRoute != id }
@@ -74,9 +89,9 @@ class NidoStreetsModule : Module() {
       )
     }.runOnQueue(streetScope)
 
-    AsyncFunction("searchStreets") { path: String, query: String, from: List<Double>?, limit: Int ->
+    AsyncFunction("searchStreets") { pack: String, query: String, from: List<Double>?, limit: Int ->
       val collator = Collator.getInstance()
-      val hits = engineFor(path).searchStreets(
+      val hits = engineFor(pack).searchStreets(
         query,
         from?.getOrNull(0) ?: Double.NaN,
         from?.getOrNull(1) ?: Double.NaN,
@@ -93,12 +108,13 @@ class NidoStreetsModule : Module() {
     }.runOnQueue(streetScope)
 
     /** Una imagen del mapa lista para enseñar, o null si el pack no la trae. */
-    AsyncFunction("tile") { path: String, z: Int, x: Int, row: Int -> readTile(path, z, x, row) }.runOnQueue(tileScope)
+    AsyncFunction("tile") { pack: String, z: Int, x: Int, row: Int -> readTile(pack, z, x, row) }.runOnQueue(tileScope)
 
-    /** Suelta la memoria y los ficheros de un pack que se cierra. */
-    AsyncFunction("close") { path: String ->
-      if (engine?.first == path) engine = null
-      synchronized(tileDbs) { tileDbs.remove(path) }?.close()
+    /** Suelta la memoria y los ficheros de una apertura que se cierra; las demás siguen con lo suyo. */
+    AsyncFunction("close") { pack: String ->
+      synchronized(packs) { packs.remove(pack) }
+      if (engine?.first == pack) engine = null
+      synchronized(tileDbs) { tileDbs.remove(pack) }?.close()
       true
     }.runOnQueue(streetScope)
 
@@ -111,19 +127,24 @@ class NidoStreetsModule : Module() {
         tileDbs.values.forEach { it.close() }
         tileDbs.clear()
       }
+      synchronized(packs) { packs.clear() }
     }
   }
 
-  private fun engineFor(path: String): StreetEngine {
-    engine?.let { if (it.first == path) return it.second }
+  /** El fichero de una apertura viva, o null si ya se cerró. */
+  private fun pathOf(pack: String): String? = synchronized(packs) { packs[pack] }
+
+  private fun engineFor(pack: String): StreetEngine {
+    engine?.let { if (it.first == pack) return it.second }
     engine = null // la anterior se suelta antes de montar otra
+    val path = requireNotNull(pathOf(pack)) { "map pack closed" }
     val db = openDb(path)
     val graph = try {
       StreetGraph.decode { part -> readPart(db, part) }
     } finally {
       db.close()
     }
-    return StreetEngine(graph).also { engine = path to it }
+    return StreetEngine(graph).also { engine = pack to it }
   }
 
   private fun openDb(path: String): SQLiteDatabase = SQLiteDatabase.openDatabase(
@@ -153,8 +174,11 @@ class NidoStreetsModule : Module() {
     return out
   }
 
-  private fun readTile(path: String, z: Int, x: Int, row: Int): String? {
-    val db = synchronized(tileDbs) { tileDbs.getOrPut(path) { openDb(path) } }
+  private fun readTile(pack: String, z: Int, x: Int, row: Int): String? {
+    // Una apertura ya cerrada no abre otra conexión que nadie cerraría.
+    val db = synchronized(tileDbs) {
+      tileDbs[pack] ?: (pathOf(pack) ?: return null).let { openDb(it).also { db -> tileDbs[pack] = db } }
+    }
     val png = db.rawQuery(
       "SELECT tile_data FROM tiles WHERE zoom_level = $z AND tile_column = $x AND tile_row = $row AND length(tile_data) <= $MAX_TILE_BYTES",
       null,

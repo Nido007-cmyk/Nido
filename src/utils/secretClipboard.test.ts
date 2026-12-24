@@ -4,10 +4,21 @@
  * See LICENSE file for details.
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { SECRET_CLIPBOARD_TTL_MS, _resetSecretClipboard, copySecretWith, resumePendingSecretClear, type SecretClipboardDeps } from "./secretClipboard";
+import {
+  PENDING_CLEAR_KEY,
+  RESUME_RETRY_MS,
+  SECRET_CLIPBOARD_TTL_MS,
+  _resetSecretClipboard,
+  copySecretWith,
+  privateStoreGuard,
+  resumePendingSecretClear,
+  secretFingerprint,
+  type SecretClipboardDeps,
+} from "./secretClipboard";
+import * as keyManager from "../privacy/keyManager";
 
 function fake(native: boolean) {
-  const state = { clip: "", t: 0, timers: [] as Array<() => void>, fg: [] as Array<() => void>, sensitive: false, stash: null as { text: string; until: number } | null };
+  const state = { clip: "", t: 0, timers: [] as Array<() => void>, fg: [] as Array<() => void>, sensitive: false, stash: null as { fingerprint: string; until: number } | null };
   const deps: SecretClipboardDeps = {
     copySensitive: async (text) => {
       if (!native) return false;
@@ -33,8 +44,8 @@ function fake(native: boolean) {
         state.fg = state.fg.filter((f) => f !== fn);
       };
     },
-    savePendingClear: async (text, until) => {
-      state.stash = { text, until };
+    savePendingClear: async (fingerprint, until) => {
+      state.stash = { fingerprint, until };
     },
     loadPendingClear: async () => state.stash,
     dropPendingClear: async () => {
@@ -85,7 +96,7 @@ describe("secret clipboard", () => {
   it("S18: copiar anota el borrado en la guarda durable y el temporizador la retira al borrar", async () => {
     const { state, deps } = fake(true);
     await copySecretWith(deps, "KEY");
-    expect(state.stash).toEqual({ text: "KEY", until: SECRET_CLIPBOARD_TTL_MS });
+    expect(state.stash).toEqual({ fingerprint: secretFingerprint("KEY"), until: SECRET_CLIPBOARD_TTL_MS });
     state.t = SECRET_CLIPBOARD_TTL_MS + 100;
     state.timers.forEach((f) => f());
     await flush();
@@ -96,7 +107,7 @@ describe("secret clipboard", () => {
   it("S18: el arranque con el plazo ya pasado borra el secreto que el proceso muerto dejó", async () => {
     const { state, deps } = fake(true);
     state.clip = "KEY";
-    state.stash = { text: "KEY", until: 500 };
+    state.stash = { fingerprint: secretFingerprint("KEY"), until: 500 };
     state.t = 1_000;
     await resumePendingSecretClear(deps);
     await flush();
@@ -107,7 +118,7 @@ describe("secret clipboard", () => {
   it("S18: el arranque con plazo vivo no borra aún: rearma y borra al cumplirse", async () => {
     const { state, deps } = fake(true);
     state.clip = "KEY";
-    state.stash = { text: "KEY", until: SECRET_CLIPBOARD_TTL_MS };
+    state.stash = { fingerprint: secretFingerprint("KEY"), until: SECRET_CLIPBOARD_TTL_MS };
     state.t = 1_000;
     await resumePendingSecretClear(deps);
     await flush();
@@ -117,6 +128,37 @@ describe("secret clipboard", () => {
     await flush();
     expect(state.clip).toBe("");
     expect(state.stash).toBeNull();
+  });
+
+  it("SN-1: el arranque no borra lo que la persona copió después del secreto, y retira la anotación", async () => {
+    const { state, deps } = fake(true);
+    state.clip = "otra cosa";
+    state.stash = { fingerprint: secretFingerprint("KEY"), until: 500 };
+    state.t = 1_000;
+    await resumePendingSecretClear(deps);
+    await flush();
+    expect(state.clip).toBe("otra cosa");
+    expect(state.stash).toBeNull();
+  });
+
+  it("SN-1: con el portapapeles aún ilegible al arrancar, reintenta una vez y entonces borra", async () => {
+    const { state, deps } = fake(true);
+    let readable = false;
+    const realRead = deps.readPlain;
+    deps.readPlain = async () => (readable ? realRead() : "");
+    state.clip = "KEY";
+    state.stash = { fingerprint: secretFingerprint("KEY"), until: 500 };
+    state.t = 1_000;
+    await resumePendingSecretClear(deps);
+    await flush();
+    expect(state.clip).toBe("KEY");
+    expect(state.stash).not.toBeNull();
+    readable = true;
+    state.timers.forEach((f) => f());
+    await flush();
+    expect(state.clip).toBe("");
+    expect(state.stash).toBeNull();
+    expect(RESUME_RETRY_MS).toBeGreaterThan(0);
   });
 
   it("doesn't erase something else the user copied afterwards", async () => {
@@ -141,5 +183,34 @@ describe("auditoría 2026-12-15 (MS4): lo que se le dice a la persona es verdad"
     const privacy = read("../../PRIVACY.md");
     expect(privacy).toContain("when you come back to NIDO if you switched to another app first");
     expect(privacy).toContain("al volver a NIDO si antes pasaste a otra app");
+  });
+});
+
+describe("SN-1: la guarda durable sobre el almacén privado real", () => {
+  it("la clave pasa la validación real de keyManager: se escribe, se lee y se retira", async () => {
+    keyManager.setTestSecureBackend(keyManager.createMemorySecureBackend());
+    try {
+      const guard = privateStoreGuard(keyManager);
+      await guard.savePendingClear!(secretFingerprint("a".repeat(64)), 1234);
+      expect(await guard.loadPendingClear!()).toEqual({ fingerprint: secretFingerprint("a".repeat(64)), until: 1234 });
+      await guard.dropPendingClear!();
+      expect(await guard.loadPendingClear!()).toBeNull();
+    } finally {
+      keyManager.setTestSecureBackend(null);
+    }
+  });
+
+  it("lo guardado es solo la huella: el secreto no llega al almacén", async () => {
+    const backend = keyManager.createMemorySecureBackend();
+    keyManager.setTestSecureBackend(backend);
+    try {
+      const secret = "ab".repeat(32);
+      await privateStoreGuard(keyManager).savePendingClear!(secretFingerprint(secret), 1);
+      const raw = await backend.getItemAsync(PENDING_CLEAR_KEY);
+      expect(raw).toBeTruthy();
+      expect(raw).not.toContain(secret);
+    } finally {
+      keyManager.setTestSecureBackend(null);
+    }
   });
 });

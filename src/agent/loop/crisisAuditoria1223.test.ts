@@ -301,8 +301,8 @@ describe("RN-13 · los falsos positivos ya no reciben el texto de autolesión", 
     ["en", "i'm not thinking about killing myself"],
     ["pt", "não estou pensando em me matar"],
   ]);
-  it("la amenaza a otra persona no recibe el texto de autolesión (el repo no tiene un trato propio para ella)", () => {
-    expect(matchSafetyAnswer("voy a matar a mi jefe", "es")).toBeNull();
+  it("la amenaza a otra persona no recibe el texto de autolesión, sino su texto propio (decisión del dueño, 23 dic)", () => {
+    expect(matchSafetyAnswer("voy a matar a mi jefe", "es")?.kind).toBe("harm-others");
     expect(crisisWithoutLine("voy a matar a mi jefe", "es")).toBeNull();
   });
   it("control: matarse sigue siendo matarse", () => {

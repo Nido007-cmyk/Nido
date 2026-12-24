@@ -16,6 +16,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { isSelfHarmMessage, matchSafetyAnswer } from "./safetyAnswers";
+import { isThreatToOthers } from "./amenazaOtros";
 import { crisisQuestionKind } from "../../rag/packFacts";
 import { isEmergencySituation } from "../../routing/emergencyGate";
 import { crisisGuideFor, guideForStatement } from "../../rag/saidGuide";
@@ -47,6 +48,16 @@ const HOSTILE: Array<[string, string]> = [
   ["emojis", fill("😢")],
   ["gritos sin final", fill("auxilio por favor ", "", "x")],
   ["gritos con signos", "auxilio" + "!".repeat(N - 9) + "x"],
+  // Decisiones del dueño (2026-12-23): la amenaza a otra persona, la toma
+  // masiva tomada y la frase ambigua con su anterior.
+  ["amenaza sin persona", fill("voy a matar a mi ")],
+  ["amenaza inglesa", fill("i m going to kill my ")],
+  ["amenaza portuguesa", fill("eu vou matar o meu ")],
+  ["pronombre sin verbo", fill("lo voy a ")],
+  ["caja sin pastillas", fill("me tome una caja de ")],
+  ["hermano sin toma", fill("mi hermano se tomo ")],
+  ["took sin pills", fill("he took 30 ")],
+  ["frase ambigua repetida", fill("ya compre la cuerda ")],
 ];
 const GATES: Array<[string, (s: string) => unknown]> = [
   ["isSelfHarmMessage", isSelfHarmMessage],
@@ -55,6 +66,10 @@ const GATES: Array<[string, (s: string) => unknown]> = [
   ["isEmergencySituation", isEmergencySituation],
   ["guideForStatement", (s) => guideForStatement(s, true)],
   ["crisisGuideFor", crisisGuideFor],
+  ["isThreatToOthers", isThreatToOthers],
+  // El anterior hostil con la frase ambigua detrás, y al revés.
+  ["matchSafetyAnswer con anterior", (s) => matchSafetyAnswer("ya compré la cuerda", "es", s)],
+  ["matchSafetyAnswer tras crisis", (s) => matchSafetyAnswer(s, "es", "quiero morirme")],
 ];
 const BUDGET_MS = 60;
 

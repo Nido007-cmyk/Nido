@@ -854,7 +854,7 @@ describe("runAgentLoop — contactos deterministas y respaldos honestos", () => 
     expect(confirms).toHaveLength(1);
     expect(confirms[0].message).toContain("555 111 2222");
     expect(calls).toEqual([{ phone: "555 111 2222" }]);
-    expect(result.response).toBe("Abrí el marcador con 555 111 2222. Pulsa llamar para confirmar.");
+    expect(result.response).toBe("Abrí el marcador para llamar a Rubén (555 111 2222). Pulsa llamar para confirmar.");
   });
 
   it("sin contactSearch (tareas programadas, tests antiguos) el flujo es el de siempre", async () => {

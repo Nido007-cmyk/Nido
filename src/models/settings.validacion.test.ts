@@ -337,4 +337,13 @@ describe("pieza 4 · región, registros y legados", () => {
       appVersion: "0.1.128",
     });
   });
+
+  it("whisperSlow (VN-13): solo pasa un registro con la lista de modelos en texto", async () => {
+    seed({ whisperSlow: { ids: "whisper-small", appVersion: "0.1.157" } });
+    await expect(settings.getWhisperSlow()).resolves.toBeNull();
+    seed({ whisperSlow: { ids: [3], appVersion: "0.1.157" } });
+    await expect(settings.getWhisperSlow()).resolves.toBeNull();
+    seed({ whisperSlow: { ids: ["whisper-small"], appVersion: "0.1.157" } });
+    await expect(settings.getWhisperSlow()).resolves.toEqual({ ids: ["whisper-small"], appVersion: "0.1.157" });
+  });
 });
