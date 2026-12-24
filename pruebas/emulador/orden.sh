@@ -1,5 +1,5 @@
-# cap160es-160201
-[ "$GITHUB_SHA" = "4afe57761f1178a6ddfc9b5f10aef1f628868e15" ] || { echo 'orden de otra tablet'; exit 0; }
+# cap160en-160221
+[ "$GITHUB_SHA" = "ca65cf28466ed98fd90c1ab0871579aafd990cac" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -167,7 +167,7 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 # Permitir capturas (la app las bloquea por defecto) y comprobar con una foto
-LG='es'
+LG='en'
 vuelve(); time.sleep(2)
 pestana('ajustes'); arriba(3); escribe(dict(en='screenshots',es='capturas')[LG]); time.sleep(2)
 if teclado(): sh('input','keyevent','111'); time.sleep(1)
@@ -182,4 +182,4 @@ toca('Clear the search',calla=True); toca('Borrar la búsqueda',calla=True); pes
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cap160es-160201')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cap160en-160221')" 2>&1 | tail -3
