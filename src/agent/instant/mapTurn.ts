@@ -16,7 +16,7 @@ import { bearingDeg, distanceM, nearestPlaces, type Place } from "../../maps/pla
 import { orderHits, searchScored } from "../../maps/search";
 import type { CatalogModel } from "../../models/manifest";
 import { howFarFrom } from "./apart";
-import { mapFailText, placeLine, readMapQuestion, type FoundPlace, type MapFail, type MapQuestion } from "./mapQuestion";
+import { headingText, mapFailText, placeLine, readMapQuestion, type FoundPlace, type MapFail, type MapQuestion } from "./mapQuestion";
 import { tr, type InstantCtx, type Lang } from "./text";
 
 /** La respuesta y, si la hay, a dónde lleva el botón «Ver en el mapa». */
@@ -37,6 +37,8 @@ export interface MapDeps {
   /** «Farmacia», «Hospital»: el nombre de la clase en el idioma de la respuesta. */
   label(poi: string, l: Lang): string;
   mapName(asset: CatalogModel, l: Lang): string;
+  /** Una lectura de la brújula: rumbo del borde de arriba, verdadero si hubo ubicación para corregirlo. */
+  heading?(): Promise<{ ok: true; deg: number; shaky: boolean } | { ok: false; why: "no-compass" | "timeout" }>;
 }
 
 const FEW = 3;
@@ -113,6 +115,13 @@ const seeMap = (l: Lang, plural = false): string =>
 export async function answerMapQuestion(q: MapQuestion, deps: MapDeps): Promise<MapAnswer> {
   const l = q.lang;
   if (q.kind === "open") return { lang: l, text: tr(l, "Aquí tienes el mapa y la brújula. Funcionan sin internet.", "Here are the map and the compass. They work without internet.", "Aqui estão o mapa e a bússola. Funcionam sem internet."), map: { at: null }, open: true };
+  if (q.kind === "heading") {
+    const r = deps.heading ? await deps.heading() : ({ ok: false, why: "no-compass" } as const);
+    if (r.ok) return { lang: l, text: headingText(q.want, r.deg, r.shaky, l), map: { at: null } };
+    if (r.why === "no-compass")
+      return { lang: l, text: tr(l, "Este aparato no tiene brújula, así que no sé hacia dónde miras. De día ayuda el sol: sale por el este y se pone por el oeste.", "This device has no compass, so I can't tell which way you're facing. In daytime the sun helps: it rises in the east and sets in the west.", "Este aparelho não tem bússola, então não sei para onde você está olhando. De dia o sol ajuda: nasce no leste e se põe no oeste.") };
+    return { lang: l, text: tr(l, "La brújula no respondió a tiempo. Ábrela en «Mapa y brújula», en el menú del chat.", "The compass didn't answer in time. Open it in “Map and compass”, in the chat menu.", "A bússola não respondeu a tempo. Abra em «Mapa e bússola», no menu do chat."), map: { at: null } };
+  }
   const where = await deps.locate();
   if (!where.ok) return { lang: l, text: mapFailText(where.why, l) };
   const at = { lat: where.lat, lon: where.lon };

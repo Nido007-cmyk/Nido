@@ -26,6 +26,7 @@ const holder = {
   importCalls: [] as any[],
   pickedFiles: null as any[] | null,
   nextImportResult: null as any,
+  saved: [] as Array<{ name: string; text: string }>,
 };
 
 jest.mock("../services/documentImporter", () => ({
@@ -36,6 +37,7 @@ jest.mock("../services/documentImporter", () => ({
     return holder.nextImportResult;
   },
   exportCollection: async () => {},
+  readCollectionText: async () => holder.saved,
   listCustomCollections: async () => holder.collections,
   setCustomCollectionActive: async () => {},
   deleteCustomCollection: async () => {},
@@ -119,6 +121,7 @@ beforeEach(() => {
   holder.importCalls = [];
   holder.pickedFiles = null;
   holder.nextImportResult = null;
+  holder.saved = [];
 });
 
 describe("H-11: la tarjeta lee los avisos persistidos", () => {
@@ -256,5 +259,27 @@ describe("L-14 (gemela de R15 H-3): la línea del aviso de truncación", () => {
     // Hoy la razón no tiene línea: el grupo caería en la
     // cadena de «sin texto», que miente sobre lo que pasó.
     await view.findByText(/30\/45/);
+  });
+});
+
+describe("leer el texto guardado (idea de BOAR, ficha 776)", () => {
+  it("«Leer» abre el texto de cada documento con su nombre, y «Cerrar» lo quita", async () => {
+    holder.saved = [
+      { name: "mixto.pdf", text: "Receta del lunes." },
+      { name: "notas.txt", text: "Llamar a la clínica." },
+    ];
+    await render(<PersonalDocumentsManager />);
+    fireEvent.press(await screen.findByText("Leer"));
+    expect(await screen.findByText("Receta del lunes.")).toBeTruthy();
+    expect(screen.getByText("notas.txt")).toBeTruthy();
+    expect(screen.getByText("Llamar a la clínica.")).toBeTruthy();
+    fireEvent.press(screen.getByText("Cerrar"));
+    await waitFor(() => expect(screen.queryByText("Receta del lunes.")).toBeNull());
+  });
+
+  it("si no guardó texto, lo dice", async () => {
+    await render(<PersonalDocumentsManager />);
+    fireEvent.press(await screen.findByText("Leer"));
+    expect(await screen.findByText("Esta importación no guardó texto.")).toBeTruthy();
   });
 });

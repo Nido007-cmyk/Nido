@@ -42,10 +42,16 @@ class StreetEngine(val graph: StreetGraph) {
   /** [cancelled] se consulta cada 4.096 cruces: una ruta nueva no espera a la vieja. */
   fun route(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, mode: Int, cancelled: () -> Boolean = { false }): Result {
     // Primero lo cercano; si de ahí no se puede salir o llegar, un poco más lejos.
+    // Si cerca no hay calle, también se mira más lejos (un aeropuerto tiene su
+    // punto en medio, lejos de la calle de coches). Fuera de la red solo si
+    // tampoco lejos hay calle. Igual que routeBetween en routing.ts.
     for (widen in 0..1) {
       val a = graph.snaps(fromLat, fromLon, mode, if (widen == 0) 300.0 else 800.0, if (widen == 0) 4 else 24)
       val b = graph.snaps(toLat, toLon, mode, if (widen == 0) 400.0 else 1000.0, if (widen == 0) 4 else 24)
-      if (widen == 0 && (a.isEmpty() || b.isEmpty())) return empty(Status.OFF_NETWORK)
+      if (a.isEmpty() || b.isEmpty()) {
+        if (widen == 1) return empty(Status.OFF_NETWORK)
+        continue
+      }
       val r = search(a, b, toLat, toLon, mode, cancelled)
       if (r.status != Status.NO_ROUTE) return r
     }

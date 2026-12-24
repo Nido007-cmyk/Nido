@@ -29,7 +29,8 @@ import { semanticDanger } from "../../services/semanticDanger";
 import { emergencyTurnOutcome, gatePreemptsDeepResearch, healthSafeProvenance, healthSafeText, isEmergencySituation, isHealthQuestion, noSourcesOutcome, shouldSubstituteSafeText } from "../../routing/emergencyGate";
 import type { TaskType } from "../../routing/types";
 import { MODEL_CATALOG } from "../../models/manifest";
-import { getChosenEmergencyRegion, getPersonalityId, getCustomSystemPrompt, getMaxTokens, getReadAloudEnabled, getAdaptiveRoutingEnabled } from "../../models/settings";
+import { getChosenEmergencyRegion, getPersonalityId, getCustomSystemPrompt, getMaxTokens, getReadAloudEnabled, getAdaptiveRoutingEnabled, getChatCreativity } from "../../models/settings";
+import { answerSampling, DEFAULT_CREATIVITY } from "../../models/creativity";
 import { runDeepResearch, ResearchProgress } from "../../services/orchestrator";
 import { runAdaptiveChat } from "../../services/adaptiveChat";
 import { speakAloud } from "../../voice/tts";
@@ -1363,7 +1364,14 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // penalización: bucle «las aluminosas, las aluminosas…».
           // El nombre que la biblioteca no trae pide lo mismo que una fuente: no inventar.
           const absent = noSources && (await (await import("../../rag/essentialsLookup")).noSourcesNote(query, uiLang));
-          const sampling = { samplingPreset: c.length > 0 || typeof absent === "string" ? ("factual" as const) : ("chat" as const) };
+          // BOAR #169: la creatividad de Ajustes solo entra en la charla sin fuentes.
+          let creativity = DEFAULT_CREATIVITY;
+          try {
+            creativity = await getChatCreativity();
+          } catch {
+            // silencio-justificado: sin ajustes legibles, la creatividad de fábrica
+          }
+          const sampling = answerSampling(c.length > 0 || typeof absent === "string" ? "factual" : "chat", creativity);
           // R-01 (ronda física 0.1.68): el presupuesto se calcula ANTES de
           // ensamblar y llega a las dos vías. Antes esta ruta llamaba sin
           // `budget` y el único control era la aserción final: con una
