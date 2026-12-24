@@ -15,15 +15,19 @@ const APK = "0fc4caba0013fd908fcf8e3d69999a878555cfd73bd1dd494fd65e07c6818167";
 const PC = "6ecab042bec2e986865f3b095e3bcabdf86c25780600fcc9118e0af87d9074df";
 const OLD = "0eceae0faa5a97a7f853a6677066bb90d726a926aa040c82adec2eddaa34b8a9";
 
-const mobileReadme = (v, pc) =>
+// M-08 (2026-12-21): el README del móvil enlaza la página de versiones
+// del PC, no una release concreta. `pcTag` reproduce el enlace viejo.
+const mobileReadme = (v, pcTag) =>
   `<a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v${v}-alpha"><img src="https://img.shields.io/badge/version-${v}--alpha-3A563F"></a>\n` +
   `[v${v}-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v${v}-alpha)\n` +
-  `[v${pc}-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v${pc}-alpha)\n`;
+  (pcTag
+    ? `[v${pcTag}-alpha](https://github.com/Nido007-cmyk/Nido008/releases/tag/v${pcTag}-alpha)\n`
+    : `[releases page of the PC repository](https://github.com/Nido007-cmyk/Nido008/releases)\n`);
 
 describe("repo del móvil (modo CI)", () => {
   const good = {
-    "README.md": mobileReadme("0.1.142", "0.1.4"),
-    "README.es.md": mobileReadme("0.1.142", "0.1.4"),
+    "README.md": mobileReadme("0.1.142"),
+    "README.es.md": mobileReadme("0.1.142"),
     "ARCHITECTURE.md": "today (version 0.1.142). For",
     "ARCHITECTURE.es.md": "hoy (versión 0.1.142). Para",
   };
@@ -37,22 +41,27 @@ describe("repo del móvil (modo CI)", () => {
     expect(p).toContain("README.md: no enlaza la release v0.1.142-alpha");
     expect(p).toContain("README.md: la insignia no dice 0.1.142-alpha");
     expect(p).toContain("README.md: enlaza releases anteriores del móvil (0.1.141)");
-    expect(p).toContain("README.md: enlaza releases anteriores del PC (0.1.2)");
+    expect(p).toContain("README.md: enlaza una release concreta del PC (0.1.2), no su página de versiones");
+    expect(p).toContain("README.md: no enlaza la página de versiones del PC");
     expect(p).toContain("ARCHITECTURE.es.md: dice versión 0.1.141, la vigente es 0.1.142");
   });
 });
 
 describe("README del PC (cierre de la publicación)", () => {
-  const pcReadme = (v, sha, mobile) =>
+  // P-07 (2026-12-21): el README del PC enlaza la página de versiones del
+  // móvil, no una release concreta. `mobileTag` reproduce el enlace viejo.
+  const pcReadme = (v, sha, mobileTag) =>
     `<a href="https://github.com/Nido007-cmyk/Nido008/releases/tag/v${v}-alpha">badge</a>\n` +
     `Download nido-pc.Windows.${v}.x64.exe\n${sha}\n` +
-    `[v${mobile}-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v${mobile}-alpha)\n`;
+    (mobileTag
+      ? `[v${mobileTag}-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v${mobileTag}-alpha)\n`
+      : `[releases page of the mobile repository](https://github.com/Nido007-cmyk/Nido/releases)\n`);
   it("al día: sin problemas", () => {
-    const r = reader({ "README.md": pcReadme("0.1.4", PC, "0.1.142"), "README.es.md": pcReadme("0.1.4", PC, "0.1.142") });
+    const r = reader({ "README.md": pcReadme("0.1.4", PC), "README.es.md": pcReadme("0.1.4", PC) });
     expect(checkPcReadmes(r, { mobileVersion: "0.1.142", pcVersion: "0.1.4", pcSha256: PC })).toEqual([]);
   });
   it("A-1: insignia, instalador y huella de la 0.1.2, y enlace al móvil 0.1.141", () => {
-    const r = reader({ "README.md": pcReadme("0.1.2", OLD, "0.1.141"), "README.es.md": pcReadme("0.1.4", PC, "0.1.142") });
+    const r = reader({ "README.md": pcReadme("0.1.2", OLD, "0.1.141"), "README.es.md": pcReadme("0.1.4", PC) });
     const p = checkPcReadmes(r, { mobileVersion: "0.1.142", pcVersion: "0.1.4", pcSha256: PC });
     expect(p).toEqual([
       "PC README.md: no enlaza la release v0.1.4-alpha",
@@ -61,8 +70,8 @@ describe("README del PC (cierre de la publicación)", () => {
       "PC README.md: nombra instaladores anteriores (0.1.2)",
       "PC README.md: no imprime la huella 6ecab042bec2… del instalador vigente",
       "PC README.md: imprime otras huellas (0eceae0faa5a…)",
-      "PC README.md: enlaza releases anteriores del móvil (0.1.141)",
-      "PC README.md: no enlaza la release del móvil v0.1.142-alpha",
+      "PC README.md: enlaza una release concreta del móvil (0.1.141), no su página de versiones",
+      "PC README.md: no enlaza la página de versiones del móvil",
     ]);
   });
 });
