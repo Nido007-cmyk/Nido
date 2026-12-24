@@ -762,7 +762,7 @@
     "numberConflict": "One figure in the answer does not match the source, which says: “{{source}}”"
   },
   "promptIdeasCarousel": {
-    "title": "Try asking",
+    "title": "Prompt Ideas",
     "dontShowAgain": "Don't show again",
     "items": [
       {
@@ -778,7 +778,7 @@
         "prompt": "I want to understand how photosynthesis works. Explain it step by step with examples of plants I know."
       },
       {
-        "category": "Organize my day",
+        "category": "Plan my week",
         "prompt": "Help me plan my week: I work 9 to 6, want to exercise 3 times and spend time with family. Suggest a realistic schedule."
       },
       {

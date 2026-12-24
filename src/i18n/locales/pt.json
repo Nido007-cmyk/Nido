@@ -575,7 +575,7 @@
     "toneChanged": "Tom: {{tone}}",
     "modelDownloadComplete": "Transferência de \"{{label}}\" concluída",
     "drawerItems": {
-      "prompts": "Ideias de Prompts",
+      "prompts": "Ideias para perguntar",
       "myDocuments": "Meus Documentos",
       "memory": "Minha Memória",
       "settings": "Ajustes",
@@ -762,7 +762,7 @@
     "numberConflict": "Um número da resposta não coincide com a fonte, que diz: «{{source}}»"
   },
   "promptIdeasCarousel": {
-    "title": "Experimente perguntar",
+    "title": "Ideias para perguntar",
     "dontShowAgain": "Não mostrar novamente",
     "items": [
       {
@@ -778,7 +778,7 @@
         "prompt": "Quero entender como funciona a fotossíntese. Explique passo a passo com exemplos de plantas que conheço."
       },
       {
-        "category": "Organize meu dia",
+        "category": "Organize minha semana",
         "prompt": "Ajude-me a planejar minha semana: trabalho das 9 às 18, quero me exercitar 3 vezes e passar tempo com a família. Sugira um horário realista."
       },
       {
