@@ -34,13 +34,14 @@ import {
   extractCalcAction,
   extractReminderAction,
   extractTimerAction,
-  hasExplicitPastDate,
-  hasImpossibleWhen,
   parseReminderDateTime,
+  readReminderWhen,
   reminderMissingText,
   stripDateWords,
   takeDstNote,
+  whenProblem,
   type DstNote,
+  type InvalidWhen,
 } from "./actionRouter";
 import type { ReminderRepeat } from "../memory/reminderRepeat";
 import { extractImplicitFact, extractPeople, extractRememberFact } from "./rememberRouter";
@@ -122,7 +123,7 @@ export type ToolAction =
   | { kind: "reminderOfferCreate"; range: "today" | "tomorrow" | null; lang: RouterLang }
   | { kind: "reminderFill"; text: string; dueAt: string; lang: RouterLang; repeat?: ReminderRepeat | null }
   | { kind: "calendarList"; from: string; to: string; label: CalendarRange; lang: RouterLang; rangeText?: string }
-  | { kind: "calendarCreate"; title: string; start: string | null; end?: string | null; invalidWhen?: boolean; dstNote?: DstNote; lang: RouterLang }
+  | { kind: "calendarCreate"; title: string; start: string | null; end?: string | null; invalidWhen?: boolean; invalidReason?: InvalidWhen; nextYear?: number; dstNote?: DstNote; lang: RouterLang }
   | { kind: "nidoSend"; to: string; text: string | null; lang: RouterLang }
   | { kind: "nidoInbox"; lang: RouterLang }
   | { kind: "nidoCode"; lang: RouterLang }
@@ -1011,7 +1012,9 @@ const CAL_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: /^(?:put|add)\s+(.+?\s+(?:on|to|in)\s+(?:my|the)\s+(?:calendar|agenda|schedule)\s+(?!of\b|in\b|for the\b).+)$/i, lang: "en" },
   { re: /^(?:pon|agrega|a[ñn]ade|apunta|anota)\s+(.+?\s+en\s+(?:el|mi|la)\s+(?:calendario|agenda)\s+(?!del?\b).+)$/i, lang: "es" },
   { re: /^(?:coloca|coloque|p[õo]e|adiciona|adicione|bota)\s+(.+?\s+(?:no|na)\s+(?:meu\s+|minha\s+)?(?:calend[aá]rio|agenda)\s+(?!d[aeo]s?\b).+)$/i, lang: "pt" },
-  { re: new RegExp(`^${POLITE}(?:ag[eé]ndame|agenda|crea(?: un)? evento|crea una cita|a[ñn]ade (?:un |una )?(?:evento|cita)|agrega (?:un |una )?(?:evento|cita)|pon en (?:mi |el )?calendario)(?: (?:al|en (?:mi|el)) calendario)?(?::)?\\s+(.+)$`, "is"), lang: "es" },
+  // IN-13 (auditoría 2026-12-23): «agenda uma reunião…» es portugués
+  // (el artículo lo dice); la regla de abajo lo recoge con su idioma.
+  { re: new RegExp(`^${POLITE}(?:ag[eé]ndame|agenda(?!\\s+(?:um|uma)\\s)|crea(?: un)? evento|crea una cita|a[ñn]ade (?:un |una )?(?:evento|cita)|agrega (?:un |una )?(?:evento|cita)|pon en (?:mi |el )?calendario)(?: (?:al|en (?:mi|el)) calendario)?(?::)?\\s+(.+)$`, "is"), lang: "es" },
   // 0.1.35 (barrido de paridad): «agrega una reunión el lunes a las 9» y
   // «adiciona uma reunião segunda às 9» (el inglés ya casaba).
   { re: new RegExp(`^${POLITE}(?:agrega|a[ñn]ade|pon|crea)\\s+(?:una?\\s+)?((?:reuni[oó]n|cita|llamada|junta)\\s+.+)$`, "is"), lang: "es" },
@@ -1023,7 +1026,7 @@ const CAL_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   // «create a meeting…» daba null mientras «create an event» sí vivía.
   { re: new RegExp(`^${POLITE}(?:add|create)\\s+(?:a|an)\\s+((?:meeting|call|appointment|event)\\s+.+)$`, "is"), lang: "en" },
   { re: new RegExp(`^${POLITE}(?:marca|marque|agenda)\\s+(?:uma\\s+|um\\s+)?((?:reuni[aã]o|consulta|encontro|compromisso)\\s+.+)$`, "is"), lang: "pt" },
-  { re: new RegExp(`^${POLITE}(?:agende|marca um compromisso|marque um compromisso|cria um evento|crie um evento|adiciona um evento|adicione um evento)(?::)?\\s+(.+)$`, "is"), lang: "pt" },
+  { re: new RegExp(`^${POLITE}(?:agende|agenda(?=\\s+(?:um|uma)\\s)|marca um compromisso|marque um compromisso|cria um evento|crie um evento|adiciona um evento|adicione um evento)(?::)?\\s+(.+)$`, "is"), lang: "pt" },
 ];
 
 export function calendarRange(
@@ -1702,8 +1705,14 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     }
     // «el 31 de febrero a las 10», «mañana a las 25»: antes se creaba hoy a
     // las 10 o se preguntaba «¿para cuándo?» con la hora en el título.
-    const invalidWhen = hasImpossibleWhen(rest) || hasExplicitPastDate(rest, now);
-    const start = invalidWhen ? null : parseReminderDateTime(rest, now);
+    // Auditoría 2026-12-23: con la causa, para decirla (hoy a una hora ya
+    // pasada, un día de la semana que no casa, otra zona horaria…).
+    const problem = whenProblem(rest, now);
+    const reading = problem ? null : readReminderWhen(rest, now);
+    const invalidReason: InvalidWhen | null = problem ?? (reading?.problem ? { kind: reading.problem, ...reading.detail } : null);
+    const invalidWhen = invalidReason !== null;
+    const start = invalidWhen ? null : (reading?.iso ?? null);
+    const nextYear = reading?.nextYear;
     // Pruebas adversarias del 2026-11-03: «agenda una cita con el
     // dentista» titulaba el evento «el dentista». El sustantivo de la cita
     // se queda («cita con el dentista», «meeting with John»); solo sale el
@@ -1731,7 +1740,7 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     }
     // "agenda de hoy", "agenda para mañana": es una consulta, no un evento.
     if (title.length < 3 || /^(de|del|para|for|of)$/i.test(title)) return null;
-    if (invalidWhen) return { kind: "calendarCreate", title, start: null, invalidWhen: true, lang };
+    if (invalidWhen) return { kind: "calendarCreate", title, start: null, invalidWhen: true, invalidReason: invalidReason ?? undefined, lang };
     let startFixed = start;
     // «cena el sábado a las 9»: una comida de noche sin «de la mañana» es
     // de noche (antes, las 9:00).
@@ -1754,10 +1763,11 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     }
     // ROMPER F2-6: la nota del hueco/solape de DST viaja con el evento.
     const dstNote = start && startFixed === start ? (takeDstNote(start) ?? undefined) : undefined;
-    if (startFixed !== start) return end ? { kind: "calendarCreate", title, start: startFixed, end, lang } : { kind: "calendarCreate", title, start: startFixed, lang };
+    const yearNote = nextYear ? { nextYear } : {};
+    if (startFixed !== start) return end ? { kind: "calendarCreate", title, start: startFixed, end, ...yearNote, lang } : { kind: "calendarCreate", title, start: startFixed, ...yearNote, lang };
     return end
-      ? { kind: "calendarCreate", title, start, end, dstNote, lang }
-      : { kind: "calendarCreate", title, start, dstNote, lang };
+      ? { kind: "calendarCreate", title, start, end, dstNote, ...yearNote, lang }
+      : { kind: "calendarCreate", title, start, dstNote, ...yearNote, lang };
   }
 
   for (const { re, lang } of OPEN_LINK_RE) {
@@ -1871,6 +1881,15 @@ type Key =
   | "timerSet"
   | "timerOutOfRange"
   | "calInvalidWhen"
+  | "whenPast"
+  | "whenNeedTime"
+  | "whenWeekdayMismatch"
+  | "whenWeekdayMismatchNoDay"
+  | "whenZone"
+  | "whenVague"
+  | "whenTooFar"
+  | "whenNextYearNote"
+  | "reminderDurationAskTime"
   | "timerLabel"
   | "factSaved"
   | "factReminderNote";
@@ -2119,6 +2138,56 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
     en: "I don't recognize that time or date (it doesn't exist or I can't read it), so I didn't create the event. Tell me again, for example: “schedule dentist on Friday at 10”.",
     pt: "Não reconheço essa hora ou data (não existe ou não a entendo), então não criei o evento. Diga de novo, por exemplo: “agende dentista sexta às 10”.",
   },
+  // Auditoría 2026-12-23 (IN-4, IN-13, I-06, I-07): cada causa por la
+  // que no se crea el aviso o el evento, dicha con su nombre. {{what}}
+  // es «el recordatorio» o «el evento» y {{example}}, una orden que sí se
+  // entiende.
+  whenPast: {
+    es: "Esa fecha u hora ya pasó, así que no he creado {{what}}. Dime otra, por ejemplo: «{{example}}».",
+    en: "That date or time has already passed, so I didn't create {{what}}. Give me another one, for example: “{{example}}”.",
+    pt: "Essa data ou hora já passou, então não criei {{what}}. Diga outra, por exemplo: “{{example}}”.",
+  },
+  whenNeedTime: {
+    es: "¿A qué hora de hoy? La hora que pongo si no me dices ninguna, las 9:00, ya pasó, así que no he creado {{what}}. Dímelo con la hora, por ejemplo: «{{exampleToday}}».",
+    en: "What time today? The time I use when you don't give one, 9:00 AM, has already passed, so I didn't create {{what}}. Tell me with the time, for example: “{{exampleToday}}”.",
+    pt: "Que horas hoje? A hora que uso quando você não diz nenhuma, 9:00, já passou, então não criei {{what}}. Diga com a hora, por exemplo: “{{exampleToday}}”.",
+  },
+  whenWeekdayMismatch: {
+    es: "El {{day}} no es {{said}}, es {{actual}}, así que no he creado {{what}}. Dime cuál de los dos quieres: el día de la semana o el número.",
+    en: "The {{day}} isn't a {{said}}, it's a {{actual}}, so I didn't create {{what}}. Tell me which one you mean: the weekday or the date.",
+    pt: "O dia {{day}} não é {{said}}, é {{actual}}, então não criei {{what}}. Diga qual dos dois você quer: o dia da semana ou o número.",
+  },
+  whenWeekdayMismatchNoDay: {
+    es: "Ese día del mes no cae en {{said}} en las próximas semanas, así que no he creado {{what}}. Dime la fecha de nuevo.",
+    en: "That date doesn't fall on a {{said}} in the coming weeks, so I didn't create {{what}}. Tell me the date again.",
+    pt: "Esse dia do mês não cai em {{said}} nas próximas semanas, então não criei {{what}}. Diga a data de novo.",
+  },
+  whenZone: {
+    es: "Solo puedo usar la hora de tu teléfono, no la de otra zona horaria, así que no he creado {{what}}. Dime la hora como la marca tu teléfono (si es la misma, repítela sin la zona).",
+    en: "I can only use your phone's time, not another time zone's, so I didn't create {{what}}. Tell me the time as your phone shows it (if it's the same, say it again without the zone).",
+    pt: "Só consigo usar a hora do seu telefone, não a de outro fuso horário, então não criei {{what}}. Diga a hora como o seu telefone mostra (se for a mesma, repita sem o fuso).",
+  },
+  whenVague: {
+    es: "¿Qué día exactamente? Con eso solo no sé cuándo, así que no he creado {{what}}. Dímelo con la fecha, por ejemplo: «{{exampleDate}}».",
+    en: "Which day exactly? That alone doesn't tell me when, so I didn't create {{what}}. Tell me with the date, for example: “{{exampleDate}}”.",
+    pt: "Que dia exatamente? Só com isso não sei quando, então não criei {{what}}. Diga com a data, por exemplo: “{{exampleDate}}”.",
+  },
+  whenTooFar: {
+    es: "Contando desde hoy llego como mucho a un año, así que no he creado {{what}}. Para más adelante, dime la fecha, por ejemplo: «{{exampleDate}}».",
+    en: "Counting from today I can go up to one year ahead, so I didn't create {{what}}. For later than that, tell me the date, for example: “{{exampleDate}}”.",
+    pt: "Contando a partir de hoje chego no máximo a um ano, então não criei {{what}}. Para mais adiante, diga a data, por exemplo: “{{exampleDate}}”.",
+  },
+  // IN-14: «tomar el antibiótico durante 7 días» sin hora.
+  reminderDurationAskTime: {
+    es: "¿A qué hora? Para avisarte durante {{days}} días necesito la hora, así que no he creado el recordatorio. Dímelo así: «recuérdame tomar el antibiótico a las 8 durante {{days}} días».",
+    en: "What time? To remind you for {{days}} days I need the time, so I didn't create the reminder. Say it like this: “remind me to take the antibiotic at 8 for {{days}} days”.",
+    pt: "Que horas? Para te lembrar durante {{days}} dias preciso da hora, então não criei o lembrete. Diga assim: “me lembre de tomar o antibiótico às 8 durante {{days}} dias”.",
+  },
+  whenNextYearNote: {
+    es: " Ojo: esa fecha ya pasó este año, así que queda para {{year}}.",
+    en: " Note: that date has already passed this year, so it's set for {{year}}.",
+    pt: " Atenção: essa data já passou este ano, então ficou para {{year}}.",
+  },
   calAskWhen: {
     es: "¿Para cuándo? Dímelo así: «agenda {{title}} el viernes a las 10».",
     en: "When? Say it like: “schedule {{title}} on Friday at 10”.",
@@ -2283,6 +2352,50 @@ export function routerMessage(key: Key, lang: RouterLang, vars: Record<string, s
   return s;
 }
 
+const WHEN_WHAT: Record<"reminder" | "event", Record<RouterLang, { what: string; example: string; exampleToday: string; exampleDate: string }>> = {
+  reminder: {
+    es: { what: "el recordatorio", example: "recuérdame mañana a las 9 llamar a Ana", exampleToday: "recuérdame hoy a las 6 de la tarde llamar a Ana", exampleDate: "recuérdame el 15 de marzo renovar el pasaporte" },
+    en: { what: "the reminder", example: "remind me tomorrow at 9 to call Ana", exampleToday: "remind me today at 6 pm to call Ana", exampleDate: "remind me on March 15 to renew my passport" },
+    pt: { what: "o lembrete", example: "me lembre amanhã às 9 de ligar para a Ana", exampleToday: "me lembre hoje às 6 da tarde de ligar para a Ana", exampleDate: "me lembre em 15 de março de renovar o passaporte" },
+  },
+  event: {
+    es: { what: "el evento", example: "agenda dentista el viernes a las 10", exampleToday: "agenda dentista hoy a las 6 de la tarde", exampleDate: "agenda dentista el 15 de marzo a las 10" },
+    en: { what: "the event", example: "schedule dentist on Friday at 10", exampleToday: "schedule dentist today at 6 pm", exampleDate: "schedule dentist on March 15 at 10" },
+    pt: { what: "o evento", example: "agende dentista sexta às 10", exampleToday: "agende dentista hoje às 6 da tarde", exampleDate: "agende dentista em 15 de março às 10" },
+  },
+};
+
+/**
+ * Auditoría 2026-12-23: el texto que dice por qué no se creó el aviso o
+ * el evento. «impossible» conserva el de siempre.
+ */
+export function invalidWhenMessage(reason: InvalidWhen | null | undefined, lang: RouterLang, kind: "reminder" | "event"): string {
+  const w = WHEN_WHAT[kind][lang];
+  const vars = { ...w };
+  switch (reason?.kind) {
+    case "past":
+      return routerMessage("whenPast", lang, vars);
+    case "needTime":
+      return routerMessage("whenNeedTime", lang, vars);
+    case "weekdayMismatch": {
+      const said = reason.said !== undefined ? DAYS[lang][reason.said] : "";
+      if (reason.actual === undefined || reason.day === undefined) return routerMessage("whenWeekdayMismatchNoDay", lang, { ...vars, said });
+      const actual = DAYS[lang][reason.actual];
+      const n = reason.day;
+      const day = lang === "en" ? `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}` : String(n);
+      return routerMessage("whenWeekdayMismatch", lang, { ...vars, said, actual, day });
+    }
+    case "zone":
+      return routerMessage("whenZone", lang, vars);
+    case "vague":
+      return routerMessage("whenVague", lang, vars);
+    case "tooFar":
+      return routerMessage("whenTooFar", lang, vars);
+    default:
+      return routerMessage(kind === "event" ? "calInvalidWhen" : "reminderInvalidWhen", lang);
+  }
+}
+
 // ------------------------------------------------- fechas sin Intl (crash)
 
 const DAYS: Record<RouterLang, string[]> = {
@@ -2318,7 +2431,15 @@ export interface NoteSummary {
   title: string;
 }
 
-const FORGET_STOP = new Set(["que", "the", "and", "por", "para", "con", "una", "uno", "los", "las", "del", "mis", "tus", "sus", "meu", "minha", "seu", "sua", "dos", "das", "com", "não", "nao", "esto", "eso", "isso", "isto", "that", "this", "your", "you", "about"]);
+const FORGET_STOP = new Set([
+  "que", "the", "and", "por", "para", "con", "una", "uno", "los", "las", "del", "mis", "tus", "sus", "meu", "minha", "seu", "sua", "dos", "das", "com", "não", "nao", "esto", "eso", "isso", "isto", "that", "this", "your", "you", "about",
+  // 2026-12-23 (tablet): «olvida cómo se llama mi perro» buscaba también
+  // «como» y «llama», y no encontraba «mi perro se llama Toby». Las
+  // palabras de pregunta y las de nombrar dicen cómo se pide, no qué
+  // recuerdo es. Si solo queda eso («olvida mi nombre»), se pide cuál.
+  "como", "cual", "cuales", "donde", "cuando", "quien", "quienes", "what", "whats", "where", "when", "who", "which", "how", "qual", "quais", "onde", "quando", "quem",
+  "llama", "llaman", "llamo", "llamaba", "nombre", "name", "named", "called", "chama", "chamo", "chamava", "nome",
+]);
 
 /**
  * «olvida todo», «forget everything», «olvida lo que te dije»: no
@@ -3236,7 +3357,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
       }
 
       case "calendarCreate": {
-        if (action.invalidWhen) return say(routerMessage("calInvalidWhen", lang));
+        if (action.invalidWhen) return say(invalidWhenMessage(action.invalidReason, lang, "event"));
         if (!action.start) return say(routerMessage("calAskWhen", lang, { title: action.title }));
         const out = await run("create_calendar_event", action.end ? { title: action.title, start: action.start, end: action.end } : { title: action.title, start: action.start });
         if (!out.ok) {
@@ -3258,7 +3379,8 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
               actual: action.dstNote.actual,
             })
           : "";
-        return say(routerMessage("calCreated", lang, { title: action.title, when }) + dstNote);
+        const yearNote = action.nextYear ? routerMessage("whenNextYearNote", lang, { year: String(action.nextYear) }) : "";
+        return say(routerMessage("calCreated", lang, { title: action.title, when }) + dstNote + yearNote);
       }
 
       case "nidoSendNoContact":

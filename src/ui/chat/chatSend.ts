@@ -14,7 +14,8 @@
 
 import { answerFromPackFacts, packCountryNames } from "../../rag/packs";
 import { crisisWithoutLine } from "../../rag/packFacts";
-import { answerFromGuide, answerFromGuideKey, coherenceSubstitute } from "../../rag/guideAnswerRun";
+import { answerFromGuide, answerFromGuideKey, coherenceSubstitute, crisisFirstAid } from "../../rag/guideAnswerRun";
+import { withFirstAid } from "../../rag/saidGuide";
 import { verifiedImportedPacks } from "../../services/packImporter";
 import { notification, NotificationFeedbackType } from "../../services/haptics";
 import { isBlankMessageText } from "./blankText";
@@ -46,7 +47,9 @@ import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsG
 import { buildToolHandlers, searchPhoneContacts } from "../../agent/tools/handlers";
 import { matchSmallTalk, smallTalkSessionTitle } from "../../agent/loop/smallTalk";
 import { leaveInBox } from "./leaveInBox";
-import { emergencyTableTextForRegion, matchSafetyAnswer, unknownCountryText, withCountryNumber } from "../../agent/loop/safetyAnswers";
+import { emergencyTableTextForRegion, unknownCountryText, withCountryNumber } from "../../agent/loop/safetyAnswers";
+// IN-15: la tabla de seguridad, una vez por texto (la puerta de Investigar y el compositor la piden también).
+import { matchSafetyAnswer } from "../../agent/loop/safetyAnswerOnce";
 import { agentFallbackText, generationCutNote, toFallbackLang } from "../../agent/loop/fallbackText";
 import { confirmVerb, describePolicyConfirmation } from "../../agent/policy/confirmText";
 import { verifyGroundedAnswer, noSourcesAnswer, type GroundingStatus } from "../../rag/grounding";
@@ -372,19 +375,32 @@ export async function runChatSend(override: { text: string; draft: string; segme
     const safetyHit = inertRouting ? null : matchSafetyAnswer(query, uiLang);
     let coHit = safetyHit !== null && safetyHit.kind !== "emergency-number" ? safetyHit : null;
     const smallTalkHit = safetyHit === null && kbQueryMeta === null ? matchSmallTalk(query, uiLang) : null;
-    const factsHit =
+    const packFactsHit =
       coHit === null && kbQueryMeta === null && smallTalkHit === null && !inertRouting
         ? await answerFromPackFacts(query, uiLang)
         : null;
     // X-02 (2026-12-21): alguien está en crisis y no hay línea comprobada
     // que dar (sin país nombrado ni elegido, o sin pack que lo cubra).
     // Se sirve el texto fijo con las líneas de apoyo; antes el turno
-    // seguía a las guías o al modelo. La emergencia viva («no respira»)
-    // conserva su propia puerta, que da la guía o manda llamar.
-    const crisisText =
-      coHit === null && kbQueryMeta === null && factsHit === null && !inertRouting && !turnIsEmergency
+    // seguía a las guías o al modelo.
+    // Auditoría 2026-12-23 (RN-3): también cuando la puerta declara una
+    // emergencia viva. «Mi amiga se cortó las venas y está sangrando
+    // mucho» perdía las líneas por ser urgencia; ahora recibe el texto de
+    // crisis y, debajo, la guía de lo que hay que hacer.
+    const crisisLineText =
+      coHit === null && kbQueryMeta === null && packFactsHit === null && !inertRouting
         ? crisisWithoutLine(query, uiLang)
         : null;
+    // RN-2, RN-3, RN-8: si alguien está en peligro físico ahora (la
+    // sobredosis tomada, el ahorcado, los cortes, el veneno, la sangre),
+    // el texto fijo de crisis lleva debajo la guía de primeros auxilios que
+    // toca, tal cual, por su clave. El anuncio sin herida no la lleva.
+    const packCrisisHit = packFactsHit !== null && packFactsHit.facts.some((f) => f.key.startsWith("crisis."));
+    const firstAid =
+      coHit?.kind === "self-harm" || crisisLineText !== null || packCrisisHit ? await crisisFirstAid(query, uiLang) : null;
+    if (coHit?.kind === "self-harm" && firstAid) coHit = { ...coHit, text: withFirstAid(coHit.text, firstAid) };
+    const factsHit = packFactsHit && packCrisisHit ? { ...packFactsHit, text: withFirstAid(packFactsHit.text, firstAid) } : packFactsHit;
+    const crisisText = crisisLineText === null ? null : withFirstAid(crisisLineText, firstAid);
     // La guía que contesta (2026-12-21): «¿cómo hago un respaldo?» se
     // responde con la lección de la guía integrada, sin modelo. Va detrás
     // de todo lo que puede salvar una vida y nunca en una emergencia.
@@ -457,6 +473,8 @@ export async function runChatSend(override: { text: string; draft: string; segme
       guideAnswer: kbQueryMeta?.answer ?? null,
       smallTalkText: smallTalkHit?.text ?? null,
       factsText: factsHit?.text ?? crisisText ?? guideHit?.text ?? directHit?.text ?? null,
+      // RN-11: el texto de crisis también manda con una foto adjunta.
+      crisisText: (packCrisisHit ? factsHit?.text : null) ?? crisisText,
     });
     const kbAnswer = photoRoute.route === "vision" ? null : photoRoute.text;
     if (kbAnswer !== null) {
@@ -471,7 +489,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId
-            ? { ...m, text: kbAnswer, calls: kbQueryMeta === null && !smallTalkHit ? factsHit?.calls : undefined, map: directHit?.openMap ? undefined : directHit?.map }
+            ? { ...m, text: kbAnswer, calls: kbQueryMeta === null && !smallTalkHit ? factsHit?.calls : undefined, map: directHit?.openMap ? undefined : directHit?.map, ...(firstAid?.chunks[0] ? { guideChunkId: firstAid.chunks[0].chunkId } : {}) }
             : m
         )
       );
@@ -1144,7 +1162,9 @@ export async function runChatSend(override: { text: string; draft: string; segme
       // La vía de «emergencia primero» (handleEmergencySend) desemboca
       // en este mismo send(), así que aterriza protegida por la misma
       // decisión.
-      const gateHit = gatePreemptsDeepResearch(query, uiLang);
+      // IN-15: la puerta solo decide si Investigar está puesto; sin él no
+      // cambia nada y era una pasada más de todas las tablas sobre el texto.
+      const gateHit = deepResearchModeRef.current && gatePreemptsDeepResearch(query, uiLang);
       let deepTurn = deepResearchModeRef.current && !gateHit;
       let deepServed = false;
       if (deepTurn) {

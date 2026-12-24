@@ -170,6 +170,15 @@ const LEXICAL_STOPWORDS = new Set([
   "hago", "hace", "hacer", "haces", "haga", "hagan", "hacemos", "puedo", "puede", "debo",
   "debe", "deberia", "alguien", "algo", "someone", "somebody", "anyone",
   "faco", "faz", "fazer", "faca", "posso", "pode", "devo", "deve", "alguem",
+  // Cómo se pide la respuesta, no de qué trata: lo mismo que «explain» o «details»
+  // en inglés. Sin ellas, «explícame con detalle cómo se forma un arcoíris» traía
+  // una guía de duelo que dice «detalles» y «forma» (tablet emulada, 2026-12-23).
+  "explica", "explicame", "explicar", "explicas", "explique", "expliques", "explicacion",
+  "describeme", "describir", "detalle", "detalles", "detallada", "detallado", "detalladamente",
+  "resume", "resumeme", "resumen", "resumir",
+  "compara", "comparar", "comparacion", "diferencia", "diferencias",
+  "explicacao", "descreva", "descrever", "detalhe", "detalhes", "detalhada", "detalhado", "detalhadamente",
+  "resuma", "resumo", "comparacao", "diferenca", "diferencas",
   // Portuguese function words (the list above had none).
   "um", "uma", "uns", "umas", "em", "com", "na", "nas", "da", "das", "dos", "ao", "aos",
   "os", "e", "quando", "onde", "qual", "quais", "sem", "mais", "muito",

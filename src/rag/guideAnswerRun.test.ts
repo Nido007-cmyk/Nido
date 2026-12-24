@@ -73,6 +73,15 @@ describe("answerFromGuide (F6-09)", () => {
     expect(readPackSourceMock).not.toHaveBeenCalled();
   });
 
+  it("RN-9: la sed con un signo de alarma no quita del contexto las guías de NIDO Esencial", async () => {
+    const guide = chunk("pack:nido-esencial-e5:26", "Diarrea, vómitos y suero oral", "Orina escasa y oscura, ojos hundidos.", 0.6);
+    retrieveMock.mockResolvedValue([guide, OTHER]);
+    for (const q of ["tengo sed y no he orinado en todo el día", "tengo mucho frío y no siento los pies", "mi bebé tiene frío"]) {
+      const out = await answerFromGuide(q, "es");
+      expect(out.retrieved, q).toContainEqual(guide);
+    }
+  });
+
   it("con guía clara pero sin fuente legible: answer null, sin lanzar", async () => {
     retrieveMock.mockResolvedValue([BEST]);
     readPackSourceMock.mockResolvedValue(null);
