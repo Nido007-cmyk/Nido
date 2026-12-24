@@ -451,6 +451,32 @@ async function exactSearcherFor(
 }
 
 /** Lexical and semantic candidates from every installed pack, scored like the built-in ones. */
+/**
+ * 2026-12-24 (idea de BOAR, palabras raras): en cuántos pasajes de los
+ * paquetes instalados sale cada palabra, y cuántos pasajes tienen en
+ * total. Un paquete que no se puede abrir o leer no cuenta.
+ */
+export async function countPackPassages(words: readonly string[]): Promise<{ counts: Map<string, number>; total: number }> {
+  const counts = new Map<string, number>(words.map((w) => [w, 0]));
+  let total = 0;
+  if (words.length === 0) return { counts, total };
+  for (const pack of await knowledgePacks()) {
+    try {
+      const open = await openPack(pack);
+      if (!open) continue;
+      const all = await open.db.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM chunks");
+      total += all?.n ?? 0;
+      for (const w of words) {
+        const r = await open.db.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM chunks_fts WHERE chunks_fts MATCH ?", [`"${w.replace(/"/g, "")}"`]);
+        counts.set(w, (counts.get(w) ?? 0) + (r?.n ?? 0));
+      }
+    } catch (e) {
+      console.warn(`[packs] no pude contar palabras en ${pack.id}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  return { counts, total };
+}
+
 export async function searchPacks(
   query: string,
   queryVec: Float32Array | null,
