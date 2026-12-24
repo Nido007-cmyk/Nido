@@ -1213,8 +1213,9 @@
     "stalled": "A transferência parou (sem progresso por {{seconds}}s). Seu progresso ({{received}} de {{expected}}) foi mantido: tentar de novo continua de onde parou.",
     "interrupted": "A transferência foi interrompida após {{received}} de {{expected}}. O arquivo parcial foi descartado, então tentar de novo começa do início.",
     "connectionLost": "A conexão caiu após {{received}} de {{expected}}. Seu progresso foi mantido: tentar de novo continua de onde parou.",
-    "insufficientStorage": "Não há espaço livre suficiente neste telefone para esta transferência: ela precisa de {{needed}}, mas apenas {{free}} estão disponíveis. Libere espaço e tente novamente.",
-    "insufficientStorageUnknownFree": "Não há espaço livre suficiente neste telefone para esta transferência: ela precisa de {{needed}}. Libere espaço e tente novamente.",
+    "insufficientStorage": "Não há espaço livre suficiente neste telefone para esta transferência: são necessários {{needed}} livres (com uma margem para o telefone continuar funcionando) e só há {{free}}. Libere espaço e tente novamente.",
+    "insufficientStorageUnknownFree": "Não há espaço livre suficiente neste telefone para esta transferência: são necessários {{needed}} livres (com uma margem para o telefone continuar funcionando). Libere espaço e tente novamente.",
+    "insufficientBudget": "O NIDO guarda seus modelos, pacotes e mapas em no máximo {{budget}}, e com esta transferência chegaria a {{projected}}. Remova um modelo ou um pacote e tente novamente.",
     "cancelled": "A verificação foi cancelada após {{received}} de {{expected}}. Nada foi excluído. Você pode verificar novamente."
   },
   "agentTasks": {

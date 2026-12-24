@@ -156,6 +156,8 @@ const DIR_SCOPED: Record<string, string> = {
   "pending.json": "eval/ (EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR)",
   "status.json": "eval/ (las *.status.json de deviceEvalRequest) y usb-import/ (usbImport.ts), que appReset vacía y verifica",
   "import.json": "usb-import/ (el recado de la instalación por USB, usbImport.ts: appReset vacía esa carpeta y lo verifica)",
+  "status.json.tmp":
+    "usb-import/ (el temporal de UsbFolderCore.write, que se renombra a status.json; appReset vacía esa carpeta entera con clear(), DN-2)",
   "embed-probes.pending.json":
     "eval/ (petición de la captura de sondas de embeddings, embedProbeRequest: EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR, que appReset borra entero)",
   "resume.json": "models/ (cola de <modelo>.gguf.resume.json, modelTrust)",
@@ -179,6 +181,9 @@ const FRAGMENTS: Record<string, string> = {
 /** No son ficheros de los datos de la app en el teléfono. */
 const EXCLUDED: Record<string, string> = {
   "qwen2.5-0.5b.gguf": "nombre de ejemplo de la comprobación en JVM de BundledAssetsCore (jvm-check): no viaja en la app",
+  "modelo.gguf": "nombre de ejemplo de la comprobación en JVM de UsbFolderCore (jvm-check, DN-2/DN-4): no viaja en la app",
+  "viejo.gguf": "nombre de ejemplo de la comprobación en JVM de UsbFolderCore (jvm-check, DN-4): no viaja en la app",
+  "grande.json": "nombre de ejemplo de la comprobación en JVM de UsbFolderCore (jvm-check, texto demasiado grande): no viaja en la app",
   "anon.jsonl":
     "herramienta de evaluación ciega (blindCore, node:fs): sale en la máquina de desarrollo, no en el directorio de documentos",
   "nido-backup.db":

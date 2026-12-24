@@ -144,6 +144,11 @@ export class DownloadFailure extends Error {
     }
     // MA13 (auditoría 2026-12-15): sin dato de espacio libre se dice así,
     // no «solo hay unknown disponible».
+    // DN-1 (auditoría 2026-12-23): lo que no cabe es el tope de NIDO, no
+    // el disco: se dice eso, con el tope y adónde llegaría.
+    if (this.code === "insufficientStorage" && typeof this.extraVars.budgetBytes === "number") {
+      return "downloadErrors.insufficientBudget";
+    }
     if (this.code === "insufficientStorage" && this.extraVars.free === undefined && typeof this.extraVars.freeBytes !== "number") {
       return "downloadErrors.insufficientStorageUnknownFree";
     }
@@ -157,7 +162,7 @@ export class DownloadFailure extends Error {
    * formatean aquí, en el idioma de quien lee.
    */
   messageVars(lang: DisplayLang = "en"): Record<string, string | number> {
-    const { neededBytes, freeBytes, ...rest } = this.extraVars;
+    const { neededBytes, freeBytes, budgetBytes, projectedBytes, ...rest } = this.extraVars;
     const vars: Record<string, string | number> = {
       received: formatBytes(this.bytesReceived, lang),
       expected: formatBytes(this.bytesExpected, lang),
@@ -166,6 +171,8 @@ export class DownloadFailure extends Error {
     };
     if (typeof neededBytes === "number") vars.needed = formatBytes(neededBytes, lang);
     if (typeof freeBytes === "number") vars.free = formatBytes(freeBytes, lang);
+    if (typeof budgetBytes === "number") vars.budget = formatBytes(budgetBytes, lang);
+    if (typeof projectedBytes === "number") vars.projected = formatBytes(projectedBytes, lang);
     return vars;
   }
 
@@ -206,9 +213,11 @@ const EN_FALLBACK: Record<string, string> = {
   "downloadErrors.interrupted":
     "The download was interrupted after {{received}} of {{expected}}. The partial file was discarded, so retrying starts from the beginning.",
   "downloadErrors.insufficientStorage":
-    "There isn't enough free space on this phone for this download: it needs {{needed}} but only {{free}} is available. Free up space and try again.",
+    "There isn't enough free space on this phone for this download: it needs {{needed}} free (including a margin so the phone keeps working) and only {{free}} is available. Free up space and try again.",
   "downloadErrors.insufficientStorageUnknownFree":
-    "There isn't enough free space on this phone for this download: it needs {{needed}}. Free up space and try again.",
+    "There isn't enough free space on this phone for this download: it needs {{needed}} free (including a margin so the phone keeps working). Free up space and try again.",
+  "downloadErrors.insufficientBudget":
+    "NIDO keeps its models, packs and maps within {{budget}}, and this download would bring it to {{projected}}. Remove a model or a pack and try again.",
   "downloadErrors.cancelled":
     "Verification was cancelled after {{received}} of {{expected}}. Nothing was deleted. You can verify again.",
 };
