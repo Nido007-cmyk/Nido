@@ -790,19 +790,19 @@ const NOTE_LIST_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
 // (splitReminderScope) y la lista se filtra por día en el handler.
 const REMINDER_LIST_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   {
-    re: /^(?:(?:mu[eé]strame|lista|listar|ver|dame|ens[eé][ñn]ame)\s+)?(?:mis|los|todos los|todos mis)\s+recordatorios(?: pendientes)?$|^(?:qu[eé]|cu[aá]les)\s+recordatorios\s+(?:tengo|hay)(?: pendientes)?$|^cu[aá]les son mis recordatorios$|^recordatorios$|^lista de recordatorios$|^tengo alg[uú]n recordatorio$|^qu[eé] tengo pendiente$|^qu[eé] (?:me )?(?:queda|falta) pendiente$|^qu[eé] hay pendiente$/i,
+    re: /^(?:(?:mu[eé]strame|lista|listar|ver|dame|ens[eé][ñn]ame)\s+)?(?:mis|los|todos los|todos mis)\s+recordatorios(?: pendientes)?$|^(?:(?:dime|d[ií]game)\s+)?(?:qu[eé]|cu[aá]les)\s+recordatorios\s+(?:tengo|hay)(?: pendientes)?$|^(?:(?:dime|d[ií]game)\s+)?cu[aá]les son mis recordatorios$|^recordatorios$|^lista de recordatorios$|^tengo alg[uú]n recordatorio$|^qu[eé] tengo pendiente$|^qu[eé] (?:me )?(?:queda|falta) pendiente$|^qu[eé] hay pendiente$/i,
     lang: "es",
   },
   {
     // ROMPER F4-3 (2026-12-21): «what are my reminders», espejo del
     // «cuáles son mis recordatorios».
-    re: /^(?:(?:show|list|see)(?: me)?\s+)?(?:my|all|all my)\s+reminders$|^what reminders do i have$|^what are my reminders$|^do i have any reminders$|^what'?s pending$|^what do i have pending$/i,
+    re: /^(?:(?:show|list|see)(?: me)?\s+)?(?:my|all|all my)\s+reminders$|^(?:tell me\s+)?what reminders (?:do i have|i have)$|^(?:tell me\s+)?what (?:are my reminders|my reminders are)$|^do i have any reminders$|^what'?s pending$|^what do i have pending$/i,
     lang: "en",
   },
   {
     // ROMPER F4-3 (2026-12-21): «quais são meus lembretes», espejo del
     // «cuáles son mis recordatorios».
-    re: /^(?:(?:mostra|mostre|lista|listar|ver)\s+)?(?:meus|os|todos os)\s+lembretes$|^(?:que|quais)\s+lembretes\s+(?:eu\s+)?tenho$|^quais s[aã]o (?:os )?meus lembretes$|^tenho algum lembrete$|^o que (?:eu )?tenho pendente$|^o que (?:tem|h[aá]) pendente$/i,
+    re: /^(?:(?:mostra|mostre|lista|listar|ver)\s+)?(?:meus|os|todos os)\s+lembretes$|^(?:(?:me\s+diz|me\s+diga|diga-me)\s+)?(?:que|quais)\s+lembretes\s+(?:eu\s+)?tenho$|^(?:(?:me\s+diz|me\s+diga|diga-me)\s+)?quais s[aã]o (?:os )?meus lembretes$|^tenho algum lembrete$|^o que (?:eu )?tenho pendente$|^o que (?:tem|h[aá]) pendente$/i,
     lang: "pt",
   },
 ];
