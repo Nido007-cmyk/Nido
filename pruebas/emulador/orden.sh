@@ -1,4 +1,4 @@
-# sb159b-141915
+# sb159c-142043
 [ "$GITHUB_SHA" = "104b5c00ef64fba2efe4bce1a1f7d675d5baa910" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,24 +166,17 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Barra de estado real, sin modo demo: hora real 9:41 con zona horaria, batería al 100 % sin cargar, red LTE
 import time, re
-def demo(*a): sh('am','broadcast','-a','com.android.systemui.demo','-e',*a)
-vuelve(); time.sleep(2)
-demo('command','exit'); sh('settings','put','global','sysui_demo_allowed','0'); time.sleep(1)
-print('zona:', sh('cmd','alarm','set-timezone','America/Los_Angeles')[:80], sh('getprop','persist.sys.timezone').strip())
-sh('date','@'+str(int(__import__('datetime').datetime.fromisoformat('2026-12-24T09:41:00-08:00').timestamp()))); sh('am','broadcast','-a','android.intent.action.TIME_SET')
-sh('dumpsys','battery','set','level','100'); sh('dumpsys','battery','unplug'); sh('dumpsys','battery','set','status','3')
-for c in (['emu','network','speed','lte'],['emu','network','delay','none'],['emu','gsm','signal-profile','4']): print(' '.join(c), subprocess.run(['adb']+c,capture_output=True,text=True).stdout.strip()[:60])
-sh('cmd','connectivity','airplane-mode','disable'); time.sleep(5)
-n=sh('dumpsys','notification','--noredact'); keys=re.findall(r'NotificationRecord\(.*?key=(\S+?)[: ]',n); print('avisos:',keys[:12])
-for k in keys:
-    if 'team.nido.app' in k: continue
-    r=sh('cmd','notification','snooze','--for','36000000',k); 
-print('quedan:',re.findall(r'NotificationRecord\(.*?key=(\S+?)[: ]',sh('dumpsys','notification','--noredact'))[:12])
-time.sleep(2); foto('r1-barra'); sh('cmd','statusbar','expand-settings'); time.sleep(3); foto('r2-panel')
-sh('cmd','connectivity','airplane-mode','enable'); time.sleep(4); foto('r3-panel-avion'); sh('cmd','statusbar','collapse'); time.sleep(2); foto('r4-barra-avion')
+subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
+def keys(): return re.findall(r'NotificationRecord\(.*?key=(\S+?)[: ]',sh('dumpsys','notification','--noredact'))
+print('antes:',keys())
+for pkg in ('team.nido.app','android','com.android.systemui'):
+    print(pkg, sh('service','call','notification','1','s16',pkg,'i32','0').strip()[:80])
+time.sleep(1); print('después:',keys())
+sh('date','@'+str(int(__import__('datetime').datetime.fromisoformat('2026-12-24T09:41:00-08:00').timestamp()))); sh('am','broadcast','-a','android.intent.action.TIME_SET'); time.sleep(1)
+print(sh('date'))
+vuelve(); time.sleep(2); foto('c1-barra')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('sb159b-141915')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 150 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('sb159c-142043')" 2>&1 | tail -3
