@@ -1,4 +1,4 @@
-# tab160b-203559
+# tab160b-203906
 [ "$GITHUB_SHA" = "4bfa3ebbaae5699a741e2fdd091000fac46e9b2f" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -170,6 +170,7 @@ import sys; sys.path.insert(0,'/tmp'); from lib import *
 def todos(): return textos(desde=0,hasta=1900,ancho=70)
 vuelve(); time.sleep(2)
 subprocess.run('adb shell mkdir -p /sdcard/Pictures; adb exec-out screencap -p > /tmp/p.png; adb push /tmp/p.png /sdcard/Pictures/prueba.png; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/prueba.png',shell=True,capture_output=True)
+r=di('What is the capital of France?',tope=120,n=1)
 print('== más opciones'); toca('More options',espera=2.5); foto('b1-mas'); print(todos()[-16:])
 op=None
 for q in ('Photo','Photos','Image','Add photo','Attach photo','Gallery','Choose a photo','Camera'):
@@ -185,6 +186,7 @@ if op:
     for q in ('Add','Done','Select','Listo','Añadir'):
         toca(q,calla=True,espera=3)
     time.sleep(2); foto('b4-chat'); print('foco',app()); print(todos()[-14:])
+toca('Close',calla=True,espera=1.5)
 if 'nido' not in app(): atras(); vuelve()
 print('== leer en voz alta')
 subprocess.run(['adb','logcat','-c'])
@@ -209,4 +211,4 @@ if M:
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('tab160b-203559')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('tab160b-203906')" 2>&1 | tail -3
