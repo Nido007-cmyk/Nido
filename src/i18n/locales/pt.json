@@ -1555,7 +1555,9 @@
       "noKey": "Não há uma chave de criptografia ativa neste telefone.",
       "noDatabases": "Os bancos de dados não foram encontrados.",
       "staging": "Não foi possível preparar a troca de chave. Nada foi alterado.",
-      "storeFailed": "Não foi possível salvar a nova chave; a anterior foi mantida."
+      "storeFailed": "Não foi possível salvar a nova chave; a anterior foi mantida.",
+      "storeFailedPending": "Não foi possível salvar a nova chave e uma das suas bases não voltou à anterior. Nada se perdeu: feche o NIDO e abra de novo para concluir a troca.",
+      "busy": "Uma base de dados estava em uso e não pôde ser fechada a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
     },
     "keyNeedsLockTitle": "Para ver sua chave, você precisa de um bloqueio de tela",
     "keyNeedsLockBody": "Seu telefone não tem PIN, padrão nem digital, então qualquer pessoa com ele na mão poderia ler a chave. Defina um bloqueio de tela nas configurações do Android e volte aqui para vê-la. Criar backups continua funcionando como sempre. Só a chave fica oculta.",
@@ -1569,7 +1571,8 @@
       "keyFormat": "A chave do backup deve ter 64 caracteres hexadecimais.",
       "noDeviceKey": "Este telefone não tem uma chave de criptografia disponível. Use “Restaurar com a chave do backup”.",
       "wrongKey": "A chave não abre este backup. Verifique se é a chave que você guardou ao criá-lo.",
-      "authCancelled": "Autenticação cancelada."
+      "authCancelled": "Autenticação cancelada.",
+      "busy": "Uma base de dados estava em uso e não pôde ser fechada a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
     },
     "createNow": "Criar backup agora",
     "showKey": "Ver minha chave de criptografia",

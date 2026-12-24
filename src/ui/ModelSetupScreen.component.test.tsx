@@ -403,6 +403,18 @@ describe("ModelSetupScreen · respaldo: se ve que está trabajando y dice cómo 
     expect(state("backup.restoreButton")).toMatchObject({ busy: false, disabled: false });
   });
 
+  it("SN-7: el campo de la clave pide teclado de incógnito y sin autorrelleno", async () => {
+    await fireEvent.press(screen.getByLabelText("backup.restoreWithKeyButton"));
+    const field = screen.getByLabelText("backup.keyPlaceholder");
+    expect(field.props).toMatchObject({
+      autoComplete: "off",
+      importantForAutofill: "no",
+      autoCorrect: false,
+      spellCheck: false,
+      autoCapitalize: "none",
+    });
+  });
+
   it("con la clave: se comprueba con la clave escrita, y si no es la suya se dice sin preguntar", async () => {
     await fireEvent.press(screen.getByLabelText("backup.restoreWithKeyButton"));
     await fireEvent.changeText(screen.getByLabelText("backup.keyPlaceholder"), KEY.toUpperCase());
