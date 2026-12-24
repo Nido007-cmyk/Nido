@@ -18,6 +18,7 @@ import es from "../i18n/locales/es.json";
 import pt from "../i18n/locales/pt.json";
 import { NAMED_KINDS, namedScore, searchNamed, type NamedQuery, type NamedRow } from "./named";
 import { fold, orderHits } from "./search";
+import { at } from "../testing/at";
 
 type Row = [string, string, string, number, number];
 const FIX = "scripts/fixtures/map-pack";
@@ -76,7 +77,7 @@ describe("lo que tiene nombre en el mapa", () => {
       const landmark = namedScore({ kind: "area", name: "Reid Park Zoo", key: " reid park zoo", lat: 0, lon: 0 }, "zoo");
       expect(shop).toBeGreaterThan(landmark);
       const all = await find("zoo");
-      expect(all.indexOf("Zoomies Pet Shop")).toBeGreaterThan(all.indexOf("Zoo Brew"));
+      expect(at(all, "Zoo Brew")).toBeLessThan(at(all, "Zoomies Pet Shop"));
     } finally {
       db.prepare(`DELETE FROM named WHERE name IN (${zoo.map(() => "?").join(",")})`).run(...zoo.map((r) => r[1]));
     }
