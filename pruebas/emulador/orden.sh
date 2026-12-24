@@ -1,4 +1,4 @@
-# voz160-204201
+# voz160-204302
 [ "$GITHUB_SHA" = "4bfa3ebbaae5699a741e2fdd091000fac46e9b2f" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,11 +166,12 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print('motores tts:',sh('settings','get','secure','tts_default_synth').strip(),[l for l in sh('pm','list','packages').split() if re.search(r'tts|speech|pico',l)])
-print('servicios tts:',re.findall(r'\S+/\S*[Tt][Tt][Ss]\S*',sh('dumpsys','package','-a','android.intent.action.TTS_SERVICE'))[:5])
-print(sh('cmd','package','query-services','-a','android.intent.action.TTS_SERVICE')[:600])
+#print('motores tts:',sh('settings','get','secure','tts_default_synth').strip(),[l for l in sh('pm','list','packages').split() if re.search(r'tts|speech|pico',l)])
+#print('servicios tts:',re.findall(r'\S+/\S*[Tt][Tt][Ss]\S*',sh('dumpsys','package','-a','android.intent.action.TTS_SERVICE'))[:5])
+#print(sh('cmd','package','query-services','-a','android.intent.action.TTS_SERVICE')[:600])
 if 'permissioncontroller' in app(): toca('While using the app',espera=2.5)
-print('foco',app()); vuelve(); time.sleep(2)
+print('foco',app()); vuelve(); time.sleep(3); foto('v-inicio'); print('vista:',textos(desde=0,hasta=1900,ancho=60)[:16])
+if not busca('Read the answer aloud'): di('What is the capital of France?',tope=120,n=1)
 for k in range(2):
     subprocess.run(['adb','logcat','-c'])
     L=busca('Read the answer aloud'); 
@@ -196,4 +197,4 @@ if M:
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('voz160-204201')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('voz160-204302')" 2>&1 | tail -3
