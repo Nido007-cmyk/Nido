@@ -543,7 +543,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
       }).catch(() => {});
 
       if (kbAnswer.trim().length > 0) {
-        await finishAssistantMessage(sessionId, assistantId, kbAnswer);
+        await finishAssistantMessage(sessionId, assistantId, kbAnswer, null, firstAid?.chunks[0]?.chunkId ?? null);
       } else {
         await deleteMessage(assistantId);
       }
@@ -1153,6 +1153,8 @@ export async function runChatSend(override: { text: string; draft: string; segme
       let fixedGenWasCut = false;
       // 0.1.59: answered word for word from a NIDO Essentials guide (no model).
       let guideAnswered = false;
+      // La guía de la que sale la respuesta, para guardarla con ella (el botón «Abrir la guía completa» al reabrir).
+      let answeredGuideChunkId: string | null = null;
       // Tanda de precedencia (pieza 2): la puerta sirvió el turno
       // con el texto seguro tras el intento de guía, sin modelo.
       let gateSafeServed = false;
@@ -1262,6 +1264,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
             assistantText = g.answer.text;
             const guideText = g.answer.text;
             const guideChunkId = g.answer.chunks[0]?.chunkId;
+            answeredGuideChunkId = guideChunkId ?? null;
             setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, text: guideText, guideChunkId } : m)));
             chunks = g.answer.chunks;
           }
@@ -1947,7 +1950,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
       }).catch(() => {});
 
       if (assistantText.trim().length > 0) {
-        await finishAssistantMessage(sessionId, assistantId, assistantText, provenance);
+        await finishAssistantMessage(sessionId, assistantId, assistantText, provenance, abstentionGuideId ?? answeredGuideChunkId);
       } else {
         await deleteMessage(assistantId);
       }

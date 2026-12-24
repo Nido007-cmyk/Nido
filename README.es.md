@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.158-alpha"><img alt="Versión: 0.1.158-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.158--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.159-alpha"><img alt="Versión: 0.1.159-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.159--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -209,6 +209,16 @@ ayudar a que siga.
   de todos los días. Comprobada con una lista de más de 13.000 frases en
   cada cambio. Además, descargas más seguras de los modelos grandes y
   restauraciones más seguras.
+- **Más ayuda en una crisis, y respuestas a tu medida** (0.1.159): más
+  maneras de decir una crisis, una sobredosis o un signo de alarma llegan
+  al texto fijo y a su guía, en los tres idiomas, y un perro o un gato
+  enfermo ya no se trata como una persona. Parar una respuesta tarda más
+  o menos la mitad, puedes elegir cuánta creatividad llevan las
+  respuestas del chat y «Abrir la guía completa» sigue al reabrir un
+  chat. La voz lee bien cifras, signos y unidades médicas; los
+  recordatorios leen bien las fechas; el mapa encuentra el zoo antes que
+  una cafetería con su nombre, y el chat te dice hacia dónde queda el
+  norte. También puedes esconder la mascota.
 - **Una mascota que puedes vestir, y una app más sencilla** (0.1.158):
   NIDO es ahora un personaje en 3D que respira, mira a su alrededor,
   saluda y se queda dormido, y tú eliges su ropa, su sombrero, su cara,
@@ -559,7 +569,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.158-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.158-alpha).
+   [versión v0.1.159-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.159-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y

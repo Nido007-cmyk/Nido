@@ -18,6 +18,7 @@ import es from "../i18n/locales/es.json";
 import pt from "../i18n/locales/pt.json";
 import { NAMED_KINDS, namedScore, searchNamed, type NamedQuery, type NamedRow } from "./named";
 import { fold, orderHits } from "./search";
+import { at } from "../testing/at";
 
 type Row = [string, string, string, number, number];
 const FIX = "scripts/fixtures/map-pack";
@@ -56,7 +57,30 @@ describe("lo que tiene nombre en el mapa", () => {
   });
 
   it("una ciudad antes que una tienda que lleva su nombre, aunque esté más cerca", async () => {
-    expect((await find("san diego")).slice(0, 2)).toEqual(["San Diego", "San Diego Nails"]);
+    // La universidad lleva «san diego» entero en su nombre y es un sitio al que se va: también delante de la tienda.
+    expect((await find("san diego")).slice(0, 3)).toEqual(["San Diego", "University of San Diego", "San Diego Nails"]);
+  });
+
+  it("«zoo» es el zoo, no la cafetería que empieza por «zoo» (relevo 0.1.159)", async () => {
+    const zoo: Row[] = [
+      ["food", "Zoo Brew", " zoo brew", 0.0061, 0.0081],
+      ["attraction", "Reid Park Zoo", " reid park zoo", 0.0301, 0.0301],
+      ["attraction", "Zoológico Parque Morelos", " zoologico parque morelos | tijuana zoo", 0.0401, 0.0401],
+      ["shop", "Zoomies Pet Shop", " zoomies pet shop", 0.0062, 0.0081],
+    ];
+    add(zoo);
+    try {
+      // Con la palabra entera en su nombre, o en otro de sus nombres, el sitio va delante aunque esté más lejos.
+      expect((await find("zoo")).slice(0, 3)).toEqual(["Reid Park Zoo", "Zoológico Parque Morelos", "Zoo Brew"]);
+      // Un nombre exacto sigue mandando, y lo que solo empieza por la palabra no sube.
+      const shop = namedScore({ kind: "shop", name: "Zoo", key: " zoo", lat: 0, lon: 0 }, "zoo");
+      const landmark = namedScore({ kind: "area", name: "Reid Park Zoo", key: " reid park zoo", lat: 0, lon: 0 }, "zoo");
+      expect(shop).toBeGreaterThan(landmark);
+      const all = await find("zoo");
+      expect(at(all, "Zoo Brew")).toBeLessThan(at(all, "Zoomies Pet Shop"));
+    } finally {
+      db.prepare(`DELETE FROM named WHERE name IN (${zoo.map(() => "?").join(",")})`).run(...zoo.map((r) => r[1]));
+    }
   });
 
   it("sin acentos, por su nombre antiguo o por el código del aeropuerto", async () => {

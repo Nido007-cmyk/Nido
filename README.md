@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.158-alpha"><img alt="Version: 0.1.158-alpha" src="https://img.shields.io/badge/version-0.1.158--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.159-alpha"><img alt="Version: 0.1.159-alpha" src="https://img.shields.io/badge/version-0.1.159--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -186,6 +186,15 @@ going.
   false alarms on everyday sayings. Checked against a list of more than
   13,000 phrases on every change. Plus safer downloads of large models
   and safer restores.
+- **More help in a crisis, and answers you can steer** (0.1.159): more
+  ways of saying a crisis, an overdose or a warning sign now reach the
+  fixed safe text and its guide, in the three languages, and a sick dog
+  or cat is no longer treated as a person. Stopping an answer takes
+  about half as long, you can choose how creative chat answers are, and
+  "Open the full guide" stays when you reopen a chat. Voice reads
+  numbers, signs and medical units right; reminders read dates right;
+  the map finds the zoo before a café named after it, and the chat can
+  tell you which way is north. You can also hide the mascot.
 - **A mascot you can dress, and a simpler app** (0.1.158): NIDO is now
   a small 3D character that breathes, looks around, waves and falls
   asleep, and you choose its clothes, its hat, its face, its colors and
@@ -524,7 +533,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.158-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.158-alpha).
+   [v0.1.159-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.159-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
