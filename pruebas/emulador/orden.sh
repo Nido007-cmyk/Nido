@@ -1,4 +1,4 @@
-# promoB159-g-045909
+# promoB159-g-050044
 [ "$GITHUB_SHA" = "18b9a3493b710461df5f472b89402eab1db95475" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='promoB159-045909'; ARGS='armario'.split()
+ORDEN='promoB159-050044'; ARGS='armario recuerda mapas seguridad'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -230,7 +230,7 @@ def limpio():
     if teclado(): sh('input','keyevent','111'); time.sleep(1)
     tb('Chat'); toca('New chat',calla=True,espera=2)
     for q in("Don't show again",'Close','Not now'): toca(q,calla=True,espera=1)
-subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True); telefono(); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(5); [toca(q,calla=True,espera=3) for q in('Open NIDO','Continue without gate')]; toca("Don't show again",calla=True,espera=.6); toca('Close',calla=True,espera=1); hora('09:41:00'); barra('0941',False); limpio(); foto('00-inicio')
+subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True); telefono(); sh('cmd','statusbar','collapse'); sh('input','keyevent','3'); time.sleep(1); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(5); [toca(q,calla=True,espera=3) for q in('Open NIDO','Continue without gate')]; toca("Don't show again",calla=True,espera=.6); toca('Close',calla=True,espera=1); hora('09:41:00'); barra('0941',False); limpio(); foto('00-inicio')
 CAJA=None; ENVIAR=None
 def aprende():
     global CAJA,ENVIAR
@@ -300,13 +300,17 @@ if quiere('armario'):
     foto('80-armario'); toca('Back to original',calla=True,espera=1); atras(2); manda(ORDEN,'armario')
 if quiere('recuerda'):
     print('== recuerda'); sh('cmd','connectivity','airplane-mode','enable'); time.sleep(1.5); hora('16:58:35'); barra('0458',False); limpio()
-    with Toma('recuerda',110) as g:
+    with Toma('recuerda',175) as g:
         time.sleep(1.2); g.toca(CAJA,.5,'caja'); g.teclea('Remind me to call mom at 5 pm'); time.sleep(.4); g.toca(ENVIAR,6,'enviar')
         while True:
             h=sh('date','+%H:%M:%S').strip()
             if h>='17:00:00' or g.t()>100: break
             time.sleep(.5)
-        demo('command','clock','-e','hhmm','0500'); g.nota('cinco'); time.sleep(6)
+        demo('command','clock','-e','hhmm','0500'); g.nota('cinco')
+        while g.t()<165:
+            v=avisos_()
+            if any('mom' in x.lower() for x in v): g.nota('aviso'); print('   aviso a los',g.t(),v[:3]); time.sleep(5); break
+            time.sleep(1)
     foto('50-recuerda'); print(todo(80)[:10],avisos_()); manda(ORDEN,'recuerda')
 if quiere('documentos'):
     print('== documentos'); hora('09:41:00'); barra('0941',True); limpio()
@@ -319,14 +323,23 @@ if quiere('documentos'):
     print('   contestó a los',round(time.time()-t0),'s:',todo(200)[:12]); foto('60-doc'); F=p('Main source|Apartment lease')
     with Toma('docB',12) as g: time.sleep(1.5); (g.toca(F,3.5,'fuente') if F else time.sleep(3))
     foto('61-doc-fuente'); print(todo(160)[:10]); manda(ORDEN,'docA'); manda(ORDEN,'docB')
+def al_mapa():
+    for k in range(4):
+        if 'team.nido.app' not in app(): vuelve(); time.sleep(3)
+        limpio(); toca('Chat history and shortcuts',espera=2.5)
+        for _ in range(3):
+            if toca('Map and compass',espera=5,calla=True): return True
+            desliza(1200,600,x=200,e=1.2)
+        print('   cajón:',todo(40)[:14]); atras(1.5)
+    return False
 if quiere('mapas'):
-    print('== mapas'); geo(-117.0245,32.5265); limpio(); toca('Chat history and shortcuts',espera=2.5); toca('Map and compass',espera=5); geo(-117.0245,32.5265); time.sleep(3); arriba(4); foto('40-mapa')
+    print('== mapas'); geo(-117.0245,32.5265); print('   mapa abierto:',al_mapa()); geo(-117.0245,32.5265); time.sleep(3); arriba(4); foto('40-mapa')
     H=p('^Hospital$'); (pulsa(*H,e=3) if H else None); foto('41-lista'); print(todo(90)[:16]); G=p('^Go: '); (pulsa(*G,e=7) if G else None); foto('42-ruta'); print(todo(90)[:18]); S=p('^See the steps$'); ST=p('^Stop$'); (pulsa(*ST,e=2.5) if ST else None); arriba(4); foto('43-vuelta')
     with Toma('mapas',34) as g:
         time.sleep(2.2); g.toca(H,3.4,'hospital'); g.toca(G,6.0,'ir'); g.toca(S,3.6,'pasos')
     foto('44-pasos'); print(todo(90)[:18]); manda(ORDEN,'mapas'); atras(2); toca('Stop',calla=True,espera=1.5); atras(2)
 if quiere('seguridad'):
-    print('== seguridad'); limpio(); tb('Settings'); arriba(4); escribe('security check'); time.sleep(1.5); (sh('input','keyevent','111') if teclado() else None); time.sleep(1); foto('70-ajustes'); print(todo(80)[:16])
+    print('== seguridad'); sh('cmd','statusbar','collapse'); vuelve(); time.sleep(3); limpio(); tb('Settings'); arriba(4); escribe('security check'); time.sleep(1.5); (sh('input','keyevent','111') if teclado() else None); time.sleep(1); foto('70-ajustes'); print(todo(80)[:16])
     R=p('^Run check$')
     if R:
         with Toma('seguridad',20) as g: time.sleep(1.8); g.toca(R,6.5,'comprobar')
@@ -335,4 +348,4 @@ if quiere('seguridad'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('promoB159-g-045909')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('promoB159-g-050044')" 2>&1 | tail -3
