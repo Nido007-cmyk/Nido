@@ -1,4 +1,4 @@
-# d159-121336
+# c159-121538
 [ "$GITHUB_SHA" = "104b5c00ef64fba2efe4bce1a1f7d675d5baa910" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,17 +166,41 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-vuelve(); time.sleep(2)
+# Limpiar la tablet para grabar: borrar los chats de prueba y los recordatorios; comprobar el mapa en el cajón
 def T(): return [(x['t'][:40],x['b'][1],x['c']) for x in dump() if x['t']]
-pestana('chat'); toca('Chat history and shortcuts',espera=2.5); foto('d1-cajon'); print('cajón:',T())
-for i in range(4):
-    desliza(1250,450,x=150,ms=500,e=1.2); print('  tras deslizar',i,':',[t for t in T() if t[1]>900][:14])
-foto('d2-cajon-abajo'); sh('input','keyevent','4'); time.sleep(1.5)
-pestana('ajustes'); arriba(3); escribe('memory'); time.sleep(1.5)
-if teclado(): sh('input','keyevent','111'); time.sleep(1)
-foto('d3-ajustes-memoria'); print('ajustes memory:',T())
-toca('Clear the search',calla=True)
+def tb(l):
+    B=[x for x in dump() if x['t']==l and x['c'] and x['b'][1]>1300]
+    if B: pulsa(*centro(B[0]['b']),e=2); return True
+    return False
+def confirma():
+    d=dump(); b=[x for x in d if x['t'].lower() in ('delete','borrar','eliminar') and x['c']]
+    if b: pulsa(*centro(b[-1]['b']),e=1.5); return True
+    print('   diálogo:',[x['t'] for x in d if x['t']][:12]); return False
+vuelve(); time.sleep(2); tb('Chat')
+n=0
+for i in range(40):
+    toca('Chat history and shortcuts',espera=2,calla=True)
+    D=[x for x in dump() if x['t'].startswith('Delete chat:') and x['c']]
+    if not D: break
+    pulsa(*centro(D[0]['b']),e=1.2)
+    if not confirma(): break
+    n+=1; sh('input','keyevent','4'); time.sleep(1); vuelve()
+print('chats borrados:',n)
+toca('Chat history and shortcuts',espera=2.5); foto('c1-cajon'); print('cajón:',T())
+ok=toca('My Memory',espera=3,calla=True); print('memoria:',ok); time.sleep(1)
+toca('Reminders',espera=2,calla=True); foto('c2-recordatorios'); print(T()[:30])
+m=0
+for i in range(15):
+    D=[x for x in dump() if x['t']=='Delete' and x['c'] and x['b'][1]>200]
+    if not D: break
+    pulsa(*centro(D[0]['b']),e=1.2)
+    if not confirma(): break
+    m+=1
+print('recordatorios borrados:',m, T()[:20])
+sh('input','keyevent','4'); time.sleep(1.5); vuelve(); tb('Chat')
+toca('Chat history and shortcuts',espera=2.5); print('mapa:',toca('Map and compass',espera=5,calla=True)); time.sleep(3); foto('c3-mapa'); print([t for t in T() if 'ap' in t[0]][:10])
+sh('input','keyevent','4'); time.sleep(1.5); vuelve()
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('d159-121336')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c159-121538')" 2>&1 | tail -3
