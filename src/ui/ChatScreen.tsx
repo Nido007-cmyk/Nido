@@ -1408,7 +1408,20 @@ export function ChatScreen({
     handsFreeOutcomeRef.current = null;
     waiting.resolve(turnOutcome(messages, waiting.before, staged != null));
   }, [handsFreeTick, messages, staged, generating]);
-  const handsFree = useHandsFree({ submit: submitHandsFree, setDictating, notice: (key) => t(key) });
+  // H-8: «Terminar» mientras NIDO piensa corta ese turno, como el botón de
+  // parar: sin esto la respuesta seguía y, con la lectura automática
+  // encendida, se leía en voz alta con el modo ya cerrado. Si lo dicho aún
+  // no había entrado (el envío va en el siguiente pintado), ya no entra.
+  const stopHandsFreeTurn = useCallback(() => {
+    const pending = handsFreeSubmitRef.current;
+    if (pending) {
+      handsFreeSubmitRef.current = null;
+      pending.resolve({ kind: "stopped" });
+      return;
+    }
+    if (sendTaskRef.current) void stopGeneration();
+  }, [stopGeneration]);
+  const handsFree = useHandsFree({ submit: submitHandsFree, setDictating, notice: (key) => t(key), stopTurn: stopHandsFreeTurn });
   useEffect(() => {
     handsFreeStateRef.current = handsFree.state;
   }, [handsFree.state]);

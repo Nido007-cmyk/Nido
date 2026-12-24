@@ -50,16 +50,20 @@ export interface UseHandsFreeOptions {
   setDictating: (busy: boolean) => void;
   /** Texto de un aviso hablado, ya traducido. */
   notice: (key: string) => string;
+  /** H-8: corta el turno en curso («Terminar» mientras NIDO piensa). */
+  stopTurn?: () => void;
 }
 
-export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptions) {
+export function useHandsFree({ submit, setDictating, notice, stopTurn }: UseHandsFreeOptions) {
   const [state, setState] = useState<HandsFreeState>("idle");
   const sessionRef = useRef<HandsFreeSession | null>(null);
   // Las piezas cambian con cada render; el bucle siempre usa las últimas.
   const submitRef = useRef(submit);
   const noticeRef = useRef(notice);
+  const stopTurnRef = useRef(stopTurn);
   submitRef.current = submit;
   noticeRef.current = notice;
+  stopTurnRef.current = stopTurn;
 
   const end = useCallback((reason: HandsFreeEndReason = "user") => {
     sessionRef.current?.end(reason);
@@ -117,6 +121,7 @@ export function useHandsFree({ submit, setDictating, notice }: UseHandsFreeOptio
         if (cutByNewer) await whenSpeechIdle();
       },
       stopSpeaking,
+      stopThinking: () => stopTurnRef.current?.(),
       notice: (key) => noticeRef.current(`chatScreen.handsFree.notice.${key}`),
       prepareToListen: makeRoomForListening,
       keepAwake: (on) => {

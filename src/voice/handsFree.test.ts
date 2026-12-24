@@ -83,6 +83,8 @@ describe("frases de parada", () => {
   it.each([
     "Terminar", "¡Basta!", "adiós", "vale, terminar", "Terminar, gracias", "Stop", "goodbye", "That's all",
     "ok bye", "tchau", "pode parar", "Chega", "eso es todo", "salir", "parar",
+    // H-9: las órdenes largas que quedan en lugar de las palabras sueltas.
+    "cerrar", "end conversation", "terminar a conversa",
     // V-3: «ya está» es frase de parada aunque «ya» sea también relleno.
     "ya está", "bueno, ya está", "ya está, gracias",
   ])("«%s» cierra la conversación", (t) => {
@@ -100,6 +102,10 @@ describe("frases de parada", () => {
     // «sal» puede ser la sal de una receta que se está dictando, y «para»
     // es demasiado común como palabra entera. «parar» y «salir» siguen.
     "para.", "nido, para", "sal", "sal, por favor",
+    // H-9 (resto): «fin», «cierra», «end» y «pare» sueltas son también
+    // respuestas corrientes («¿cómo acaba?», «¿abro o cierro?», «que pare»)
+    // y no cierran; las órdenes largas sí («cerrar», «end conversation»).
+    "fin", "Fin.", "cierra", "cierra, por favor", "end", "End.", "pare", "pare, gracias",
   ])("«%s» no la cierra", (t) => {
     expect(isStopPhrase(t)).toBe(false);
   });
@@ -209,6 +215,41 @@ describe("el bucle de la conversación", () => {
     await new Promise((r) => setTimeout(r, 5));
     expect(deps.spoken).toEqual([]);
     expect(log.filter((l) => l === "listen")).toHaveLength(1);
+  });
+
+  it("H-8: Terminar mientras piensa corta también la respuesta en curso", async () => {
+    const { deps } = fakes(["hola"]);
+    deps.stopThinking = vi.fn();
+    deps.submit = vi.fn(() => new Promise<HandsFreeTurn>(() => {}));
+    const s = startHandsFree(deps);
+    await vi.waitFor(() => expect(deps.submit).toHaveBeenCalled());
+    s.end();
+    await expect(s.done).resolves.toBe("user");
+    expect(deps.stopThinking).toHaveBeenCalledTimes(1);
+  });
+
+  it("H-8: al pasar a segundo plano o salir del chat la respuesta sigue (no se corta)", async () => {
+    for (const reason of ["background", "unmount"] as const) {
+      __resetHandsFreeForTests();
+      const { deps } = fakes(["hola"]);
+      deps.stopThinking = vi.fn();
+      deps.submit = vi.fn(() => new Promise<HandsFreeTurn>(() => {}));
+      const s = startHandsFree(deps);
+      await vi.waitFor(() => expect(deps.submit).toHaveBeenCalled());
+      s.end(reason);
+      await expect(s.done).resolves.toBe(reason);
+      expect(deps.stopThinking, reason).not.toHaveBeenCalled();
+    }
+  });
+
+  it("H-8: Terminar mientras escucha o habla no corta ningún turno", async () => {
+    const { deps } = fakes([]);
+    deps.stopThinking = vi.fn();
+    const s = startHandsFree(deps);
+    await vi.waitFor(() => expect(deps.listen).toHaveBeenCalled());
+    s.end();
+    await s.done;
+    expect(deps.stopThinking).not.toHaveBeenCalled();
   });
 
   it("una frase de parada se despide y cierra sin enviarla", async () => {
@@ -346,6 +387,15 @@ describe("cableado en la pantalla del chat", () => {
     expect(block).toContain("turnOutcome(messages, waiting.before, staged != null)");
     // Con un turno en curso no se envía nada.
     expect(block).toMatch(/if \(generating \|\| inputValueRef\.current !== pending\.text\)/);
+  });
+
+  it("H-8: Terminar mientras piensa corta el turno con la parada normal (y lo que aún no entró ya no entra)", () => {
+    const src = read("ui", "ChatScreen.tsx");
+    const block = src.slice(src.indexOf("const stopHandsFreeTurn"), src.indexOf("const handsFree = useHandsFree"));
+    expect(block).toContain("handsFreeSubmitRef.current = null");
+    expect(block).toContain('pending.resolve({ kind: "stopped" })');
+    expect(block).toContain("void stopGeneration()");
+    expect(src).toMatch(/useHandsFree\(\{[^}]*stopTurn: stopHandsFreeTurn/);
   });
 });
 

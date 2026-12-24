@@ -43,7 +43,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PINNED_SOURCE_REPOS } from "./manifest";
+import { MODEL_CATALOG, PINNED_SOURCE_REPOS } from "./manifest";
 
 const SRC_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = join(SRC_ROOT, "..");
@@ -93,5 +93,76 @@ describe("A-1 · censo de red (guarda viva)", () => {
       return /java\.net\.(Server)?Socket|HttpURLConnection|OkHttpClient/.test(s);
     });
     expect(hallazgos).toEqual([]);
+  });
+});
+
+/**
+ * E-2 y E-3 (auditorías del 19 y del 23 dic): la auditoría de red escrita
+ * se quedaba atrás del catálogo. Faltaban ggml-org (Gemma 4 E2B) y todo
+ * el dictado (ggerganov/whisper.cpp), y las cifras de `sha256` y
+ * `revision` no eran las del catálogo ni coincidían entre el inglés y el
+ * español. Ahora se comprueban contra el catálogo de verdad.
+ */
+describe("E-2 y E-3: docs/NETWORK_AUDIT.md (en y es) dice lo que trae el catálogo", () => {
+  const docs = {
+    en: readFileSync(join(REPO_ROOT, "docs", "NETWORK_AUDIT.md"), "utf8"),
+    es: readFileSync(join(REPO_ROOT, "docs", "es", "NETWORK_AUDIT.md"), "utf8"),
+  };
+  const pinned = MODEL_CATALOG.filter((m) => m.revision).length;
+
+  it("las cifras son las del catálogo, en los dos idiomas", () => {
+    expect(MODEL_CATALOG.every((m) => /^[0-9a-f]{64}$/.test(m.sha256))).toBe(true);
+    const en = /today (\d+) entries,\s+each with its `sha256`, and (\d+) of them pinned/.exec(docs.en);
+    const es = /hoy, (\d+) entradas, cada una con su `sha256`,\s+y (\d+) de ellas fijadas/.exec(docs.es);
+    expect(en, "en").not.toBeNull();
+    expect(es, "es").not.toBeNull();
+    for (const m of [en!, es!]) {
+      expect(Number(m[1])).toBe(MODEL_CATALOG.length);
+      expect(Number(m[2])).toBe(pinned);
+    }
+  });
+
+  it("nombra cada origen del catálogo: cada organización de Hugging Face y cada release de GitHub", () => {
+    for (const m of MODEL_CATALOG) {
+      const u = new URL(m.sourceUrl);
+      const p = u.pathname.split("/").filter(Boolean);
+      const needles =
+        u.host === "huggingface.co"
+          ? [p[0]]
+          : u.host === "github.com"
+            ? [`${p[0]}/${p[1]}`, p[4]]
+            : [`${u.host}/${p[0]}/${p[1]}`];
+      for (const [lang, doc] of Object.entries(docs)) {
+        for (const n of needles) expect(doc.includes(n), `${lang}: ${m.id} (${n})`).toBe(true);
+      }
+    }
+    // El dictado, con su repositorio entero.
+    for (const doc of Object.values(docs)) expect(doc).toContain("ggerganov/whisper.cpp");
+  });
+});
+
+/**
+ * K-6 (auditorías del 19 y del 23 dic): PRIVACY.md decía que el modelo
+ * Kokoro era «la única excepción» a «los modelos bajan de Hugging Face»,
+ * pero el e5 multilingüe también baja de una release de GitHub. La guarda
+ * cuenta los modelos (todo lo que no es pack, corpus ni mapa) que no bajan
+ * de Hugging Face y exige que la política los nombre, en sus dos idiomas.
+ */
+describe("K-6: PRIVACY.md nombra cada modelo que no baja de Hugging Face", () => {
+  const privacy = readFileSync(join(REPO_ROOT, "PRIVACY.md"), "utf8");
+  const notHf = MODEL_CATALOG.filter((m) => m.kind !== "corpus" && m.kind !== "map" && new URL(m.sourceUrl).host !== "huggingface.co");
+
+  it("los modelos fuera de Hugging Face son los que la política nombra", () => {
+    expect(notHf.map((m) => m.id).sort()).toEqual(["kokoro-82m-fp16", "multilingual-e5-small-q8"]);
+    expect(privacy).not.toMatch(/the one exception|La excepción es/);
+    expect(privacy).toContain("with two exceptions that come from GitHub releases");
+    expect(privacy).toContain("con dos excepciones que bajan de releases de GitHub");
+    for (const name of ["kokoro-onnx", "multilingual e5", "e5 multilingüe"]) expect(privacy).toContain(name);
+  });
+
+  it("los mapas sin red también se nombran entre las descargas de GitHub", () => {
+    expect(MODEL_CATALOG.some((m) => m.kind === "map")).toBe(true);
+    expect(privacy).toContain("Knowledge packs, offline maps and the built-in corpus");
+    expect(privacy).toContain("Paquetes de conocimiento, mapas sin red y el corpus integrado");
   });
 });

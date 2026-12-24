@@ -1,4 +1,4 @@
-# Kokoro reading voice — design and measurements
+# Kokoro reading voice: design and measurements
 
 Read aloud in NIDO mobile can use **Kokoro-82M v1.0**, a neural
 text-to-speech model, on the phone and without internet. It is optional:
@@ -11,8 +11,8 @@ system voice (`src/voice/tts.ts`), exactly as before.
 |---|---|---|
 | Catalog entries | `src/models/manifest.ts` | `kokoro-82m-fp16` (kind `tts`) and `kokoro-voice-es`, `kokoro-voice-en`, `kokoro-voice-pt` (kind `voice`). Same signed catalog, trust gate and download funnel as every other model. |
 | Text to phonemes | `src/voice/kokoro/` | `normalize.ts` (numbers, money, times, units, acronyms → words; emergency numbers digit by digit), `g2pEs.ts` and `g2pPt.ts` (own rules for Spanish and Brazilian Portuguese, espeak-style IPA), `g2pEn.ts` (the `phonemize` dictionary, converted to Kokoro's symbols), `phonemize.ts` (sentences, chunks that fit the model, ids). |
-| Engine | `src/voice/kokoro/engine.ts` | Checks presence, memory and trust, opens the model, sends the ids, tracks one reading at a time, unloads the model after 45 s idle, steps aside after two failures in a row until the app restarts. If a reading fails before any sound, the system voice reads the whole text; if it fails mid-way, the system voice goes on from the first sentence that did not play in full (`onKokoroError` carries `played` and `linesPlayed`). A model unloaded while it was opening is opened again before reading. |
-| Native module | `modules/nido-kokoro` | ONNX Runtime session (`KokoroSynth.kt`), pure core with its JVM battery (`KokoroCore.kt`, `jvm-check/`), and the Expo module (`NidoKokoroModule.kt`): one thread synthesizes sentence by sentence, another plays through `AudioTrack`, so the next sentence is ready while the first one sounds. `onKokoroDone` is sent only after the written audio has played. |
+| Engine | `src/voice/kokoro/engine.ts` | Checks presence, memory and trust, opens the model, sends the ids, tracks one reading at a time, unloads the model after 45 s idle, steps aside after two failures in a row until the app restarts. If a reading fails before any sound, the system voice reads the whole text; if it fails mid-way, the system voice goes on from the first sentence that did not play in full (`onKokoroError` carries `played` and `linesPlayed`). A model unloaded while it was opening is opened again before reading. A long answer starts with its first two chunks (`speakFirst`) and the rest is converted while they play and added to the same reading (`append`), so the first word does not wait for the whole text. |
+| Native module | `modules/nido-kokoro` | ONNX Runtime session (`KokoroSynth.kt`), pure core with its JVM battery (`KokoroCore.kt`, `jvm-check/`), and the Expo module (`NidoKokoroModule.kt`): one thread synthesizes sentence by sentence, another plays through `AudioTrack`, so the next sentence is ready while the first one sounds. `onKokoroDone` is sent only after the written audio has played. Every stop (the stop button, losing audio focus to an incoming call, a failure) pauses and flushes the track first, so the half second already in its buffer does not play over the call. |
 | Settings | `src/ui/VoiceSettings.tsx` | Under Voice: which voice reads now (the system voice once Kokoro has stepped aside), and the four catalog cards. |
 
 Nothing in this path uses the network: the phonemes are computed in
@@ -49,7 +49,11 @@ Brazilian Portuguese spelling is regular enough for rules (stress by accent
 or by rule, digraphs, nasal vowels, soft b/d/g, t/d before i in Brazil).
 English is not, so it uses `phonemize` 2.0.1 (MIT, pure JavaScript, its own
 dictionary), loaded only the first time English is read. Its dictionary adds
-about 3 MB compressed to the JavaScript bundle. Hermes compiles it
+about 3 MB compressed to the JavaScript bundle. `phonemize` also declares
+`pinyin-pro` (MIT, Chinese), so it is in `package-lock.json` and in
+`THIRD_PARTY_NOTICES.md`, but only phonemize's Chinese entry points use it:
+the root entry NIDO imports does not reach it, and it is not in the bundle
+(`src/voice/kokoro/phonemizeSinChino.test.ts` guards that). Hermes compiles it
 (`hermesc` from `hermes-compiler`, the phone's compiler, accepts the whole
 bundle including its look-behind regular expressions).
 

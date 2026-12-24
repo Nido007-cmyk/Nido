@@ -23,8 +23,8 @@ Your chats, memory, documents and settings are stored in an encrypted database (
 
 NIDO itself never uses the internet except when you start a download (the phone's own speech services are a separate case, covered under "Voice input" below):
 
-- **AI models**, fetched from Hugging Face. The Kokoro reading voice model is the one exception: it is fetched from a GitHub release of the kokoro-onnx project, and its voices from Hugging Face.
-- **Knowledge packs and the built-in corpus**, fetched from GitHub.
+- **AI models**, fetched from Hugging Face, with two exceptions that come from GitHub releases: the Kokoro reading voice model, from the kokoro-onnx project (its voices come from Hugging Face), and the multilingual search model (multilingual e5), from NIDO's own releases.
+- **Knowledge packs, offline maps and the built-in corpus**, fetched from GitHub (NIDO's own releases and repository).
 
 Those services see your IP address and which file you requested, as with any download, and apply their own privacy policies. NIDO sends no account, identifier or content with the request. Every download is recorded in the network log inside the app (Settings › Security and privacy › Security check and network log), so you can check this yourself. The log is kept in the encrypted database and survives restarts (the latest 500 entries); up to 0.1.61 it was only kept until the app closed. It never contains your content: only the server and path the app asked for, size, time and result. One limit worth knowing: those services hand large files over to a delivery server through a redirect that happens inside the phone's download library, so the delivery server sees your IP address too, and NIDO cannot see the address the download lands on. The log shows the address that was requested, not the delivery server's.
 
@@ -122,8 +122,8 @@ Tus chats, tu memoria, tus documentos y tus ajustes se guardan en una base de da
 
 NIDO por su cuenta nunca usa internet salvo cuando tú inicias una descarga (los servicios de voz del propio teléfono son otro caso, explicado abajo en «Entrada por voz»):
 
-- **Modelos de IA**, desde Hugging Face. La excepción es el modelo de la voz de lectura Kokoro: se baja de una release del proyecto kokoro-onnx en GitHub, y sus voces, de Hugging Face.
-- **Paquetes de conocimiento y el corpus integrado**, desde GitHub.
+- **Modelos de IA**, desde Hugging Face, con dos excepciones que bajan de releases de GitHub: el modelo de la voz de lectura Kokoro, del proyecto kokoro-onnx (sus voces, de Hugging Face), y el modelo de búsqueda multilingüe (el e5 multilingüe), de las releases del propio NIDO.
+- **Paquetes de conocimiento, mapas sin red y el corpus integrado**, desde GitHub (las releases y el repositorio del propio NIDO).
 
 Esos servicios ven tu dirección IP y qué archivo pediste, como en cualquier descarga, y aplican sus propias políticas de privacidad. NIDO no envía ninguna cuenta, identificador ni contenido con la petición. Cada conexión queda anotada en el registro de red dentro de la app (Ajustes › Seguridad y privacidad › Comprobación de seguridad y registro de red), para que puedas comprobarlo. El registro se guarda en la base cifrada y sobrevive a los reinicios (las últimas 500 entradas); hasta 0.1.61 solo duraba hasta cerrar la app. Nunca contiene tu contenido: solo el servidor y la ruta, el tamaño, la hora y el resultado.
 

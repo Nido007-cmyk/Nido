@@ -14,6 +14,12 @@ vi.mock("../models/modelTrust", () => ({
 
 const sqlite = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock("expo-sqlite", () => ({ openDatabaseAsync: sqlite.open }));
+// B-13: el pack se abre en solo lectura y solo si el fichero está.
+const fsInfo = vi.hoisted(() => ({ exists: true, isDirectory: false, size: 10 }));
+vi.mock("expo-file-system/legacy", () => ({
+  getInfoAsync: vi.fn(async () => fsInfo),
+  deleteAsync: vi.fn(async () => undefined),
+}));
 
 import { openMapPack, STREETS_RETRY_MS, TileCache } from "./mbtiles";
 import { FLAG_CAR_BWD, FLAG_CAR_FWD, FLAG_FOOT, ROUTE_CLASSES } from "./routing";
@@ -58,6 +64,7 @@ function fakeDb(tiles: Record<string, unknown>) {
       return v === undefined ? null : { tile_data: v };
     }),
     closeAsync: vi.fn(async () => undefined),
+    execAsync: vi.fn(async (_sql: string) => undefined),
   };
 }
 
@@ -77,6 +84,17 @@ beforeEach(() => {
 });
 
 describe("openMapPack", () => {
+  it("B-13: si el fichero ya no está al abrirlo, dice «missing» y no abre SQLite", async () => {
+    fsInfo.exists = false;
+    try {
+      const r = await openMapPack(ASSET);
+      expect(r).toMatchObject({ ok: false, reason: "missing" });
+      expect(sqlite.open).not.toHaveBeenCalled();
+    } finally {
+      fsInfo.exists = true;
+    }
+  });
+
   it("no abre nada que no sea un pack de mapa", async () => {
     expect(await openMapPack({ ...ASSET, kind: "corpus" } as CatalogModel)).toEqual({ ok: false, reason: "not-a-map-pack" });
     expect(trust.check).not.toHaveBeenCalled();

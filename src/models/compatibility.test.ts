@@ -35,6 +35,9 @@ import {
 } from "./compatibility";
 import { contextCeilingForDevice, contextSpecForModel } from "./defaultModel";
 import { MODEL_CATALOG } from "./manifest";
+import en from "../i18n/locales/en.json";
+import es from "../i18n/locales/es.json";
+import pt from "../i18n/locales/pt.json";
 import { checkRamBudget, estimateContextBytes, KV_Q8_BYTES_PER_ELEMENT } from "../inference/ramBudget";
 import { planContext, planModelLoad } from "../inference/memoryLadder";
 
@@ -85,6 +88,18 @@ describe("etiqueta de compatibilidad", () => {
     expect(computeCompatibility(e2b, 5.5 * GB)).not.toBe("red");
     // Y no promete lo que no cabe: en 4 GiB, rojo.
     expect(computeCompatibility(e2b, 4 * GB)).toBe("red");
+  });
+
+  it("E-1: la descripción del E2B dice lo que hace el planificador en un teléfono de 6 GB (carga con menos contexto)", () => {
+    const e2b = byId("gemma-4-e2b-it-q4_0");
+    // Lo que ve Android en un teléfono «de 6 GB»: amarillo, no verde.
+    expect(computeCompatibility(e2b, 5.5 * GB)).toBe("yellow");
+    const texts = [e2b.description, en.catalogDescriptions["gemma-4-e2b-it-q4_0"], es.catalogDescriptions["gemma-4-e2b-it-q4_0"], pt.catalogDescriptions["gemma-4-e2b-it-q4_0"]];
+    for (const t of texts) {
+      // Antes: «6 GB de RAM o más», como si en 6 GB cupiera entero.
+      expect(t).not.toMatch(/6 GB (of RAM or more|de RAM o más|de RAM ou mais)/);
+      expect(t).toMatch(/shorter context|menos contexto/);
+    }
   });
 
   it("el cambio asentado del censo: el Qwen3-0.6B sale verde en la tableta del dueño", () => {

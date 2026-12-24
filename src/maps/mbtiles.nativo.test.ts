@@ -19,6 +19,12 @@ vi.mock("../models/modelTrust", () => ({
 }));
 const sqlite = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock("expo-sqlite", () => ({ openDatabaseAsync: sqlite.open }));
+// B-13: el pack se abre en solo lectura y solo si el fichero está.
+const fsInfo = vi.hoisted(() => ({ exists: true, isDirectory: false, size: 10 }));
+vi.mock("expo-file-system/legacy", () => ({
+  getInfoAsync: vi.fn(async () => fsInfo),
+  deleteAsync: vi.fn(async () => undefined),
+}));
 
 const native = vi.hoisted(() => {
   let seq = 0;
@@ -79,6 +85,7 @@ function fakeDb() {
     getAllAsync: vi.fn(async () => META),
     getFirstAsync: vi.fn(async () => null),
     closeAsync: vi.fn(async () => undefined),
+    execAsync: vi.fn(async (_sql: string) => undefined),
   };
 }
 

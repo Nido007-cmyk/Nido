@@ -63,7 +63,7 @@ checks it before the map opens. Table `metadata`:
 | `format`, `tile_size` | `png`, `512` (drawn at 256 points: zoom levels mean the same as on openstreetmap.org) |
 | `minzoom`, `maxzoom` | up to 17; the viewer zooms 2 more levels past the pack |
 | `bounds`, `center` | `W,S,E,N` and `lon,lat,zoom` |
-| `attribution` | must name OpenStreetMap, or the app refuses the pack |
+| `attribution` | must carry the canonical notice `© OpenStreetMap contributors` (any case and spacing), or the app refuses the pack; naming OpenStreetMap in passing is not enough |
 | `license` | must name the ODbL, or the app refuses the pack |
 | `osm_data_date`, `source`, `builder`, `tile_count` | provenance shown in the credits |
 

@@ -71,7 +71,7 @@ const settle = () =>
 async function show(props: Record<string, unknown> = {}, pack: unknown = makePack()) {
   const ui = await render(<TileMapView {...base} pack={pack as never} {...props} />);
   await act(async () => {
-    fireEvent(screen.getByRole("adjustable"), "layout", { nativeEvent: { layout: { width: 400, height: 600 } } });
+    fireEvent(screen.getByTestId("map-root"), "layout", { nativeEvent: { layout: { width: 400, height: 600 } } });
   });
   await settle();
   return ui;
@@ -96,6 +96,8 @@ const touch = (...at: Array<[number, number]>) => {
     nativeEvent: {
       touches: at.map(([x, y], i) => ({ identifier: i, pageX: x, pageY: y + 100, locationX: x, locationY: y })),
       changedTouches: [],
+      pageX: at[0]?.[0] ?? 0,
+      pageY: (at[0]?.[1] ?? 0) + 100,
       locationX: at[0]?.[0] ?? 0,
       locationY: at[0]?.[1] ?? 0,
     },
@@ -104,7 +106,7 @@ const touch = (...at: Array<[number, number]>) => {
 };
 const finger = (name: string, ...at: Array<[number, number]>) =>
   act(async () => {
-    const map = screen.getByRole("adjustable");
+    const map = screen.getByTestId("map-root");
     (map.props[name] as (e: unknown) => void)(touch(...at));
   });
 
@@ -209,9 +211,9 @@ describe("tocar el mapa", () => {
   const tap = async (x: number, y: number) => {
     await finger("onResponderGrant", [x, y]);
     await act(async () => {
-      (screen.getByRole("adjustable").props.onResponderRelease as (e: unknown) => void)({
+      (screen.getByTestId("map-root").props.onResponderRelease as (e: unknown) => void)({
         ...touch(),
-        nativeEvent: { touches: [], changedTouches: [], locationX: x, locationY: y },
+        nativeEvent: { touches: [], changedTouches: [], pageX: x, pageY: y + 100, locationX: x, locationY: y },
       });
     });
   };
@@ -285,5 +287,76 @@ describe("tocar el mapa", () => {
     const mark = flat(screen.getByTestId("route-start", { includeHiddenElements: true }));
     expect(Number(mark.left) + 11).toBeCloseTo(200, 0);
     expect(Number(mark.top)).toBeLessThan(300);
+  });
+});
+
+describe("auditoría del 19 dic: lo viejo del visor (M-8, B-8, B-9)", () => {
+  const fix = { latitude: CENTER.lat, longitude: CENTER.lon, accuracyM: 5000, timeMs: 1, live: true };
+  const accessibleAncestor = (el: { parent: unknown }) => {
+    let node = el.parent as { props?: Record<string, unknown>; parent: unknown } | null;
+    while (node) {
+      if (node.props?.accessible === true) return node;
+      node = node.parent as typeof node;
+    }
+    return null;
+  };
+
+  it("M-8: «Tu posición» y los créditos se enfocan solos; el mapa sigue con sus acciones", async () => {
+    await show({ fix: { ...fix, accuracyM: 5 } });
+    const you = screen.getByLabelText("mapScreen.map.you", { includeHiddenElements: true });
+    expect(you.props.accessible).toBe(true);
+    expect(accessibleAncestor(you as never)).toBeNull();
+    const credits = screen.getByLabelText("mapScreen.action.credits");
+    expect(accessibleAncestor(credits as never)).toBeNull();
+    const map = screen.getByRole("adjustable");
+    expect((map.props.accessibilityActions as Array<{ name: string }>).map((a) => a.name)).toEqual(
+      expect.arrayContaining(["increment", "decrement", "moveNorth", "moveSouth", "moveEast", "moveWest"]),
+    );
+    // La capa del lector no recibe los dedos: los gestos siguen en la raíz.
+    expect(map.props.pointerEvents).toBe("none");
+  });
+
+  it("B-8: con 5 km de precisión a zoom 16, el círculo no pasa de lo que cubre la vista", async () => {
+    await show({ fix });
+    for (const _ of [1, 2]) {
+      await act(async () => {
+        fireEvent(screen.getByRole("adjustable"), "accessibilityAction", { nativeEvent: { actionName: "increment" } });
+      });
+    }
+    await settle();
+    expect(screen.getByRole("adjustable").props.accessibilityValue).toEqual({ text: "mapScreen.map.zoomValue" });
+    const circle = screen
+      .getByTestId("map-stage", { includeHiddenElements: true })
+      .queryAll((n: { props: { style?: unknown } }) => flat(n as never)?.backgroundColor === "rgba(26, 115, 232, 0.15)")[0];
+    expect(circle).toBeTruthy();
+    const w = Number(flat(circle as never).width);
+    // Sin tope medía unos 5.000 puntos de ancho; la vista es de 400 × 600.
+    expect(w).toBeLessThanOrEqual(2 * Math.ceil(Math.hypot(200, 300)) + 4);
+    expect(w).toBeGreaterThan(2 * Math.hypot(200, 300) - 1);
+  });
+
+  it("B-9: un dedo que cae sobre la atribución no mueve el punto del pellizco", async () => {
+    const pinch = async (offX: number, offY: number) => {
+      await show();
+      const map = screen.getByTestId("map-root");
+      const ev = (a: [number, number], b: [number, number]) => {
+        const e = touch(a, b);
+        // El segundo dedo, medido desde la vista que tocó (la atribución), como manda Android.
+        (e.nativeEvent.touches[1] as { locationX: number; locationY: number }).locationX = b[0] - offX;
+        (e.nativeEvent.touches[1] as { locationX: number; locationY: number }).locationY = b[1] - offY;
+        return e;
+      };
+      await act(async () => {
+        (map.props.onResponderGrant as (e: unknown) => void)(touch([150, 300]));
+        (map.props.onResponderMove as (e: unknown) => void)(ev([150, 300], [380, 580]));
+        (map.props.onResponderMove as (e: unknown) => void)(ev([120, 280], [400, 600]));
+      });
+      const out = flat(canvas()).transform;
+      await screen.unmount();
+      return out;
+    };
+    const plain = await pinch(0, 0);
+    const onCredits = await pinch(320, 560);
+    expect(onCredits).toEqual(plain);
   });
 });

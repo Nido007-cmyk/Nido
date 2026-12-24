@@ -115,6 +115,12 @@ fun main() {
   check("3 is high", C.accuracyName(3) == "high")
   check("-1 is unknown", C.accuracyName(-1) == "unknown")
 
+  // B-7: each sensor's accuracy apart; the magnetometer's says "calibrate me".
+  check("the magnetometer wins over the rotation vector", C.headingAccuracy(0, 3, 3) == 0)
+  check("a later rotation-vector report does not hide a calibrate request", C.headingAccuracy(1, 3, 2) == 1)
+  check("without the magnetometer, the rotation vector's", C.headingAccuracy(-1, 2, 3) == 2)
+  check("without either, the event's own", C.headingAccuracy(-1, -1, 3) == 3)
+
   // Fix filter.
   check("Tucson with 8 m is usable", C.isUsableFix(32.2226, -110.9747, 8.0))
   check("(0, 0) is not usable", !C.isUsableFix(0.0, 0.0, 5.0))
