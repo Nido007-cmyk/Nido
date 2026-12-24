@@ -1,5 +1,5 @@
-# p160bes-160309
-[ "$GITHUB_SHA" = "4afe57761f1178a6ddfc9b5f10aef1f628868e15" ] || { echo 'orden de otra tablet'; exit 0; }
+# p160ben-160336
+[ "$GITHUB_SHA" = "ca65cf28466ed98fd90c1ab0871579aafd990cac" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -167,7 +167,7 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 # Pasada de pulido 2: pantalla por pantalla con fotos (pestañas y cajón)
-LG='es'
+LG='en'
 CAJ=dict(en=['Guide','Map and compass','Prompt Ideas','My Documents','My Memory','Measurements','About & Info'],
          es=['Guía','Mapa y brújula','Ideas para preguntar','Mis documentos','Mi memoria','Mediciones','Acerca de e información'])[LG]
 HIST=dict(en='Chat history and shortcuts',es='Historial de chats y atajos')[LG]
@@ -185,4 +185,4 @@ vuelve(); toca(HIST,espera=2.5,calla=True); foto('b9-cajon'); sh('input','keyeve
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('p160bes-160309')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('p160ben-160336')" 2>&1 | tail -3
