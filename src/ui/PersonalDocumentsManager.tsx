@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from "react-native";
 import { Alert } from "./kit/alert";
 import { Switch } from "./kit/Switch";
 import { Pressable } from "./components/Pressable";
@@ -20,6 +20,7 @@ import {
   importDocuments,
   defaultCollectionName,
   exportCollection,
+  readCollectionText,
   listCustomCollections,
   setCustomCollectionActive,
   deleteCustomCollection,
@@ -334,6 +335,22 @@ export function PersonalDocumentsManager() {
     [refresh, t]
   );
 
+  // BOAR (ficha 776): leer aquí mismo el texto que NIDO guardó de una importación.
+  // Va dentro de la pantalla, no en un Modal: un Modal abre su propia ventana
+  // y ahí no llega la protección contra capturas (ver BackupKeyModal).
+  const [reading, setReading] = useState<{ id: string; docs: Array<{ name: string; text: string }> } | null>(null);
+  const handleRead = useCallback(async (collection: CustomCollection) => {
+    if (reading?.id === collection.id) {
+      setReading(null);
+      return;
+    }
+    try {
+      setReading({ id: collection.id, docs: await readCollectionText(collection.id) });
+    } catch {
+      Alert.alert(t("personalDocumentsManager.readFailedTitle"), t("personalDocumentsManager.readFailedBody"));
+    }
+  }, [reading, t]);
+
   const handleExport = useCallback(async (collection: CustomCollection) => {
     setBusyId(collection.id);
     try {
@@ -428,7 +445,27 @@ export function PersonalDocumentsManager() {
                 <Text style={styles.importAnywayText}>{t("personalDocumentsManager.importAnyway")}</Text>
               </Pressable>
             )}
+            {reading?.id === c.id && (
+              <ScrollView style={styles.reader} nestedScrollEnabled testID={`reader-${c.id}`}>
+                {reading.docs.length === 0 ? (
+                  <Text style={styles.readerText}>{t("personalDocumentsManager.readEmpty")}</Text>
+                ) : (
+                  reading.docs.map((d, i) => (
+                    <View key={`${i}-${d.name}`} style={styles.readerDoc}>
+                      {reading.docs.length > 1 && <Text style={styles.readerName}>{d.name}</Text>}
+                      <Text style={styles.readerText} selectable>{d.text}</Text>
+                    </View>
+                  ))
+                )}
+              </ScrollView>
+            )}
             <View style={styles.collectionActions}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: reading?.id === c.id }} onPress={() => handleRead(c)} style={styles.exportBtn} testID={`read-${c.id}`}>
+                <View style={styles.exportBtnRow}>
+                  <NidoIcon name="eye" size={13} color={kc.accentText} />
+                  <Text style={styles.exportBtnText}>{t(reading?.id === c.id ? "personalDocumentsManager.readClose" : "personalDocumentsManager.readButton")}</Text>
+                </View>
+              </Pressable>
               <Pressable accessibilityRole="button" onPress={() => handleExport(c)} disabled={busyId === c.id} style={styles.exportBtn}>
                 {busyId === c.id ? (
                   <Text style={styles.exportBtnText}>{t("personalDocumentsManager.exporting")}</Text>
@@ -511,6 +548,10 @@ const getStyles = (colors: Colors, typography: Typography) => {
     importAnywayText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "700" },
     collectionActions: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
     exportBtn: { backgroundColor: k.accentSoft, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6 },
+    reader: { maxHeight: 360, marginTop: 6, borderRadius: 8, borderWidth: 1, borderColor: colors.border.default, padding: 10 },
+    readerDoc: { gap: 4, marginBottom: 12 },
+    readerName: { color: colors.text.heading, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 13), fontWeight: "700" },
+    readerText: { color: colors.text.primary, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 14), lineHeight: scaledFont(typography, 20) },
     exportBtnText: { color: k.accentText, fontFamily: fontFamilies.sans, fontSize: scaledFont(typography, 12), fontWeight: "600" },
     trashBtn: { marginLeft: "auto", padding: 4 },
   });
