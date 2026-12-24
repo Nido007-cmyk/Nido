@@ -385,7 +385,7 @@ export function PersonalDocumentsManager() {
             <ActivityIndicator color={kc.buttonPrimaryText} />
           ) : (
             <View style={styles.importBtnRow}>
-              <NidoIcon name="download" size={14} color={kc.buttonPrimaryText} />
+              <NidoIcon name="upload" size={14} color={kc.buttonPrimaryText} />
               <Text style={styles.importBtnText}>{t("personalDocumentsManager.pickButton")}</Text>
             </View>
           )}
