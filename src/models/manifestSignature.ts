@@ -8,4 +8,4 @@
  * (see canonicalCatalogJSON in manifestTrust.ts). Regenerate after any
  * manifest.ts change that touches a signed field.
  */
-export const MANIFEST_SIGNATURE_BASE64 = "q4SxdJ08R7Qj4eUbGL8m66JjP/6BDTu2BwzpLkluQykIzu/da5mKf8VtnBwqSPWJbNUtMorMOFbOSep8/QuUBA==";
+export const MANIFEST_SIGNATURE_BASE64 = "qTNp384xBb0nd0CQpvGm1tUtDgFRok4NBLsW5gzEo9HTvPJ02/5XdqWx/imsrmRP7IvjRQbc02doIet84/9rDQ==";

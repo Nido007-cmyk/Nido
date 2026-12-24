@@ -131,7 +131,7 @@
     "shareCode": "Compartir",
     "deepResearchBanner": "Investigación profunda · Descomponiendo → Buscando sin conexión → Sintetizando",
     "drawerItems": {
-      "about": "Acerca de e información",
+      "about": "Acerca de NIDO",
       "memory": "Mi memoria",
       "myDocuments": "Mis documentos",
       "prompts": "Ideas para preguntar",
@@ -145,7 +145,7 @@
     "loadingModel": "Cargando modelo…",
     "inputPlaceholder": "Pregunta lo que sea…",
     "scrollToBottom": "Ir al final de la conversación",
-    "noRelevantOfflineSources": "No se encontraron fuentes relevantes sin conexión para esta pregunta.",
+    "noRelevantOfflineSources": "No hay fuentes en el teléfono sobre esto: la respuesta es solo del modelo.",
     "interrupted": "Respuesta cortada: la app se cerró antes de que terminara. Pregunta de nuevo para continuar.",
     "interruptedMemory": "Respuesta cortada: NIDO se cerró por falta de memoria. Cierra otras apps o elige un modelo más ligero en Ajustes, y pregunta de nuevo.",
     "messageReused": "Mensaje copiado a la entrada",
@@ -798,7 +798,7 @@
   },
   "promptIdeasCarousel": {
     "dontShowAgain": "No mostrar de nuevo",
-    "title": "Prueba preguntar",
+    "title": "Ideas para preguntar",
     "items": [
       {
         "category": "Memoria privada",
@@ -813,7 +813,7 @@
         "prompt": "Quiero entender cómo funciona la fotosíntesis. Explícamelo paso a paso con ejemplos de plantas que conozco."
       },
       {
-        "category": "Organiza mi día",
+        "category": "Organiza mi semana",
         "prompt": "Ayúdame a planear mi semana: trabajo de 9 a 6, quiero hacer ejercicio 3 veces y pasar tiempo con mi familia. Sugiere un horario realista."
       },
       {
@@ -822,7 +822,7 @@
       },
       {
         "category": "Privacidad total",
-        "prompt": "¿Qué significa que seas 100% offline? ¿Mis conversaciones salen de este dispositivo en algún momento?"
+        "prompt": "¿Qué significa que funciones 100 % sin conexión? ¿Mis conversaciones salen de este dispositivo en algún momento?"
       }
     ]
   },
@@ -919,7 +919,7 @@
     "enabledLabel": "Entrada de voz",
     "enabledValue": "Muestra el botón del micrófono en el chat para dictar mensajes.",
     "speechEngineLabel": "Motor de voz a texto",
-    "title": "Entrada de voz",
+    "title": "Dictado y lectura en voz alta",
     "unavailable": "No disponible en este dispositivo",
     "unavailableNote": "No se encontró ningún servicio de reconocimiento de voz del sistema, algo común en GrapheneOS y en versiones sin Google. Descarga el modelo de voz Whisper de esta sección para dictar sin depender de él.",
     "readAloudLabel": "Lectura en voz alta",
@@ -1265,7 +1265,7 @@
     "textSubtitle": "Haz el texto más pequeño o más grande en toda la app.",
     "previewTitle": "Vista previa",
     "previewBody": "Todo funciona en tu teléfono. Nada se envía a ningún lado.",
-    "previewMeta": "Rápido · Privado · 100% offline",
+    "previewMeta": "Rápido · Privado · 100 % sin conexión",
     "fontScale": {
       "compact": "Compacto",
       "standard": "Estándar",
@@ -1652,7 +1652,13 @@
   },
   "skillsCard": {
     "title": "Qué sabe hacer el agente",
-    "body": "Habilidades que NIDO puede seguir paso a paso. Las acciones que cambian algo siempre te preguntan primero."
+    "body": "Habilidades que NIDO puede seguir paso a paso. Las acciones que cambian algo siempre te preguntan primero.",
+    "builtIn": {
+      "analiza-datos": { "name": "Analizar datos", "description": "Analiza archivos de tablas (CSV/TSV): estadísticas, filtros y respuestas con cifras exactas." },
+      "planifica-mi-dia": { "name": "Planear mi día", "description": "Arma el plan del día: combina tu calendario, la hora actual y tus notas en un orden por horas." },
+      "planifica-mi-semana": { "name": "Planear mi semana", "description": "Arma el plan de la semana: reparte tareas y ejercicio en 7 días sin que se crucen." },
+      "resume-archivo": { "name": "Resumir un archivo", "description": "Resume un archivo que tú eliges: de qué trata, puntos clave y qué hacer después." }
+    }
   },
   "securityStatus": {
     "title": "Comprobación de seguridad",
@@ -2661,7 +2667,7 @@
     "openBackupKey": "Ver mi clave o rotarla",
     "aboutSection": "Acerca de NIDO",
     "aboutDesc": "Versión, privacidad, límites, código abierto y licencias.",
-    "openAbout": "Abrir Acerca de",
+    "openAbout": "Abrir Acerca de NIDO",
     "eraseSection": "Borrar todo"
   },
   "answering": {
@@ -2796,23 +2802,23 @@
     "wiki-vital5": "Las introducciones de los ~50.000 Artículos Vitales de Wikipedia (nivel 5), para buscar sin conexión. ~164 MB.",
     "wiki-vital5-e5": "Las introducciones de los ~50.000 Artículos Vitales de Wikipedia, para buscar sin conexión en español, portugués e inglés. ~164 MB.",
     "nido-esencial": "174 guías sin conexión (58 en cada idioma: español, inglés y portugués) de primeros auxilios, salud en casa, desastres y supervivencia. ~1,23 MB.",
-    "nido-esencial-e5": "174 guías sin conexión de primeros auxilios, salud en casa, desastres y supervivencia, para buscar en español, portugués e inglés. ~1,23 MB.",
+    "nido-esencial-e5": "174 guías sin conexión (58 en cada idioma: español, inglés y portugués) de primeros auxilios, salud en casa, desastres y supervivencia, para buscar en español, portugués e inglés. ~1,23 MB.",
     "nido-local": "Números de emergencia comprobados de 69 países de América, Europa, África, Asia y Oceanía, cada uno con su fuente oficial, y qué significan las alertas oficiales. En español, inglés y portugués. ~0,4 MB.",
     "nido-local-e5": "Números de emergencia comprobados de 69 países, cada uno con su fuente oficial, y qué significan las alertas oficiales; para buscar en español, portugués e inglés. ~0,4 MB.",
     "nido-ninos": "18 guías sin conexión (6 en cada idioma: español, inglés y portugués) de primeros auxilios y salud para bebés y niños, por edades. ~0,3 MB.",
-    "nido-ninos-e5": "18 guías sin conexión de primeros auxilios y salud para bebés y niños, por edades, para buscar en español, portugués e inglés. ~0,3 MB.",
+    "nido-ninos-e5": "18 guías sin conexión (6 en cada idioma: español, inglés y portugués) de primeros auxilios y salud para bebés y niños, por edades, para buscar en español, portugués e inglés. ~0,3 MB.",
     "nido-crisis": "12 guías sin conexión (4 en cada idioma: español, inglés y portugués) para los momentos más difíciles: cuando alguien habla de morir, ataques de pánico y duelo, con líneas de crisis verificadas de 14 países. ~0,2 MB.",
-    "nido-crisis-e5": "12 guías sin conexión para los momentos más difíciles: cuando alguien habla de morir, ataques de pánico y duelo, con líneas de crisis verificadas de 14 países; para buscar en español, portugués e inglés. ~0,2 MB.",
+    "nido-crisis-e5": "12 guías sin conexión (4 en cada idioma: español, inglés y portugués) para los momentos más difíciles: cuando alguien habla de morir, ataques de pánico y duelo, con líneas de crisis verificadas de 14 países; para buscar en español, portugués e inglés. ~0,2 MB.",
     "nido-sin-servicios": "18 guías sin conexión (6 en cada idioma: español, inglés y portugués) para vivir en casa cuando fallan los servicios: sin agua, luz o gas. ~0,3 MB.",
-    "nido-sin-servicios-e5": "18 guías sin conexión para vivir en casa cuando fallan los servicios: sin agua, luz o gas; para buscar en español, portugués e inglés. ~0,3 MB.",
+    "nido-sin-servicios-e5": "18 guías sin conexión (6 en cada idioma: español, inglés y portugués) para vivir en casa cuando fallan los servicios: sin agua, luz o gas; para buscar en español, portugués e inglés. ~0,3 MB.",
     "nido-hogar": "21 guías sin conexión (7 en cada idioma: español, inglés y portugués) para prevenir y afrontar los peligros de la casa. ~0,3 MB.",
-    "nido-hogar-e5": "21 guías sin conexión para prevenir y afrontar los peligros de la casa, para buscar en español, portugués e inglés. ~0,3 MB.",
+    "nido-hogar-e5": "21 guías sin conexión (7 en cada idioma: español, inglés y portugués) para prevenir y afrontar los peligros de la casa, para buscar en español, portugués e inglés. ~0,3 MB.",
     "nido-desastres": "18 guías sin conexión (6 en cada idioma: español, inglés y portugués) de desastres concretos por región, más allá del paquete Esencial. ~0,3 MB.",
-    "nido-desastres-e5": "18 guías sin conexión de desastres concretos por región, más allá del paquete Esencial, para buscar en español, portugués e inglés. ~0,3 MB.",
+    "nido-desastres-e5": "18 guías sin conexión (6 en cada idioma: español, inglés y portugués) de desastres concretos por región, más allá del paquete Esencial, para buscar en español, portugués e inglés. ~0,3 MB.",
     "nido-campo": "18 guías sin conexión (6 en cada idioma: español, inglés y portugués) para la vida en el campo y con animales. ~0,3 MB.",
-    "nido-campo-e5": "18 guías sin conexión para la vida en el campo y con animales, para buscar en español, portugués e inglés. ~0,3 MB.",
+    "nido-campo-e5": "18 guías sin conexión (6 en cada idioma: español, inglés y portugués) para la vida en el campo y con animales, para buscar en español, portugués e inglés. ~0,3 MB.",
     "nido-viaje": "18 guías sin conexión (6 en cada idioma: español, inglés y portugués) para la carretera y los viajes en coche. ~0,2 MB.",
-    "nido-viaje-e5": "18 guías sin conexión para la carretera y los viajes en coche, para buscar en español, portugués e inglés. ~0,2 MB.",
+    "nido-viaje-e5": "18 guías sin conexión (6 en cada idioma: español, inglés y portugués) para la carretera y los viajes en coche, para buscar en español, portugués e inglés. ~0,2 MB.",
     "standard": "Una enciclopedia (3.806 temas en español, 3.855 en inglés y 3.717 en portugués) y 122 guías en cada idioma: primeros auxilios, desastres, hogar y viajes. Vienen dentro de la app: no descarga nada más.",
     "encyclopedia": "Añade el principio de unos 50.000 artículos de Wikipedia, escritos en inglés, para los temas menos comunes.",
     "kokoro-82m-fp16": "Lee las respuestas en voz alta con una voz natural, en español, inglés y portugués. Funciona sin conexión. Necesita la voz de tu idioma.",
@@ -2822,7 +2828,8 @@
     "map-tucson": "Mapa sin conexión de Tucson, Arizona: calles, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche, y zooms del 10 al 16. ~266 MB.",
     "map-san-diego": "Mapa sin conexión de San Diego y Tijuana: calles, lugares por su nombre, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche que cruzan la frontera, y zooms del 10 al 16. ~642 MB.",
     "corpus-standard": "1.000 temas más sacados de Wikipedia, para responder sin internet.",
-    "corpus-full": "4.000 temas más sacados de Wikipedia, para responder sin internet."
+    "corpus-full": "4.000 temas más sacados de Wikipedia, para responder sin internet.",
+    "lfm3-1_7b-br-q4km": "Hecho para preguntar en portugués de Brasil: ligero y rápido, para las preguntas de cada día (~1,1 GB)."
   },
   "groundingBadge": {
     "verified": "Comprobada con las fuentes",

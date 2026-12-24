@@ -7,7 +7,7 @@
  * texts are the real NIDO Essentials ones seen on the tablet.
  */
 import { describe, it, expect } from "vitest";
-import { composeGuideAnswer, guideAnswerProvenance, GUIDE_MAX_CHARS, isEssentialsChunk, isLiteralGuideChunk, pickGuideChunk, type LiteralRouteContext } from "./guideAnswer";
+import { composeGuideAnswer, composeShortGuideAnswer, joinGuideParts, guideAnswerProvenance, GUIDE_MAX_CHARS, isEssentialsChunk, isLiteralGuideChunk, pickGuideChunk, type LiteralRouteContext } from "./guideAnswer";
 import { closestSourceSentence, negationCount, verifyGroundedAnswer } from "./grounding";
 import { buildLexicalQuery, countMatchedTerms } from "./pure";
 import { at } from "../testing/at";
@@ -372,5 +372,57 @@ describe("capa B (0.1.111 · auditoría profesional): la audiencia manda bajo de
       0.7,
     );
     expect(pickGuideChunk([kid, weakAdult], "es", undefined, { query: "Me caí y no me puedo mover" })).toBeNull();
+  });
+});
+
+describe("2026-12-24: el título de una sección partida en dos trozos no se repite", () => {
+  it("dos trozos seguidos con el mismo título lo enseñan una vez", () => {
+    const doc = {
+      title: "Agua segura",
+      source: "",
+      parts: [
+        { id: 1, body: "Cómo potabilizar\n**1. Primero, aclárala.**", used: true },
+        { id: 2, body: "Cómo potabilizar\n- **Desinfección solar (SODIS)**: al sol 6 horas.", used: false },
+        { id: 3, body: "Ten en cuenta\n- Ningún método casero elimina químicos.", used: false },
+      ],
+    };
+    const text = composeGuideAnswer(doc, "es");
+    expect(text.match(/Cómo potabilizar/g)).toHaveLength(1);
+    expect(text).toContain("**1. Primero, aclárala.**\n\n- **Desinfección solar (SODIS)**");
+    expect(text).toContain("Ten en cuenta");
+  });
+  it("trozos no seguidos (modo anclado) conservan su título", () => {
+    expect(joinGuideParts([{ body: "A\nuno", i: 0 }, { body: "A\ndos", i: 3 }])).toBe("A\nuno\n\nA\ndos");
+  });
+  it("la versión corta tampoco lo repite", () => {
+    const doc = { title: "Agua", source: "", parts: [{ id: 1, body: "Cómo\nprimero", used: true }, { id: 2, body: "Cómo\n1. segundo", used: false }] };
+    expect(composeShortGuideAnswer(doc, "es").match(/^Cómo$/gm)).toHaveLength(1);
+  });
+});
+
+describe("2026-12-24: el borde de esa deduplicación, fijado tal cual es", () => {
+  // joinGuideParts solo recibe { body, i }, y la parte del pack
+  // (PackSourcePart en packSource.ts) solo trae id, body y used: nada
+  // marca dónde acaba una sección y empieza otra. Dos secciones
+  // DISTINTAS con el mismo título en trozos seguidos son, con esos
+  // datos, indistinguibles de una sección larga partida en dos, así
+  // que el segundo título cae igual; el cuerpo de la segunda sección
+  // se conserva entero. Es el precio de la cura del caso real (la
+  // sección partida) y queda fijado aquí a propósito, no por descuido:
+  // si un día el pack trae una marca de sección, este es el caso que
+  // hay que dar la vuelta. Y dentro de una misma parte no se toca
+  // nada: la parte va literal, como manda la cabecera de guideAnswer.
+  it("dos secciones distintas con el mismo título: cae el segundo título, no el cuerpo", () => {
+    expect(
+      joinGuideParts([
+        { body: "Primeros auxilios\n- Revisa la respiración.", i: 0 },
+        { body: "Primeros auxilios\n- Llama al número de emergencias.", i: 1 },
+      ]),
+    ).toBe("Primeros auxilios\n- Revisa la respiración.\n\n- Llama al número de emergencias.");
+  });
+  it("dentro de una misma parte no se deduplica: la parte va literal", () => {
+    expect(joinGuideParts([{ body: "Vendajes\nVendajes\n- Uno limpio, sin apretar.", i: 0 }])).toBe(
+      "Vendajes\nVendajes\n- Uno limpio, sin apretar.",
+    );
   });
 });

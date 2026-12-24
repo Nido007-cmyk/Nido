@@ -791,7 +791,7 @@ describe("composición — los 6 ejemplos del carrusel, en es/en/pt", () => {
       expect(engine.calls).toHaveLength(0);
     });
 
-    it(`${lang}: «Organiza mi día» usa la plantilla semanal`, async () => {
+    it(`${lang}: «Organiza mi semana» usa la plantilla semanal`, async () => {
       const engine = fakeEngine();
       const t = await send(items[3].prompt, lang, engine);
       expect(t.route).toBe("agent");

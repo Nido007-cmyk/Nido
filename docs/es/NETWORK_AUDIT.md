@@ -37,8 +37,8 @@ Hay exactamente **un embudo de descarga**:
 de expo-file-system (dos sitios), conducido por
 `src/services/downloadManager.ts`. Toda descarga de la app pasa
 por él, y todo destino sale del catálogo firmado de
-`src/models/manifest.ts`: hoy, 44 entradas, cada una con su `sha256`,
-y 20 de ellas fijadas a una `revision` de commit
+`src/models/manifest.ts`: hoy, 45 entradas, cada una con su `sha256`,
+y 21 de ellas fijadas a una `revision` de commit
 (`src/models/networkCensus.test.ts` comprueba estas cifras y los
 orígenes de abajo contra el catálogo).
 

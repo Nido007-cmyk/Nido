@@ -312,6 +312,8 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "LiquidAI/LFM2-VL-450M-GGUF",
     // Voz Kokoro: las voces de lectura (una por idioma).
     "onnx-community/Kokoro-82M-v1.0-ONNX",
+    // 0.1.159: el LFM3 para portugués de Brasil (GGUF de bartowski).
+    "bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF",
   ],
   "raw.githubusercontent.com": ["Nido007-cmyk/Nido"],
   // Voz Kokoro: el modelo de texto a voz (fp16), publicado como fichero
@@ -909,6 +911,34 @@ export const MODEL_CATALOG: CatalogModel[] = [
       minGenerationTokens: 2048,
       sampling: { temperature: 0.2, topK: 80, repeatPenalty: 1.05 },
     },
+  },
+  // 0.1.159 (pedida por la casa, 2026-12-24): el modelo de respuestas para
+  // preguntar en portugués de Brasil. Entrada SIN FIRMAR: la casa descarga
+  // el archivo de sourceUrl, casa los bytes con sizeBytes y sha256 y firma
+  // el catálogo en el mismo acto. No se fusiona sin esa firma.
+  {
+    id: "lfm3-1.7b-br-q4km",
+    kind: "llm",
+    label: "LFM3-1.7B-BR (Q4_K_M)",
+    quant: "Q4_K_M",
+    filename: "models/lfm3-1.7b-br-q4km.gguf",
+    sizeBytes: 1115637248,
+    sha256: "2e86af586d6b5a93eb243bcab697db062d586084c08d9cff2181eeef51b5f9a6",
+    sourceUrl:
+      "https://huggingface.co/bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF/resolve/e2a494a9adc4e91c90327f7004e8946dc8e0ed2c/fabriciocarraro_LFM3-1.7B-BR-Q4_K_M.gguf",
+    // Fijado al commit de Hugging Face cuyo archivo tiene estos bytes: size y
+    // lfs.oid leídos de la API del árbol en esa revisión (2026-12-24).
+    revision: "e2a494a9adc4e91c90327f7004e8946dc8e0ed2c",
+    license: "LFM Open License v1.0",
+    description:
+      "Made for questions in Brazilian Portuguese: light and quick, for everyday questions (~1.1GB).",
+    required: false,
+    // Perfil de RAM (config.json de fabriciocarraro/LFM3-1.7B-BR): 24 capas,
+    // de las que solo 12 son de atención (6 completas y 6 de ventana), con
+    // 4 cabezas KV y head_dim 128. Contar las 24 como si guardaran KV
+    // sobrestima la memoria: el lado seguro, como en LFM2.5.
+    arch: { nLayer: 24, nKvHeads: 4, headDim: 128 },
+    capabilities: { roles: [], usesChatTemplate: true },
   },
   {
     id: "gemma-4-e4b-it-q4_0",

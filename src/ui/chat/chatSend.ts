@@ -24,6 +24,7 @@ import { llamaEngine } from "../../inference/LlamaEngine";
 import { retrieve, assemblePrompt, RetrievedChunk, ConversationTurn } from "../../rag/retrieve";
 import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
 import { classifyTask, isRetrievalIrrelevant, isCreativeRequest } from "../../routing/classify";
+import { fallbackOutcome } from "./fallbackOutcome";
 import { shouldReasonThisTurn } from "../../routing/calculationQuestion";
 import { semanticDanger } from "../../services/semanticDanger";
 import { emergencyTurnOutcome, gatePreemptsDeepResearch, healthSafeProvenance, healthSafeText, isEmergencySituation, isHealthQuestion, noSourcesOutcome, shouldSubstituteSafeText } from "../../routing/emergencyGate";
@@ -1173,6 +1174,10 @@ export async function runChatSend(override: { text: string; draft: string; segme
       // for Deep Research and for the plain fixed-active-model path, so
       // existing QueryStats consumers see no shape change for those.
       let adaptiveTelemetry: Partial<QueryStats> | null = null;
+      // 2026-12-24 (pasada en la tablet): cuando la ruta adaptativa no dio respuesta y contestó el
+      // modelo fijo de respaldo, Mediciones marcaba el turno «Falló» aunque la persona tuviera su
+      // respuesta. El resultado es el del turno; el tropiezo queda en los códigos (fallback:…).
+      let adaptiveFellBack = false;
 
       // R-07 (ronda física de la 0.1.68): la puerta de emergencia/salud
       // manda también sobre Investigar. Hasta aquí, un turno con el modo
@@ -1492,7 +1497,8 @@ export async function runChatSend(override: { text: string; draft: string; segme
             // falls back the same way a thrown error does.
             if (result.answer.trim().length === 0 && !stopRequestedRef.current) {
               console.warn("[ChatScreen] adaptive routing produced no answer, falling back:", result.warnings, result.plan.reasonCodes);
-              adaptiveTelemetry = { adaptiveRoutingUsed: true, outcome: "failure" };
+              adaptiveTelemetry = { adaptiveRoutingUsed: true, outcome: "failure", reasonCodes: [...result.plan.reasonCodes, "fallback:adaptive-empty"] };
+              adaptiveFellBack = true;
               const fixed = await runFixedModelChat();
               chunks = fixed.chunks;
               retrievedChunks = fixed.retrieved;
@@ -1548,7 +1554,8 @@ export async function runChatSend(override: { text: string; draft: string; segme
             // response — same fixed-active-model path as adaptive routing
             // being off, just reached via a caught exception instead.
             console.warn("[ChatScreen] adaptive routing threw, falling back to active model:", e?.message ?? String(e));
-            adaptiveTelemetry = { adaptiveRoutingUsed: true, outcome: "failure" };
+            adaptiveTelemetry = { adaptiveRoutingUsed: true, outcome: "failure", reasonCodes: ["fallback:adaptive-threw"] };
+            adaptiveFellBack = true;
             const fixedFallback = await runFixedModelChat();
             chunks = fixedFallback.chunks;
             retrievedChunks = fixedFallback.retrieved;
@@ -1923,6 +1930,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
         ...(turnModelLoadMs > 0 ? { modelLoadMs: Math.round(turnModelLoadMs) } : {}),
         ...(fixedTaskType ? { taskType: fixedTaskType, retrievalUsed: chunks.length > 0 } : {}),
         ...(adaptiveTelemetry ?? {}),
+        ...(adaptiveFellBack ? { outcome: fallbackOutcome(wasStopped, assistantText) } : {}),
       };
       recordQueryStats(finalStats);
       // Persisted (SQLite), survives reload/restart — telemetry.ts's

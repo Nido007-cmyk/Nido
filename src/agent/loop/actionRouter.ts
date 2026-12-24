@@ -1381,6 +1381,10 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   text = text.replace(/^(?:(?:para|de|que|that|to|for|about|sobre|do|da)\s+)+/i, "").trim();
   // 2026-12-23 (tablet): «Avísame en 20 minutos.» dejaba «.» como título
   // cuando la fecha se llevaba todo lo demás. Un signo suelto no es contenido.
+  // 2026-12-24 (grabación del video, 0.1.159): «Recuérdame regar las plantas a las 6 de la tarde.»
+  // guardaba «regar las plantas .»: el punto final de la frase se quedaba en el aviso. El signo
+  // de cierre no es parte de lo que se recuerda; una abreviatura («llamar al Dr.») conserva el suyo.
+  text = text.replace(/\s+[.!?…]+$/u, "").replace(/[!?…]+$/u, "").replace(/(?<=\p{Ll}{3,})\.$/u, "").trim();
   if (!/[\p{L}\p{N}]/u.test(text)) text = "";
 
   // F6 (auditoría 2026-10-10): "recuérdame mañana" dejaba el texto vacío

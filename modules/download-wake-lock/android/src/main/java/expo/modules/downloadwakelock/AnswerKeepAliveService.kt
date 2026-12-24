@@ -73,11 +73,15 @@ class AnswerKeepAliveService : Service() {
   }
 
   private val handler = Handler(Looper.getMainLooper())
-  private val safetyStop = Runnable { finish() }
+  private val safetyStop = Runnable { finish(lastStartId, force = true) }
+
+  /** El último arranque entregado; el tope de seguridad para con él. */
+  @Volatile private var lastStartId = 0
 
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    lastStartId = startId
     when (intent?.action) {
       ACTION_START -> {
         goForeground(
@@ -88,8 +92,8 @@ class AnswerKeepAliveService : Service() {
         handler.removeCallbacks(safetyStop)
         handler.postDelayed(safetyStop, MAX_ALIVE_MS)
       }
-      ACTION_STOP -> finish()
-      else -> stopSelf()
+      ACTION_STOP -> finish(startId)
+      else -> stopSelfResult(startId)
     }
     return START_NOT_STICKY
   }
@@ -105,7 +109,17 @@ class AnswerKeepAliveService : Service() {
     }.onFailure { stopSelf() }
   }
 
-  private fun finish() {
+  /**
+   * 2026-12-24 (tablet emulada, 0.1.159): NIDO se cerró con
+   * ForegroundServiceDidNotStartInTimeException en una respuesta larga. Un START pedido
+   * justo detrás de un STOP (la búsqueda acaba y empieza la generación) se perdía:
+   * stopSelf() sin id paraba el servicio con ese arranque aún pendiente, y Android cierra
+   * la app si un startForegroundService() no llega a startForeground(). Con el id, Android
+   * solo para si este es el último arranque pedido; si hay uno detrás, el servicio sigue y
+   * ese arranque vuelve a ponerlo en primer plano.
+   */
+  private fun finish(stopStartId: Int, force: Boolean = false) {
+    if (!force && !WakeLockCore.mayStop(stopStartId, lastStartId)) return
     handler.removeCallbacks(safetyStop)
     runCatching {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -115,7 +129,7 @@ class AnswerKeepAliveService : Service() {
         stopForeground(true)
       }
     }
-    stopSelf()
+    if (force) stopSelf() else stopSelfResult(stopStartId)
   }
 
   override fun onDestroy() {

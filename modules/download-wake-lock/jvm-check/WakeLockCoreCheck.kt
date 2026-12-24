@@ -70,6 +70,12 @@ fun main() {
     WakeLockCore.DOWNLOAD_NOTIFICATION_ID != WakeLockCore.ANSWER_NOTIFICATION_ID
   )
 
+  // 6 · Parar solo con el último arranque (2026-12-24, cierre en la tablet emulada): un STOP
+  // con un START entregado detrás no para el servicio.
+  check("6: STOP del último arranque para", WakeLockCore.mayStop(4, 4))
+  check("6: STOP con un START detrás no para", !WakeLockCore.mayStop(3, 4))
+  check("6: STOP posterior al último START para", WakeLockCore.mayStop(5, 4))
+
   if (fallos > 0) {
     println("check-wakelock-core: $fallos FALLOS de $total comprobaciones")
     kotlin.system.exitProcess(1)

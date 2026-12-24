@@ -664,15 +664,34 @@ const CALL: Record<GroundingLang, string> = {
  * nunca es el que cae por el tope de longitud. Queda asentado para
  * la revisión línea a línea de Claude del martes 2026-11-03.
  */
+/**
+ * Las partes de la guía, unidas. 2026-12-24 (pasada en la tablet): una sección larga se guarda en
+ * varios trozos y cada trozo lleva delante el título de su sección (así la búsqueda sabe de qué
+ * habla), y la respuesta enseñaba «Cómo potabilizar» dos veces seguidas. Si un trozo sigue al de
+ * delante y empieza con el mismo título, ese título no se repite.
+ */
+export function joinGuideParts(parts: ReadonlyArray<{ body: string; i: number }>): string {
+  const out: string[] = [];
+  for (const [k, p] of parts.entries()) {
+    const prev = parts[k - 1];
+    const head = p.body.split("\n", 1)[0].trim();
+    const prevHead = prev?.body.split("\n", 1)[0].trim();
+    const repeated = !!prev && prev.i === p.i - 1 && head.length > 0 && head === prevHead && p.body.includes("\n");
+    out.push(repeated ? p.body.slice(p.body.indexOf("\n") + 1).trim() : p.body);
+  }
+  return out.join("\n\n");
+}
+
 export function composeGuideAnswer(doc: PackSourceDoc, lang: GroundingLang, opts: { short?: boolean; firstPart?: boolean; packId?: string; route?: LiteralRouteContext } = {}): string {
   if (opts.short) return composeShortGuideAnswer(doc, lang, opts.packId, opts.route);
   const pack = literalRoutePackName(opts.packId, lang, opts.route);
   const bodies = doc.parts
     .map((p) => ({ body: p.body.trim(), used: p.used }))
-    .filter((x) => x.body.length > 0);
+    .filter((x) => x.body.length > 0)
+    .map((x, i) => ({ ...x, i }));
   const anchor = opts.firstPart ? -1 : bodies.findIndex((x) => x.used);
   const shown = opts.firstPart ? bodies.slice(0, 1) : anchor > 0 ? [bodies[0], ...bodies.slice(anchor)] : bodies;
-  const parts: string[] = [];
+  const parts: Array<{ body: string; i: number }> = [];
   let used = 0;
   let cut = shown.length < bodies.length && !!opts.firstPart;
   // En modo anclado entran siempre las dos primeras piezas de
@@ -684,10 +703,10 @@ export function composeGuideAnswer(doc: PackSourceDoc, lang: GroundingLang, opts
       cut = true;
       break;
     }
-    parts.push(x.body);
+    parts.push({ body: x.body, i: x.i });
     used += x.body.length;
   }
-  const out = [anchor > 0 ? HEAD_ANCHORED[lang](doc.title, pack) : HEAD[lang](doc.title, pack), "", parts.join("\n\n")];
+  const out = [anchor > 0 ? HEAD_ANCHORED[lang](doc.title, pack) : HEAD[lang](doc.title, pack), "", joinGuideParts(parts)];
   if (cut) out.push("", MORE[lang]);
   if (doc.source.trim()) out.push("", `${SOURCE[lang]}: ${sourceLine(doc.source)}`);
   out.push("", CALL[lang]);
@@ -704,14 +723,14 @@ export function composeShortGuideAnswer(doc: PackSourceDoc, lang: GroundingLang,
   const bodies = doc.parts.map((p) => p.body.trim()).filter(Boolean);
   const firstSteps = bodies.slice(0, 3).findIndex((b) => /^\s*1[.)]\s/m.test(b));
   const wanted = firstSteps >= 0 ? firstSteps + 1 : Math.min(2, bodies.length);
-  const parts: string[] = [];
+  const parts: Array<{ body: string; i: number }> = [];
   let used = 0;
-  for (const body of bodies.slice(0, wanted)) {
+  for (const [i, body] of bodies.slice(0, wanted).entries()) {
     if (parts.length > 0 && used + body.length > GUIDE_SHORT_MAX_CHARS) break;
-    parts.push(body);
+    parts.push({ body, i });
     used += body.length;
   }
-  const out = [HEAD_SHORT[lang](doc.title, literalRoutePackName(packId, lang, route)), "", parts.join("\n\n"), "", MORE_SHORT[lang]];
+  const out = [HEAD_SHORT[lang](doc.title, literalRoutePackName(packId, lang, route)), "", joinGuideParts(parts), "", MORE_SHORT[lang]];
   if (doc.source.trim()) out.push("", `${SOURCE[lang]}: ${sourceLine(doc.source)}`);
   out.push("", CALL[lang]);
   return out.join("\n");
