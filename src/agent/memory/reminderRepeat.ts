@@ -156,6 +156,69 @@ export function dateWithReminderClock(at: Date, minuteOfDay: unknown): Date {
 }
 
 /**
+ * SN-5 (auditoría 2026-12-23): el día del calendario que pidió la persona
+ * para un recordatorio que se repite, leído en la hora local de cuando lo
+ * pidió (o lo movió). Lo guarda agent_reminder_day.
+ */
+export interface ReminderDay {
+  /** 0 = domingo … 6 = sábado, como Date.getDay(). */
+  weekday: number;
+  /** 1 … 31, como Date.getDate(). */
+  monthDay: number;
+  /** 0 … 11, como Date.getMonth(). */
+  month: number;
+}
+
+export function reminderDayOf(at: Date): ReminderDay {
+  return { weekday: at.getDay(), monthDay: at.getDate(), month: at.getMonth() };
+}
+
+export function reminderDayFromRow(weekday: unknown, monthDay: unknown, month: unknown): ReminderDay | undefined {
+  const ok = (v: unknown, lo: number, hi: number): v is number =>
+    typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+  if (!ok(weekday, 0, 6) || !ok(monthDay, 1, 31) || !ok(month, 0, 11)) return undefined;
+  return { weekday, monthDay, month };
+}
+
+/**
+ * SN-5: como dateWithReminderClock, pero también con el DÍA pedido. Tras
+ * un cambio de zona, el día local del instante guardado puede ser otro:
+ * «cada lunes a las 00:30» creado en Madrid es domingo a las 18:30 en
+ * Nueva York, y poner solo la hora daba el domingo a las 00:30. Aquí se
+ * busca, a tres días como mucho del instante (ninguna diferencia de zona
+ * pasa de dos), la fecha local con el día de la semana (semanal), el día
+ * del mes (mensual) o el día y el mes (anual) pedidos, y se le pone la
+ * hora pedida. Diario, de una vez o sin día guardado: lo de siempre.
+ */
+export function dateWithReminderSchedule(
+  at: Date,
+  repeat: ReminderRepeat | null | undefined,
+  minuteOfDay: unknown,
+  day: ReminderDay | undefined,
+): Date {
+  const base = dateWithReminderClock(at, minuteOfDay);
+  if (!day || (repeat !== "week" && repeat !== "month" && repeat !== "year")) return base;
+  const clock = clockFromMinuteOfDay(minuteOfDay);
+  const hh = clock ? clock.hh : base.getHours();
+  const mm = clock ? clock.mm : base.getMinutes();
+  const ss = clock ? 0 : base.getSeconds();
+  const ms = clock ? 0 : base.getMilliseconds();
+  const matches = (d: Date) =>
+    repeat === "week"
+      ? d.getDay() === day.weekday
+      : repeat === "month"
+        ? d.getDate() === day.monthDay
+        : d.getMonth() === day.month && d.getDate() === day.monthDay;
+  for (const off of [0, -1, 1, -2, 2, -3, 3]) {
+    const c = new Date(base);
+    c.setDate(c.getDate() + off);
+    c.setHours(hh, mm, ss, ms);
+    if (matches(c)) return c;
+  }
+  return base;
+}
+
+/**
  * Próxima vez, ESTRICTAMENTE después de `after`, con la misma hora local
  * (y el mismo día de la semana si es semanal) que `base`.
  */

@@ -75,6 +75,19 @@ export const SUPPORTED_MIME_TYPES = [
   // Android llama así a un .csv: sin esta línea, el selector lo enseñaba en gris.
   "text/comma-separated-values",
   "application/json",
+  // Auditoría IN-8 (2026-12-23): la app lee .html, .xml, .log, .tsv y .md,
+  // pero el selector de Android los dejaba en gris. Van con sus nombres
+  // habituales y, para el .md o el .log que el teléfono no sabe nombrar,
+  // «application/octet-stream»: lo que no sea texto lo rechazan después
+  // sus propios bytes (attachmentPolicy), como a las imágenes.
+  "text/x-markdown",
+  "text/html",
+  "application/xhtml+xml",
+  "text/xml",
+  "application/xml",
+  "text/x-log",
+  "text/tab-separated-values",
+  "application/octet-stream",
   "application/pdf",
   "image/jpeg",
   "image/png",
@@ -89,7 +102,9 @@ export const SUPPORTED_MIME_TYPES = [
 /** Extensiones que el selector puede dar a una imagen (el despacho final lo deciden los bytes, attachmentPolicy). */
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif"]);
 /** Extensiones de texto ya despachadas por su rama: no hace falta clasificarlas por magia. */
-const TEXT_DISPATCH_EXTENSIONS = new Set(["txt", "md", "markdown", "csv", "json", "html", "htm", "xml", "log"]);
+const TEXT_DISPATCH_EXTENSIONS = new Set(["txt", "md", "markdown", "csv", "tsv", "json", "html", "htm", "xhtml", "xml", "log"]);
+/** Páginas web: entran por su texto, sin etiquetas (IN-8). */
+const HTML_EXTENSIONS = new Set(["html", "htm", "xhtml"]);
 
 /**
  * Offensive audit (0.1.18): limits. A 300 MB log picked by mistake was read
@@ -174,12 +189,101 @@ function chunkText(text: string): string[] {
   return chunks;
 }
 
-function csvToText(raw: string): string {
+function csvToText(raw: string, separator: string = ","): string {
   return raw
     .split(/\r?\n/)
     .filter((line) => line.trim().length > 0)
-    .map((line) => line.split(",").join(" | "))
+    .map((line) => line.split(separator).join(" | "))
     .join("\n");
+}
+
+/** Etiquetas que cortan el texto: detrás va un salto de línea. */
+const HTML_BLOCK_TAGS = new Set([
+  "address", "article", "aside", "blockquote", "br", "dd", "div", "dl", "dt", "figcaption", "figure",
+  "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol",
+  "p", "pre", "section", "table", "tbody", "thead", "tfoot", "title", "tr", "ul",
+]);
+/** Etiquetas cuyo contenido no es texto para leer. */
+const HTML_SKIP_CONTENT = new Set(["script", "style", "noscript", "template", "svg"]);
+const HTML_NAMED_ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", laquo: "«", raquo: "»",
+  aacute: "á", eacute: "é", iacute: "í", oacute: "ó", uacute: "ú", ntilde: "ñ", uuml: "ü",
+  Aacute: "Á", Eacute: "É", Iacute: "Í", Oacute: "Ó", Uacute: "Ú", Ntilde: "Ñ",
+  ccedil: "ç", Ccedil: "Ç", atilde: "ã", otilde: "õ", acirc: "â", ecirc: "ê", ocirc: "ô", agrave: "à",
+  iquest: "¿", iexcl: "¡", hellip: "…", ndash: "\u2013", mdash: "\u2014", euro: "€", copy: "©", reg: "®",
+};
+const TAG_NAME_RE = /<\/?([a-zA-Z][a-zA-Z0-9-]*)/y;
+const ENTITY_RE = /&(#[xX][0-9a-fA-F]{1,6}|#[0-9]{1,7}|[a-zA-Z]{2,8});/g;
+
+function decodeEntity(whole: string, body: string): string {
+  if (body[0] === "#") {
+    const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+    if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return "";
+    return String.fromCodePoint(code);
+  }
+  return HTML_NAMED_ENTITIES[body] ?? whole;
+}
+
+/**
+ * El texto que se lee de una página web (IN-8): sin etiquetas, sin scripts ni
+ * estilos, con las entidades resueltas. Se recorre una sola vez con indexOf
+ * (nada de regex con retroceso sobre un archivo de hasta 25 MB).
+ */
+export function htmlToText(raw: string): string {
+  const parts: string[] = [];
+  const n = raw.length;
+  let i = 0;
+  while (i < n) {
+    const lt = raw.indexOf("<", i);
+    if (lt < 0) {
+      parts.push(raw.slice(i));
+      break;
+    }
+    if (lt > i) parts.push(raw.slice(i, lt));
+    if (raw.startsWith("<!--", lt)) {
+      const end = raw.indexOf("-->", lt + 4);
+      i = end < 0 ? n : end + 3;
+      continue;
+    }
+    if (raw.startsWith("<!", lt) || raw.startsWith("<?", lt)) {
+      const end = raw.indexOf(">", lt);
+      i = end < 0 ? n : end + 1;
+      continue;
+    }
+    TAG_NAME_RE.lastIndex = lt;
+    const m = TAG_NAME_RE.exec(raw);
+    if (!m) {
+      parts.push("<");
+      i = lt + 1;
+      continue;
+    }
+    const gt = raw.indexOf(">", lt);
+    if (gt < 0) break;
+    const name = m[1].toLowerCase();
+    const closing = raw[lt + 1] === "/";
+    i = gt + 1;
+    if (!closing && HTML_SKIP_CONTENT.has(name) && raw[gt - 1] !== "/") {
+      const closeRe = new RegExp(`</${name}\\s*>`, "gi");
+      closeRe.lastIndex = i;
+      const close = closeRe.exec(raw);
+      i = close ? close.index + close[0].length : n;
+      continue;
+    }
+    if (HTML_BLOCK_TAGS.has(name)) parts.push("\n");
+    else if (!closing && (name === "td" || name === "th")) parts.push(" | ");
+  }
+  return parts
+    .join("")
+    .replace(ENTITY_RE, decodeEntity)
+    .split("\n")
+    .map((line) => {
+      const clean = line.replace(/[ \t\f\v\u00a0\r]+/g, " ").trim();
+      // La primera celda de una fila no lleva separador delante.
+      return clean.startsWith("| ") ? clean.slice(2) : clean === "|" ? "" : clean;
+    })
+    .filter((line, k, all) => line.length > 0 || (k > 0 && all[k - 1].length > 0))
+    .join("\n")
+    .trim();
 }
 
 type ParsedDoc = { title: string; source: string; body: string; ocr?: boolean };
@@ -821,6 +925,12 @@ async function parseFileContent(
 
   if (ext === "csv") {
     return [{ title: fallbackTitle, source: filename, body: csvToText(raw) }];
+  }
+  if (ext === "tsv") {
+    return [{ title: fallbackTitle, source: filename, body: csvToText(raw, "\t") }];
+  }
+  if (HTML_EXTENSIONS.has(ext)) {
+    return [{ title: fallbackTitle, source: filename, body: htmlToText(raw) }];
   }
 
   // .md / .txt / anything else we let through the picker filter

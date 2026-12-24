@@ -43,6 +43,14 @@ const CORPUS_DIR = `${FileSystem.documentDirectory}corpus`;
 /** Mapas sin red: los packs viven en maps/ (docs/MAPS.md, filename «maps/map-<id>.mbtiles»). */
 const MAPS_DIR = `${FileSystem.documentDirectory}maps`;
 const EVAL_DIR = `${FileSystem.documentDirectory}eval`;
+/**
+ * SN-6 (auditoría 2026-12-23): lo recibido a medias de otro teléfono
+ * (mapas y paquetes grandes por P2P, packShareApp.ts: partsDir). Cada
+ * «<sha256>.part» dice qué entrada del catálogo (qué región) se estaba
+ * recibiendo y puede ocupar hasta 2 GB; sobrevivía a «Borrar todo» y al
+ * pánico porque no colgaba de ninguna carpeta que se borre entera.
+ */
+export const P2P_PARTS_DIR = `${FileSystem.documentDirectory}p2p-parts`;
 const CACHE_DIR = FileSystem.cacheDirectory ?? `${FileSystem.documentDirectory}cache`;
 const SQLITE_DIR = `${FileSystem.documentDirectory}SQLite`;
 const SETTINGS_FILE = `${FileSystem.documentDirectory}settings.json`;
@@ -448,6 +456,8 @@ async function resetAllAppDataInner(): Promise<void> {
   // dejaba los mapas descargados.
   await FileSystem.deleteAsync(MAPS_DIR, { idempotent: true });
   await FileSystem.deleteAsync(EVAL_DIR, { idempotent: true });
+  // SN-6: lo recibido a medias por P2P.
+  await FileSystem.deleteAsync(P2P_PARTS_DIR, { idempotent: true });
   await FileSystem.deleteAsync(CACHE_DIR, { idempotent: true });
   // Lo que mandó una computadora por USB y no se llegó a guardar: sin esto,
   // la app recién borrada volvía a instalarlo al abrirse. DN-2: con cualquier
@@ -514,6 +524,8 @@ async function resetAllAppDataInner(): Promise<void> {
     CORPUS_DIR,
     MAPS_DIR,
     EVAL_DIR,
+    // SN-6: y lo recibido a medias por P2P se verifica ausente.
+    P2P_PARTS_DIR,
   ]) {
     await checkGone(p, survivors);
   }

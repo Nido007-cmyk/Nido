@@ -61,8 +61,9 @@ import {
   takeSettingsVersionNotice,
   clearSettings,
 } from "../models/settings";
-import { speakAloud, stopSpeaking } from "../voice/tts";
-import { voiceInputAvailability } from "../voice/VoiceInput";
+import { speakAloud, stopSpeaking, type VoiceUsed } from "../voice/tts";
+import { createListenToggle, type ListenToggle } from "./chat/listenToggle";
+import { useVoiceAvailable } from "./chat/useVoiceAvailable";
 import { takeVoiceNotice } from "../voice/voiceNotice";
 import { showSecureAlert } from "nido-secure-dialog";
 // NIDO agent: loop agéntico local con herramientas (Fase A).
@@ -304,16 +305,6 @@ export function ChatScreen({
   }, []);
   const [showNido, setShowNido] = useState(false);
   const [voiceInputEnabled, setVoiceInputEnabledState] = useState(true);
-  // V-9: la disponibilidad real de la entrada de voz (la misma que
-  // usa el botón de dictado): el chip de conversación no se pinta
-  // si en este teléfono no hay forma de dictar. Hasta saberlo, se
-  // pinta como siempre.
-  const [voiceAvailable, setVoiceAvailable] = useState(true);
-  useEffect(() => {
-    voiceInputAvailability()
-      .then((a) => setVoiceAvailable(a.available))
-      .catch(() => setVoiceAvailable(false));
-  }, []);
   const showSettingsRef = useRef(false);
   showSettingsRef.current = showSettings;
   // 0.1.55: selectTab and the Android back action are rebuilt every render;
@@ -348,26 +339,29 @@ export function ChatScreen({
   // V-3: el estado del modo conversación, espejado en una ref
   // para que toggleListen (definido antes que el gancho) lo vea.
   const handsFreeStateRef = useRef<HandsFreeState>("idle");
+  // 0.1.151: si sonó la voz del sistema con la voz NIDO instalada, se
+  // dice por qué (una vez por motivo y sesión).
+  const onVoiceRef = useRef<(v: VoiceUsed) => void>(() => {});
+  onVoiceRef.current = (v) => {
+    const key = takeVoiceNotice(v);
+    if (key) voiceNoticeRef.current?.(t(`chatScreen.voiceNotice.${key}`));
+  };
+  // VN-18: cada lectura lleva su número (listenToggle.ts).
+  const listenToggleRef = useRef<ListenToggle | null>(null);
+  if (!listenToggleRef.current) {
+    listenToggleRef.current = createListenToggle({
+      speak: (text, onEnd) => void speakAloud(text, onEnd, { onVoice: (v) => onVoiceRef.current(v) }),
+      stop: stopSpeaking,
+      onChange: setSpeakingId,
+    });
+  }
   const toggleListen = useStable((id: string, text: string) => {
     // V-3: con el modo conversación vivo, «Escuchar» no compite:
     // su lectura cortaba la del bucle y el bucle abría la escucha
     // con esta sonando. El botón además se pinta deshabilitado.
     if (handsFreeStateRef.current !== "idle") return;
     impact(ImpactFeedbackStyle.Light);
-    if (speakingId === id) {
-      stopSpeaking();
-      setSpeakingId(null);
-      return;
-    }
-    setSpeakingId(id);
-    void speakAloud(text, () => setSpeakingId((cur) => (cur === id ? null : cur)), {
-      // 0.1.151: si sonó la voz del sistema con la voz NIDO instalada, se
-      // dice por qué (una vez por motivo y sesión).
-      onVoice: (v) => {
-        const key = takeVoiceNotice(v);
-        if (key) voiceNoticeRef.current?.(t(`chatScreen.voiceNotice.${key}`));
-      },
-    });
+    listenToggleRef.current?.toggle(id, text);
   });
   // Assistant messages whose model reasoning (<think>…</think>) is expanded.
   const [shownReasoning, setShownReasoning] = useState<Set<string>>(new Set());
@@ -1548,6 +1542,8 @@ export function ChatScreen({
   useEffect(() => {
     if (!chatOnScreen) endHandsFreeSession("unmount");
   }, [chatOnScreen, endHandsFreeSession]);
+  // V-9 y VN-14: si se puede dictar, mirado otra vez cada vez que vuelve el chat.
+  const voiceAvailable = useVoiceAvailable(chatOnScreen);
 
   const selectTab = (tab: MainTab) => {
     if (tab !== "settings") setSettingsSearch("");

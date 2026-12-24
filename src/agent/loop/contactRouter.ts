@@ -286,6 +286,13 @@ export function extractContactAction(userText: string): ContactAction | null {
 export interface ContactMatch {
   name: string;
   phones: string[];
+  /**
+   * IN-11: la búsqueda lo encontró por su nombre (exacto, o la consulta es
+   * una o varias palabras enteras del nombre o del apodo), no porque la
+   * consulta sea un trozo de una palabra («Ana» dentro de «Mariana»).
+   * Sin el dato, el router lo decide con el nombre que ve.
+   */
+  confident?: boolean;
 }
 
 type Msg =
@@ -303,6 +310,10 @@ type Msg =
   | "permsDamaged"
   | "callOpened"
   | "smsOpened"
+  | "callOpenedNamed"
+  | "smsOpenedNamed"
+  | "didYouMeanCall"
+  | "didYouMeanSms"
   | "cancelled"
   | "failed"
   | "permDenied"
@@ -380,6 +391,26 @@ const MESSAGES: Record<Msg, Record<RouterLang, string>> = {
     en: "I opened Messages for {{phone}} with the text ready. You decide whether to send it.",
     pt: "Abri Mensagens para {{phone}} com o texto pronto. Você decide se envia.",
   },
+  callOpenedNamed: {
+    es: "Abrí el marcador para llamar a {{name}} ({{phone}}). Pulsa llamar para confirmar.",
+    en: "I opened the dialer to call {{name}} ({{phone}}). Tap call to confirm.",
+    pt: "Abri o discador para ligar para {{name}} ({{phone}}). Toque em ligar para confirmar.",
+  },
+  smsOpenedNamed: {
+    es: "Abrí Mensajes para {{name}} ({{phone}}) con el texto listo. Tú decides si lo envías.",
+    en: "I opened Messages for {{name}} ({{phone}}) with the text ready. You decide whether to send it.",
+    pt: "Abri Mensagens para {{name}} ({{phone}}) com o texto pronto. Você decide se envia.",
+  },
+  didYouMeanCall: {
+    es: "No tengo a nadie que se llame «{{query}}». ¿Te refieres a {{name}}? Si es así, dime «llama a {{name}}».",
+    en: "I don't have anyone called “{{query}}”. Did you mean {{name}}? If so, say “call {{name}}”.",
+    pt: "Não tenho ninguém chamado “{{query}}”. Você quer dizer {{name}}? Se for, diga “liga para {{name}}”.",
+  },
+  didYouMeanSms: {
+    es: "No tengo a nadie que se llame «{{query}}». ¿Te refieres a {{name}}? Si es así, dime «mándale un SMS a {{name}} que …».",
+    en: "I don't have anyone called “{{query}}”. Did you mean {{name}}? If so, say “text {{name}} that …”.",
+    pt: "Não tenho ninguém chamado “{{query}}”. Você quer dizer {{name}}? Se for, diga “manda um SMS para {{name}} dizendo …”.",
+  },
   cancelled: {
     es: "Entendido, no hice nada.",
     en: "Understood, I did nothing.",
@@ -436,13 +467,28 @@ function searchFailureText(
   return contactMessage("failed", lang, { reason: res.message });
 }
 
+const normName = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+const wordsOf = (s: string) => normName(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ");
+
 /** Coincidencia exacta (sin mayúsculas/acentos) para desempatar varios resultados. */
 export function pickExactMatch(matches: ContactMatch[], target: string): ContactMatch | null {
-  const norm = (s: string) =>
-    s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
-  const t = norm(target);
-  const exact = matches.filter((m) => norm(m.name) === t);
+  const t = normName(target);
+  const exact = matches.filter((m) => normName(m.name) === t);
   return exact.length === 1 ? exact[0] : null;
+}
+
+/**
+ * IN-11: ¿se puede llamar a este contacto sin preguntar? Solo si la búsqueda
+ * lo encontró por su nombre: exacto, o la consulta es una o varias palabras
+ * enteras seguidas del nombre («Ana» en «Ana López»). «Ana» dentro de
+ * «Mariana López» no lo es: se pregunta.
+ */
+export function isConfidentMatch(match: ContactMatch, target: string): boolean {
+  if (match.confident !== undefined) return match.confident;
+  const t = wordsOf(target);
+  if (!t) return false;
+  return ` ${wordsOf(match.name)} `.includes(` ${t} `);
 }
 
 // ------------------------------------------------------------ execution
@@ -547,6 +593,7 @@ export async function runContactAction(
 
     const toolUses: ContactActionOutcome["toolUses"] = [];
     let phone: string;
+    let contactName: string | null = null;
     if (looksLikePhone(action.target)) {
       phone = action.target.trim();
     } else {
@@ -563,6 +610,17 @@ export async function runContactAction(
       toolUses.push({ name: "find_contact", result: `${res.matches.length} match(es)` });
       if (res.matches.length === 0) {
         return say(contactMessage("notFound", lang, { name: action.target }), toolUses);
+      }
+      // IN-11: un solo resultado que solo CONTIENE lo buscado («Ana» →
+      // «Mariana López») no se marca sin preguntar.
+      if (res.matches.length === 1 && !isConfidentMatch(res.matches[0], action.target)) {
+        return say(
+          contactMessage(action.kind === "call" ? "didYouMeanCall" : "didYouMeanSms", lang, {
+            query: action.target,
+            name: res.matches[0].name,
+          }),
+          toolUses,
+        );
       }
       const chosen =
         res.matches.length === 1 ? res.matches[0] : pickExactMatch(res.matches, action.target);
@@ -581,8 +639,11 @@ export async function runContactAction(
       // Varios números para el mismo contacto: se usa el primero (el que el
       // sistema da como principal) y el diálogo de confirmación lo muestra.
       phone = chosen.phones[0];
+      contactName = chosen.name;
     }
 
+    // IN-11: la respuesta dice a QUIÉN, no solo el número; el diálogo de
+    // confirmación lo saca de la misma búsqueda (handlers.contactNameForPhone).
     const args: Record<string, unknown> =
       action.kind === "call" ? { phone } : { phone, message: action.message as string };
     const out = await deps.dispatch(tool, args);
@@ -596,7 +657,9 @@ export async function runContactAction(
     switch (out.status) {
       case "executed":
         return say(
-          contactMessage(action.kind === "call" ? "callOpened" : "smsOpened", lang, { phone }),
+          contactName
+            ? contactMessage(action.kind === "call" ? "callOpenedNamed" : "smsOpenedNamed", lang, { phone, name: contactName })
+            : contactMessage(action.kind === "call" ? "callOpened" : "smsOpened", lang, { phone }),
           toolUses,
         );
       case "cancelled":

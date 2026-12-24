@@ -360,3 +360,72 @@ describe("una urgencia dicha en cuatro palabras encuentra su guía", () => {
     }
   });
 });
+
+/**
+ * RN-9 (auditoría 2026-12-23): un signo de alarma junto a una molestia o a «tengo
+ * frío» no es una molestia sin guía. Con «health» se servía «Pide cita si no mejora
+ * en unos días»; con «other» se quitaban del contexto todas las guías de NIDO Esencial.
+ */
+describe("RN-9 · un signo de alarma no es una molestia sin guía", () => {
+  it.each([
+    "me duele el brazo izquierdo y estoy sudando frío",
+    "my left arm hurts and i'm sweating",
+    "meu braço esquerdo dói e estou suando frio",
+    "me duele mucho la cabeza y vomito",
+    "my head hurts a lot and i keep throwing up",
+    "minha cabeça dói muito e estou vomitando",
+    "tengo mucho frío y no siento los pies",
+    "i'm so cold and i can't feel my feet",
+    "estou com muito frio e não sinto os pés",
+    "tengo sed y no he orinado en todo el día",
+    "i'm thirsty and i haven't peed all day",
+    "estou com sede e não fiz xixi o dia todo",
+    "mi bebé tiene frío",
+    "my baby is cold",
+    "meu bebê está com frio",
+    "me duele la cabeza y estoy confundido",
+    "me duele la cabeza y no veo bien",
+    "tengo sed y la boca seca",
+    "tengo frío y estoy muy pálido",
+    "me duele la espalda y se me durmió la pierna",
+    "tengo hambre y estoy muy débil",
+  ])("«%s» no se toma por una molestia sin guía", (q) => {
+    expect(withoutGuide(q)).toBeNull();
+  });
+
+  it.each([
+    "me duele el brazo izquierdo y estoy sudando frío",
+    "my left arm hurts and i'm sweating",
+    "meu braço esquerdo dói e estou suando frio",
+    "tengo náuseas y me duele el brazo izquierdo",
+  ])("«%s» tiene la guía del infarto, que lista esos signos", (q) => {
+    expect(guideForStatement(q)).toBe("esencial-dolor-de-pecho-infarto");
+  });
+
+  it.each(["tengo hambre", "ya tengo hambre", "tengo mucha hambre ahora", "i'm hungry now", "estou com sede"])(
+    "«%s» sigue siendo la frase corta",
+    (q) => {
+      expect(withoutGuide(q)).toBe("other");
+    },
+  );
+
+  it("con algo más detrás de «tengo hambre», el turno sigue con las guías", () => {
+    expect(withoutGuide("tengo hambre porque no he comido nada en tres días y estoy en el monte")).toBeNull();
+    expect(withoutGuide("tengo frío y no tengo con qué calentarme esta noche")).toBeNull();
+  });
+
+  it("cada signo de alarma sale de su guía de NIDO Esencial, en los tres idiomas", async () => {
+    const { ALARM_SIGNS } = await import("./saidGuide");
+    const { foldText } = await import("./packFacts");
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const langs = ["es", "en", "pt"] as const;
+    for (const sign of ALARM_SIGNS) {
+      langs.forEach((lang, i) => {
+        const dir = `knowledge-packs/nido-esencial/${lang}`;
+        const file = readdirSync(dir).find((f) => f.startsWith(`${sign.guide}-`));
+        expect(file, `${sign.guide} ${lang}`).toBeDefined();
+        expect(foldText(readFileSync(`${dir}/${file}`, "utf8")), `${sign.from[i]} en ${lang}/${file}`).toContain(` ${sign.from[i]}`);
+      });
+    }
+  });
+});

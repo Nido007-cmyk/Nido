@@ -357,3 +357,39 @@ describe("V-1: el reposo suelta el modelo durante la preparación", () => {
     expect(engine.isSuspended()).toBe(false);
   });
 });
+
+describe("VN-19 (auditoría del 23 dic): «parar» justo cuando la voz NIDO arranca", () => {
+  it("si se pide parar mientras el nativo prepara la lectura, se le vuelve a pedir que pare al acabar de preparar", async () => {
+    const { engine, native } = setup();
+    let release: () => void = () => {};
+    native.speak.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
+    const onEnd = vi.fn();
+    const started = engine.speak("Hola, aplica presión en la herida.", "es", onEnd);
+    await vi.waitFor(() => expect(native.speak).toHaveBeenCalledTimes(1));
+    // «Parar» llega mientras el hilo del módulo aún prepara: el nativo no tenía nada que parar.
+    await engine.stop();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    const stopsBefore = native.stop.mock.calls.length;
+    release();
+    await expect(started).resolves.toEqual({ started: true });
+    // Al terminar de preparar, se para otra vez: la lectura no suena.
+    expect(native.stop.mock.calls.length).toBe(stopsBefore + 1);
+    expect(engine.isSpeaking()).toBe(false);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("si otra lectura la sustituyó, no se para la nueva", async () => {
+    const { engine, native } = setup();
+    let release: () => void = () => {};
+    native.speak.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
+    const first = engine.speak("Primera lectura.", "es", vi.fn());
+    await vi.waitFor(() => expect(native.speak).toHaveBeenCalledTimes(1));
+    const second = engine.speak("Segunda lectura.", "es", vi.fn());
+    await vi.waitFor(() => expect(native.speak).toHaveBeenCalledTimes(2));
+    await expect(second).resolves.toEqual({ started: true });
+    release();
+    await expect(first).resolves.toEqual({ started: true });
+    expect(native.stop).not.toHaveBeenCalled();
+    expect(engine.isSpeaking()).toBe(true);
+  });
+});

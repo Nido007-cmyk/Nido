@@ -384,3 +384,57 @@ describe("migrations y recovery", () => {
     expect(db).toBeDefined();
   });
 });
+
+// ---------------------------------------------------------------------------
+// SN-3 (auditoría 2026-12-23): cierre estricto para rotar y restaurar
+// ---------------------------------------------------------------------------
+describe("SN-3: cierre estricto", () => {
+  it("si la base no se deja cerrar, lanza DbCloseError y la app sigue con la misma conexión", async () => {
+    const db = await getDatabase();
+    const opensBefore = fx.opens.length;
+    fx.sabotage.closeFails = true;
+    const err = await closeDatabase({ strict: true }).catch((e: unknown) => e);
+    fx.sabotage.closeFails = false;
+    expect((err as Error).name).toBe("DbCloseError");
+    // Reintentó antes de rendirse.
+    expect(fx.closes.length).toBeGreaterThan(1);
+    // No se dejó huérfana ni se abrió otra al lado.
+    expect(await getDatabase()).toBe(db);
+    expect(fx.opens.length).toBe(opensBefore);
+    await expect(writeTransaction(async () => "ok")).resolves.toBe("ok");
+  });
+
+  it("un cierre normal sigue sin lanzar (el borrado total no cambia)", async () => {
+    await getDatabase();
+    fx.sabotage.closeFails = true;
+    await expect(closeDatabase()).resolves.toBeUndefined();
+    fx.sabotage.closeFails = false;
+  });
+
+  it("espera a la transacción que tiene la conexión en la mano antes de cerrar", async () => {
+    await getDatabase();
+    let release!: () => void;
+    const held = new Promise<void>((r) => {
+      release = r;
+    });
+    const events: string[] = [];
+    const tx = writeTransaction(async () => {
+      events.push("tx-start");
+      await held;
+      events.push("tx-end");
+      return "hecha";
+    });
+    await tick();
+    await tick();
+    const closing = closeDatabase({ strict: true }).then(() => events.push("closed"));
+    await tick();
+    await tick();
+    expect(fx.closes).toEqual([]);
+    release();
+    await closing;
+    // La transacción termina con normalidad (no muere por el cambio de ciclo) y el cierre va detrás.
+    await expect(tx).resolves.toBe("hecha");
+    expect(events).toEqual(["tx-start", "tx-end", "closed"]);
+    expect(fx.closes.length).toBe(1);
+  });
+});
