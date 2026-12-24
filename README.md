@@ -17,9 +17,9 @@ A private AI assistant that runs entirely on your Android phone.</p>
 </p>
 
 <p align="center">
-  <img src="docs/visual/app-en.png" alt="Four screens of NIDO: the home screen with its mascot, Emergency with the call button and six guides, a guide shown word for word, and the wardrobe of the mascot" width="820">
+  <img src="docs/visual/app-en.png" alt="Five screens of NIDO: the home screen with its mascot, a first-aid guide shown word for word, the offline map following a route, the wardrobe of the mascot, and the security check in Settings" width="820">
 </p>
-<p align="center"><sub>Screens of version 0.1.158 on an emulated Android, at phone size.</sub></p>
+<p align="center"><sub>Screens of version 0.1.159 on an emulated Android, at phone size.</sub></p>
 
 ## What NIDO is
 
