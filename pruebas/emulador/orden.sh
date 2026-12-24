@@ -1,4 +1,4 @@
-# aj160-162559
+# em160-164659
 [ "$GITHUB_SHA" = "4afe57761f1178a6ddfc9b5f10aef1f628868e15" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,19 +166,16 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Ajustes por dentro: cada fila, con fotos y textos
-FILAS=['Seguridad','Cómo te hablo','Permisos y actividad del agente','Tareas programadas','Tareas delegadas (experimental)','Modelos de IA','Tu biblioteca','Lo que recuerdo','Apariencia','Idioma','Voz','Respaldo y recuperación','Diagnóstico de fallos','Comprobación de seguridad y registro de red','Ayuda']
-def a_ajustes():
-    vuelve(); time.sleep(1); pestana('ajustes'); arriba(5)
-for f in FILAS:
-    a_ajustes()
-    ok=False
-    for _ in range(4):
-        if toca(f,espera=3,calla=True): ok=True; break
-        desliza(1500,700,e=1.2)
-    if not ok: print('  (no está',f,')'); continue
-    print('--',f); arriba(3); recorre(maxi=5,ancho=200); sh('input','keyevent','4'); time.sleep(1.5)
+# Emergencia, Biblioteca y NIDO por dentro, con fotos
+for tab in ['emergencia','biblioteca','nido']:
+    vuelve(); time.sleep(1); pestana(tab); arriba(5); print('==',tab); recorre(maxi=8,ancho=200)
+# Emergencia: abrir cada tarjeta de la primera pantalla
+vuelve(); pestana('emergencia'); arriba(5)
+for f in ['Atragantamiento','Hemorragia','RCP','Quemaduras','Llamar']:
+    if toca(f,espera=3,calla=True):
+        print('--',f); recorre(maxi=4,ancho=200); sh('input','keyevent','4'); time.sleep(1.5); arriba(5)
+    else: print('  (no está',f,')')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('aj160-162559')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('em160-164659')" 2>&1 | tail -3
