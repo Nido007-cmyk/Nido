@@ -19,7 +19,7 @@ import { closeOrWarn } from "../utils/closeOrWarn";
 import { openSqlite } from "../utils/openSqlite";
 import * as FileSystem from "expo-file-system/legacy";
 import { CORPUS_CATALOG, MODEL_CATALOG, CatalogModel } from "../models/manifest";
-import { packFileState } from "../models/modelTrust";
+import { assetPath, fileUriToPath, packFileState } from "../models/modelTrust";
 import { readImportedPacks } from "../models/importedPacksRegistry";
 import { PACK_MAX_CHUNKS, PACK_MAX_FACTS, PACK_MAX_GUIDES, PACK_MAX_REGIONS } from "../models/packImport";
 import { buildLexicalQuery, cosineSimilarityInt8, countMatchedTerms, distinctFloor, DISTINCT_BG_TO, EXACT_SEARCH_MAX_ROWS, exactVectorSearch, dropUnfoundedCorpus, filterByMinScore, filterByTermCoverage, MIN_SEMANTIC_SIMILARITY, MIN_SEMANTIC_SIMILARITY_SINGLE_TERM, normalizeCorpusScores, pruneSemanticByMargin, pruneVectorHits } from "./pure";
@@ -311,7 +311,8 @@ export async function closeAllPacks(): Promise<void> {
  * with the single catalog model).
  */
 async function openPack(pack: CatalogModel): Promise<OpenPack | null> {
-  const uri = `${FileSystem.documentDirectory}${pack.filename}`;
+  // D-17: la misma URI codificada que packFileState y la importación.
+  const uri = assetPath(pack);
   const info = await FileSystem.getInfoAsync(uri);
   if (!info.exists) {
     await closePack(pack.id);
@@ -329,7 +330,7 @@ async function openPack(pack: CatalogModel): Promise<OpenPack | null> {
   const state = await packFileState(pack).catch(() => "unusable" as const);
   if (state === "unusable") return null;
 
-  const db = await openSqlite(uri.replace(/^file:\/\//, ""));
+  const db = await openSqlite(fileUriToPath(uri));
   const meta = await db
     .getAllAsync<{ key: string; value: string }>("SELECT key, value FROM meta")
     .then((rows) => Object.fromEntries(rows.map((r) => [r.key, r.value])))

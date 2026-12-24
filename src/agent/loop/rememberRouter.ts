@@ -249,7 +249,9 @@ const MESES: Record<string, number> = {
  */
 export function extractDateISO(text: string, lang: "es" | "en" | "pt" = "es"): string | null {
   // Español: "15 de marzo"
-  const mEs = /(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|janeiro|fevereiro|março|maio|junho|julho|setembro|outubro|novembro|dezembro)/i.exec(text);
+  // IN-1 (auditoría 2026-12-23): el mes entero con frontera: «15 de
+  // maionese» o «3 de marçal» no son el 15 de mayo ni el 3 de marzo.
+  const mEs = /(?<!\d)(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|janeiro|fevereiro|março|maio|junho|julho|setembro|outubro|novembro|dezembro)(?![\p{L}])/iu.exec(text);
   if (mEs) {
     const day = parseInt(mEs[1], 10);
     const month = MESES[mEs[2].toLowerCase()];
@@ -258,7 +260,7 @@ export function extractDateISO(text: string, lang: "es" | "en" | "pt" = "es"): s
     }
   }
   // Inglés: "March 15th", "March 15"
-  const mEn = /(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?/i.exec(text);
+  const mEn = /(?<![\p{L}])(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?(?!\d)/iu.exec(text);
   if (mEn) {
     const monthNames: Record<string, number> = {
       january: 0, february: 1, march: 2, april: 3, may: 4, june: 5,

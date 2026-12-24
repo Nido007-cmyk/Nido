@@ -8,6 +8,10 @@ package expo.modules.bundledassets
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
  * Copies large model files that were baked into the APK's compiled assets
@@ -22,6 +26,11 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * immediately after install.
  */
 class BundledAssetsModule : Module() {
+  // DN-3 (auditoría 2026-12-23): la copia de varios MB o GB, en su propio hilo
+  // de E/S y no en la cola común de los módulos de Expo, donde también corren
+  // todas las funciones de fichero de la app.
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
   override fun definition() = ModuleDefinition {
     Name("BundledAssets")
 
@@ -39,14 +48,18 @@ class BundledAssetsModule : Module() {
 
     // Streams android/app/src/main/assets/<assetPath> to the destination (a
     // file:// URI, as Expo hands it out, or a plain path), overwriting any
-    // existing file. Runs off the main thread (AsyncFunction default) since
-    // this copies up to a few GB.
+    // existing file. Runs on its own IO scope (DN-3), off the main thread and
+    // off Expo's shared module queue, since this copies up to a few GB.
     AsyncFunction("copyToFile") { assetPath: String, destination: String ->
       val context = appContext.reactContext
         ?: throw IllegalStateException("BundledAssets: no react context")
       context.assets.open(assetPath).use { input ->
         BundledAssetsCore.copy(input, BundledAssetsCore.fileOf(destination))
       }
+    }.runOnQueue(scope)
+
+    OnDestroy {
+      scope.cancel()
     }
   }
 }

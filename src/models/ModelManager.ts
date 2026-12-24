@@ -7,7 +7,8 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { promoteVerified } from "./promoteVerified";
 import { copyBundledAssetToFile } from "bundled-assets";
-import { checkStorageForDownload } from "./storageBudget";
+import { checkStorageForDownload, FREE_SPACE_MARGIN_BYTES } from "./storageBudget";
+import { canTruncateFiles, truncateFileTo } from "./fileTruncate";
 import { networkAudit, sanitizeEndpoint } from "../privacy/networkAudit";
 import { DownloadFailure, classifyHttpStatus, isSuccessfulDownloadStatus } from "./downloadErrors";
 import {
@@ -39,12 +40,16 @@ import {
   sha256OfFile,
   stagingPathFor,
   resumeTokenPathFor,
+  resumeSnapshotPathFor,
+  nativeCopyPartFor,
 } from "./modelTrust";
 export {
   VERIFY_CHUNK_BYTES,
   assetPath,
   stagingPathFor,
   resumeTokenPathFor,
+  resumeSnapshotPathFor,
+  nativeCopyPartFor,
   resetInstallReconcileForTests,
 } from "./modelTrust";
 
@@ -184,13 +189,31 @@ export async function measureUsedBytes(excludePaths: Set<string>): Promise<numbe
     const dirPath = `${FileSystem.documentDirectory}${dir}`;
     const names = await FileSystem.readDirectoryAsync(dirPath).catch(() => [] as string[]);
     for (const name of names) {
-      const path = `${dirPath}${name}`;
+      // D-17: el nombre codificado, como assetPath (un pack «pack #1.sqlite»).
+      const path = `${dirPath}${encodeURIComponent(name)}`;
       if (excludePaths.has(path)) continue;
       const info = await FileSystem.getInfoAsync(path).catch(() => null);
       if (info?.exists && !info.isDirectory) total += info.size ?? 0;
     }
   }
   return total;
+}
+
+/**
+ * SP2-D02-N1: ¿el texto del error dice que falló el disco (escribir el
+ * staging, permisos de la carpeta), no la red? DN-6 (auditoría
+ * 2026-12-23): en Android, un socket que el sistema no deja abrir (red de
+ * la app bloqueada en segundo plano, ahorro de datos, un cortafuegos) falla
+ * con «socket failed: EPERM (Operation not permitted)» o «connect failed:
+ * EACCES (Permission denied)». Eso es la red: va por la rama del corte de
+ * conexión, que conserva lo bajado, y no por la local, que lo borra.
+ */
+const LOCAL_WRITE_FAILURE =
+  /(?:permission denied|eacces|eperm|read-only file system|erofs|unable to (?:write|create)|failed to write|could not write|no such file or directory|invalid path)/i;
+const NETWORK_SYSCALL_FAILURE =
+  /\b(?:socket|connect|sendto|recvfrom|sendmsg|recvmsg|poll|bind|setsockopt|getsockopt|getaddrinfo|android_getaddrinfo) failed\b|\bfailed to connect\b|\bunable to resolve host\b/i;
+export function isLocalWriteFailure(message: string): boolean {
+  return LOCAL_WRITE_FAILURE.test(message) && !NETWORK_SYSCALL_FAILURE.test(message);
 }
 
 // NOTE: assetPath / stagingPathFor / resumeTokenPathFor now live in
@@ -621,8 +644,19 @@ export class ModelManager {
    */
   async installFromUsb(asset: CatalogModel, take: (destination: string, sha256: string) => Promise<number>): Promise<void> {
     if (!asset.sha256) throw new Error(`${asset.id} declares no expected SHA-256`);
+    // DN-5: la reconciliación (que borra el `.part` de una copia muerta) va
+    // antes de copiar, y un reintento empieza sin el `.part` del anterior;
+    // si esta copia falla, tampoco se queda.
+    await ensureInstallReconciled(this.catalog);
     const destPath = assetPath(asset);
-    const written = await take(destPath, asset.sha256);
+    const part = nativeCopyPartFor(asset);
+    await FileSystem.deleteAsync(part, { idempotent: true }).catch(() => {}); // silencio-justificado: la copia nativa lo borra igual antes de escribir
+    let written: number;
+    try {
+      written = await take(destPath, asset.sha256);
+    } finally {
+      await FileSystem.deleteAsync(part, { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo; la reconciliación del arranque lo vuelve a mirar
+    }
     if (written !== asset.sizeBytes) throw new Error(`${asset.id}: ${written} bytes, expected ${asset.sizeBytes}`);
     await recordInstall(asset.id, {
       status: "installed",
@@ -681,6 +715,8 @@ export class ModelManager {
     downloadsOwningFile.delete(asset.id);
     await FileSystem.deleteAsync(stagingPathFor(asset), { idempotent: true }).catch(() => {});
     await FileSystem.deleteAsync(resumeTokenPathFor(asset), { idempotent: true }).catch(() => {});
+    // DN-7: la instantánea de una reanudación que el sistema cortó.
+    await FileSystem.deleteAsync(resumeSnapshotPathFor(asset), { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo; la reconciliación del arranque la vuelve a mirar
   }
 
   /**
@@ -875,12 +911,19 @@ export class ModelManager {
     // in-flight downloads reserve their remaining size.
     const staged = await FileSystem.getInfoAsync(stagingPath).catch(() => null);
     const stagedBytes = staged?.exists && !staged.isDirectory ? staged.size ?? 0 : 0;
+    // DN-1 (auditoría 2026-12-23): un parcial que se reanuda se protege
+    // recortándolo, en nativo, al tamaño de ahora si el servidor contesta
+    // con un error (ver más abajo, D-03). Sin duplicar nada en disco. Solo
+    // un build sin el recorte nativo copia la instantánea `.next`, y solo
+    // si cabe: si no, reanuda sin ella en vez de negarse.
+    const resumablePartial = stagedBytes > 0 && stagedBytes < asset.sizeBytes;
+    const canTruncate = resumablePartial && (await canTruncateFiles());
     // D-04: registration and the check run inside the serialized
     // admission section (withStorageGate, at the ownership map):
     // this download registers there and is then charged exactly
     // the reservations of the downloads admitted before it, in
     // start order — never its own, never a later one's.
-    const { storage, freeDiskBytes } = await withStorageGate(async () => {
+    const { storage, freeDiskBytes, snapshotFits } = await withStorageGate(async () => {
       downloadsOwningFile.set(asset.id, asset);
       const others = [...downloadsOwningFile.values()].filter((m) => m.id !== asset.id);
       const freeDisk = await FileSystem.getFreeDiskStorageAsync().catch(() => null); // silencio-justificado: sin lectura de disco libre manda la pata de presupuesto
@@ -900,23 +943,21 @@ export class ModelManager {
           return Math.max(m.sizeBytes - stagedOther, 0);
         }),
       );
+      const input = {
+        usedBytes: await measureUsedBytes(new Set([destPath, stagingPath, resumeSnapshotPathFor(asset), ...others.map(assetPath)])),
+        reservedBytes: othersRemaining.reduce((sum, n) => sum + n, 0),
+        downloadBytes: asset.sizeBytes,
+        alreadyDownloadedBytes: stagedBytes,
+        freeDiskBytes: freeDisk,
+        budgetBytes: STORAGE_BUDGET_BYTES,
+      };
       return {
         freeDiskBytes: freeDisk,
-        storage: checkStorageForDownload({
-          usedBytes: await measureUsedBytes(new Set([destPath, stagingPath, ...others.map(assetPath)])),
-          reservedBytes: othersRemaining.reduce((sum, n) => sum + n, 0),
-          downloadBytes: asset.sizeBytes,
-          alreadyDownloadedBytes: stagedBytes,
-          // F5-6: si este intento reanuda un parcial, dentro de él se
-          // copia el parcial entero a la instantánea `.next` (D-03):
-          // la puerta cobra esa copia AHORA, antes de empezar, o un
-          // teléfono con el margen justo se queda sin disco a mitad
-          // de la reanudación. Un parcial completo no se copia (va
-          // directo a verificar) y uno vacío no duplica nada.
-          snapshotBytes: stagedBytes > 0 && stagedBytes < asset.sizeBytes ? stagedBytes : 0,
-          freeDiskBytes: freeDisk,
-          budgetBytes: STORAGE_BUDGET_BYTES,
-        }),
+        // DN-1: la descarga se admite por lo que de verdad le falta. La
+        // instantánea (F5-6) ya no se cobra a la puerta: con el recorte
+        // nativo no existe, y sin él se copia solo si cabe también ella.
+        storage: checkStorageForDownload(input),
+        snapshotFits: resumablePartial && !canTruncate && checkStorageForDownload({ ...input, snapshotBytes: stagedBytes }).ok,
       };
     });
     dlog(asset.id, `storage check: ${storage.ok ? "ok" : storage.reason}, projected ${storage.projectedBytes} of ${STORAGE_BUDGET_BYTES} bytes`);
@@ -928,10 +969,16 @@ export class ModelManager {
         assetId: asset.id,
         bytesReceived: stagedBytes,
         bytesExpected: asset.sizeBytes,
-        extraVars: {
-          neededBytes: Math.max(asset.sizeBytes - stagedBytes, 0),
-          ...(freeDiskBytes === null ? {} : { freeBytes: freeDiskBytes }),
-        },
+        // DN-1: las cifras que se dicen son las que la puerta comprobó: el
+        // espacio libre que pide (no solo lo que falta por bajar), o el
+        // tope de NIDO y adónde llegaría.
+        extraVars:
+          storage.reason === "budget"
+            ? { budgetBytes: STORAGE_BUDGET_BYTES, projectedBytes: storage.projectedBytes }
+            : {
+                neededBytes: storage.neededFreeBytes ?? Math.max(asset.sizeBytes - stagedBytes, 0) + FREE_SPACE_MARGIN_BYTES,
+                ...(freeDiskBytes === null ? {} : { freeBytes: freeDiskBytes }),
+              },
         detail: `pre-flight storage check failed (${storage.reason}): ${storage.message}`,
       });
       await recordFailedWithRollback(failure);
@@ -1180,9 +1227,15 @@ export class ModelManager {
     // (resumeSnapshotTaken stays false). The truncation
     // alternative needs an API the legacy filesystem does not
     // have; the copy is native and one-off per resume attempt.
-    const resumeSnapshotPath = `${stagingPath}.next`;
+    const resumeSnapshotPath = resumeSnapshotPathFor(asset);
     let resumeSnapshotTaken = false;
-    if (resuming && !stagedComplete && stagedBytes > 0) {
+    // DN-1: con el recorte nativo no se copia nada; el tamaño verificado
+    // de ahora (stagedBytes) basta para deshacer un cuerpo de error.
+    const truncateOnBadStatus = !!resuming && !stagedComplete && stagedBytes > 0 && canTruncate;
+    if (truncateOnBadStatus) dlog(asset.id, `resume guard: truncate back to ${stagedBytes} bytes on an error status (no copy)`);
+    else if (resuming && !stagedComplete && stagedBytes > 0 && !snapshotFits) {
+      dlog(asset.id, "resume guard: no room for a snapshot copy and no native truncate, resuming without one");
+    } else if (resuming && !stagedComplete && stagedBytes > 0) {
       try {
         await FileSystem.copyAsync({ from: stagingPath, to: resumeSnapshotPath });
       } catch {
@@ -1301,8 +1354,9 @@ export class ModelManager {
               assetId: asset.id,
               bytesReceived: enospcStaged,
               bytesExpected: asset.sizeBytes,
+              // DN-1: lo que hará falta libre para reanudar, margen incluido.
               extraVars: {
-                neededBytes: Math.max(asset.sizeBytes - enospcStaged, 0),
+                neededBytes: Math.max(asset.sizeBytes - enospcStaged, 0) + FREE_SPACE_MARGIN_BYTES,
               },
               detail: `disk filled mid-download: ${rawMessage} — partial kept at ${enospcStaged}/${asset.sizeBytes} bytes, free up space and the retry resumes`,
             });
@@ -1330,7 +1384,8 @@ export class ModelManager {
           bytesReceived: lastBytesWritten,
           bytesExpected: asset.sizeBytes,
           extraVars: {
-            neededBytes: Math.max(asset.sizeBytes - lastBytesWritten, 0),
+            // Se empieza de cero: hace falta el fichero entero más el margen.
+            neededBytes: asset.sizeBytes + FREE_SPACE_MARGIN_BYTES,
           },
           detail: `disk filled mid-download: ${rawMessage}`,
         });
@@ -1338,7 +1393,7 @@ export class ModelManager {
         auditFail(failure.detail ?? failure.code, lastBytesWritten);
         throw failure;
       }
-      if (/(?:permission denied|eacces|eperm|read-only file system|erofs|unable to (?:write|create)|failed to write|could not write|no such file or directory|invalid path)/i.test(rawMessage)) {
+      if (isLocalWriteFailure(rawMessage)) {
         // SP2-D02-N1: a LOCAL failure (staging write, native module,
         // permissions) is not a dropped connection, even when it
         // leaves a usable partial behind. Labelling it
@@ -1495,7 +1550,13 @@ export class ModelManager {
       // snapshot vanished or came back the wrong size), the old
       // delete-everything path below runs instead.
       let restored = false;
-      if (resumeSnapshotTaken) {
+      if (truncateOnBadStatus) {
+        // DN-1: el cuerpo de error va detrás de lo bueno (el nativo
+        // reanuda en modo añadir): se recorta y queda el parcial de antes.
+        const size = await truncateFileTo(stagingPath, stagedBytes).catch(() => null); // silencio-justificado: si el recorte falla, la comprobación de tamaño decide y manda la vía de borrado
+        const back = await FileSystem.getInfoAsync(stagingPath).catch(() => null); // silencio-justificado: sin stat el recorte se trata como no hecho
+        restored = size === stagedBytes && !!back?.exists && !back.isDirectory && (back.size ?? 0) === stagedBytes;
+      } else if (resumeSnapshotTaken) {
         await FileSystem.deleteAsync(stagingPath, { idempotent: true }).catch(() => {}); // silencio-justificado: el contaminado se aparta antes de restaurar; si el borrado falla, la renombrada y la comprobación de tamaño deciden
         await FileSystem.moveAsync({ from: resumeSnapshotPath, to: stagingPath }).catch(() => {}); // silencio-justificado: la comprobación de tamaño de abajo decide si la restauración vale
         resumeSnapshotTaken = false;
@@ -1693,6 +1754,8 @@ export class ModelManager {
     await FileSystem.deleteAsync(assetPath(asset), { idempotent: true });
     await FileSystem.deleteAsync(stagingPathFor(asset), { idempotent: true }).catch(() => {});
     await FileSystem.deleteAsync(resumeTokenPathFor(asset), { idempotent: true }).catch(() => {});
+    // DN-7: y la instantánea `.next` que hubiera dejado una reanudación cortada.
+    await FileSystem.deleteAsync(resumeSnapshotPathFor(asset), { idempotent: true }).catch(() => {}); // silencio-justificado: limpieza de mejor esfuerzo; la reconciliación del arranque la vuelve a mirar
     await clearInstallRecord(asset.id);
   }
 

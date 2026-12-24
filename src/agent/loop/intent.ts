@@ -23,6 +23,7 @@ import {
   extractReminderAction,
   extractTimerAction,
   reminderMissingText,
+  reminderInvalidReason,
   extractWeeklyPlanAction,
 } from "./actionRouter";
 import { extractContactAction } from "./contactRouter";
@@ -340,6 +341,10 @@ export function classifyIntent(text: string, opts?: { fills?: boolean; peek?: bo
   if (!docRecallQ && REMEMBER_PATTERNS.some((re) => re.test(t))) return "recordar";
   // 0.1.22: resto de detectores del pre-router del loop (ver arriba).
   if (extractReminderAction(t)) return "actuar";
+  // Auditoría 2026-12-23: un aviso con una hora que ya pasó, un día que no
+  // casa u otra zona sigue siendo una acción: el loop dice por qué no vale.
+  // Sin esto, «me puedes recordar hoy a las 5» dicho a las 6 iba al modelo.
+  if (reminderInvalidReason(t)) return "actuar";
   // X-03/X-07: varios avisos en una frase.
   if (expandReminders(t)) return "actuar";
   // 0.1.32: fecha sin contenido → el loop pregunta qué recordar.

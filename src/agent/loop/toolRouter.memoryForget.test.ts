@@ -30,6 +30,36 @@ const run = async (t: string) => {
   return { calls, out };
 };
 
+describe("2026-12-23 (tablet): olvidar un dato preguntando por él", () => {
+  const pet = [
+    { id: "f1", kind: "fact" as const, label: "mi perro se llama Toby" },
+    { id: "f2", kind: "fact" as const, label: "vivo en Tucson" },
+  ];
+  const ask = async (t: string) => {
+    const calls: Array<Record<string, unknown>> = [];
+    const out = await runToolAction(extractToolAction(t) as ToolAction, {
+      dispatch: async (_n: string, a: Record<string, unknown>) => {
+        calls.push(a);
+        return { status: "executed" as const, text: "ok" };
+      },
+      isDisabled: () => false,
+      listMemories: async () => pet,
+    });
+    return { calls, out };
+  };
+  it("«olvida cómo se llama mi perro» encuentra «mi perro se llama Toby», en los tres idiomas", async () => {
+    for (const q of ["Olvida cómo se llama mi perro", "olvida el nombre de mi perro", "forget my dog's name", "esquece como se chama meu cachorro"]) {
+      expect((await ask(q)).calls[0], q).toMatchObject({ id: "f1" });
+    }
+    expect((await ask("olvida dónde vivo")).calls[0]).toMatchObject({ id: "f2" });
+  });
+  it("si solo queda cómo se pide («olvida mi nombre»), se pregunta cuál y no se borra nada", async () => {
+    const { calls, out } = await ask("olvida mi nombre");
+    expect(calls).toEqual([]);
+    expect(out.response).toContain("Dime qué recuerdo");
+  });
+});
+
 describe("olvidar desde el chat", () => {
   it("un solo recuerdo coincide → delete_memory con el recuerdo exacto", async () => {
     const { calls, out } = await run("olvida mi color favorito");

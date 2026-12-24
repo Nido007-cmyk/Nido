@@ -12,7 +12,7 @@ vi.mock("expo-file-system/legacy", () => ({ cacheDirectory: "file:///cache/", do
 vi.mock("../rag/db", () => ({}));
 vi.mock("../rag/embed", () => ({ embeddingEngine: {} }));
 
-import { defaultCollectionName, SUPPORTED_MIME_TYPES } from "./documentImporter";
+import { defaultCollectionName, htmlToText, SUPPORTED_MIME_TYPES } from "./documentImporter";
 
 describe("defaultCollectionName", () => {
   it.each([
@@ -47,5 +47,38 @@ describe("lo que el selector de archivos deja elegir", () => {
       expect(promised).toContain(ext);
       expect(SUPPORTED_MIME_TYPES).toContain(mime);
     }
+  });
+});
+
+describe("IN-8: cada tipo que la app sabe leer se puede elegir", () => {
+  it("los nombres que Android da a .html, .xml, .log, .tsv y .md están en la lista del selector", () => {
+    // .md y .log, en muchos Android, llegan como «application/octet-stream»: lo que no sea
+    // texto lo rechazan sus propios bytes después (attachmentPolicy).
+    for (const mime of ["text/html", "text/xml", "application/xml", "text/tab-separated-values", "text/x-log", "text/x-markdown", "application/octet-stream"]) {
+      expect(SUPPORTED_MIME_TYPES, mime).toContain(mime);
+    }
+    const promised = Object.values(JSON.parse(readFileSync("src/i18n/locales/es.json", "utf8")) as Record<string, { hint?: unknown }>)
+      .map((v) => v?.hint).find((h) => typeof h === "string" && h.includes(".csv"));
+    for (const ext of [".html", ".xml", ".log", ".tsv"]) expect(promised).toContain(ext);
+  });
+
+  it("una página web entra por su texto, sin etiquetas, scripts ni estilos", () => {
+    const html = `<!DOCTYPE html><html><head><title>Guía</title><style>p{color:red}</style>
+      <script>alert("<p>no</p>")</script></head><body><!-- nota --><h1>Agua</h1>
+      <p>Hierve el agua &amp; déjala <b>enfriar</b>.</p><table><tr><td>1</td><td>2</td></tr></table>
+      <p>Caf&eacute; &#191;s&iacute;? &#x263A; 3 &lt; 4</p></body></html>`;
+    const text = htmlToText(html);
+    expect(text).not.toMatch(/[<>]\w|color:red|alert|nota/);
+    expect(text).toContain("Agua");
+    expect(text).toContain("Hierve el agua & déjala enfriar.");
+    expect(text).toContain("1 | 2");
+    expect(text).toContain("Café ¿sí? ☺ 3 < 4");
+  });
+
+  it("un archivo hostil no se vuelve lento: un solo recorrido", () => {
+    const hostile = "<script>".repeat(20_000) + "<a".repeat(20_000) + "&#".repeat(20_000);
+    const t0 = performance.now();
+    htmlToText(hostile);
+    expect(performance.now() - t0).toBeLessThan(500);
   });
 });

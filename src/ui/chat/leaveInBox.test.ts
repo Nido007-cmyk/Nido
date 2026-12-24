@@ -46,4 +46,17 @@ describe("lo que había en la caja vuelve al enviar otra cosa", () => {
     expect(b.text()).toBe("");
     expect(b.segments.current).toEqual([]);
   });
+
+  it("IN-9: si el guardado falla, lo pegado vuelve como pegado, con su cerca", () => {
+    const b = box();
+    b.write(PASTED, "pasted");
+    // runChatSend lo guarda antes de vaciar la caja…
+    const before = { draft: b.text(), segments: b.segments.current };
+    leaveInBox(undefined, b.write, b.segments);
+    expect(b.text()).toBe("");
+    // …y, si persistMessage falla, lo devuelve con sus tramos.
+    leaveInBox(before, b.write, b.segments);
+    expect(b.text()).toBe(PASTED);
+    expect(planSend(b.text(), b.segments.current).kind).toBe("inert");
+  });
 });

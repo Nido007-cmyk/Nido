@@ -48,6 +48,7 @@ import {
   scheduleReminderNotification,
   cancelReminderNotification,
   cancelAllReminderNotifications,
+  cancelAllTaskNotifications,
   refreshBriefingNotifications,
   nextBriefingTimes,
   cancelBriefingNotification,
@@ -173,6 +174,26 @@ describe("cancelAllReminderNotifications (S7)", () => {
   it("si el módulo no responde, vuelve sin lanzar", async () => {
     mocks.getAllScheduledNotificationsAsync.mockRejectedValue(new Error("sin módulo"));
     await expect(cancelAllReminderNotifications()).resolves.toBeUndefined();
+  });
+});
+
+describe("cancelAllTaskNotifications (S7, resto)", () => {
+  it("cancela solo los avisos de tareas programadas", async () => {
+    mocks.getAllScheduledNotificationsAsync.mockResolvedValue([
+      { identifier: "nido-reminder-a" },
+      { identifier: "nido-task-t1" },
+      { identifier: "nido-daily-briefing" },
+      { identifier: "nido-task-t2" },
+    ]);
+    mocks.cancelScheduledNotificationAsync.mockResolvedValue(undefined);
+    await cancelAllTaskNotifications();
+    const cancelled = mocks.cancelScheduledNotificationAsync.mock.calls.map((c) => c[0]);
+    expect(cancelled).toEqual(["nido-task-t1", "nido-task-t2"]);
+  });
+
+  it("si el módulo no responde, vuelve sin lanzar", async () => {
+    mocks.getAllScheduledNotificationsAsync.mockRejectedValue(new Error("sin módulo"));
+    await expect(cancelAllTaskNotifications()).resolves.toBeUndefined();
   });
 });
 

@@ -16,6 +16,7 @@ import en from "../i18n/locales/en.json";
 import es from "../i18n/locales/es.json";
 import pt from "../i18n/locales/pt.json";
 import { matchesSearch } from "./navigation/search";
+import { AGENT_SWITCHES } from "./agentToolLabels";
 
 const read = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
 const SETTINGS = read("./ModelSetupScreen.tsx");
@@ -26,6 +27,8 @@ const text = (lang: string, key: string): string => {
 };
 const keysIn = (code: string, re: RegExp) => [...new Set([...code.matchAll(re)].map((m) => m[1]))];
 const T_KEY = /\bt\("([\w.]+)"\)/g;
+/** Las etiquetas de cada interruptor del agente se leen con una clave dinámica (IN-7). */
+const AGENT_TOOL_KEYS = AGENT_SWITCHES.map((name) => `agentPermissions.tools.${name}.label`);
 
 /** Lo que solo sale después de tocar otra cosa, o no es un ajuste. */
 const NOT_A_SETTING = new Set([
@@ -57,9 +60,11 @@ const sections = (() => {
     const body = chunk.slice(cut);
     const words = keysIn(chunk.slice(0, cut), T_KEY);
     if (chunk.slice(0, cut).includes("BACKUP_ACTIONS")) words.push(...keysIn(SETTINGS, /\{ id: "\w+", label: "([\w.]+)" \}/g));
+    if (chunk.slice(0, cut).includes("agentToolNames")) words.push(...AGENT_TOOL_KEYS);
     const code = [body, ...keysIn(body, /<([A-Z]\w+)/g).filter((c) => c !== "UsageStatsContent").map(component)];
     if (body.includes("memoryExport.card")) code.push(read("./MemoryExportCard.tsx").split("const layer =")[0]);
     const names = keysIn(code.join("\n"), /\b(?:accessibilityLabel|title|label)=\{t\("([\w.]+)"\)\}/g).filter((k) => !NOT_A_SETTING.has(k));
+    if (code.join("\n").includes("agentToolLabel(t, name)")) names.push(...AGENT_TOOL_KEYS);
     return { words, names };
   });
 })();
@@ -76,6 +81,18 @@ describe("el buscador de Ajustes", () => {
       }
     }
     expect(lost).toEqual([]);
+  });
+
+  it.each([
+    ["es", ["mandar en el teléfono", "preparar una llamada", "ver tu calendario", "preparar un sms"]],
+    ["en", ["control the phone", "prepare a call", "prepare a text message"]],
+    ["pt", ["mandar no telefone", "preparar uma ligação", "preparar um sms"]],
+  ])("en %s encuentra cada interruptor del agente por su nombre (IN-7)", (lang, queries) => {
+    const agent = sections.find((s) => s.words.includes("settingsSearch.words.agent"));
+    expect(agent).toBeDefined();
+    expect(agent!.names.length).toBeGreaterThanOrEqual(AGENT_SWITCHES.length);
+    for (const key of AGENT_TOOL_KEYS) expect(text(lang, key), key).not.toBe("");
+    for (const q of queries) expect(matchesSearch(q, ...agent!.words.map((k) => text(lang, k))), `${lang}: ${q}`).toBe(true);
   });
 
   it.each([

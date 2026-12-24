@@ -51,12 +51,13 @@ vi.mock("expo-contacts", async () => {
       },
     },
     Contact: {
-      getAllDetails: async (fields: string[], options?: { name?: string }) => {
+      getAllDetails: async (fields: string[], options?: { name?: string; limit?: number }) => {
         state.getAllDetailsCalls.push({ fields, options });
         const name = options?.name;
-        if (!name) return state.book;
-        // El filtro nativo distingue acentos (LIKE de SQLite).
-        return state.book.filter((c) => c.fullName.toLowerCase().includes(name.toLowerCase()));
+        const cap = (list: typeof state.book) => list.slice(0, options?.limit ?? list.length);
+        if (!name) return cap(state.book);
+        // El filtro nativo distingue acentos (LIKE de SQLite) y corta en su tope sin ordenar.
+        return cap(state.book.filter((c) => c.fullName.toLowerCase().includes(name.toLowerCase())));
       },
     },
   };
@@ -113,9 +114,33 @@ describe("find_contact en Android (API multiplataforma)", () => {
 
   it("'Ruben' encuentra 'Rubén' aunque el filtro nativo distinga acentos", async () => {
     const res = await searchPhoneContacts("Ruben");
-    expect(res).toEqual({ ok: true, matches: [{ name: "Rubén Díaz", phones: ["+52 55 1234 5678"] }] });
+    expect(res).toEqual({ ok: true, matches: [{ name: "Rubén Díaz", phones: ["+52 55 1234 5678"], confident: true }] });
     // 1ª llamada filtrada (vacía) y 2ª sin filtro, filtrando en el teléfono.
     expect(state.getAllDetailsCalls).toHaveLength(2);
+  });
+
+  it("I-08 (resto): «Ruben» con un «Rubens» en la agenda sigue encontrando a «Rubén»", async () => {
+    state.book = [
+      { fullName: "Rubens Prado", phones: [{ number: "111 111 1111" }] },
+      { fullName: "Rubén Díaz", phones: [{ number: "+52 55 1234 5678" }] },
+    ];
+    const res = await searchPhoneContacts("Ruben");
+    expect(res.ok && res.matches[0]).toMatchObject({ name: "Rubén Díaz", confident: true });
+    expect(state.getAllDetailsCalls).toHaveLength(2);
+  });
+
+  it("I-08 (resto): con más de 25 «Ana …» antes, la Ana exacta no queda fuera", async () => {
+    state.book = [
+      ...Array.from({ length: 30 }, (_, i) => ({ fullName: `Ana ${String.fromCharCode(65 + (i % 26))}${i}`, phones: [{ number: `555 000 ${1000 + i}` }] })),
+      { fullName: "Ana", phones: [{ number: "555 999 0000" }] },
+    ];
+    const res = await searchPhoneContacts("Ana");
+    expect(res.ok && res.matches[0]).toMatchObject({ name: "Ana", phones: ["555 999 0000"] });
+  });
+
+  it("con la buena dentro del tope nativo no lee la agenda entera", async () => {
+    await searchPhoneContacts("Ana");
+    expect(state.getAllDetailsCalls).toHaveLength(1);
   });
 
   it("permiso ya concedido → no se pide otra vez (causa del lock screen)", async () => {

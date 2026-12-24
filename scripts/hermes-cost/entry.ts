@@ -13,6 +13,8 @@ import { extractCalcAction, extractReminderAction, extractTimerAction } from "..
 import { extractContactAction } from "../../src/agent/loop/contactRouter";
 import { utteranceSteps } from "../../src/voice/kokoro/phonemize";
 import { phonemize } from "phonemize";
+import { matchSafetyAnswer as matchSafetyAnswerEachTime } from "../../src/agent/loop/safetyAnswers";
+import { isEmergencyText, gatePreemptsDeepResearch } from "../../src/routing/emergencyGate";
 declare const print: (s: string) => void;
 for (const N of [4000, 8000, 16000]) {
 const shapes: Record<string, string> = {
@@ -105,5 +107,27 @@ for (const lang of ["es", "en", "pt"] as const) {
       }
     } catch (err) { print("ERR kokoro-" + lang + " " + k + " " + err); }
     print((worst > 20 ? "SLOW " : "ok ") + K + " kokoro-" + lang + "/" + k + " " + worst + " ms");
+  }
+}
+
+// IN-15 (auditoría 2026-12-23): la tabla de seguridad sobre el texto entero
+// (la cara de autolesión no tiene tope) y lo que el envío y el compositor
+// piden sobre el mismo texto. Se imprime como «info»: la primera pasada es el
+// coste de cada envío y la segunda, ya recordada, el de cada vez que se
+// repite (otra tecla sin cambios, la puerta de Investigar). No cuenta para el
+// tope de 60 ms del script: es para seguirlo, no para frenar la versión.
+for (const k of ["prose", "word_sp", "newlines"]) {
+  const N = 4000;
+  const text = k === "prose" ? "Estoy pensando en cambiar de trabajo porque me estresa, ".repeat(Math.floor(N / 57)) : k === "word_sp" ? "a ".repeat(N / 2) : "a\n".repeat(N / 2);
+  for (const [name, fn] of [
+    ["safety", () => matchSafetyAnswerEachTime(text, "es")],
+    ["emergencyText-1", () => isEmergencyText(text, "es")],
+    ["emergencyText-2", () => isEmergencyText(text, "es")],
+    ["gate-1", () => gatePreemptsDeepResearch(text, "es")],
+    ["gate-2", () => gatePreemptsDeepResearch(text, "es")],
+  ] as Array<[string, () => unknown]>) {
+    const t = Date.now();
+    try { fn(); } catch (err) { print("ERR " + name + " " + k + " " + err); }
+    print("info " + N + " " + name + "/" + k + " " + (Date.now() - t) + " ms");
   }
 }
