@@ -1,5 +1,5 @@
-# voz160-204302
-[ "$GITHUB_SHA" = "4bfa3ebbaae5699a741e2fdd091000fac46e9b2f" ] || { echo 'orden de otra tablet'; exit 0; }
+# voz868-210125
+[ "$GITHUB_SHA" = "88a5fc3b60ff39c4c03a4fb3fd703403380f1ce0" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,35 +166,53 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-#print('motores tts:',sh('settings','get','secure','tts_default_synth').strip(),[l for l in sh('pm','list','packages').split() if re.search(r'tts|speech|pico',l)])
-#print('servicios tts:',re.findall(r'\S+/\S*[Tt][Tt][Ss]\S*',sh('dumpsys','package','-a','android.intent.action.TTS_SERVICE'))[:5])
-#print(sh('cmd','package','query-services','-a','android.intent.action.TTS_SERVICE')[:600])
-if 'permissioncontroller' in app(): toca('While using the app',espera=2.5)
-print('foco',app()); vuelve(); time.sleep(3); foto('v-inicio'); print('vista:',textos(desde=0,hasta=1900,ancho=60)[:16])
-if not busca('Read the answer aloud'): di('What is the capital of France?',tope=120,n=1)
-for k in range(2):
-    subprocess.run(['adb','logcat','-c'])
-    L=busca('Read the answer aloud'); 
-    if not L: break
-    pulsa(*centro(L[-1]['b']),e=5); foto(f'v{k}-leer')
-    lg=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout
-    print(k,'registro:',[l[-120:] for l in lg.split('\n') if re.search(r'(?i)texttospeech|tts|speech|nido.*voice|sherpa',l)][:6])
-    print(k,'botones:',[x['t'] for x in dump() if x['c'] and re.search(r'(?i)stop|aloud|reading|voice',x['t'])][:6])
-    time.sleep(4)
-print('== dictado')
+# Preparar la tablet para grabar el anuncio: app en inglés desde cero, mapa San Diego–Tijuana, un documento y los avisos
+import json
+W=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start')
+def todo(ancho=150,hasta=1900): return textos(desde=0,hasta=hasta,ancho=ancho)
+def geo(lon,lat): subprocess.run(['adb','emu','geo','fix',str(lon),str(lat)])
+def asistente():
+    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
+    for q in('Allow','Permitir','Open NIDO','Abrir NIDO','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
+    time.sleep(2)
+    for _ in range(3):
+        if toca(W['lang'],calla=True,espera=2.5): break
+        desliza(1500,600)
+    arriba(3); desliza(1500,600)
+    for _ in range(4):
+        if toca(W['go'],calla=True,espera=2.5): break
+        desliza(1500,600)
+    desliza(1500,600); t0=time.time(); toca(W['dl'],calla=True,espera=5)
+    while time.time()-t0<1200:
+        if W['done'] in [x['t'] for x in dump()]: break
+        time.sleep(5)
+    print('listo a los',round(time.time()-t0),'s'); toca(W['done'],espera=6)
+    for k in range(3):
+        if not toca(W['nxt'],calla=True,espera=2): break
+    toca(W['start'],calla=True,espera=2)
+sh('wm','size','reset'); sh('wm','density','reset'); subprocess.run('adb shell am force-stop team.nido.app; adb shell pm clear team.nido.app',shell=True); time.sleep(2)
+for q in('POST_NOTIFICATIONS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','RECORD_AUDIO','BLUETOOTH_CONNECT','BLUETOOTH_SCAN','BLUETOOTH_ADVERTISE','NEARBY_WIFI_DEVICES'): sh('pm','grant','team.nido.app','android.permission.'+q)
+asistente(); foto('a1-inicio'); print(todo(60)[:14])
+if any('Try asking' in t for t in todo()): toca("Don't show again",calla=True,espera=.6); toca('Close',calla=True,espera=1.5)
+def capturas():
+    pestana('ajustes'); arriba(3); escribe('screenshots'); time.sleep(1.2)
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+    N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith('Allow screenshots')]; print('capturas:',[(x['t'][:40],x['ck'],x['b']) for x in N])
+    if N and not N[-1]['ck']: pulsa(*centro(N[-1]['b']),e=2)
+    print('capturas ya:',[x['ck'] for x in dump() if x['cls']=='Switch' and x['t'].startswith('Allow screenshots')]); toca('Clear search',calla=True); arriba(3)
+capturas()
+print('tts:',sh('settings','get','secure','tts_default_synth').strip())
+r=di('What is the capital of France?',tope=150,n=1)
 subprocess.run(['adb','logcat','-c'])
-M=busca('Dictate by voice')
-if M:
-    pulsa(*centro(M[-1]['b']),e=4); foto('v3-dictado'); print('foco',app())
-    print(textos(desde=0,hasta=1900,ancho=80)[-10:])
-    time.sleep(6); foto('v4-dictado6'); print(textos(desde=0,hasta=1900,ancho=80)[-6:])
+L=busca('Read the answer aloud'); print('leer:',len(L))
+if L:
+    pulsa(*centro(L[-1]['b']),e=1.2); foto('w1-aviso'); d=dump()
+    print('  pantalla:',[t for t in textos(d,desde=0,hasta=1900,ancho=200) if re.search(r'(?i)voice|hear',t)][:5])
+    time.sleep(1.5); foto('w2-aviso2'); print('  pantalla2:',[t for t in textos(desde=0,hasta=1900,ancho=200) if re.search(r'(?i)voice|hear',t)][:5])
     lg=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout
-    print('registro:',[l[-140:] for l in lg.split('\n') if re.search(r'(?i)speech|recogn|whisper|dictat|audio ?record|sherpa',l)][:8])
-    S=[x for x in dump() if x['c'] and re.search(r'(?i)stop|cancel|done|listo',x['t'])]
-    print('para:',[x['t'] for x in S][:4])
-    if S: pulsa(*centro(S[-1]['b']),e=3)
-    foto('v5-final'); print('foco final',app()); print(textos(desde=0,hasta=1900,ancho=80)[-6:])
+    print('  registro:',[l[-110:] for l in lg.split('\n') if 'TextToSpeech' in l][:3])
+
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('voz160-204302')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('voz868-210125')" 2>&1 | tail -3
