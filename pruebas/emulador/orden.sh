@@ -1,4 +1,4 @@
-# red-200359
+# ssid-200441
 [ "$GITHUB_SHA" = "658d70154f76f564c14f3ff20af1b15941161e34" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -167,16 +167,12 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 import subprocess
-E=lambda *c: subprocess.run(['adb','emu']+list(c),capture_output=True,text=True).stdout.strip().replace('\n',' ')
-sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','disable'); time.sleep(8)
-print('antes',sh('getprop','gsm.network.type'))
-print(E('help','network'))
-print(E('help','gsm')[:800])
-for c in (('gsm','signal-profile','4'),('network','speed','lte'),('gsm','data','home'),('gsm','voice','home')): print(c,E(*c))
-sh('svc','data','disable'); time.sleep(3); sh('svc','data','enable'); time.sleep(10)
-print('despues',sh('getprop','gsm.network.type'))
-o=sh('dumpsys','telephony.registry'); import re; print(sorted(set(re.findall(r'(?:mDataNetworkType|getRilDataRadioTechnology|mNetworkType|accessNetworkTechnology)=\w+',o)))[:10])
+R=lambda c: subprocess.run(['adb','shell',c],capture_output=True,text=True).stdout.strip()[:600]
+print(R('find / -name "hostapd*.conf" 2>/dev/null | head'))
+print(R('getprop | grep -i -E "hostapd|wifi|virtwifi" | head -20'))
+print(R('ps -A | grep -i -E "hostapd|wpa|dhcp" | head'))
+print(R('cmd wifi status | head -12'))
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('red-200359')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ssid-200441')" 2>&1 | tail -3
