@@ -2822,7 +2822,8 @@
     "map-tucson": "Offline map of Tucson, Arizona: streets, drinking water, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~266MB.",
     "map-san-diego": "Offline map of San Diego and Tijuana: streets, places by name, drinking water, hospitals and other help points, with offline routes on foot and by car that cross the border, zooms 10 to 16. ~642MB.",
     "corpus-standard": "1,000 more topics from Wikipedia, to answer without internet.",
-    "corpus-full": "4,000 more topics from Wikipedia, to answer without internet."
+    "corpus-full": "4,000 more topics from Wikipedia, to answer without internet.",
+    "lfm3-1_7b-br-q4km": "Made for questions in Brazilian Portuguese: light and quick, for everyday questions (~1.1GB)."
   },
   "groundingBadge": {
     "verified": "Checked against the sources",
