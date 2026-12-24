@@ -277,7 +277,8 @@
       "failed": "La voz NIDO no se pudo abrir esta vez, así que leyó la voz del sistema.",
       "noVoice": "No tienes la voz NIDO de este idioma, así que leyó la voz del sistema. Puedes descargarla en Voz.",
       "unreadable": "La voz NIDO no pudo leer este texto, puede que por el idioma, así que leyó la voz del sistema.",
-      "otherScript": "Esta respuesta está en una escritura que la voz NIDO no lee, así que la lee la voz del teléfono si tiene ese idioma. Si no lo tiene, puede que no suene."
+      "otherScript": "Esta respuesta está en una escritura que la voz NIDO no lee, así que la lee la voz del teléfono si tiene ese idioma. Si no lo tiene, puede que no suene.",
+      "noSystemVoice": "Este teléfono no tiene ninguna voz lista para leer en voz alta, así que puede que no oigas nada. Puedes descargar la voz NIDO en Voz."
     }
   },
   "common": {

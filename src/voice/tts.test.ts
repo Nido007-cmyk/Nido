@@ -648,20 +648,52 @@ describe("auditoría del 23 dic: lo que la voz no debe leer y cómo le llegan la
     const kokoroSpeak = vi.fn(async () => ({ started: true as const }));
     __setKokoroForTests({ speak: kokoroSpeak, stop: vi.fn(async () => {}) });
     let speak = speakMock();
-    let voice: unknown = null;
-    await speakAloud("مرحبا بك في نيدو، كيف حالك اليوم؟", undefined, { onVoice: (v) => (voice = v) });
+    // El simulacro del motor no da voces: también llega el aviso de «sin voz del sistema»; aquí se mira el de la escritura.
+    let voice: unknown[] = [];
+    await speakAloud("مرحبا بك في نيدو، كيف حالك اليوم؟", undefined, { onVoice: (v) => voice.push(v) });
     expect(kokoroSpeak).not.toHaveBeenCalled();
     expect((speak.mock.calls[0][1] as { language: string }).language).toBe("ar");
-    expect(voice).toEqual({ engine: "system", reason: "other-script", lang: "ar" });
+    expect(voice).toContainEqual({ engine: "system", reason: "other-script", lang: "ar" });
     // Sin la voz NIDO, igual.
     __setKokoroForTests(noKokoro);
+    voice = [];
     speak = speakMock();
-    await speakAloud("שלום, מה שלומך היום?", undefined, { onVoice: (v) => (voice = v) });
+    await speakAloud("שלום, מה שלומך היום?", undefined, { onVoice: (v) => voice.push(v) });
     expect((speak.mock.calls[0][1] as { language: string }).language).toBe("he-IL");
-    expect(voice).toEqual({ engine: "system", reason: "other-script", lang: "he-IL" });
+    expect(voice).toContainEqual({ engine: "system", reason: "other-script", lang: "he-IL" });
     // Una palabra citada en otra escritura no cambia el idioma de la lectura.
     speak = speakMock();
-    await speakAloud("La palabra «شكرا» quiere decir gracias en árabe, y se usa mucho.", undefined, { onVoice: (v) => (voice = v) });
+    await speakAloud("La palabra «شكرا» quiere decir gracias en árabe, y se usa mucho.", undefined, { onVoice: (v) => voice.push(v) });
     expect((speak.mock.calls[0][1] as { language: string }).language).toBe("es-MX");
+  });
+});
+
+describe("pruebas de tableta (2026-12-24): el teléfono sin voz lista para leer", () => {
+  const speakMock = () => {
+    const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
+    speak.mockReset();
+    speak.mockImplementation((_t: string, o: { onDone: () => void }) => o.onDone());
+    return speak;
+  };
+  it("sin ninguna voz del motor, avisa «no-system-voice» y aun así intenta leer", async () => {
+    __setKokoroForTests(noKokoro);
+    __resetVoiceCacheForTests();
+    const voices = Speech.getAvailableVoicesAsync as unknown as ReturnType<typeof vi.fn>;
+    voices.mockResolvedValueOnce([]);
+    const speak = speakMock();
+    const got: unknown[] = [];
+    await speakAloud("Hola, ¿qué tal?", undefined, { onVoice: (v) => got.push(v) });
+    expect(got).toContainEqual({ engine: "system", reason: "no-system-voice", lang: "es" });
+    expect(speak).toHaveBeenCalled();
+  });
+  it("con voces en el motor, no hay ese aviso", async () => {
+    __setKokoroForTests(noKokoro);
+    __resetVoiceCacheForTests();
+    const voices = Speech.getAvailableVoicesAsync as unknown as ReturnType<typeof vi.fn>;
+    voices.mockResolvedValueOnce([{ identifier: "es-mx-x-local", language: "es-MX", name: "es-mx-x-local", quality: "Default" }]);
+    speakMock();
+    const got: Array<{ reason?: string }> = [];
+    await speakAloud("Hola otra vez, ¿qué tal?", undefined, { onVoice: (v) => got.push(v) });
+    expect(got.some((v) => v.reason === "no-system-voice")).toBe(false);
   });
 });
