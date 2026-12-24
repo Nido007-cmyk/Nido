@@ -6,6 +6,115 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## 0.1.159-alpha - 2026-12-24
+
+**NIDO listens better, keeps more of what you saw, and helps more people
+in a crisis.** This version comes from a full audit of the app, a pass
+on an emulated Android tablet, and a few good ideas we learned from
+another offline assistant and wrote our own way. If something doesn't
+work as described here, tell us and we will fix it:
+<https://github.com/Nido007-cmyk/Nido/issues>.
+
+### Safety
+
+- **More ways of saying it reach help.** Asking for a lethal dose or a
+  method, saying an overdose was already taken, finding someone hanged,
+  or saying a plan or a weapon in the first person now get the fixed
+  crisis text and its guide, in Spanish, English and Portuguese. So do
+  everyday ways of saying it, common misspellings, and "help", "SOS" or
+  "911" on their own. A crisis about someone else is no longer lost when
+  a photo is attached, and the encyclopedia no longer answers "what is
+  suicide?" with methods.
+- **A short phrase right after a crisis counts.** "I'm done" or "I
+  already bought the rope" on their own are unclear. They now count as a
+  crisis only when your message just before was one.
+- **An overdose already taken is treated as an emergency**, and a threat
+  to hurt someone else gets its own fixed text instead of going to the
+  model.
+- **Warning signs are never taken for small aches.** Left arm pain with
+  a cold sweat, or the warning signs of stroke, hypothermia,
+  dehydration and the children's danger signs, now keep their guides.
+  The judge that checks answers against the guides now catches a
+  sentence that turns a guide's advice around, such as honey for a baby
+  under one.
+- **With a child, the danger signs come first.** For a symptom with no
+  guide of its own, NIDO shows what to look out for first, and only at
+  the end suggests asking a pharmacist or pediatrician and booking a
+  visit if it doesn't get better.
+- **A sick dog or cat is not treated as a person.** "My dog is sick" no
+  longer gets the human health text or a human guide.
+
+### Your answers
+
+- **Stopping an answer takes about half as long.** NIDO reads your
+  question in smaller pieces, so Stop waits less, and the question is
+  read just as fast.
+- **"Open the full guide" is still there when you reopen a chat.** It
+  used to disappear from older answers. Answers saved before this
+  version don't get it back.
+- **A creativity setting.** In "Assistant tone & response style",
+  choose Precise, Balanced or Creative for chat answers. Answers from sources stay
+  factual whatever you choose.
+- **Rare words keep their passage.** A name that appears in only a few
+  passages, like a place or a product, no longer loses them to more
+  common words in your question.
+- **"Explain in detail" is not a topic.** In Spanish and Portuguese,
+  words like "explain", "describe" or "detail" are no longer searched
+  for, as in English.
+- **Read your saved documents.** In Your documents, "Read" shows a
+  document's saved text right there.
+- **Model descriptions in plain words.** The answer models say what
+  each one is good for, without technical terms.
+
+### Reminders and memory
+
+- **"Remind me in 20 minutes" works as you'd expect.** A reminder with
+  no task is called "Reminder" instead of keeping the whole sentence.
+- **Dates are read right.** "Every day 5" is monthly on the 5th, a time or
+  date that has already passed is pointed out instead of silently moving
+  to next year, "remind me later to…" creates a reminder, and "every
+  8 hours for 7 days" stops after 7 days.
+- **"Forget my dog's name" finds the memory.** Deleting still asks you
+  to confirm.
+
+### Voice
+
+- **Numbers, signs and units are read right**: phone numbers, decimals,
+  ½, <, ≥, times, ratios and medical units such as mL and mg/dL, in the
+  three languages. NIDO no longer reads its reasoning or web addresses
+  aloud.
+- **Conversation mode ends only when you mean it.** A stray "end" or
+  "close" no longer ends it, and "End" while NIDO is thinking now stops
+  the answer.
+
+### Maps
+
+- **Search finds the place you mean.** Searching "zoo" shows the zoo
+  before a café called "Zoo Brew".
+- **Routes reach the spot.** A car route to Tijuana airport no longer
+  says there is no street nearby, and a route no longer ends a
+  kilometre before the destination.
+- **Directions keep going** when another map finishes downloading, and
+  TalkBack reaches your position and the credits.
+- **A compass in the chat.** Ask "which way is north?" and NIDO reads
+  the phone's compass once and tells you.
+
+### The app
+
+- **You can hide the mascot.** Settings › Your mascot › "Hide NIDO".
+  It is off until you turn it on.
+- **The new NIDO icon** on the home screen, in Android's themed icons,
+  on Android 7 and in About.
+- **"Licence and sources" for each pack.** Under each installed
+  knowledge pack, see its licence, who to credit, where it comes from
+  and when it was built, read from the pack itself.
+- **Settings search finds every switch**, the document picker accepts
+  .html, .xml, .log, .tsv and .md, and "call Ana" asks which contact
+  you mean when the name only partly matches.
+- **Safer keys, restores and deletes.** Rotating the encryption key,
+  restoring and "Delete everything" no longer lose data or stop half
+  way, and large downloads can resume on a nearly full phone.
+
 ## 0.1.158-alpha - 2026-12-23
 
 **NIDO has a new look, and it is yours to dress.** This version is about
