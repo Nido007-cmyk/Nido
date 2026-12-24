@@ -15,6 +15,7 @@ import { CatalogItemCard, CatalogRowState } from "./CatalogItemCard";
 import { PersonalDocumentsManager } from "./PersonalDocumentsManager";
 import { ImportedPacksSection } from "./ImportedPacksSection";
 import { MultilingualSearchCard } from "./MultilingualSearchCard";
+import { PackLicenceSection } from "./PackLicenceSection";
 import { activeEmbeddingModel, embeddingIdForPack } from "../rag/embeddingSwitch";
 import { BUNDLED_PACK_BASE_IDS } from "../models/firstRunPacks";
 import { fontFamilies } from "./theme/typography";
@@ -92,6 +93,8 @@ export function CorpusSettingsTab({ corpusItems, getRow, download, remove, onOpe
           {otherModel(item) && (
             <Text style={[styles.note, { color: colors.text.secondary }]}>{t("multilingual.packOtherModel")}</Text>
           )}
+          {/* Lo que el paquete instalado dice de su licencia y sus fuentes (su meta). */}
+          {getRow(item).present && <PackLicenceSection packId={item.id} />}
         </View>
       )}
     />

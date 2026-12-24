@@ -153,8 +153,9 @@ async function listTurn(query: string, uiLang: Lang): Promise<DirectTurn | null>
 }
 
 async function mapDeps(): Promise<MapDeps> {
-  const [{ oneFix }, { openMapPack }, { ModelManager }, { catalogName }, { askPermissions }, { default: i18n }, { PermissionsAndroid }] = await Promise.all([
+  const [{ oneFix }, { oneHeading }, { openMapPack }, { ModelManager }, { catalogName }, { askPermissions }, { default: i18n }, { PermissionsAndroid }] = await Promise.all([
     import("../../maps/oneFix"),
+    import("../../maps/oneHeading"),
     import("../../maps/mbtiles"),
     import("../../models/ModelManager"),
     import("../../models/catalogName"),
@@ -182,6 +183,7 @@ async function mapDeps(): Promise<MapDeps> {
     },
     label: (poi, l) => i18n.getFixedT(l)(`mapScreen.poi.${poi}`),
     mapName: (asset, l) => catalogName(i18n.getFixedT(l), asset),
+    heading: () => oneHeading(),
   };
 }
 

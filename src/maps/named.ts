@@ -43,10 +43,25 @@ const weight = (kind: string) => {
   return i < 0 ? 0 : 0.4 * (1 - i / NAMED_KINDS.length);
 };
 
+/**
+ * Un sitio al que se va (un zoo, un parque, un museo, una playa) con lo
+ * buscado como palabra entera en su nombre va delante de un negocio cuyo
+ * nombre solo empieza por ella: al buscar «zoo» salía primero la
+ * cafetería «Zoo Brew» y no el «Reid Park Zoo» (relevo 0.1.159). Queda
+ * por encima de «empieza con esas palabras» (3,5) y, con su peso, nunca
+ * por encima de un nombre exacto (4).
+ */
+export const PLACE_WORD_SCORE = 3.6;
+const PLACE_KINDS: ReadonlySet<string> = new Set([
+  "area", "airport", "border", "station", "park", "beach", "museum", "attraction", "school", "mall", "sport",
+  "library", "theatre", "camp", "peak", "water", "worship", "cemetery",
+]);
+
 /** Cuánto se parece: igual, empieza igual, está entre sus palabras o es otro de sus nombres. */
 export function namedScore(row: NamedRow, q: string): number {
   const name = fold(row.name);
-  const base = Math.max(nameScore(name, q), ` ${name}`.includes(` ${q}`) || ` ${row.key} `.includes(` ${q} `) ? 2 : 1);
+  const word = PLACE_KINDS.has(row.kind) && (` ${name} `.includes(` ${q} `) || ` ${row.key} `.includes(` ${q} `)) ? PLACE_WORD_SCORE : 0;
+  const base = Math.max(nameScore(name, q), word, ` ${name}`.includes(` ${q}`) || ` ${row.key} `.includes(` ${q} `) ? 2 : 1);
   return base + weight(row.kind);
 }
 

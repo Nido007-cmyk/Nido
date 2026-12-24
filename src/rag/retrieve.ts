@@ -18,13 +18,15 @@ import {
   filterByMinScore,
   filterByTermCoverage,
   fuseRetrievalResults,
+  isRareCount,
   normalizeCorpusScores,
   pruneSemanticByMargin,
+  rareWordCandidates,
 } from "./pure";
 import { BGE_SMALL_EN_PROFILE, embeddingProfileForSha, semanticFloor, type EmbeddingProfile } from "./embeddingProfile";
 import { toEssentialsLang, type EssentialsLang } from "./essentialIds";
 import type { RetrievedChunk } from "./retrieve.types";
-import { searchPacks } from "./packs";
+import { countPackPassages, searchPacks } from "./packs";
 import { fitsWithoutStandingOut } from "./guideFit";
 import { dropUnrelated, preferLanguage } from "./aboutness";
 import { comparedSides, withBothSides } from "./comparison";
@@ -255,6 +257,32 @@ async function semanticSearch(
 }
 
 /**
+ * 2026-12-24 (idea de BOAR, «palabras raras que conservan su pasaje»): las
+ * palabras de la pregunta que salen en pocos pasajes de todo lo que hay en
+ * el teléfono (la base de la app más los paquetes). Si no se puede contar,
+ * ninguna: la búsqueda sigue como siempre.
+ */
+async function rareWordsOf(query: string): Promise<string[]> {
+  const words = rareWordCandidates(query);
+  if (words.length === 0) return [];
+  try {
+    const db = await getDb();
+    const packs = await countPackPassages(words);
+    const own = await db.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM chunks");
+    const total = packs.total + (own?.n ?? 0);
+    const rare: string[] = [];
+    for (const w of words) {
+      const mine = await db.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM chunks_fts WHERE chunks_fts MATCH ?", [`"${w.replace(/"/g, "")}"`]);
+      if (isRareCount((mine?.n ?? 0) + (packs.counts.get(w) ?? 0), total)) rare.push(w);
+    }
+    return rare;
+  } catch (e) {
+    console.warn(`[retrieve] palabras raras: ${e instanceof Error ? e.message : String(e)}`); // se busca como siempre, y se sabe por qué
+    return [];
+  }
+}
+
+/**
  * Hybrid retrieval: union lexical (BM25, exact-phrase-gated) + semantic
  * (cosine, MIN_SEMANTIC_SIMILARITY-gated) results, re-ranked by a simple
  * weighted-sum fusion (fuseRetrievalResults, src/rag/pure.ts - extracted
@@ -319,11 +347,12 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
   const sure = detectTextLang(query);
   const lang = sure ?? detectLexicalLang(query) ?? (await appLanguage());
   if (sure) void ensureLanguage(sure);
-  const [lexical, semantic, packs] = await Promise.all([
+  const [lexical, semantic, packs, rare] = await Promise.all([
     lexicalSearch(query, topK * 2, lang),
     queryVec ? semanticSearch(query, queryVec, topK * 2, profile, lang) : [],
     // Downloaded knowledge packs (src/rag/packs.ts); a failing pack is skipped, never fatal.
     searchPacks(query, queryVec, topK * 2, { profile, modelSha256, fits: fitsWithoutStandingOut }).catch(() => ({ lexical: [], semantic: [] })),
+    rareWordsOf(query),
   ]);
 
   lastRetrievalProfile = profile;
@@ -332,7 +361,8 @@ export async function retrieve(query: string, topK = 6): Promise<RetrievedChunk[
     [...semantic, ...packs.semantic],
     topK,
     undefined,
-    profile.minSimilarity
+    profile.minSimilarity,
+    rare
   );
   // Dedupe cross-library copies (upstream item 20): same article in multiple
   // sources should appear once, not waste context.

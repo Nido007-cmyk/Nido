@@ -53,8 +53,11 @@ jest.mock("../models/settings", () => ({
   setDeepResearchMode: async () => {},
   getAdaptiveRoutingEnabled: async () => false,
   setAdaptiveRoutingEnabled: async () => {},
+  getChatCreativity: async () => "creative",
+  setChatCreativity: (...a: unknown[]) => mockSetCreativity(...a),
   MAX_CUSTOM_SYSTEM_PROMPT_CHARS: 2000,
 }));
+const mockSetCreativity = jest.fn(async (..._a: unknown[]) => {});
 
 const { PersonalitySettings } = require("./PersonalitySettings");
 
@@ -97,5 +100,19 @@ describe("PersonalitySettings: lo seleccionado se anuncia (L-33)", () => {
     await userEvent.press(pressableOf(screen.getByText(labelOf("succinct"))));
     expect(selectedOf(labelOf("succinct"))).toBe(true);
     expect(selectedOf(labelOf("detailed"))).toBe(false);
+  });
+});
+
+describe("PersonalitySettings: creatividad de la charla (idea de BOAR #169)", () => {
+  it("la guardada se anuncia elegida, y al tocar otra se guarda y la sigue", async () => {
+    await render(<PersonalitySettings />);
+    await screen.findByText("personalitySettings.creativityTitle");
+    await screen.findByText("personalitySettings.creativity.creative");
+    expect(selectedOf("personalitySettings.creativity.creative")).toBe(true);
+    expect(selectedOf("personalitySettings.creativity.balanced")).toBe(false);
+    await userEvent.press(pressableOf(screen.getByText("personalitySettings.creativity.precise")));
+    expect(mockSetCreativity).toHaveBeenCalledWith("precise");
+    expect(selectedOf("personalitySettings.creativity.precise")).toBe(true);
+    expect(screen.getByText("personalitySettings.creativityNote")).toBeTruthy();
   });
 });
