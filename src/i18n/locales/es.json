@@ -3424,5 +3424,16 @@
       "cocoa": "cacao",
       "rust": "óxido"
     }
+  },
+  "packLicence": {
+    "open": "Licencia y fuentes",
+    "close": "Ocultar licencia y fuentes",
+    "none": "Este paquete no trae datos de licencia.",
+    "license": "Licencia",
+    "licenseUrl": "Texto de la licencia",
+    "attribution": "A quién acreditar",
+    "source": "De dónde sale",
+    "built": "Construido el",
+    "failed": "No se pudo leer el paquete. Inténtalo de nuevo."
   }
 }

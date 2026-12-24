@@ -3424,5 +3424,16 @@
       "cocoa": "cocoa",
       "rust": "rust"
     }
+  },
+  "packLicence": {
+    "open": "Licence and sources",
+    "close": "Hide licence and sources",
+    "none": "This pack carries no licence details.",
+    "license": "Licence",
+    "licenseUrl": "Licence text",
+    "attribution": "Who to credit",
+    "source": "Where it comes from",
+    "built": "Built on",
+    "failed": "The pack couldn't be read. Try again."
   }
 }
