@@ -1,4 +1,4 @@
-# e159p-113937
+# idioma_en-115607
 [ "$GITHUB_SHA" = "104b5c00ef64fba2efe4bce1a1f7d675d5baa910" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,37 +166,11 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-# Preparar la tablet en español: idioma, documento propio y comprobar las preguntas
-def todo2(): return textos(desde=0,hasta=2000,ancho=200)
 vuelve(); time.sleep(3); sh('wm','size','reset'); sh('wm','density','reset'); time.sleep(3)
-pestana('ajustes'); arriba(3); escribe('language'); time.sleep(1.5)
+pestana('ajustes'); arriba(3); escribe('idioma'); time.sleep(1.5)
 if teclado(): sh('input','keyevent','111'); time.sleep(1)
-foto('e1-idioma'); print('idioma:',todo2()[:20])
-ok=toca('Español',espera=4,calla=True) or toca('Spanish',parte=True,espera=4,calla=True); print('   español:',ok); time.sleep(3); foto('e2-es'); print(todo2()[:14])
-toca('Borrar la búsqueda',calla=True); toca('Clear search',calla=True)
-print('== ¿teclea acentos adb?')
-pestana('chat'); toca('Nuevo chat',calla=True,espera=2); c=caja()
-if c:
-    pulsa(*centro(c['b']),e=1); r=sh('input','text',"'¿Cómo'"); time.sleep(1); print('   input text:',repr(r[:120]),'| caja:',repr(caja()['t'] if caja() else None))
-    sh('input','keycombination','113','29'); sh('input','keyevent','67'); time.sleep(.5)
-    sh('cmd','clipboard','set','¿Cómo purifico el agua?'); print('   cmd clipboard:',repr(sh('cmd','clipboard','get')[:80]))
-    sh('input','keyevent','111'); time.sleep(1)
-print('== documento')
-open('/tmp/Contrato de alquiler.txt','w').write("Contrato de alquiler\n\nRenta\nLa renta es de 1.150 dólares al mes. Vence el día 5 de cada mes. Después del día 8 hay un recargo de 40 dólares.\n\nMascotas\nSe permite un gato o un perro pequeño. No hay cargo extra.\n\nEstacionamiento\nEl lugar de estacionamiento número 14 viene incluido con el apartamento.\n\nMudanza\nPara mudarte, avisa por escrito con 30 días de anticipación.\n")
-subprocess.run(['adb','push','/tmp/Contrato de alquiler.txt','/sdcard/Download/Contrato de alquiler.txt'],capture_output=True); sh('content','call','--uri','content://media','--method','scan_volume','--arg','external_primary'); time.sleep(2)
-pestana('biblioteca'); toca('Documentos',espera=2); foto('e3-docs'); toca('Elegir archivos',espera=4); d=dump()
-if not busca('Contrato de alquiler.txt',d=d): toca('Show roots',espera=1.5,calla=True); toca('Downloads',espera=2.5,calla=True); toca('Descargas',espera=2.5,calla=True)
-print('elige:',toca('Contrato de alquiler.txt',espera=4))
-for _ in range(60):
-    d=dump()
-    if any(x['t'].startswith('Contrato de alquiler') for x in d) and any(x['t']=='Elegir archivos' for x in d): break
-    time.sleep(1.5)
-foto('e4-doc'); print(todo2()[:12])
-print('== preguntas en español (sin acentos al teclear)')
-pestana('chat')
-for q in ('Como purifico el agua?','Por que el cielo es azul?','Dame tres ideas para un dia de lluvia con ninos.','Recuerdame regar las plantas a las 6 de la tarde','Que recordatorios tengo?','Cuando vence la renta?'):
-    nuevo(); t0=time.time(); di(q,tope=320,ancho=300,n=5); print('   tardó',round(time.time()-t0),'s')
+print('   inglés:',toca('English',parte=True,espera=4,calla=True)); time.sleep(2); print(textos(desde=0,hasta=2000)[:10]); toca('Clear the search',calla=True); pestana('chat')
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e159p-113937')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('idioma_en-115607')" 2>&1 | tail -3
