@@ -45,6 +45,13 @@ internal object WakeLockCore {
   fun planRelease(held: Boolean): ReleasePlan =
     if (held) ReleasePlan.RELEASE else ReleasePlan.NONE
 
+  /**
+   * ¿Puede esta orden de parar parar el servicio? Solo si ningún arranque se ha entregado
+   * después de ella. Android añade su propia comprobación con stopSelfResult(id), que también
+   * ve los arranques pedidos y aún no entregados.
+   */
+  fun mayStop(stopStartId: Int, lastDeliveredStartId: Int): Boolean = stopStartId >= lastDeliveredStartId
+
   // La tabla de contrato: única fuente de los valores que el
   // módulo y los dos servicios usan.
   const val TAG = "NIDO:ModelDownload"
