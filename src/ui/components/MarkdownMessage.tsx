@@ -15,6 +15,7 @@ import { kitColors } from "../kit/colors";
 import { spacing, radii } from "../theme/spacing";
 import type { VerbatimSpan } from "../../rag/provenance";
 import { shareText } from "../../utils/systemDialogs";
+import { headingText } from "../guideText";
 
 interface Props {
   content: string;
@@ -301,7 +302,7 @@ const MarkdownLine = React.memo(function MarkdownLine({
           { color: kitColors(colors.id).accentText, marginTop: 4, marginBottom: 2 },
         ]}
       >
-        {trimmed.slice(4)}
+        {headingText(trimmed.slice(4))}
       </Text>
     );
   }
@@ -314,7 +315,7 @@ const MarkdownLine = React.memo(function MarkdownLine({
           { color: colors.text.heading, marginTop: 6, marginBottom: 2 },
         ]}
       >
-        {trimmed.slice(3)}
+        {headingText(trimmed.slice(3))}
       </Text>
     );
   }
@@ -327,7 +328,7 @@ const MarkdownLine = React.memo(function MarkdownLine({
           { color: colors.text.heading, marginTop: 8, marginBottom: 4 },
         ]}
       >
-        {trimmed.slice(2)}
+        {headingText(trimmed.slice(2))}
       </Text>
     );
   }
