@@ -1,4 +1,4 @@
-# r159-g-111913
+# r159-g-112737
 [ "$GITHUB_SHA" = "104b5c00ef64fba2efe4bce1a1f7d675d5baa910" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='r159-111913'; ARGS='mapas memoria documentos'.split()
+ORDEN='r159-112737'; ARGS='memoria documentos'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -228,8 +228,10 @@ LANG='en'
 def quiere(n): return not ARGS or n in ARGS
 def limpio():
     """Chat vacío con NIDO en el inicio, sin tarjetas de consejo."""
+    sh('cmd','statusbar','collapse')
+    if 'team.nido.app' not in app(): vuelve(); time.sleep(3)
     if teclado(): sh('input','keyevent','111'); time.sleep(1)
-    tb('Chat'); toca('New chat',calla=True,espera=2)
+    tb('Chat') or tb('Chat'); toca('New chat',calla=True,espera=2) or toca('Nuevo chat',calla=True,espera=2)
     for q in("Don't show again",'Close','Not now'): toca(q,calla=True,espera=1)
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True); telefono(); sh('cmd','statusbar','collapse'); sh('input','keyevent','3'); time.sleep(1); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(5); [toca(q,calla=True,espera=3) for q in('Open NIDO','Continue without gate')]; toca("Don't show again",calla=True,espera=.6); toca('Close',calla=True,espera=1); hora('09:41:00'); barra('0941',False); limpio(); foto('00-inicio')
 CAJA=None; ENVIAR=None
@@ -352,4 +354,4 @@ if quiere('documentos'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('r159-g-111913')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('r159-g-112737')" 2>&1 | tail -3
