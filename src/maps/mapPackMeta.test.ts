@@ -3,6 +3,7 @@
  * Copyright (c) 2026 NIDO contributors
  * See LICENSE file for details.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseMapPackMeta } from "./mapPackMeta";
 import { mapPacks, mapPackBounds, packCovers, rankMapPacks, distanceToBounds } from "./mapPacks";
@@ -75,6 +76,15 @@ describe("parseMapPackMeta", () => {
       ok: false,
       reason: "no-attribution",
     });
+  });
+
+  it("B-15: los documentos piden lo mismo que el código (la forma canónica, no nombrarlo de pasada)", () => {
+    for (const doc of ["docs/MAPS.md", "docs/es/MAPS.md"]) {
+      const row = readFileSync(doc, "utf8").split("\n").find((l) => l.startsWith("| `attribution` |")) ?? "";
+      expect(row).toContain("`© OpenStreetMap contributors`");
+      // Lo que el documento da por bueno, el código también.
+      expect(parseMapPackMeta({ ...GOOD, attribution: "© OpenStreetMap contributors" }).ok).toBe(true);
+    }
   });
 
   it("un centro fuera del pack se sustituye por el centro de la zona", () => {

@@ -116,6 +116,8 @@ vi.mock("expo-sqlite", () => ({
         if (/FROM metadata/.test(sql)) return Object.entries(meta).map(([n, value]) => ({ name: n, value }));
         return [];
       },
+      // B-13: la apertura de solo lectura pone la conexión en query_only.
+      execAsync: async () => {},
       closeAsync: async () => {},
     };
   },

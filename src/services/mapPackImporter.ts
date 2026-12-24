@@ -43,7 +43,7 @@
  */
 import * as FileSystem from "expo-file-system/legacy";
 import type * as SQLite from "expo-sqlite";
-import { openSqlite } from "../utils/openSqlite";
+import { openSqliteReadOnly } from "../utils/openSqlite";
 import { pickFiles } from "../utils/systemDialogs";
 import { promoteVerified } from "../models/promoteVerified";
 import { assetPath, ensureInstallReconciled, packFileState, sha256OfFile } from "../models/modelTrust";
@@ -72,7 +72,8 @@ async function readMapMeta(uri: string): Promise<Record<string, string> | null> 
   if (!path.includes("/")) return null;
   let db: SQLite.SQLiteDatabase | null = null;
   try {
-    db = await openSqlite(path);
+    // B-13: el fichero elegido solo se lee: ni se escribe ni se crea si falta.
+    db = await openSqliteReadOnly(path);
     const rows = await db.getAllAsync<{ name: string; value: string }>("SELECT name, value FROM metadata");
     return Object.fromEntries(rows.map((r) => [String(r.name), String(r.value)]));
   } catch {

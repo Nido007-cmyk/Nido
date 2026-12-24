@@ -4,13 +4,15 @@
  * See LICENSE file for details.
  */
 import { describe, expect, it } from "vitest";
-import { geoStatusOf, permissionFromAndroid, roundedAccuracyM } from "./geoStatus";
+import { geoStatusOf, permissionFromAndroid, rereadPermission, roundedAccuracyM } from "./geoStatus";
 
 const base = { permission: "granted" as const, start: "started" as const, gpsEnabled: true, hasFix: false, fixLive: false };
 
 describe("geoStatusOf", () => {
   it("sin módulo o sin GPS lo dice antes que nada", () => {
-    expect(geoStatusOf({ ...base, start: "unavailable" })).toBe("no-gps");
+    // B-18: sin el módulo nativo no es que el teléfono no tenga GPS.
+    expect(geoStatusOf({ ...base, start: "unavailable" })).toBe("unavailable");
+    expect(geoStatusOf({ ...base, permission: "unknown", start: "unavailable" })).toBe("unavailable");
     expect(geoStatusOf({ ...base, permission: "denied", start: "no-gps" })).toBe("no-gps");
   });
 
@@ -44,6 +46,16 @@ describe("permissionFromAndroid", () => {
     expect(permissionFromAndroid("never_ask_again", "never_ask_again")).toBe("blocked");
     expect(permissionFromAndroid("denied", "denied")).toBe("denied");
     expect(permissionFromAndroid(undefined, undefined)).toBe("denied");
+  });
+});
+
+describe("rereadPermission (B-6)", () => {
+  it("la relectura «denegado» no pisa el «bloqueado»; un permiso dado sí", () => {
+    expect(rereadPermission("blocked", "denied")).toBe("blocked");
+    expect(rereadPermission("blocked", "granted")).toBe("granted");
+    expect(rereadPermission("blocked", "approximate")).toBe("approximate");
+    expect(rereadPermission("unknown", "denied")).toBe("denied");
+    expect(rereadPermission("granted", "denied")).toBe("denied");
   });
 });
 

@@ -2930,7 +2930,8 @@
       "searching": "Looking for satellites. Outdoors under a clear sky it is quicker.",
       "lastKnown": "Last known position. Waiting for a new one.",
       "live": "GPS position",
-      "error": "The GPS did not respond. Close the map and open it again."
+      "error": "The GPS did not respond. Close the map and open it again.",
+      "unavailable": "This installation of NIDO cannot use the phone's GPS or compass. Downloaded maps still show."
     },
     "action": {
       "allow": "Allow location",
@@ -2941,7 +2942,8 @@
       "copied": "Coordinates copied",
       "recenter": "Center on me",
       "credits": "Map credits",
-      "closeCredits": "Close credits"
+      "closeCredits": "Close credits",
+      "reopen": "Open the map again"
     },
     "gps": {
       "satellites": "{{used}} of {{visible}} satellites",
@@ -2957,7 +2959,9 @@
       "magneticNorth": "Magnetic north. Without a position it cannot be corrected to true north.",
       "calibrate": "The compass is unsure. Move the phone in a figure eight and keep it away from metal and magnets.",
       "none": "This phone has no compass.",
-      "a11y": "Compass: {{degrees}} degrees, {{cardinal}}"
+      "a11y": "Compass: {{degrees}} degrees, {{cardinal}}",
+      "waiting": "Waiting for the compass.",
+      "failed": "The compass did not respond. Close the map and open it again."
     },
     "cardinal": {
       "n": "N",
@@ -2986,7 +2990,10 @@
       "tapHint": "Tap a spot on the map to go there.",
       "goHere": "Go here",
       "clearPoint": "Remove the point",
-      "outsideOld": "You are outside the version of the map “{{map}}” that you have. The new version does reach this place: update the map to see it."
+      "outsideOld": "You are outside the version of the map “{{map}}” that you have. The new version does reach this place: update the map to see it.",
+      "opening": "Opening the map.",
+      "openError": "This map could not be opened right now. It is still on the phone: try again.",
+      "openMissing": "This map is no longer on the phone. Download it again."
     },
     "packs": {
       "title": "Maps to download",
@@ -3018,14 +3025,18 @@
       "addDamaged": "That file could not be read; it may be damaged. Nothing was installed.",
       "addTooLarge": "That file is too large to be a NIDO map. Nothing was installed.",
       "addFailed": "The map could not be added. Check that the phone has free space and try again. Your maps are as they were.",
-      "readyLater": "The map “{{name}}” is ready. It is not opened now so guidance is not cut off: you will find it in the list of maps."
+      "readyLater": "The map “{{name}}” is ready. It is not opened now so guidance is not cut off: you will find it in the list of maps.",
+      "removeFailed": "The map could not be deleted. It is still on the phone: try again."
     },
     "credits": {
       "title": "Map data",
       "body": "Map data © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0. NIDO draws the map images from that data.",
       "date": "OpenStreetMap data from {{date}}.",
       "where": "Full license and credits: openstreetmap.org/copyright",
-      "pack": "What the map itself says:"
+      "pack": "What the map itself says:",
+      "source": "Data source: {{source}}",
+      "builder": "Built with: {{builder}}",
+      "tiles": "Map images: {{tiles}}"
     },
     "attribution": "© OpenStreetMap contributors",
     "poi": {

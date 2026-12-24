@@ -19,6 +19,8 @@ const mockGeo = {
   locationCb: null as null | ((f: Record<string, unknown>) => void),
   declination: 0,
   startHeadingCalls: 0,
+  startHeadingResult: "started" as string,
+  gpsEnabledCalls: 0,
 };
 jest.mock("nido-geo", () => ({
   isAvailable: () => true,
@@ -29,6 +31,7 @@ jest.mock("nido-geo", () => ({
   },
   startHeading: () => {
     mockGeo.startHeadingCalls += 1;
+    return mockGeo.startHeadingResult;
   },
   stopHeading: () => {},
   addLocationListener: (cb: never) => {
@@ -38,7 +41,10 @@ jest.mock("nido-geo", () => ({
   addGpsStatusListener: () => ({ remove: () => {} }),
   startLocation: () => "started",
   stopLocation: () => {},
-  isGpsEnabled: () => true,
+  isGpsEnabled: () => {
+    mockGeo.gpsEnabledCalls += 1;
+    return true;
+  },
   declination: () => mockGeo.declination,
   openLocationSettings: () => {},
 }));
@@ -122,5 +128,109 @@ describe("useGeo · M-113 (suelo de la brújula)", () => {
     expect(paints).toBe(settled);
     off();
     await hook.unmount();
+  });
+});
+
+describe("useGeo · auditoría del 19 dic (B-2, B-5, B-6)", () => {
+  it("B-2: lo que devuelve startHeading llega a la pantalla: esperando, sin sensor o sin arrancar", async () => {
+    (AppState as { currentState: string }).currentState = "active";
+    for (const [result, want] of [["started", "waiting"], ["no-sensor", "none"], ["error", "failed"], ["unavailable", "none"]] as const) {
+      mockGeo.startHeadingResult = result;
+      const hook = await renderHook(() => useGeo(true));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(hook.result.current.compass).toBe(want);
+      await hook.unmount();
+    }
+    mockGeo.startHeadingResult = "started";
+  });
+
+  it("B-5: el GPS encendido se pregunta al módulo al arrancar, no en cada repintado", async () => {
+    const { PermissionsAndroid, Platform } = require("react-native");
+    (AppState as { currentState: string }).currentState = "active";
+    const os = Platform.OS;
+    Platform.OS = "android";
+    const check = jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(true as never);
+    mockGeo.gpsEnabledCalls = 0;
+    try {
+      const hook = await renderHook(() => useGeo(true));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(hook.result.current.status).toBe("searching");
+      const asked = mockGeo.gpsEnabledCalls;
+      for (let i = 0; i < 10; i++) {
+        await act(async () => {
+          mockGeo.locationCb?.({ latitude: 32.2, longitude: -110.9, timeMs: Date.now(), accuracyM: 5, live: true });
+        });
+      }
+      expect(hook.result.current.status).toBe("live");
+      expect(mockGeo.gpsEnabledCalls).toBe(asked);
+      expect(asked).toBeLessThanOrEqual(1);
+      await hook.unmount();
+    } finally {
+      check.mockRestore();
+      Platform.OS = os;
+    }
+  });
+
+  it("B-6: volver a primer plano no convierte «bloqueado» en «pedir permiso»", async () => {
+    const { PermissionsAndroid, Platform } = require("react-native");
+    (AppState as { currentState: string }).currentState = "active";
+    const os = Platform.OS;
+    Platform.OS = "android";
+    const handlers: Array<(s: string) => void> = [];
+    const listen = jest.spyOn(AppState, "addEventListener").mockImplementation(((_t: string, h: (s: string) => void) => {
+      handlers.push(h);
+      return { remove: () => {} };
+    }) as never);
+    const check = jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(false as never);
+    const ask = jest
+      .spyOn(PermissionsAndroid, "requestMultiple")
+      .mockResolvedValue({ "android.permission.ACCESS_FINE_LOCATION": "never_ask_again", "android.permission.ACCESS_COARSE_LOCATION": "never_ask_again" } as never);
+    try {
+      const hook = await renderHook(() => useGeo(true));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(hook.result.current.status).toBe("need-permission");
+      await act(async () => {
+        await hook.result.current.requestPermission();
+      });
+      expect(hook.result.current.status).toBe("blocked");
+      // La persona va a Ajustes, no toca nada y vuelve.
+      await act(async () => {
+        handlers.forEach((h) => h("background"));
+      });
+      await act(async () => {
+        handlers.forEach((h) => h("active"));
+        await Promise.resolve();
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(check).toHaveBeenCalled();
+      expect(hook.result.current.status).toBe("blocked");
+      // Si lo activó en Ajustes, sí cambia.
+      check.mockResolvedValue(true as never);
+      await act(async () => {
+        handlers.forEach((h) => h("background"));
+      });
+      await act(async () => {
+        handlers.forEach((h) => h("active"));
+        await Promise.resolve();
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(hook.result.current.permission).toBe("granted");
+      await hook.unmount();
+    } finally {
+      ask.mockRestore();
+      check.mockRestore();
+      listen.mockRestore();
+      Platform.OS = os;
+    }
   });
 });
