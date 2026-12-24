@@ -88,7 +88,7 @@
     "retryDownload": "Tentar baixar de novo",
     "downloadAsset": "Baixar",
     "loadingModel": "Carregando modelo…",
-    "selectUse": "Selecionar e Usar",
+    "selectUse": "Selecionar e usar",
     "indexedNote": "Na sua base de conhecimento",
     "activeNote": "Em uso no momento",
     "deleteAccessibility": "Excluir recurso do modelo",
@@ -143,7 +143,7 @@
       "title": "A conversa já não cabe na memória do modelo"
     },
     "settings": "Ajustes",
-    "setupWizard": "Assistente de Configuração"
+    "setupWizard": "Assistente de configuração"
   },
   "usageStatsScreen": {},
   "systemMonitor": {},
@@ -303,9 +303,9 @@
       "balanced": "Equilibrada",
       "creative": "Criativa"
     },
-    "deepResearchTitle": "Modo Pesquisa Profunda",
+    "deepResearchTitle": "Modo pesquisa profunda",
     "deepResearchNote": "Divide sua pergunta em subperguntas, pesquisa cada uma separadamente e depois sintetiza uma resposta. Várias chamadas sequenciais ao mesmo modelo, visivelmente mais lento que uma resposta normal, não é o mesmo que múltiplos modelos de IA rodando ao mesmo tempo. Independente do estilo de resposta acima: isso muda o quanto de pesquisa entra na resposta, não o seu tom. Os dois se combinam (ex.: Pesquisa Profunda + Sucinto ainda sintetiza uma resposta final curta).",
-    "adaptiveRoutingTitle": "Roteamento Adaptativo",
+    "adaptiveRoutingTitle": "Roteamento adaptativo",
     "adaptiveRoutingNote": "Classifica cada mensagem e escolhe qual modelo baixado responde a ela (ex.: um modelo leve para conversa casual, um mais forte para perguntas de pesquisa/comparação), alternando entre eles conforme necessário. Ativado por padrão e independente da Pesquisa Profunda. Se falhar por qualquer motivo, o chat volta automaticamente ao seu modelo ativo normal, nunca deixando você sem resposta."
   },
   "corpusSettingsTab": {
@@ -402,8 +402,8 @@
     "autoTitlesValue": "Nomeia novas conversas com base na primeira mensagem",
     "clearAllConfirmTitle": "Limpar todo o histórico de conversas?",
     "clearAllConfirmMessage": "Isso exclui permanentemente todas as sessões e mensagens salvas neste dispositivo. Isso não pode ser desfeito.",
-    "clearAllButton": "Limpar Tudo",
-    "clearAllChatHistory": "Limpar Todo o Histórico de Conversas"
+    "clearAllButton": "Limpar tudo",
+    "clearAllChatHistory": "Limpar todo o histórico de conversas"
   },
   "voiceSettings": {
     "title": "Ditado e leitura em voz alta",
@@ -576,8 +576,8 @@
     "modelDownloadComplete": "Transferência de \"{{label}}\" concluída",
     "drawerItems": {
       "prompts": "Ideias para perguntar",
-      "myDocuments": "Meus Documentos",
-      "memory": "Minha Memória",
+      "myDocuments": "Meus documentos",
+      "memory": "Minha memória",
       "settings": "Ajustes",
       "telemetry": "Medições",
       "about": "Sobre o NIDO",
@@ -812,7 +812,7 @@
       "description": "Explicações estruturadas e completas, com comparações e raciocínio."
     },
     "summary": {
-      "label": "Resumo Executivo",
+      "label": "Resumo executivo",
       "description": "Uma conclusão principal, seguida de 3 tópicos-chave."
     },
     "custom": {
@@ -1265,7 +1265,7 @@
     "textSubtitle": "Deixe o texto menor ou maior em todo o app.",
     "previewTitle": "Prévia",
     "previewBody": "Tudo roda no seu telefone. Nada é enviado para lugar algum.",
-    "previewMeta": "Rápido · Privado · 100% offline",
+    "previewMeta": "Rápido · Privado · 100% sem conexão",
     "fontScale": {
       "compact": "Compacto",
       "standard": "Padrão",
