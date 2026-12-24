@@ -21,3 +21,18 @@ describe("Portugués: etiquetas como frase", () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe("Apariencia: la vista previa habla el idioma de su local", () => {
+  it("es y pt no repiten «offline» en inglés", async () => {
+    const es = (await import("./locales/es.json")).default as unknown as { appearanceSettings?: unknown };
+    const find = (o: unknown): string | undefined => {
+      if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) {
+        if (k === "previewMeta" && typeof v === "string") return v;
+        const r = find(v); if (r) return r;
+      }
+      return undefined;
+    };
+    expect(find(es)).toBe("Rápido · Privado · 100 % sin conexión");
+    expect(find(pt)).toBe("Rápido · Privado · 100% sem conexão");
+  });
+});
