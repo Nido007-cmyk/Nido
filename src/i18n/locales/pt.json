@@ -2930,7 +2930,8 @@
       "searching": "Procurando satélites. Ao ar livre e com céu limpo é mais rápido.",
       "lastKnown": "Última posição conhecida. Esperando uma nova.",
       "live": "Posição do GPS",
-      "error": "O GPS não respondeu. Feche o mapa e abra de novo."
+      "error": "O GPS não respondeu. Feche o mapa e abra de novo.",
+      "unavailable": "Esta instalação do NIDO não consegue usar o GPS nem a bússola do telefone. Os mapas baixados aparecem do mesmo jeito."
     },
     "action": {
       "allow": "Permitir localização",
@@ -2941,7 +2942,8 @@
       "copied": "Coordenadas copiadas",
       "recenter": "Centralizar em mim",
       "credits": "Créditos do mapa",
-      "closeCredits": "Fechar créditos"
+      "closeCredits": "Fechar créditos",
+      "reopen": "Abrir o mapa de novo"
     },
     "gps": {
       "satellites": "{{used}} de {{visible}} satélites",
@@ -2957,7 +2959,9 @@
       "magneticNorth": "Norte magnético. Sem posição não dá para corrigir para o verdadeiro.",
       "calibrate": "A bússola não está segura. Mova o telefone desenhando um oito no ar e afaste-o de metais e ímãs.",
       "none": "Este telefone não tem bússola.",
-      "a11y": "Bússola: {{degrees}} graus, {{cardinal}}"
+      "a11y": "Bússola: {{degrees}} graus, {{cardinal}}",
+      "waiting": "Esperando a bússola.",
+      "failed": "A bússola não respondeu. Feche o mapa e abra de novo."
     },
     "cardinal": {
       "n": "N",
@@ -2986,7 +2990,10 @@
       "tapHint": "Toque em um ponto do mapa para ir até lá.",
       "goHere": "Ir até aqui",
       "clearPoint": "Remover o ponto",
-      "outsideOld": "Você está fora da versão do mapa «{{map}}» que você tem. A versão nova chega até aqui: atualize o mapa para vê-lo."
+      "outsideOld": "Você está fora da versão do mapa «{{map}}» que você tem. A versão nova chega até aqui: atualize o mapa para vê-lo.",
+      "opening": "Abrindo o mapa.",
+      "openError": "Não foi possível abrir este mapa agora. Ele continua no telefone: tente de novo.",
+      "openMissing": "Este mapa não está mais no telefone. Baixe de novo."
     },
     "packs": {
       "title": "Mapas para baixar",
@@ -3018,14 +3025,18 @@
       "addDamaged": "Não foi possível ler esse arquivo; pode estar danificado. Nada foi instalado.",
       "addTooLarge": "Esse arquivo é grande demais para ser um mapa do NIDO. Nada foi instalado.",
       "addFailed": "Não foi possível adicionar o mapa. Confira se o telefone tem espaço livre e tente de novo. Seus mapas continuam como estavam.",
-      "readyLater": "O mapa «{{name}}» já está pronto. Ele não é aberto agora para não interromper a orientação: você o encontra na lista de mapas."
+      "readyLater": "O mapa «{{name}}» já está pronto. Ele não é aberto agora para não interromper a orientação: você o encontra na lista de mapas.",
+      "removeFailed": "Não foi possível apagar o mapa. Ele continua no telefone: tente de novo."
     },
     "credits": {
       "title": "Dados do mapa",
       "body": "Dados do mapa © colaboradores do OpenStreetMap, sob a licença Open Database License (ODbL) 1.0. O NIDO desenha as imagens do mapa a partir desses dados.",
       "date": "Dados do OpenStreetMap de {{date}}.",
       "where": "Licença e créditos completos: openstreetmap.org/copyright",
-      "pack": "O que o próprio mapa diz:"
+      "pack": "O que o próprio mapa diz:",
+      "source": "Origem dos dados: {{source}}",
+      "builder": "Feito com: {{builder}}",
+      "tiles": "Imagens do mapa: {{tiles}}"
     },
     "attribution": "© colaboradores do OpenStreetMap",
     "poi": {
@@ -3248,6 +3259,10 @@
     "surprise": "Me surpreenda",
     "reset": "Como veio",
     "notSaved": "Não foi possível salvar a mudança.",
+    "hide": {
+      "title": "Esconder o NIDO",
+      "desc": "Ele não aparece no chat nem no resto do app. Aqui você pode mostrar de novo."
+    },
     "parts": {
       "sets": "Conjuntos",
       "outfit": "Roupa",

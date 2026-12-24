@@ -116,6 +116,20 @@ object NidoGeoCore {
       else -> "unknown"
     }
 
+  /**
+   * B-7: which sensor's accuracy a heading reports. The magnetometer's is
+   * what says "calibrate me", so it wins once it has reported; before
+   * that, the rotation vector's; before either, the event's own. Each
+   * sensor keeps its own value: one shared slot took whichever reported
+   * last, and the calibrate notice flickered between the two.
+   */
+  fun headingAccuracy(magnetAccuracy: Int, rotationAccuracy: Int, eventAccuracy: Int): Int =
+    when {
+      magnetAccuracy >= 0 -> magnetAccuracy
+      rotationAccuracy >= 0 -> rotationAccuracy
+      else -> eventAccuracy
+    }
+
   /** Whether a position from the GPS is a real point on Earth worth showing. */
   fun isUsableFix(latDeg: Double, lonDeg: Double, accuracyM: Double): Boolean {
     if (latDeg.isNaN() || lonDeg.isNaN() || accuracyM.isNaN()) return false

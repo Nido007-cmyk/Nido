@@ -20,6 +20,9 @@
  * - recovery:   problema / recuperación / "reintentar" (tono honesto, calmado).
  * - connection: momentos NIDO↔NIDO (pairing, negociación, pack sharing).
  *
+ * Si la persona pidió esconderlo (Ajustes › Tu mascota), no sale, salvo en su
+ * propia tarjeta de Ajustes (`always`), que es donde se vuelve a encender.
+ *
  * Sale con la ropa que eligió la persona (Ajustes › Aspecto › Tu mascota). En
  * pequeño es una sola imagen; desde FIGURE_FROM, la figura viva. Siempre entero:
  * ni recortado ni dentro de un círculo.
@@ -30,7 +33,7 @@ import React from "react";
 import { Image } from "react-native";
 import { isOfficial } from "../../../mascot/look";
 import { avatarUri } from "../../mascot/avatar";
-import { useMascotLook } from "../../mascot/lookStore";
+import { useMascotHidden, useMascotLook } from "../../mascot/lookStore";
 import { MascotFigure, type MascotMood } from "../../mascot/MascotFigure";
 
 export type MascotRole =
@@ -76,10 +79,14 @@ interface Props {
   /** Salta y sonríe al tocarla. Se apaga donde el toque ya hace otra cosa. */
   playful?: boolean;
   onTouch?: () => void;
+  /** Sale aunque la persona lo haya escondido: su tarjeta de Ajustes. */
+  always?: boolean;
 }
 
-export function NidoMascot({ role = "guide", size, mood, playful = role !== "recovery", onTouch }: Props) {
+export function NidoMascot({ role = "guide", size, mood, playful = role !== "recovery", onTouch, always = false }: Props) {
   const look = useMascotLook();
+  const hidden = useMascotHidden();
+  if (hidden && !always) return null;
   const s = size ?? ROLE_SIZE[role];
   if (s >= FIGURE_FROM) return <MascotFigure look={look} size={s} mood={mood ?? ROLE_MOOD[role]} playful={playful} onTouch={onTouch} />;
   return <Image source={isOfficial(look) ? require("../../../../assets/mascot/nido.webp") : { uri: avatarUri(look) }} style={{ width: s, height: s }} resizeMode="contain" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors />;

@@ -40,7 +40,7 @@ const base = { pack: pack as never, heading: createSource(0), recenterSignal: 0,
 async function show(props: Record<string, unknown>) {
   const r = await render(<TileMapView {...base} {...props} />);
   await act(async () => {
-    fireEvent(screen.getByRole("adjustable"), "layout", { nativeEvent: { layout: { width: 400, height: 600 } } });
+    fireEvent(screen.getByTestId("map-root"), "layout", { nativeEvent: { layout: { width: 400, height: 600 } } });
   });
   return r;
 }
@@ -49,7 +49,7 @@ const flat = (el: { props: Record<string, unknown> }) => StyleSheet.flatten(el.p
 function dotAt() {
   const stage = flat(screen.getByTestId("map-stage", { includeHiddenElements: true }));
   const you = screen.getByLabelText("mapScreen.map.you", { includeHiddenElements: true });
-  const dot = flat(you.children[you.children.length - 1] as never);
+  const dot = flat(you as never);
   return { x: Number(stage.left) + Number(dot.left) + 9, y: Number(stage.top) + Number(dot.top) + 9 };
 }
 
