@@ -1,4 +1,4 @@
-# rv161-g-062821
+# rv161-g-063328
 [ "$GITHUB_SHA" = "dba2bded8b849166df8ae9e3b9277aa2e941941b" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='rv161-062821'; ARGS='inicio avion'.split()
+ORDEN='rv161-063328'; ARGS='avion'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -265,7 +265,7 @@ for c in (['gsm','signal-profile','4'],['gsm','data','home'],['gsm','voice','hom
 sh('settings','put','secure','icon_blacklist','mobile')
 sh('cmd','phone','cc','set-value','-p','carrier_name_override_bool','true'); sh('cmd','phone','cc','set-value','-p','carrier_name_string',"' '")
 if not ARGS or 'inicio' in ARGS or 'avion' in ARGS:
-    sh('cmd','connectivity','airplane-mode','enable'); time.sleep(5); sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','disable'); sh('svc','data','disable'); time.sleep(15)
+    sh('cmd','connectivity','airplane-mode','enable'); time.sleep(5); sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','disable'); sh('svc','data','disable'); sh('settings','put','global','wifi_scan_always_enabled','0'); sh('settings','put','global','ble_scan_always_enabled','0'); time.sleep(15)
 
 LANG='en'
 # Las tomas del anuncio. ARGS: qué escenas grabar (todas si no se dice)
@@ -459,4 +459,4 @@ if quiere('documentos'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv161-g-062821')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 600 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv161-g-063328')" 2>&1 | tail -3
