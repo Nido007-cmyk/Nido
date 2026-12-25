@@ -1,5 +1,5 @@
-# voz868c-210915
-[ "$GITHUB_SHA" = "88a5fc3b60ff39c4c03a4fb3fd703403380f1ce0" ] || { echo 'orden de otra tablet'; exit 0; }
+# sim-040459
+[ "$GITHUB_SHA" = "dba2bded8b849166df8ae9e3b9277aa2e941941b" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,24 +166,23 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-def lee(et):
-    subprocess.run(['adb','logcat','-c'])
-    L=busca('Read the answer aloud'); print(et,'leer:',len(L))
-    if not L: return
-    pulsa(*centro(L[-1]['b']),e=2.5); foto(et); d=dump()
-    print('  pantalla:',[t for t in textos(d,desde=0,hasta=1900,ancho=220) if re.search(r'(?i)voice|hear|Stop',t)][:5])
-    print('  sonando:',re.findall(r'(?i)state:started[^\n]{0,80}',sh('dumpsys','audio'))[:2])
-    lg=subprocess.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout
-    print('  registro:',[l[-100:] for l in lg.split('\n') if 'TextToSpeech' in l][:3])
-    time.sleep(5)
-lee('x1-con-motor')
-print('== sin motor de voz')
-print(sh('pm','disable-user','--user','0','com.google.android.tts').strip())
-subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(3)
-lee('x2-sin-motor')
-time.sleep(1.5); foto('x3-sin-motor-luego'); print('  luego:',[t for t in textos(desde=0,hasta=1900,ancho=220) if re.search(r'(?i)voice|hear|Stop',t)][:5])
-print(sh('pm','enable','com.google.android.tts').strip())
+# Pruebas de barra: una sola señal
+subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
+sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(4)
+print(sh('cmd','statusbar','set-tiles','internet,bt,dark,dnd,alarm,airplane,location,battery'))
+sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','enable'); sh('svc','data','enable')
+for c in (['gsm','signal-profile','4'],['gsm','data','home'],['gsm','voice','home']): subprocess.run(['adb','emu']+c,capture_output=True)
+time.sleep(15)
+def qs(n):
+    sh('cmd','statusbar','collapse'); time.sleep(1.5); foto(n+'-barra'); sh('cmd','statusbar','expand-settings'); time.sleep(3); foto(n+'-qs'); sh('cmd','statusbar','collapse'); time.sleep(1)
+qs('e1-normal')
+print('lista negra antes:',sh('settings','get','secure','icon_blacklist').strip())
+sh('settings','put','secure','icon_blacklist','mobile'); time.sleep(3); qs('e2-sin-movil')
+for c in (['gsm','voice','off'],['gsm','data','off']): print(subprocess.run(['adb','emu']+c,capture_output=True,text=True).stdout.strip())
+time.sleep(8); qs('e3-sin-red-movil')
+print('radio:',sh('cmd','phone','radio','power','off')[:200]); time.sleep(8); qs('e4-radio-apagada')
+print(sh('dumpsys','telephony.registry')[:0])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('voz868c-210915')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('sim-040459')" 2>&1 | tail -3
