@@ -1,4 +1,4 @@
-# cajon-044917
+# acerca_dbg-045010
 [ "$GITHUB_SHA" = "dba2bded8b849166df8ae9e3b9277aa2e941941b" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -167,10 +167,14 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 vuelve(); time.sleep(2)
-toca('Chat history and shortcuts',espera=2.5)
-for i in range(4):
-    print(i,[ (x['t'][:40],x['b'][1]) for x in dump() if x['t'] and x['b'][0]<500][:40]); foto(f'c{i}'); desliza(1300,500,x=200,e=1.2)
+B=[x for x in dump() if x['t'].split(',')[0]=='Settings' and x['c'] and x['b'][1]>1300]; pulsa(*centro(B[-1]['b']),e=2.5); arriba(3)
+E=[x for x in dump() if x['cls']=='EditText']; print('caja',E[0]['b'] if E else None)
+pulsa(*centro(E[0]['b']),e=1); sh('input','text','about'); time.sleep(2)
+if teclado(): sh('input','keyevent','111'); time.sleep(1)
+foto('d1'); print([(x['t'][:50],x['b'],x['c']) for x in dump() if x['t'] and 'bout' in x['t']][:10])
+O=[x for x in dump() if x['t'].startswith('Open About') and x['c']]
+if O: pulsa(*centro(O[0]['b']),e=3); foto('d2'); print([t for t in textos(desde=0,hasta=1900,ancho=80)][:14])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('cajon-044917')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('acerca_dbg-045010')" 2>&1 | tail -3
