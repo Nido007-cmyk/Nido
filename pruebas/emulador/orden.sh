@@ -1,4 +1,4 @@
-# rv161-g-050037
+# rv161-g-051314
 [ "$GITHUB_SHA" = "dba2bded8b849166df8ae9e3b9277aa2e941941b" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='rv161-050037'; ARGS='limpia memoria'.split()
+ORDEN='rv161-051314'; ARGS='limpia memoria documentos acerca'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -431,14 +431,14 @@ if quiere('mapas'):
         g.desliza(cy+120,cy-160,ms=1100,x=cx-60,e=1.8); g.desliza(cy-80,cy+140,ms=1100,x=cx+80,e=1.8); time.sleep(1.5)
     foto('40-mapas'); manda(ORDEN,'mapas'); sh('input','keyevent','4'); time.sleep(2)
 if quiere('memoria'):
-    print('== memoria'); barra941(True); limpio(); vacia()
+    print('== memoria'); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(4); barra941(True); limpio(); vacia()
     with Toma('memoria',60) as g:
         time.sleep(1.4); g.toca(CAJA,.6,'caja'); g.teclea(TXT['r1']); time.sleep(.6); g.toca(ENVIAR,.8,'enviar'); sh('input','keyevent','111'); espera_fin(g,20); time.sleep(2.5)
         vacia() if False else None
         g.toca(CAJA,.6,'caja'); g.teclea(TXT['r2']); time.sleep(.6); g.toca(ENVIAR,.8,'enviar'); sh('input','keyevent','111'); espera_fin(g,20); time.sleep(3.5)
     foto('50-memoria'); print(todo(200)[:14]); manda(ORDEN,'memoria')
 if quiere('acerca'):
-    print('== acerca'); barra941(True); limpio()
+    print('== acerca'); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(4); barra941(True); limpio()
     MEN=p('^Chat history and shortcuts$'); pulsa(*MEN,e=2.5); AB=None; n=0
     for n in range(6):
         AB=p('^About NIDO')
@@ -451,8 +451,8 @@ if quiere('acerca'):
         g.toca(AB,1.0,'acerca'); g.nota('abierta'); time.sleep(5.5)
     foto('90-acerca'); print('   versión:',[t for t in todo(200) if t.startswith('v0.')][:2]); manda(ORDEN,'acerca'); sh('input','keyevent','4'); time.sleep(2)
 if quiere('documentos'):
-    print('== documentos'); barra941(True); limpio(); pregunta('documentos',TXT['doc'])
+    print('== documentos'); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(4); barra941(True); limpio(); pregunta('documentos',TXT['doc'])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv161-g-050037')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv161-g-051314')" 2>&1 | tail -3
