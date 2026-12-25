@@ -1,4 +1,4 @@
-# rv161-g-053344
+# rv161-g-054311
 [ "$GITHUB_SHA" = "dba2bded8b849166df8ae9e3b9277aa2e941941b" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='rv161-053344'; ARGS='limpia acerca'.split()
+ORDEN='rv161-054311'; ARGS='limpia acerca memoria documentos'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -276,6 +276,8 @@ def limpio():
     if teclado(): sh('input','keyevent','111'); time.sleep(1)
     tb('Chat') or tb('Chat'); toca('New chat',calla=True,espera=2) or toca('Nuevo chat',calla=True,espera=2)
     for q in("Don't show again",'Close','Not now'): toca(q,calla=True,espera=1)
+    # NIDO se duerme si nadie lo toca en un minuto: un toque justo antes de grabar lo despierta (y da su saltito).
+    if any(x['t'].startswith(('Dress me up','Good morning')) for x in dump()): pulsa(360,390,e=2.2)
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True); telefono(); sh('cmd','statusbar','collapse'); sh('input','keyevent','3'); time.sleep(1); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(5); [toca(q,calla=True,espera=3) for q in('Open NIDO','Continue without gate')]; toca("Don't show again",calla=True,espera=.6); toca('Close',calla=True,espera=1); hora('09:41:00'); barra('0941',False); limpio(); foto('00-inicio')
 CAJA=None; ENVIAR=None
 def aprende():
@@ -456,4 +458,4 @@ if quiere('documentos'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 800 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv161-g-053344')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv161-g-054311')" 2>&1 | tail -3
