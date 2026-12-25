@@ -1,4 +1,4 @@
-# sim4-040831
+# prep161-040931
 [ "$GITHUB_SHA" = "dba2bded8b849166df8ae9e3b9277aa2e941941b" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,12 +166,77 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-print(sh('cmd','phone','cc','get-value','carrier_name_string')[:120])
-sh('cmd','connectivity','airplane-mode','enable'); time.sleep(5); sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','enable'); time.sleep(20)
-sh('cmd','statusbar','expand-settings'); time.sleep(3); foto('g1-qs'); sh('cmd','statusbar','collapse')
-print(re.findall(r'mCarrierName=[^,]*|carrierName=[^,]*|mSpn=[^,]*|mDataSpn=[^,]*|OperatorAlphaLong=[^,]*',sh('dumpsys','telephony.registry'))[:6])
+# Preparar la tablet para grabar el anuncio: app en inglés desde cero, mapa San Diego–Tijuana, un documento y los avisos
+import json
+W=dict(lang='English',go='Continue',dl='Start download',done='Start chatting',nxt='Next',start='Start')
+def todo(ancho=150,hasta=1900): return textos(desde=0,hasta=hasta,ancho=ancho)
+def geo(lon,lat): subprocess.run(['adb','emu','geo','fix',str(lon),str(lat)])
+def asistente():
+    sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
+    for q in('Allow','Permitir','Open NIDO','Abrir NIDO','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
+    time.sleep(2)
+    for _ in range(3):
+        if toca(W['lang'],calla=True,espera=2.5): break
+        desliza(1500,600)
+    arriba(3); desliza(1500,600)
+    for _ in range(4):
+        if toca(W['go'],calla=True,espera=2.5): break
+        desliza(1500,600)
+    desliza(1500,600); t0=time.time(); toca(W['dl'],calla=True,espera=5)
+    while time.time()-t0<1200:
+        if W['done'] in [x['t'] for x in dump()]: break
+        time.sleep(5)
+    print('listo a los',round(time.time()-t0),'s'); toca(W['done'],espera=6)
+    for k in range(3):
+        if not toca(W['nxt'],calla=True,espera=2): break
+    toca(W['start'],calla=True,espera=2)
+sh('wm','size','reset'); sh('wm','density','reset'); subprocess.run('adb shell am force-stop team.nido.app; adb shell pm clear team.nido.app',shell=True); time.sleep(2)
+for q in('POST_NOTIFICATIONS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','RECORD_AUDIO','BLUETOOTH_CONNECT','BLUETOOTH_SCAN','BLUETOOTH_ADVERTISE','NEARBY_WIFI_DEVICES'): sh('pm','grant','team.nido.app','android.permission.'+q)
+asistente(); foto('a1-inicio'); print(todo(60)[:14])
+if any('Try asking' in t for t in todo()): toca("Don't show again",calla=True,espera=.6); toca('Close',calla=True,espera=1.5)
+def capturas():
+    pestana('ajustes'); arriba(3); escribe('screenshots'); time.sleep(1.2)
+    if teclado(): sh('input','keyevent','111'); time.sleep(1)
+    N=[x for x in dump() if x['cls']=='Switch' and x['t'].startswith('Allow screenshots')]; print('capturas:',[(x['t'][:40],x['ck'],x['b']) for x in N])
+    if N and not N[-1]['ck']: pulsa(*centro(N[-1]['b']),e=2)
+    print('capturas ya:',[x['ck'] for x in dump() if x['cls']=='Switch' and x['t'].startswith('Allow screenshots')]); toca('Clear search',calla=True); arriba(3)
+capturas()
+pestana('chat'); time.sleep(1)
+def todo(ancho=150,hasta=1900): return textos(desde=0,hasta=hasta,ancho=ancho)
+def geo(lon,lat): subprocess.run(['adb','emu','geo','fix',str(lon),str(lat)])
+vuelve(); time.sleep(3); toca("Don't show again",calla=True); toca('Close',calla=True)
+print('== mapa'); geo(-110.9747,32.2217); pestana('chat'); toca('Chat history and shortcuts',espera=3); foto('a2-cajon'); toca('Map and compass',espera=5); time.sleep(3); foto('a3-mapa'); print(todo(90)[:20])
+def boton(rx,vueltas=7):
+    arriba(4)
+    for _ in range(vueltas):
+        N=[x for x in dump() if x['c'] and re.search(rx,x['t']) and 200<centro(x['b'])[1]<1720]
+        if N: return N[0]
+        desliza(1400,700)
+b=boton(r'Download.*Tucson|Tucson.*Download'); print('botón:',b and b['t']); t0=time.time()
+if b:
+    pulsa(*centro(b['b']),e=3); foto('a4-bajando')
+    while time.time()-t0<420:
+        T=' | '.join(todo(120)); m=re.search(r'Downloading: \d+%|Checking[^|]*|Installing[^|]*|The download failed[^|]*',T)
+        if not m and time.time()-t0>12: break
+        time.sleep(4)
+    print('mapa a los',round(time.time()-t0),'s'); arriba(5); geo(-110.9747,32.2217); time.sleep(3); foto('a5-mapa-listo'); print(todo(100)[:16])
+def abre_nido():
+    for _ in range(6):
+        if toca('Open NIDO',calla=True,espera=3): continue
+        if 'team.nido.app' in app(): return
+        sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(4)
+print('== documento'); atras(2.5); abre_nido(); open('/tmp/Apartment lease.txt','w').write("Apartment lease\n\nRent\nThe rent is 1,150 dollars a month. It is due on the 5th of every month. After the 8th there is a late fee of 40 dollars.\n\nPets\nOne cat or one small dog is allowed. There is no extra charge.\n\nParking\nParking space number 14 is included with the apartment.\n\nMoving out\nTo move out, give 30 days of written notice.\n")
+subprocess.run(['adb','push','/tmp/Apartment lease.txt','/sdcard/Download/Apartment lease.txt'],capture_output=True); sh('content','call','--uri','content://media','--method','scan_volume','--arg','external_primary'); time.sleep(2)
+pestana('biblioteca'); toca('Documents',espera=2); foto('a6-docs'); toca('Choose files',espera=4); d=dump()
+if not busca('Apartment lease.txt',d=d): toca('Show roots',espera=1.5,calla=True); toca('Downloads',espera=2.5,calla=True)
+print('elige:',toca('Apartment lease.txt',espera=4)); 
+for _ in range(60):
+    d=dump()
+    if any(x['t'].startswith('Apartment lease') for x in d) and any(x['t']=='Choose files' for x in d): break
+    time.sleep(1.5)
+time.sleep(3); foto('a7-doc-listo'); print(todo(100)[:14])
+
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('sim4-040831')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('prep161-040931')" 2>&1 | tail -3
