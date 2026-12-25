@@ -1,4 +1,4 @@
-# sim2-040645
+# sim3-040710
 [ "$GITHUB_SHA" = "dba2bded8b849166df8ae9e3b9277aa2e941941b" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -167,9 +167,14 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-h=sh('cmd','phone','help'); print([l.strip()[:90] for l in h.split('\n') if re.search(r'(?i)radio|carrier|operator|sim|name',l)][:25])
-print(subprocess.run(['adb','emu','help'],capture_output=True,text=True).stdout[:900])
+for c in (['gsm','voice','home'],['gsm','data','home'],['gsm','signal-profile','4']): subprocess.run(['adb','emu']+c,capture_output=True)
+time.sleep(6)
+print(sh('cmd','phone','cc','set-value','-p','carrier_name_override_bool','true'))
+print(sh('cmd','phone','cc','set-value','-p','carrier_name_string',' '))
+time.sleep(6)
+sh('cmd','statusbar','expand-settings'); time.sleep(3); foto('f1-qs'); sh('cmd','statusbar','collapse'); time.sleep(1); foto('f1-barra')
+print(sh('cmd','phone','cc','get-value','carrier_name_string')[:200])
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('sim2-040645')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 120 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('sim3-040710')" 2>&1 | tail -3
