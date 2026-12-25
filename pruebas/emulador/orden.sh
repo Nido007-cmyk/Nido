@@ -1,4 +1,4 @@
-# rv161-g-060849
+# rv161-g-062821
 [ "$GITHUB_SHA" = "dba2bded8b849166df8ae9e3b9277aa2e941941b" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='rv161-060849'; ARGS='agua'.split()
+ORDEN='rv161-062821'; ARGS='inicio avion'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -198,7 +198,8 @@ def avisos_():
 class Toma:
     def __init__(s,n,seg): s.n=n; s.seg=seg; s.ev=[]
     def __enter__(s):
-        sh('rm','-f','/sdcard/rec.mp4'); s.q=subprocess.Popen(['adb','shell','screenrecord','--size',f'{H0}x{V0}','--bit-rate','24000000','--time-limit',str(s.seg),'/sdcard/rec.mp4']); time.sleep(1.6); s.t0=time.time()-1.3; return s
+        # Cada toma empieza a las 9:41:00 y dura menos de un minuto: el reloj marca 9:41 en todo el video.
+        hora('09:41:00'); sh('rm','-f','/sdcard/rec.mp4'); s.q=subprocess.Popen(['adb','shell','screenrecord','--size',f'{H0}x{V0}','--bit-rate','24000000','--time-limit',str(s.seg),'/sdcard/rec.mp4']); time.sleep(1.6); s.t0=time.time()-1.3; return s
     def t(s): return round(time.time()-s.t0,2)
     def toca(s,q,e=1.0,que=''):
         if not q: return
@@ -260,11 +261,11 @@ print('seguras:',sh('dumpsys','window','windows').count('SECURE'))
 subprocess.run('adb root; sleep 3; adb wait-for-device',shell=True)
 print(sh('cmd','statusbar','set-tiles','internet,bt,dark,dnd,alarm,airplane,location,battery'))
 for c in (['gsm','signal-profile','4'],['gsm','data','home'],['gsm','voice','home']): print(subprocess.run(['adb','emu']+c,capture_output=True,text=True).stdout.strip())
-# Una sola señal, como en las fotos maestras (teléfono real con wifi): sin el icono de datos móviles y sin nombre de operador.
+# Ningún wifi ni señal en ningún fotograma (petición de Aldo, 25 dic): sin icono de datos móviles, sin operador, wifi y datos apagados.
 sh('settings','put','secure','icon_blacklist','mobile')
 sh('cmd','phone','cc','set-value','-p','carrier_name_override_bool','true'); sh('cmd','phone','cc','set-value','-p','carrier_name_string',"' '")
 if not ARGS or 'inicio' in ARGS or 'avion' in ARGS:
-    sh('cmd','connectivity','airplane-mode','enable'); time.sleep(5); sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','enable'); time.sleep(15)
+    sh('cmd','connectivity','airplane-mode','enable'); time.sleep(5); sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','disable'); sh('svc','data','disable'); time.sleep(15)
 
 LANG='en'
 # Las tomas del anuncio. ARGS: qué escenas grabar (todas si no se dice)
@@ -363,12 +364,12 @@ if quiere('limpia'):
         else: break
     print('   recordatorios borrados:',m); sh('input','keyevent','4'); time.sleep(1.5); vuelve()
 if quiere('inicio'):
-    print('== inicio'); sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','enable'); sh('svc','data','enable'); time.sleep(15); print('   wifi:',sh('cmd','wifi','status').split('\n')[0]); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(4); barra941(False); limpio(); time.sleep(1)
+    print('== inicio'); sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','disable'); sh('svc','data','disable'); time.sleep(15); print('   wifi:',sh('cmd','wifi','status').split('\n')[0]); subprocess.run('adb shell am force-stop team.nido.app',shell=True); time.sleep(2); vuelve(); time.sleep(4); barra941(False); limpio(); time.sleep(1)
     foto('barra-inicio')
     with Toma('inicio',9) as g: time.sleep(8)
     manda(ORDEN,'inicio')
 if quiere('avion'):
-    print('== avion'); sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','enable'); time.sleep(15); barra941(False); limpio()
+    print('== avion'); sh('cmd','connectivity','airplane-mode','disable'); sh('svc','wifi','disable'); sh('svc','data','disable'); time.sleep(15); barra941(False); limpio()
     sh('cmd','statusbar','expand-settings'); time.sleep(2.5); A=p('(?i)^airplane|^modo avi'); sh('cmd','statusbar','collapse'); time.sleep(2)
     sh('cmd','statusbar','expand-settings'); time.sleep(3.0)
     with Toma('avion',14) as g:
@@ -458,4 +459,4 @@ if quiere('documentos'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv161-g-060849')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv161-g-062821')" 2>&1 | tail -3
