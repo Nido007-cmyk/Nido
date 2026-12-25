@@ -1,4 +1,4 @@
-# rv161-g-051314
+# rv161-g-052523
 [ "$GITHUB_SHA" = "dba2bded8b849166df8ae9e3b9277aa2e941941b" ] || { echo 'orden de otra tablet'; exit 0; }
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
@@ -166,7 +166,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-ORDEN='rv161-051314'; ARGS='limpia memoria documentos acerca'.split()
+ORDEN='rv161-052523'; ARGS='limpia memoria acerca'.split()
 # Grabar la app de verdad en la tablet emulada, a tamaño de teléfono
 import datetime,json,base64,threading
 H0=720; V0=1560
@@ -352,7 +352,7 @@ if quiere('limpia'):
         if not b: break
         pulsa(*centro(b[-1]['b']),e=1.5); n+=1; sh('input','keyevent','4'); time.sleep(1)
     print('   chats borrados:',n)
-    vuelve(); toca('Chat history and shortcuts',espera=2.5,calla=True); toca('My Memory',espera=3,calla=True); toca('Reminders',espera=2,calla=True); m=0
+    vuelve(); toca('Chat history and shortcuts',espera=2.5,calla=True); (toca('My memory',espera=3,calla=True) or toca('My Memory',espera=3,calla=True)); toca('Reminders',espera=2,calla=True); m=0
     for i in range(10):
         D=[x for x in dump() if x['t']=='Delete' and x['c'] and x['b'][1]>200]
         if not D: break
@@ -442,7 +442,8 @@ if quiere('acerca'):
     MEN=p('^Chat history and shortcuts$'); pulsa(*MEN,e=2.5); AB=None; n=0
     for n in range(6):
         AB=p('^About NIDO')
-        if AB: break
+        if AB and AB[1]<1280: break
+        AB=None
         desliza(1100,400,x=270,ms=500,e=1.2)
     print('   menú',MEN,'acerca',AB,'deslizar',n); sh('input','keyevent','4'); time.sleep(1.5); limpio()
     with Toma('acerca',16) as g:
@@ -455,4 +456,4 @@ if quiere('documentos'):
 
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv161-g-051314')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('rv161-g-052523')" 2>&1 | tail -3
