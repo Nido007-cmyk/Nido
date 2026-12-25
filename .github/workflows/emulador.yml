@@ -21,7 +21,7 @@ permissions:
   checks: write
 
 env:
-  VERSION: 6b35d4931313040e6f0439768d84795eda2a9d15
+  VERSION: 3bab916c31134700789059333e1cb750503826d3
 
 jobs:
   # El APK publicado es solo arm64. Traducido a x86_64 por el emulador, ONNX
@@ -181,3 +181,4 @@ jobs:
 # construcción: 18:10 main 498e571 para la auditoría de la 0.1.160
 # construcción: 19:25 0.1.159 para regrabar inicio y avión del video 2
 # construcción: 20:48 PR 868 aviso sin voz del sistema
+# construcción: 03:48 0.1.159 para regrabar inicio y avion con una sola señal
