@@ -100,6 +100,7 @@
         }
       ],
       "./plugins/withReleaseSigning",
+      "./plugins/withReleaseShield",
       "./plugins/withFlagSecure",
       "./plugins/withHideOverlays",
       "./plugins/with-bluetooth-never-for-location",

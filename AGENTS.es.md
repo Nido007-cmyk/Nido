@@ -82,7 +82,11 @@ cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
 `plugins/withReleaseSigning.js` lo firma con la clave nombrada por
 `NIDO_UPLOAD_STORE_FILE`, `NIDO_UPLOAD_KEY_ALIAS`, `NIDO_UPLOAD_STORE_PASSWORD`
 y `NIDO_UPLOAD_KEY_PASSWORD` en `~/.gradle/gradle.properties` (nunca en el
-repo). Sin ellas, el build release se firma en modo debug, lo cual está bien
+repo). Con esa llave, la compilación revisa además el APK ya terminado
+(`scripts/check-release-apk.py`): cada librería y módulo nativo, cada paquete de
+guías, la versión y la firma. Si falta algo de lo que NIDO promete, falla; una
+librería nativa nueva se apunta en `scripts/apk-contents.json` con para qué sirve.
+Sin la llave, el build release se firma en modo debug, lo cual está bien
 para tu propio teléfono. Un APK firmado con otra clave no puede instalarse
 sobre un NIDO existente: Android exige desinstalar primero, lo que borra los
 modelos descargados por la app. Un primer build release tarda unos 40 minutos.
