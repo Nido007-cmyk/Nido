@@ -11,6 +11,7 @@
  */
 import * as FileSystem from "expo-file-system/legacy";
 import { usbFolder } from "../../modules/bundled-assets/usbImport";
+import { searchModelFrom } from "./handoff";
 import { forgetOldHandoff } from "./handoffSession";
 import { ModelManager } from "./ModelManager";
 import { MODEL_CATALOG } from "./manifest";
@@ -56,8 +57,10 @@ async function choose(note: UsbNote): Promise<void> {
   // El buscador, como en el asistente de inicio: solo si todavía no hay ninguno en uso.
   if (!(await getActiveModelId("embedding").catch(() => null))) { // silencio-justificado: sin poder leerlo se trata como el asistente, sin buscador en uso
     const { countChunkVectors, resetEmbeddingsForModel } = await import("../rag/db");
-    const search = V.embeddingModelById(V.defaultEmbeddingIdForLanguage(i18n.language));
-    if (search && (await have(search.id)) && (await countChunkVectors()).withVector === 0) {
+    const installed: string[] = [];
+    for (const m of MODEL_CATALOG) if (m.kind === "embedding" && (await have(m.id))) installed.push(m.id);
+    const search = V.embeddingModelById(searchModelFrom(installed, V.defaultEmbeddingIdForLanguage(i18n.language)));
+    if (search && installed.includes(search.id) && (await countChunkVectors()).withVector === 0) {
       await resetEmbeddingsForModel(search.sha256);
       await setActiveModelId("embedding", search.id);
     }

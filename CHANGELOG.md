@@ -41,6 +41,9 @@ All notable changes to NIDO are recorded here. Versions follow
   recite the encyclopedia article on color.
 - **Leaving your card, plan or go bag without saving asks first.** What you
   had just written was lost.
+- **An English phone can start with what a Spanish or Portuguese NIDO gave
+  it, hand to hand.** It did not tick the search model and went back to asking
+  for a download, right where there is no internet.
 
 ### My people
 
