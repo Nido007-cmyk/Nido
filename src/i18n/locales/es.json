@@ -3569,7 +3569,7 @@
       "waiting": "Esperando al otro teléfono",
       "sending": "Enviando: {{name}}",
       "sent": "Enviado: {{name}}",
-      "keepOpen": "Deja esta pantalla abierta. Al salir, la Wi-Fi se apaga.",
+      "keepOpen": "Deja esta pantalla abierta. Al salir, este teléfono deja de pasar NIDO.",
       "stop": "Terminar"
     },
     "receive": {
