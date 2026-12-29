@@ -17,7 +17,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { makeRoomToListen } from "../translate/talkRoom";
@@ -73,7 +72,6 @@ const PARTNER: Record<TalkLang, TalkLang> = { es: "en", en: "es", pt: "en" };
 export function TalkScreen({ onClose, ensureModel, onOpenVoiceSettings }: TalkScreenProps) {
   const kit = useKit();
   const { i18n } = useTranslation();
-  const insets = useSafeAreaInsets();
   const mine = displayLang(i18n.language);
   const [langs, setLangs] = useState<Record<Side, TalkLang>>({ near: mine, far: PARTNER[mine] });
   const [facing, setFacing] = useState(true);
@@ -296,7 +294,7 @@ export function TalkScreen({ onClose, ensureModel, onOpenVoiceSettings }: TalkSc
 
   const near = t.near;
   return (
-    <View style={[styles.flex, { backgroundColor: kit.c.bgPage, paddingTop: insets.top, paddingBottom: insets.bottom }]} testID="talk-screen">
+    <View style={[styles.flex, { backgroundColor: kit.c.bgPage }]} testID="talk-screen">
       {half("far")}
       <View style={[styles.bar, { backgroundColor: kit.c.cardBg, borderColor: kit.c.divider }]}>
         <IconButton icon="close" accessibilityLabel={near("translate.close")} onPress={onClose} testID="talk-close" />
