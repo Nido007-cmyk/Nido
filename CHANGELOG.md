@@ -6,6 +6,27 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## Unreleased
+
+### My people
+
+- **"I'm OK" to several contacts at once.** Choose who, add a note if you
+  like, see the whole message and send it. NIDO says what happened with
+  each one: on its way, waiting because their phone isn't nearby, or not
+  sent. It travels from NIDO to NIDO, so it doesn't reach someone far
+  away; for that there is a button that opens Messages with the text
+  written.
+- **Your card**: allergies, medicines, conditions and who to call. Fill
+  in only what you want. If you turn it on, the parts you choose show
+  under Emergency even with NIDO locked. It is off until you turn it on.
+- **Your family plan**: where to meet, who picks up whom and an
+  out-of-town contact.
+- **The go bag**: what you have ready and what expires, with a reminder
+  two weeks before.
+- It is in the menu and under Emergency, in Spanish, English and
+  Portuguese. All of it is kept encrypted on the phone and goes in your
+  backup.
+
 ## 0.1.160-alpha - 2026-12-24
 
 **NIDO answers in your language, closes less, and reads better on

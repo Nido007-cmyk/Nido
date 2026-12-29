@@ -17,6 +17,7 @@ import { resetDatabase, KNOWLEDGE_DB_NAME, LEGACY_KNOWLEDGE_DB_NAME } from "../r
 import { clearMemoryDb, resetMemoryKeyCache, MEMORY_DB_NAME } from "../agent/memory/memoryStore";
 import { resetDownloadState, cancelAllDownloads } from "./downloadManager";
 import { clearSettings, customPromptStillStored } from "../models/settings";
+import { clearOpenCard, OPEN_CARD_KEY, openCardStillStored } from "../family/familyStore";
 import { installStatePath } from "../models/installState";
 import { beginP2PDataReset, completeP2PDataReset } from "./nidoMessenger";
 import { beginWipeGate, endWipeGate } from "../security/secureDatabase";
@@ -465,6 +466,7 @@ async function resetAllAppDataInner(): Promise<void> {
   // cortaba el borrado a medias y dejaba la app en «wipe-blocked».
   await clearUsbFolder(usbFolder);
   await clearSettings();
+  await clearOpenCard();
   // W-F1: el journal de instalación (nido-install-state.json) también se
   // elimina aquí. Sin esto sobrevivía al Clear All Data y contradecía la
   // garantía del wipe: una app "limpia" seguía arrastrando los registros
@@ -558,6 +560,8 @@ async function resetAllAppDataInner(): Promise<void> {
   // sobrevivir a un borrado que promete totalidad.
   if (await customPromptStillStored())
     survivors.push("secureStore:nido_private_custom_prompt");
+  // La parte de la ficha que se veía sin desbloquear.
+  if (await openCardStillStored()) survivors.push(`secureStore:${OPEN_CARD_KEY}`);
   {
     const revokedKey = await secureRevokedKeyStore.get();
     if (typeof revokedKey === "string") survivors.push("secureStore:nido_private_revoked_peers_key");
