@@ -180,6 +180,12 @@ const PT_MASC_REL = new Set([
   "pai", "irmao", "tio", "filho", "esposo", "marido", "sogro",
   "neto", "sobrinho", "primo", "cunhado", "namorado", "amigo",
 ]);
+/** «como se llama mi mama?»: si lo guardado es la misma palabra con su acento, se responde con él. */
+function accentedRel(stored: string | undefined, asked: string): string {
+  const kept = stored?.trim().toLowerCase();
+  return kept && fold(asked) === asked.toLowerCase() && fold(kept) === asked.toLowerCase() ? kept : asked;
+}
+
 function ptPossessive(rel: string): "Seu" | "Sua" {
   const low = rel.trim().toLowerCase();
   if (low === "avô") return "Seu";
@@ -1403,7 +1409,7 @@ export function answerMemoryQuery(
   if (relNameQ) {
     const rel = relNameQ[1].trim();
     const person = findPersonByRel(mem, rel);
-    if (person) return msg("personName", lang, { rel, name: person.name, poss: ptPossessive(ptServingRel(person.relationship, rel)) });
+    if (person) return msg("personName", lang, { rel: accentedRel(person.relationship, rel), name: person.name, poss: ptPossessive(ptServingRel(person.relationship, rel)) });
     // Puede estar como hecho («mi mamá se llama Marta» con gatillo).
     // B8 (barrido «revisa todo», clase 1; semilla 2 de la adversaria
     // de G-M1-R1): la cláusula que trae el nombre se reconoce en la
@@ -1433,7 +1439,7 @@ export function answerMemoryQuery(
       const served = nameServingSlice(fact.content, rel);
       if (served) {
         return msg("personName", lang, {
-          rel,
+          rel: accentedRel(served.word ?? undefined, rel),
           name: served.name,
           poss: ptPossessive(ptServingRel(served.word, rel)),
         });

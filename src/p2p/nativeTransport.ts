@@ -175,6 +175,9 @@ export function createPlatformTransport(): P2PTransport {
 }
 
 const MAC_RE = /([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/;
+/** Un saludo sellado para otra persona: se cuelga sin más, no es un fallo de quien lo recibe. */
+class NotForMeError extends Error {}
+
 /** Dirección Wi-Fi local que emite el módulo nativo: "LAN:<ipv4>:<puerto>". */
 const LAN_RE = /LAN:(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})/i;
 const HELLO_TIMEOUT_MS = 15_000;
@@ -918,15 +921,17 @@ export class NidoBluetoothTransport implements P2PTransport {
           return;
         }
         void this.beginHello(e.address).catch((err: unknown) =>
-          this.events?.onError?.(
+          this.linkError(
             `No se pudo iniciar el handshake: ${err instanceof Error ? err.message : String(err)}`,
+            e.address.toUpperCase(),
           ),
         );
       }),
       b.addListener("onFrame", (e) => {
         void this.onNativeFrame(e.address, e.base64).catch((err: unknown) =>
-          this.events?.onError?.(
+          this.linkError(
             `Frame de ${e.address}: ${err instanceof Error ? err.message : String(err)}`,
+            e.address.toUpperCase(),
           ),
         );
       }),
@@ -1091,11 +1096,62 @@ export class NidoBluetoothTransport implements P2PTransport {
           alias: d.name ? `${d.name} (${d.address})` : d.address,
           transport: transportOf(d.address),
         });
+        if (isLanAddress(d.address)) this.queueLanRedial(d.address);
       }),
       b.addListener("onDiscoveryFinished", () => {
         this.scheduleDiscoveryRestart();
       }),
     ];
+  }
+
+  /** Direcciones que marcó este teléfono por su cuenta: si fallan, nadie pidió nada y no hay error que enseñar. */
+  private selfDialed = new Set<string>();
+  private lanRedialed = new Set<string>();
+  private lanRedialChain: Promise<void> = Promise.resolve();
+
+  private linkError(message: string, mac: string): void {
+    if (!this.selfDialed.has(mac)) this.events?.onError?.(message);
+  }
+
+
+  /**
+   * 29 dic: por Wi-Fi nadie volvía a conectar. La reconexión por Bluetooth usa la
+   * dirección guardada; la de la Wi-Fi cambia cada vez y no se guarda, así que al
+   * cerrar y abrir NIDO en uno de los teléfonos lo que esperaba en cola no salía
+   * hasta tocar «Conectar» a mano. Al aparecer un NIDO en la Wi-Fi se llama a los
+   * contactos que faltan, con estas reglas:
+   *   - solo contactos que ya abren el saludo sellado: a un extraño no le dice nada;
+   *   - llama solo el que tiene ese papel (la clave menor): el otro escucha;
+   *   - de uno en uno, y una vez por cada anuncio.
+   */
+  private queueLanRedial(address: string): void {
+    this.lanRedialChain = this.lanRedialChain.then(() => this.redialLan(address)).catch(() => {
+      /* sin poder leer los contactos queda el botón «Conectar» */
+    });
+  }
+
+  private async redialLan(address: string): Promise<void> {
+    const { isContactV4Capable } = await import("./store");
+    const identity = await getIdentity();
+    if (!identity) return;
+    const me = toHex(identity.publicKey).toLowerCase();
+    for (const c of await listContacts()) {
+      const pk = c.pkHex.toLowerCase();
+      const key = `${address}|${pk}`;
+      if (this.stopped || this.macToPk.has(address)) return;
+      if (me >= pk || c.blockedAt || this.revokedPks.has(pk) || this.pkToMac.has(pk) || this.lanRedialed.has(key)) continue;
+      if (!(await isContactV4Capable(pk)) || (await this.sealTargetFor(pk)) === undefined) continue;
+      this.lanRedialed.add(key);
+      this.selfDialed.add(address);
+      try {
+        await this.connect(address, { targetPkHex: pk });
+        return;
+      } catch {
+        /* no era este contacto, o ya no está */
+      } finally {
+        this.selfDialed.delete(address);
+      }
+    }
   }
 
   /**
@@ -1654,7 +1710,7 @@ export class NidoBluetoothTransport implements P2PTransport {
       }
     }
     const out = openFromAnyContact(sealed, candidates, "hello");
-    if (!out) throw new Error("Saludo privado de un dispositivo que no es tu contacto.");
+    if (!out) throw new NotForMeError("Saludo privado de un dispositivo que no es tu contacto.");
     return { pk: out.contact.pk, pairKey: out.contact.pairKey, inner: out.inner };
   }
 
@@ -1871,7 +1927,7 @@ export class NidoBluetoothTransport implements P2PTransport {
     // la ruta de éxito donde deriveSessionKeyV2 lo borra al derivar.
     pend.myEphSecret.fill(0);
     this.rejectPending(pend, err);
-    this.events?.onError?.(`Handshake con ${mac}: ${err.message}`);
+    if (!(err instanceof NotForMeError)) this.linkError(`Handshake con ${mac}: ${err.message}`, mac);
     try {
       this.bt().disconnect(mac).catch(() => {});
     } catch {
@@ -2109,7 +2165,7 @@ export class NidoBluetoothTransport implements P2PTransport {
       }
     } catch (e) {
       const err = e instanceof Error ? e : new Error(String(e));
-      this.events?.onError?.(`Handshake con ${mac}: ${err.message}`);
+      this.linkError(`Handshake con ${mac}: ${err.message}`, mac);
       // failHello ya desconecta el socket; no hay ruta que limpiar porque
       // handleHello nunca muta pkToMac/macToPk.
       this.failHello(mac, err);
@@ -2244,7 +2300,7 @@ export class NidoBluetoothTransport implements P2PTransport {
       await this.establishRoute(mac, pend);
     } catch (e) {
       const err = e instanceof Error ? e : new Error(String(e));
-      this.events?.onError?.(`Handshake con ${mac}: ${err.message}`);
+      this.linkError(`Handshake con ${mac}: ${err.message}`, mac);
       // R7: el pending ya se eliminó del mapa arriba; borrar el secreto
       // efímero aquí (failHello no lo vería).
       pend.myEphSecret.fill(0);

@@ -41,7 +41,7 @@ function lookup(dict: unknown, key: string): unknown {
 }
 
 const INFO = [...literalArgs("this.info(").filter((m) => !m.startsWith("x ")), "El servidor Bluetooth no quedó escuchando (accept loop inactivo). Reabre la pantalla de enlace. Se usará Wi-Fi local mientras tanto."];
-const ERRORS = literalArgs("this.events?.onError?.(");
+const ERRORS = [...literalArgs("this.events?.onError?.("), ...literalArgs("this.linkError(")];
 
 describe("MA3: avisos y errores del transporte, traducidos", () => {
   it("encuentra los avisos y errores literales del transporte", () => {
