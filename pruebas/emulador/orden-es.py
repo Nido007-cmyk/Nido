@@ -1,4 +1,4 @@
-# gemma2 | tope=2400
+# gemma3 | tope=2400
 import sys; sys.path.insert(0, "/tmp/t")
 from lib import *
 N = {'es': 'Español', 'en': 'English', 'pt': 'Português'}
@@ -47,7 +47,16 @@ def capturas():
     if B: pulsa(*centro(B[-1]['b']), e=2)
     foto('capturas'); pestana('chat')
 
-sh('settings', 'put', 'system', 'font_scale', '1.0'); time.sleep(3); mata(); abre(6); entra(); quita_avisos()
+def cierra():
+    """El cartel de ideas tapa las pestañas: se cierra con su botón."""
+    for _ in range(4):
+        if not any(toca(q, calla=True, espera=1.5) for q in ('Cerrar', 'Close', 'Fechar')): break
+sh('settings', 'put', 'system', 'font_scale', '1.0'); mata()
+sh("for f in /data/local/tmp/*qwen*.gguf; do mv $f /data/data/" + P + "/files/models/; done")
+sh("chown $(stat -c %u:%g /data/data/" + P + "/files) /data/data/" + P + "/files/models/*; restorecon -R /data/data/" + P + "/files/models")
+print(sh('ls', '-lZ', '/data/data/' + P + '/files/models')); abre(10); entra(); time.sleep(3)
+if hay(T('setupWizard.steps.device')) or not hay(T('tabs.library')): print('asistente todavía'); ve(80); monta('es')
+cierra(); foto('antes')
 capturas()
 def modelos(l, cual):
     ajuste('gemma 4 e2b'); foto(cual + '-busca'); ve(60, 25)
@@ -57,7 +66,7 @@ def modelos(l, cual):
         desliza(.6, .47)
     foto(cual); d = dump(); print(cual, bool(X)); ve(); revisa(d, cual)
 modelos('es', 'modelos-es')
-sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(4); mata(); abre(6); entra(); quita_avisos(); modelos('es', 'modelos-doble')
+sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(4); mata(); abre(6); entra(); time.sleep(2); cierra(); modelos('es', 'modelos-doble')
 sh('settings', 'put', 'system', 'font_scale', '1.0'); mata()
 print(sh('find', '/data/data/' + P + '/files', '-iname', '*qwen*'))
 sh("for f in $(find /data/data/" + P + "/files -iname '*qwen*.gguf'); do mv $f /data/local/tmp/; done")
