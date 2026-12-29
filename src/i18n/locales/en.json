@@ -3547,7 +3547,7 @@
       "cameraBlocked": "The camera is blocked for NIDO. Allow it in Android's settings or choose a photo you already have.",
       "noCamera": "No camera app was found. Choose a photo you already have.",
       "failed": "It couldn't be read. Try another photo, with more light and the paper flat.",
-      "openSettings": "Open settings"
+      "openSettings": "Open Android settings"
     },
     "poor": {
       "title": "Hard to read",
