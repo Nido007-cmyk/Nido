@@ -120,6 +120,8 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       // L-1 (S-4, decisión 16): compartir un pack con un
       // contacto. Sin tools: es función de superficie.
       { id: "packShare" },
+      // «NIDO de mano en mano»: pantalla propia, desde el menú y al instalar.
+      { id: "handoff" },
       { id: "outside" },
       { id: "voice" },
       // 0.1.126 (etapa 3): preguntar sobre una foto.

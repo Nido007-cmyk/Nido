@@ -722,6 +722,14 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
     for (const c of mockInstallBundled.mock.calls) expect(c[1]).toBe("packs");
   });
 
+  it("«Recibir de otro NIDO» ocupa su fila y no crece: con flex tapaba Emergencia y media pantalla", async () => {
+    await render(<App />);
+    const { StyleSheet } = require("react-native") as typeof import("react-native");
+    const receive = StyleSheet.flatten((await screen.findByTestId("setup-open-receive")).props.style);
+    expect(receive).toMatchObject({ flex: 0, flexGrow: 0, flexBasis: "auto" });
+    expect(StyleSheet.flatten(screen.getByTestId("setup-open-emergency").props.style).flex).toBe(1);
+  });
+
   it("sin modelo, la entrada de Emergencia abre la pestaña sin chat ni motores, y cerrar vuelve al asistente", async () => {
     await renderAppToWizard();
     await fireEvent.press(screen.getByTestId("setup-open-emergency"));
