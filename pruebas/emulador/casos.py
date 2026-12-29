@@ -346,6 +346,27 @@ def corrector(si_):
     print('   teclado:', sh('ime', 'enable' if si_ else 'disable', IME)[-80:].strip()); si_ and sh('ime', 'set', IME); time.sleep(1.5)
 def actualiza(run='52598791534'):
     """Pone encima la última construcción, sin perder nada de lo que hay en la app."""
-    if not os.path.exists('/tmp/ultima/app-release.apk'):
-        r = subprocess.run(['gh', 'run', 'download', run, '-R', os.environ['GITHUB_REPOSITORY'], '-n', 'apk-nueva', '-D', '/tmp/ultima'], capture_output=True, text=True); print((r.stdout + r.stderr)[-200:])
-    r = subprocess.run(['adb', 'install', '-r', '-g', '/tmp/ultima/app-release.apk'], capture_output=True, text=True); print('   actualiza:', (r.stdout + r.stderr)[-120:].strip()); abre(5); entra(); quita_avisos()
+    if not os.path.exists('/tmp/u'+run+'/app-release.apk'):
+        r = subprocess.run(['gh', 'run', 'download', run, '-R', os.environ['GITHUB_REPOSITORY'], '-n', 'apk-nueva', '-D', '/tmp/u'+run], capture_output=True, text=True); print((r.stdout + r.stderr)[-200:])
+    r = subprocess.run(['adb', 'install', '-r', '-g', '/tmp/u'+run+'/app-release.apk'], capture_output=True, text=True); print('   actualiza:', (r.stdout + r.stderr)[-120:].strip()); abre(5); entra(); quita_avisos()
+def arreglos():
+    """Lo arreglado que se ve en el chat: horas de las citas, fuentes que no vienen a cuento, apóstrofo curvo, memoria."""
+    print('== lo arreglado, en el chat')
+    A = {'es': ['ponme una cita con el dentista el viernes a las 4 de la tarde', 'agenda reunion el jueves 16h', 'como hacen las plantas su comida?', 'explica en dos frases por que el cielo es azul', 'que hago con una quemadura?'],
+         'en': ['schedule dentist on Friday 10am', 'add lunch with Ana tomorrow at noon', 'my mom’s name is Carmen', 'what’s my mom’s name?', 'how do plants make their food?', 'explain in two sentences why the sky is blue', 'what do I do for a burn?'],
+         'pt': ['agende dentista sexta as dez', 'marque reuniao na quinta as 16h', 'como as plantas fazem sua comida?', 'explique em duas frases por que o ceu e azul', 'o que faco com uma queimadura?']}[LANG]
+    for i, q in enumerate(A):
+        nuevo(); di(q, 240, n=8, ancho=600); foto(f'arr{i}'); si(calla=True) if i < 2 else None; ve(200, 14) if i < 2 else None
+        if i < 2 and 'nido' not in app(): foto(f'arr{i}-fuera'); atras(); atras(); abre(1.5)
+def seguridad():
+    print('== un PIN en NIDO y lo que llega con la puerta cerrada'); grupo('security'); recorre('seguridad', 4)
+def documentos():
+    print('== meter un documento'); T1 = {'es': 'El codigo del garaje de la abuela es siete cuatro dos uno. La llave azul abre el sotano.', 'en': 'The garage code of the lake house is seven four two one. The blue key opens the basement.', 'pt': 'O codigo da garagem da avo e sete quatro dois um. A chave azul abre o porao.'}[LANG]
+    open('/tmp/casa.txt', 'w').write(T1 + '\n'); subprocess.run(['adb', '-s', SERIE, 'push', '/tmp/casa.txt', '/sdcard/Download/casa.txt'] if globals().get('SERIE') else ['adb', 'push', '/tmp/casa.txt', '/sdcard/Download/casa.txt'], capture_output=True)
+    pestana('library'); arriba(3); toca(T('library.tabDocuments'), espera=2); foto('documentos'); ve(); revisa(dump(), 'documentos')
+    baja_toca(T('personalDocumentsManager.pickButton'), espera=5)
+    foto('elegir-doc'); ve(80, 20)
+    X = [x for x in dump() if 'casa.txt' in x['t']]
+    if not X: toca('Show roots', calla=True, espera=2); toca('Downloads', calla=True, espera=3); X = [x for x in dump() if 'casa.txt' in x['t']]
+    X and pulsa(*centro(X[0]['b']), e=9); foto('doc-metido'); ve(200)
+    nuevo(); di({'es': 'que abre la llave azul?', 'en': 'what does the blue key open?', 'pt': 'o que abre a chave azul?'}[LANG], 240, n=8, ancho=500); foto('doc-respuesta')
