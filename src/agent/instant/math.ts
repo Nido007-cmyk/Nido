@@ -143,9 +143,9 @@ export const MATH_RULES: R[] = [
   {
     kind: "plusTax",
     re: {
-      es: [new RegExp(`^${Q_ES} ?(${NUM}) (?:mas|con|y) (?:el |un )?(?:iva |impuesto )?(?:del? )?${PCT}${TAX.es}$`), new RegExp(`^${Q_ES} ?(${NUM}) (?:mas|con) (?:el )?(?:iva|igv|itbis|impuestos?) (?:del? |al )?(${NUM})$`)],
+      es: [new RegExp(`^${Q_ES} ?(${NUM}) (?:mas|con|y|\\+) (?:el |un )?(?:iva |impuesto )?(?:del? )?${PCT}${TAX.es}$`), new RegExp(`^${Q_ES} ?(${NUM}) (?:mas|con) (?:el )?(?:iva|igv|itbis|impuestos?) (?:del? |al )?(${NUM})$`)],
       en: [new RegExp(`^${Q_EN} ?(${NUM}) (?:plus|with|and|\\+) (?:a )?${PCT}${TAX.en}$`), new RegExp(`^${Q_EN} ?(${NUM}) (?:plus|with) (?:sales )?(?:tax|vat) (?:of |at )?(${NUM})$`)],
-      pt: [new RegExp(`^${Q_PT} ?(${NUM}) (?:mais|com|e) (?:o |um )?(?:imposto )?(?:de )?${PCT}${TAX.pt}$`), new RegExp(`^${Q_PT} ?(${NUM}) (?:mais|com) (?:o )?(?:iva|icms|impostos?) (?:de |a )?(${NUM})$`)],
+      pt: [new RegExp(`^${Q_PT} ?(${NUM}) (?:mais|com|e|\\+) (?:o |um )?(?:imposto )?(?:de )?${PCT}${TAX.pt}$`), new RegExp(`^${Q_PT} ?(${NUM}) (?:mais|com) (?:o )?(?:iva|icms|impostos?) (?:de |a )?(${NUM})$`)],
     },
     run: (m, l, raw) => {
       const a = readNumber(m[1]);
