@@ -350,11 +350,16 @@ def panico():
 def lista():
     """Deja la app instalada y en el chat, montándola solo si hace falta. Si no llega, para aquí: lo demás no diría nada."""
     trae()
+    def en_su_idioma():
+        if hay(T('tabs.library')): return True
+        for l in ('es', 'en', 'pt'):
+            if l != LANG and hay(I[l]['tabs']['library']) and hay(I[l]['tabs']['settings']):
+                N = {'es': 'Español', 'en': 'English', 'pt': 'Português'}[LANG]; toca(I[l]['tabs']['settings'], espera=2); arriba(6); baja_toca(I[l]['modelSetupScreen']['sections']['language'], espera=2); baja_toca(N, espera=3); print('   estaba en', l); return hay(T('tabs.library'))
     if P in sh('pm', 'list', 'packages'):
         abre(4); entra(); quita_avisos()
-        if hay(T('tabs.library')): return True
+        if en_su_idioma(): return True
     atras(); atras(); mata(); monta()
-    if not hay(T('tabs.library')): sys.exit('NO LLEGA AL CHAT')
+    if not en_su_idioma(): sys.exit('NO LLEGA AL CHAT')
     return True
 IME = 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME'
 def corrector(si_):
