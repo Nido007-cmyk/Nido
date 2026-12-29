@@ -31,6 +31,13 @@ además unos 413 que no dependen de la pregunta. Y todo empezaba al tocar
    app: con el estilo escrito por la persona no se guarda nada.
 6. **Una medida para elegir los núcleos** (Ajustes, Modelos): prueba dos,
    cuatro y seis en ese teléfono y se queda con lo que contesta antes.
+7. **La app abre antes** (`metro.config.js`, `src/eager.ts`). Cada módulo se
+   ejecuta cuando se usa por primera vez. Los que hacen algo con solo
+   importarse, como la comprobación de que no falta la llave de las bases,
+   siguen yendo primero, y una prueba vigila que ninguno se quede fuera.
+8. **Entender cada mensaje cuesta menos** (`src/utils/cachedRe.ts`). Hermes no
+   guarda las expresiones hechas con `new RegExp`: cada mensaje compilaba unas
+   45 para saber si era una orden. Mismos patrones, una sola vez.
 
 ## Método
 

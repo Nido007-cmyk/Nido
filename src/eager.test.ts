@@ -8,6 +8,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { at } from "./testing/at";
 
 /**
  * Con los módulos cargándose al usarse, el que hace algo al importarse tiene
@@ -51,8 +52,7 @@ describe("lo que se ejecuta al importarse", () => {
 
   it("eager.ts va antes que la app, y con import sin nombre", () => {
     const index = readFileSync(join(root, "../index.ts"), "utf8");
-    expect(index.indexOf("import './src/eager';")).toBeGreaterThan(-1);
-    expect(index.indexOf("import './src/eager';")).toBeLessThan(index.indexOf("import App from"));
+    expect(at(index, "import './src/eager';")).toBeLessThan(at(index, "import App from"));
     expect(readFileSync(join(root, "../metro.config.js"), "utf8")).toContain("inlineRequires: true");
   });
 });
