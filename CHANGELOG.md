@@ -39,6 +39,8 @@ All notable changes to NIDO are recorded here. Versions follow
 - **Two notes with the same name are numbered**, so you can say which one.
 - **"What's my favorite color?" without having told it** says so. It used to
   recite the encyclopedia article on color.
+- **Leaving your card, plan or go bag without saving asks first.** What you
+  had just written was lost.
 
 ### My people
 
