@@ -1,4 +1,4 @@
-# c24-u6
+# c25-u7
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -232,21 +232,13 @@ def sentido(L,pre):
     if o: tid(o[0],3); foto(pre+'-51-guia'); print(textos(desde=0,ancho=110)[:14]); atras(1.5)
 
 
-idioma('Español'); subprocess.run(['adb','logcat','-c'])
-nuevo(); di(T['es']['ask'],tope=60,muestra=False); t0=time.time()
-for k in range(8):
-    n=[n for n,_ in ids() if 'offer' in n]; print(round(time.time()-t0),n,flush=True)
-    if n: break
-    time.sleep(8)
-foto('a1'); print(textos(desde=0,ancho=130)[:16])
-print(_R("adb logcat -d | grep -E 'ReactNativeJS|RNLlama|llama' | tail -30 | cut -c1-230"))
-nuevo(); di('siento como si alguien se me sentara en el pecho',tope=90,muestra=False); t0=time.time()
-for k in range(8):
-    n=[n for n,_ in ids() if 'offer' in n]; print(round(time.time()-t0),n,flush=True)
-    if n: break
-    time.sleep(8)
-foto('a2'); print(textos(desde=0,ancho=130)[:16])
-print(_R("adb logcat -d | grep -E 'ReactNativeJS|RNLlama|llama' | tail -30 | cut -c1-230")); print(_R("adb shell cat /proc/meminfo | head -3"))
+
+L="adb logcat -d | grep -vE 'AccessibilityNodeInfoDumper|WindowManager' | grep -E 'ReactNativeJS|RNLlama|RNLLAMA|librnllama|nativeloader.*llama|LlamaContext|lowmemory' | tail -45 | cut -c1-260"
+sh('am','force-stop',P); R_=_R('adb logcat -c'); vuelve(); time.sleep(45); foto('b0'); print(textos(desde=0,ancho=160)[:14]); print(_R(L))
+_R('adb logcat -c'); nuevo(); di('siento como si alguien se me sentara en el pecho',tope=60,muestra=False); time.sleep(25); foto('b1'); print(_R(L)); inicio()
+tid('tab-settings',2,1); c=caja()
+if c: pulsa(*centro(c['b']),e=.8); sh('input','text','multilingual'); time.sleep(1.5); sh('input','keyevent','111'); time.sleep(1)
+foto('b2'); print(textos(desde=0,ancho=160)); print(_R("adb shell cat /proc/meminfo | head -3; adb shell ls -la /data/data/team.nido.app/files/ | cut -c14-120"))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c24-u6')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c25-u7')" 2>&1 | tail -3
