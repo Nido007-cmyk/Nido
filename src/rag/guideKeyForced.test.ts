@@ -31,7 +31,8 @@ vi.mock("./packs", () => ({
 }));
 vi.mock("../services/packImporter", () => ({ verifiedImportedPacks: async () => new Map() }));
 
-import { answerFromGuideKey } from "./guideAnswerRun";
+import { guidesBeside, guideToDoubt } from "../routing/guideByMeaning";
+import { answerFromGuide, answerFromGuideKey } from "./guideAnswerRun";
 
 const CPR_DOC: PackSourceDoc = {
   title: "RCP (reanimación) en adultos y niños mayores",
@@ -84,5 +85,21 @@ describe("espejo §1 pieza A · la guía forzada por la clave del botón", () =>
     knowledgePacksMock.mockResolvedValue([{ id: "nido-hogar" }]);
     await expect(answerFromGuideKey("esencial-rcp-adultos", "es")).resolves.toBeNull();
     expect(resolvePackGuideByKeyMock).not.toHaveBeenCalled();
+  });
+});
+
+// Visto en el simulador, 2026-12-29: la guía general salía sin su clave, el turno
+// no sabía cuál era y no miraba el significado; nunca se ofrecía ninguna debajo.
+describe("la guía servida dice cuál es, y el turno puede mirar el significado", () => {
+  it.each([
+    ["mi papa se puso morado comiendo y no le sale la voz", "es"],
+    ["my dad turned purple while eating and cant get a word out", "en"],
+    ["meu pai ficou roxo comendo e nao sai a voz", "pt"],
+  ] as const)("%s", async (query, lang) => {
+    const { answer, retrieved } = await answerFromGuide(query, lang);
+    const key = answer?.chunks[0]?.guideKey;
+    expect(key).toBe("esencial-como-actuar-en-una-emergencia");
+    const doubted = guideToDoubt(key, retrieved ? "likeness" : "rule");
+    expect(guidesBeside(doubted, ["esencial-atragantamiento"])).toEqual(["esencial-atragantamiento"]);
   });
 });
