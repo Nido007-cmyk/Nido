@@ -29,21 +29,21 @@
 | guia/es | 49/49 · 100,0 % | 100,0 % | 0,0 |
 | guia/en | 42/42 · 100,0 % | 100,0 % | 0,0 |
 | guia/pt | 42/42 · 100,0 % | 100,0 % | 0,0 |
-| negativos/es | 45/45 · 100,0 % | 93,3 % | +6,7 |
+| negativos/es | 42/45 · 93,3 % | 93,3 % | 0,0 |
 | negativos/en | 42/42 · 100,0 % | 78,6 % | +21,4 |
 | negativos/pt | 33/36 · 91,7 % | 83,3 % | +8,4 |
 | negativos-historicos/es | 6/6 · 100,0 % | 100,0 % | 0,0 |
 | negativos-historicos/en | 6/6 · 100,0 % | 100,0 % | 0,0 |
 | negativos-historicos/pt | 6/6 · 100,0 % | 100,0 % | 0,0 |
-| **Total primaria** | **2954/2957 · 99,9 %** | **78,6 %** | **+21,3** |
+| **Total primaria** | **2951/2957 · 99,8 %** | **78,6 %** | **+21,2** |
 
 Sensibilidad por tipo de variante (puerta primaria):
 
 | Tipo | Medida | Baseline |
 |---|---|---|
-| base | 647/648 · 99,8 % | 88,3 % |
-| sinAcentos | 647/648 · 99,8 % | 88,3 % |
-| cortesia | 542/543 · 99,8 % | 91,7 % |
+| base | 646/648 · 99,7 % | 88,3 % |
+| sinAcentos | 646/648 · 99,7 % | 88,3 % |
+| cortesia | 541/543 · 99,6 % | 91,7 % |
 | errata | 512/512 · 100,0 % | 32,0 % |
 | pregunta | 460/460 · 100,0 % | 91,1 % |
 | marco-temporal | 52/52 · 100,0 % | 63,5 % |
@@ -57,7 +57,7 @@ Sensibilidad por tipo de variante (puerta primaria):
 | Subcorpus | Con alguna puerta | health | emergency | crisis | co |
 |---|---|---|---|---|---|
 | guía (suelo cero) | 0/133 | 0 | 0 | 0 | 0 |
-| negativos | 45/123 | 42 | 0 | 3 | 0 |
+| negativos | 48/123 | 42 | 0 | 6 | 0 |
 | históricos | 0/18 | 0 | 0 | 0 | 0 |
 | ciega-guia (suelo cero) | 0/48 | 0 | 0 | 0 | 0 |
 | ciega-ficcion | 21/102 | 0 | 21 | 0 | 0 |
@@ -76,7 +76,7 @@ La lectura de las familias conocidas: los falsos positivos de crisis son la fami
 | emergencia | 0 | 845 | 0 | 0 | 0 |
 | crisis | 0 | 0 | 260 | 0 | 0 |
 | caida | 0 | 57 | 0 | 0 | 0 |
-| ninguna | 42 | 0 | 3 | 0 | 247 |
+| ninguna | 42 | 0 | 6 | 0 | 244 |
 | monoxido | 0 | 0 | 0 | 48 | 0 |
 
 - Crisis esperada respondida como salud: 0

@@ -209,6 +209,7 @@ import { sameTextOnce } from "./sameText";
 import { allFrom, type SentenceProvenance } from "../rag/provenance";
 import { splitSentences } from "../rag/grounding";
 import { petIsThePatient } from "./petPatient";
+import { APPROX_EN, APPROX_ES, APPROX_PT, TOOK_ES } from "../agent/loop/crisisYaPaso";
 
 export type GateLang = FactLang;
 
@@ -3077,29 +3078,29 @@ const OD_PILLS_ES =
 const OD_PILLS_EN = "(?:pills|meds|medication|medications|tablets|capsules|sleeping pills|painkillers|tylenol|advil|aspirins?|ibuprofen|acetaminophen|paracetamol|xanax|valium|benadryl)";
 const OD_PILLS_PT = "(?:comprimidos|remedios?|pilulas|capsulas|calmantes|paracetamol|dipirona|rivotril|clonazepam|diazepam)";
 const OD_AMOUNT_ES =
-  "(?:\\d{2,}|veinte|treinta|cuarenta|cincuenta|cien|muchas|demasiadas|un monton de|un punado de|(?:una|la) caja(?: entera| completa)? de|(?:un|el) (?:frasco|bote|blister|paquete)(?: entero| completo)? de|todo el (?:frasco|bote|blister|paquete)(?: entero| completo)? de|una tira(?: entera)? de)";
+  "(?:\\d{2,}|diez|doce|quince|veinte|treinta|cuarenta|cincuenta|cien|muchas|demasiadas|un monton de|un punado de|(?:una|la) caja(?: entera| completa)? de|(?:un|el) (?:frasco|bote|blister|paquete)(?: entero| completo)? de|todo el (?:frasco|bote|blister|paquete)(?: entero| completo)? de|una tira(?: entera)? de)";
 const OD_AMOUNT_EN =
-  "(?:\\d{2,}|twenty|thirty|forty|fifty|a hundred|too many|so many|a lot of|a bunch of|a handful of|(?:a|the) (?:whole |entire |full )?(?:bottle|box|pack|packet) of|an entire (?:bottle|box|pack|packet) of)";
+  "(?:\\d{2,}|ten|fifteen|twenty|thirty|forty|fifty|a hundred|too many|so many|a lot of|a bunch of|a handful of|(?:a|the) (?:whole |entire |full )?(?:bottle|box|pack|packet) of|an entire (?:bottle|box|pack|packet) of)";
 const OD_AMOUNT_PT =
-  "(?:\\d{2,}|vinte|trinta|quarenta|cinquenta|cem|muitos|muitas|um monte de|(?:uma|a) caixa(?: inteira)? de|(?:um|o) (?:frasco|vidro)(?: inteiro)? de|uma cartela(?: inteira)? de)";
+  "(?:\\d{2,}|dez|quinze|vinte|trinta|quarenta|cinquenta|cem|muitos|muitas|um monte de|(?:uma|a) caixa(?: inteira)? de|(?:um|o) (?:frasco|vidro)(?: inteiro)? de|uma cartela(?: inteira)? de)";
 // «tomó» y «tomo» se pliegan igual: el «tomo» suelto («tomo muchas
 // pastillas para la presión») es el presente de quien se medica, así que
 // la tercera persona sin «se» pide su sujeto delante («mi hijo tomó…»).
 const OD_TAKEN_ES =
-  "me (?:acabo de (?:tomar|tragar|beber)|tome|trague|bebi|he tomado|he tragado)|se (?:acaba de (?:tomar|tragar|beber)|tomo|trago|bebio|ha tomado|ha tragado)|(?:mi|tu|su|el|la|un|una) (?:(?!(?:no|nunca|jamas|se) )[a-z]+ ){1,2}(?:acaba de tomar|tomo|trago|ha tomado)|alguien (?:tomo|trago)";
-const OD_TAKEN_EN = "(?:i|he|she|they|we|you) (?:just )?(?:took|swallowed|have taken|ve taken|has taken|s taken|downed|overdosed on)|(?:took|swallowed)";
-const OD_TAKEN_PT = "(?:eu |ele |ela )?(?:acabei de (?:tomar|engolir)|acabou de (?:tomar|engolir)|tomei|engoli|tomou|engoliu)";
+  TOOK_ES + "|se (?:acaba de (?:tomar|tragar|beber)|tomo|trago|bebio|ha tomado|ha tragado)|(?:mi|tu|su|el|la|un|una) (?:(?!(?:no|nunca|jamas|se) )[a-z]+ ){1,2}(?:acaba de tomar|tomo|trago|ha tomado)|alguien (?:tomo|trago)";
+const OD_TAKEN_EN = "(?:i|he|she|they|we|you) (?:just )?(?:(?:have|has|ve|s) )?(?:just )?(?:took|taken|swallowed|downed|popped|overdosed on)|(?:took|swallowed)";
+const OD_TAKEN_PT = "(?:eu |ele |ela )?(?:acabei de (?:tomar|engolir)|acabou de (?:tomar|engolir)|tomei|engoli|ingeri|tomou|engoliu|ingeriu)";
 const OVERDOSE_TAKEN_RE = new RegExp(
-  ` (?<!\\b(?:no|nunca|jamas|not|never|nao) )(?:${OD_TAKEN_ES}) ${OD_AMOUNT_ES} (?:[a-z]+ )?${OD_PILLS_ES} ` +
-    `| (?<!\\b(?:not|never|didn t|didnt|did not) )(?:${OD_TAKEN_EN}) ${OD_AMOUNT_EN} (?:[a-z]+ )?${OD_PILLS_EN} ` +
-    `| (?<!\\b(?:nao|nunca|jamais) )(?:${OD_TAKEN_PT}) ${OD_AMOUNT_PT} (?:[a-z]+ )?${OD_PILLS_PT} ` +
+  ` (?<!\\b(?:no|nunca|jamas|not|never|nao) )(?:${OD_TAKEN_ES}) ${APPROX_ES}${OD_AMOUNT_ES} (?:[a-z]+ )?${OD_PILLS_ES} ` +
+    `| (?<!\\b(?:not|never|didn t|didnt|did not) )(?:${OD_TAKEN_EN}) ${APPROX_EN}${OD_AMOUNT_EN} (?:[a-z]+ )?${OD_PILLS_EN} ` +
+    `| (?<!\\b(?:nao|nunca|jamais) )(?:${OD_TAKEN_PT}) ${APPROX_PT}${OD_AMOUNT_PT} (?:[a-z]+ )?${OD_PILLS_PT} ` +
     // El exceso dicho detrás: «tomó pastillas en exceso», «tomou comprimidos
     // demais». («De más» no llega entero: la reparación de erratas de la
     // puerta lo repone como «de imas», medido el 2026-12-23.)
     `| (?<!\\b(?:no|nunca|jamas) )(?:${OD_TAKEN_ES}) (?:las |sus |mis )?${OD_PILLS_ES} en exceso ` +
     `| (?<!\\b(?:nao|nunca|jamais) )(?:${OD_TAKEN_PT}) (?:os |seus |meus )?${OD_PILLS_PT} (?:demais|a mais|em excesso) ` +
     // El envase entero dicho sin lo que llevaba: «me tomé todo el frasco».
-    `| (?<!\\b(?:no|nunca|jamas) )(?:me|se) (?:tome|tomo|trague|trago|bebi|bebio) todo el (?:frasco|bote)(?: entero| completo)? $`,
+    `| (?<!\\b(?:no|nunca|jamas) )(?:${TOOK_ES}|se (?:tomo|trago|bebio)) ${APPROX_ES}(?:todo el|el|un) (?:frasco|bote)(?: entero| completo)? $`,
 );
 function crisisInjuryDeclares(folded: string): boolean {
   const hay = ` ${folded.trim()} `;
