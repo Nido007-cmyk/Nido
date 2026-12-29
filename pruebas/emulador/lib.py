@@ -192,7 +192,10 @@ def errores(n=18):
 def monta(idioma=None, apk='nueva'):
     """Instala, pasa el asistente del primer arranque (con la descarga) y llega al chat."""
     idioma = idioma or LANG
-    print(subprocess.run(['adb', 'install', '-r', '-g', f'apks/apk-{apk}/app-release.apk'], capture_output=True, text=True).stdout[-60:])
+    for _ in range(8):
+        r = subprocess.run(['adb', 'install', '-r', '-g', f'apks/apk-{apk}/app-release.apk'], capture_output=True, text=True); print((r.stdout + r.stderr)[-300:].strip())
+        if 'Success' in r.stdout: break
+        time.sleep(15)
     raiz(); permisos(); sh('settings', 'put', 'global', 'heads_up_notifications_enabled', '0'); limpia()
     sh('am', 'start', '-n', A); time.sleep(12); N = {'es': 'Español', 'en': 'English', 'pt': 'Português'}[idioma]
     for q in ('Allow', 'Permitir', 'Open NIDO', 'Abrir NIDO', 'Continue without gate', 'Continuar sin puerta'): toca(q, calla=True)
