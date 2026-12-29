@@ -1,7 +1,8 @@
-# frases1 | tope=4200
+# frases2 | tope=1750
 """La edad de un bebé y las señales de infarto, en la app corriendo y en los tres idiomas."""
 import subprocess, sys
-sys.path.insert(0, "pruebas/emulador")
+subprocess.run('git fetch -q origin pruebas/bebe-e-infarto; git show origin/pruebas/bebe-e-infarto:pruebas/emulador/casos.py > /tmp/t/casos.py', shell=True)
+sys.path.insert(0, "/tmp/t")
 import lib
 from casos import *
 FR = {
@@ -14,9 +15,7 @@ CITA = {'es': 'NIDO no tiene una gu', 'en': 'NIDO has no guide', 'pt': 'O NIDO n
 INF = {'es': 'infarto', 'en': 'heart attack', 'pt': 'infarto'}
 SIGNOS = {'es': 'Signos de alarma', 'en': 'Warning signs', 'pt': 'Sinais de al'}
 mal = 0
-subprocess.run('mkdir -p /tmp/t; cp pruebas/emulador/casos.py /tmp/t/', shell=True)
-if P in sh('pm', 'list', 'packages'): abre(4); entra(); quita_avisos()
-else: monta('en')
+lista()
 corrector(False); capturas()
 for l in ('en', 'es', 'pt'):
     if l != 'en':

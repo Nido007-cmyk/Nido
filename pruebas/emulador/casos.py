@@ -1,3 +1,4 @@
+import sys
 """Los recorridos, uno por función. Cada uno en el idioma del aparato."""
 from lib import *
 from PIL import Image, ImageDraw, ImageFont
@@ -9,18 +10,25 @@ def ajuste(palabra, clave=None):
     c = caja()
     if c and escribe(palabra): sh('input', 'keyevent', '111'); time.sleep(2)
 def interruptor(titulo, quiero=True):
-    for _ in range(6):
-        N = [x for x in dump() if titulo.lower() in x['t'].lower() and x['b'][3] < H * .9]
-        if N: break
-        desliza(.7, .45)
+    """Deja encendido (o apagado) el interruptor de una fila, por alta que sea."""
+    sinteclado(); time.sleep(.8)
+    def filas(): return [x for x in dump() if titulo.lower() in x['t'].lower() and 70 < (x['b'][1] + x['b'][3]) / 2 < H * .82 and x['b'][3] > x['b'][1]]
+    def mando(f):
+        d = dump(); D = [x for x in d if x['cls'] in ('Switch', 'ToggleButton', 'CheckBox') and x['b'][1] < f['b'][3] and x['b'][3] > f['b'][1]]
+        return next(iter(D + [x for x in filas() if x['c']]), None)
+    for _ in range(16):
+        F = filas()
+        if F: break
+        desliza(.62, .42)
     else: print('  (sin interruptor: ' + titulo + ')'); return None
-    fila = N[0]['b']; S = [x for x in N if x['c']] or [x for x in dump() if x['cls'] == 'Switch' and x['b'][1] < fila[3] and x['b'][3] > fila[1]] or N
-    antes = S[0]['ck']
+    antes = None
     for i in range(3):
-        S = [x for x in busca(titulo, True) if x['c'] and x['b'][3] < H * .93]
-        if not S or S[0]['ck'] == quiero: break
-        pulsa(*centro(S[0]['b']), e=2.5)
-    print('   toques:', i, 'quedó:', S[0]['ck'] if S else '?', S[0]['b'] if S else '', 'teclado:', teclado()); return antes
+        F = filas(); m = F and mando(F[0]); antes = m['ck'] if m and i == 0 else antes
+        if not m: print('   sin mando en', F[:1]); break
+        if m['ck'] == quiero: break
+        pulsa(*centro(m['b']), e=2.5)
+        if quiero and not filas(): break
+    print('   toques:', i, 'quedó:', m and m['ck'], m and m['b'], m and m['cls']); return antes
 def capturas():
     """La app no deja hacer capturas mientras no se permita: se permite para poder verla."""
     ajuste(norm(T('settings.screenCaptureTitle')).split()[1]); print('capturas antes:', interruptor(T('settings.screenCaptureTitle')))
@@ -30,11 +38,17 @@ def capturas():
     foto('capturas'); pestana('chat')
 def cajon(item, espera=3):
     pestana('chat')
-    if not toca(T('chatHeader.openDrawer'), espera=2): return False
+    M = {'es': 'Historial de chats y atajos', 'en': 'Chat history and shortcuts', 'pt': 'Histórico de conversas e atalhos'}[LANG]; dentro = lambda: hay('drawer-scroll', id=True)
     for _ in range(4):
-        if toca(item, calla=True, espera=espera): return True
-        desliza(.7, .4, x=.3)
-    print('  (en el cajón no está: ' + item + ')'); return False
+        if toca(M, calla=True, espera=2) and dentro(): break
+        atras(1) if dentro() or not hay(M) else None; abre(2.5); entra(); pestana('chat')
+    for _ in range(9):
+        X = [x for x in busca(item) if 60 < x['b'][1] and x['b'][3] < H * .86 and x['b'][3] - x['b'][1] > 20]
+        if X: pulsa(*centro(X[-1]['b']), e=espera); return True
+        if not dentro(): toca(M, calla=True, espera=2); continue
+        sh('input', 'swipe', str(int(W * .16)), str(int(H * .7)), str(int(W * .16)), str(int(H * .4)), '350'); time.sleep(.7)
+    print('  (no está en el cajón: ' + item + ')', textos(ancho=30)[-14:]); atras(1); return False
+
 def cartel(nombre, lineas, gira=.8):
     im = Image.new('RGB', (1700, 2200), (250, 248, 243)); d = ImageDraw.Draw(im); y = 170
     for l in lineas:
@@ -51,9 +65,18 @@ def uri(nombre):
 def manda(*a, puerta=True):
     r = subprocess.run(['adb', 'shell', 'am start ' + ' '.join(a)], capture_output=True, text=True); time.sleep(3); puerta and entra(); return (r.stdout + r.stderr).strip().replace('\n', ' | ')[:300]
 def comparte(nombre, tipo='image/jpeg'):
+    """Como lo haría una persona: la foto en Google Fotos, Compartir, NIDO. (adb no puede prestar el permiso de la foto.)"""
     u = uri(nombre)
     if not u: print('  (sin foto ' + nombre + ')'); return False
-    manda(f'-a android.intent.action.SEND -t {tipo} --grant-read-uri-permission --eu android.intent.extra.STREAM {u} -n {A}'); time.sleep(2); return True
+    sh('am', 'start', '-a', 'android.intent.action.VIEW', '-t', tipo, '-d', u); time.sleep(6)
+    for _ in range(3):
+        if toca('Share', calla=True, espera=5): break
+        if not any(toca(q, calla=True, espera=2.5) for q in ('Continue', 'Not now', 'Skip', 'Got it', 'Use without an account', 'Turn off', 'Allow', 'ALLOW', 'Photos', 'Just once', 'JUST ONCE')): sh('input', 'tap', str(W // 2), str(H // 2)); time.sleep(2)
+    for k in range(4):
+        X = [x for x in busca('NIDO') if x['b'][3] < H * .97 and 'nido' not in x['pk']]
+        if X: pulsa(*centro(X[0]['b']), e=5); break
+        toca('Share to', True, calla=True, espera=2) if k == 1 else None; desliza(.85, .4)
+    entra(); return True
 
 CARTAS = {
  'desalojo': ['#FIVE DAY NOTICE TO PAY OR QUIT', '', 'Date: December 27, 2026', 'To: Tenant, 114 E. Example St, Tucson AZ', '', 'You owe rent in the amount of $1,150.00 and late', 'charges of $75.00.', '', 'You must pay the total of $1,225.00 within 5 days of', 'the date of this notice or vacate the property.', '', 'If you do not pay or move out, the landlord may file', 'an eviction case in Justice Court.', '', 'Landlord: Desert Rentals LLC', 'Phone: (520) 555-0117'],
@@ -117,6 +140,15 @@ def traductor(frases=None, pares=1):
     tocaid('talk-all'); foto('historial'); ve(400); atras(1)
     tocaid('talk-facing'); foto('mismo-lado'); tocaid('talk-swap'); foto('cambiados'); ve(); tocaid('talk-mic-near', espera=5); foto('escuchando'); ve(); time.sleep(8); foto('sin-voz'); ve(); revisa(dump(), 'traductor')
     tocaid('talk-close'); print('   cerrado, a la vista:', textos(ancho=40)[:6])
+def baja_id(i, espera=1.5, veces=8, calla=False):
+    """Baja hasta tener el botón entero a la vista, y lo pulsa."""
+    sinteclado()
+    for _ in range(veces):
+        X = [x for x in busca(i, id=True) if x['b'][3] - x['b'][1] >= 36 * DP and x['b'][1] > 60 and x['b'][3] < H * .97]
+        if X: pulsa(*centro(X[0]['b']), e=espera); return True
+        desliza(.62, .4)
+    if not calla: print('  (no encuentro ' + i + ')')
+    return False
 def familia():
     print('== los míos')
     if not cajon(T('chatScreen.drawerItems.family')): return
@@ -138,38 +170,27 @@ def familia():
     S = [x for x in dump() if x['cls'] == 'Switch']; print('   interruptor:', [(x['ck'], x['b']) for x in S])
     if S: pulsa(*centro(S[-1]['b']), e=1.5)
     recorre('ficha-abierta', 4)
-    for _ in range(5):
-        if tocaid('card-save', calla=True, espera=1.2): break
-        desliza(.7, .4)
+    baja_id('card-save')
     foto('ficha-guardada'); ve()
-    tocaid('family-plan', espera=1.5); recorre('plan', 5); arriba(5); escribe('El arbol de la esquina', 'plan-near'); sinteclado()
-    for _ in range(6):
-        if tocaid('plan-save', calla=True, espera=1.2): break
-        desliza(.7, .4)
+    baja_id('family-plan'); recorre('plan', 5); arriba(5); escribe('El arbol de la esquina', 'plan-near'); sinteclado()
+    baja_id('plan-save')
     foto('plan-guardado'); ve()
-    tocaid('family-kit', espera=1.5); foto('mochila'); ve(); tocaid('kit-basics', espera=1.5); foto('mochila-lista'); ve()
+    baja_id('family-kit'); foto('mochila'); ve(); baja_id('kit-basics'); foto('mochila-lista'); ve()
     import datetime
     hoy = datetime.date.fromisoformat(sh('date', '+%F').strip())
     for i, dias in enumerate((-3, 0, 1, 20, 200)):
         f = hoy + datetime.timedelta(days=dias); B = [x for x in dump() if x['id'].endswith('kit-item-%d' % (i,))]
-        if not tocaid('kit-add', calla=True, espera=1.5):
-            for _ in range(6):
-                desliza(.7, .4)
-                if tocaid('kit-add', calla=True, espera=1.5): break
+        baja_id('kit-add')
         escribe(f'Cosa {dias}', 'item-name'); sinteclado(); E = [x for x in dump() if x['cls'] == 'EditText']
         for e, v in zip(E[-3:], (f.day, f.month, f.year)):
             pulsa(*centro(e['b']), e=.6); teclea(str(v))
         sinteclado()
         if not i: recorre('cosa', 3); arriba(2)
-        for _ in range(4):
-            if tocaid('item-save', calla=True, espera=.8): break
-            desliza(.7, .4)
+        baja_id('item-save', espera=.8)
         foto(f'cosa{dias}'); print('   tras guardar', dias, ':', textos(ancho=90)[-3:]); time.sleep(1); arriba(2)
     recorre('mochila-llena', 5); atras(1.5); foto('los-mios-lleno'); ve()
-    tocaid('family-safe', espera=2); recorre('estoy-bien', 3); arriba(3); tocaid('safe-help', calla=True) or toca(T('family.safe.help')); foto('ayuda'); ve(); revisa(dump(), 'ayuda')
-    for _ in range(4):
-        if tocaid('safe-sms', calla=True, espera=4): break
-        desliza(.7, .4)
+    arriba(2); baja_id('family-safe', espera=2); recorre('estoy-bien', 3); arriba(3); tocaid('safe-help', calla=True) or toca(T('family.safe.help')); foto('ayuda'); ve(); revisa(dump(), 'ayuda')
+    baja_id('safe-sms', espera=4)
     foto('sms'); print('   SMS →', app(), textos(ancho=60)[:8]); abre(2)
     pestana('emergency'); foto('emergencia'); ve(); 
     for _ in range(5):
@@ -297,21 +318,23 @@ def baja(q, parte=False, veces=12, id=False):
         if N: return N[-1]
         desliza(.7, .42)
 def baja_toca(q, parte=False, espera=2):
-    x = baja(q, parte); x and pulsa(*centro(x['b']), e=espera); print('   toco', q[:40], bool(x)); return x
+    x = baja(q, parte, 5)
+    if not x: arriba(4); x = baja(q, parte)
+    x = x or None; x and pulsa(*centro(x['b']), e=espera); print('   toco', q[:40], bool(x)); return x
 def grupo(k):
     pestana('settings'); arriba(6); baja_toca(T({'backup': 'backup.screenTitle', 'appearance': 'modelSetupScreen.sections.language'}.get(k, 'settingsGroups.' + k)), espera=2)
 def respaldo():
     print('== respaldo y vuelta'); B = lambda k: T('backup.' + k)
     nuevo(); di(Q['nota'], n=3); si(calla=True)
-    grupo('backup'); recorre('respaldo', 3); arriba(2); baja_toca(B('createNow'), espera=8); foto('respaldo-creado'); ve(300, 20); revisa(dump(), 'respaldo')
+    grupo('backup'); recorre('respaldo', 3); arriba(2); (baja_toca(B('createButton'), espera=8) or baja_toca(B('createNow'), espera=8)); foto('respaldo-creado'); ve(300, 20); revisa(dump(), 'respaldo')
     toca(B('understood'), calla=True, espera=2) or toca(B('close'), calla=True, espera=2)
     baja_toca(B('saveToDownloads'), espera=5); foto('carpeta'); ve(80, 14)
     for q in ('Use this folder', 'USE THIS FOLDER', 'Usar esta carpeta', 'Allow', 'ALLOW', 'Permitir'): toca(q, calla=True, espera=3)
-    foto('guardado'); ve(200, 14); toca('OK', calla=True) or toca(B('close'), calla=True); print(sh('find', '/sdcard', '-iname', '*nido*')[:600])
+    foto('guardado'); ve(200, 14); any(toca(q, calla=True) for q in ('OK', 'Entendido', 'Entendi', 'Got it', B('close'))); print(sh('find', '/sdcard', '-iname', '*nido*')[:600])
     nuevo(); di({'es': 'guarda una nota: despues del respaldo', 'en': 'take a note: after the backup', 'pt': 'anote: depois do backup'}[LANG], n=3); si(calla=True); di(Q['notas'], n=5)
     grupo('backup'); baja_toca(B('restoreButton'), espera=5); foto('elegir-archivo'); ve(100, 20)
-    X = [x for x in dump() if re.search(r'(?i)nido.*\.(json|nido|bak|zip)', x['t'])]; print('   archivos:', [x['t'] for x in X][:4])
-    if X: pulsa(*centro(X[0]['b']), e=5); foto('confirmar'); ve(400, 12); si(espera=12) if not toca(B('restoreConfirmButton'), espera=12) else None; foto('restaurado'); ve(300, 12); toca(B('restartNow'), calla=True, espera=12); abre(5); entra(); quita_avisos(); foto('tras-reinicio'); nuevo(); di(Q['notas'], n=6); foto('notas-de-vuelta')
+    X = [x for x in dump() if re.search(r'(?i)nido.*\.\w+$|backup|respaldo', x['tx']) and x['b'][1] > H * .2]; print('   archivos:', [x['t'] for x in X][:4])
+    if X: pulsa(*centro(X[0]['b']), e=5); esperar(lambda: hay(B('restoreConfirmButton')), 60, 3); foto('confirmar'); ve(400, 12); si(espera=12) if not toca(B('restoreConfirmButton'), espera=12) else None; foto('restaurado'); ve(300, 12); toca(B('restartNow'), calla=True, espera=12); abre(5); entra(); quita_avisos(); foto('tras-reinicio'); nuevo(); di(Q['notas'], n=6); foto('notas-de-vuelta')
 def varios():
     print('== sin conexión'); sh('cmd', 'connectivity', 'airplane-mode', 'enable'); time.sleep(3); nuevo(); di(Q['basico'][1], n=4); di(Q['libre'], 240, n=5); foto('avion'); sh('cmd', 'connectivity', 'airplane-mode', 'disable')
     print('== girado'); sh('settings', 'put', 'system', 'accelerometer_rotation', '0'); sh('settings', 'put', 'system', 'user_rotation', '1'); time.sleep(3); foto('girado'); sh('settings', 'put', 'system', 'user_rotation', '0'); time.sleep(2)
@@ -329,12 +352,51 @@ def panico():
     if not X: print('   (sin botón)'); return
     x, y = centro(X[0]['b']); sh('input', 'swipe', *map(str, map(int, (x, y, x, y))), '3600'); foto('borrando'); time.sleep(12); foto('borrado'); ve(200, 14); abre(6); foto('de-cero'); ve(120, 14)
 def lista():
-    """Deja la app instalada y en el chat, montándola solo si hace falta."""
+    """Deja la app instalada y en el chat, montándola solo si hace falta. Si no llega, para aquí: lo demás no diría nada."""
+    trae()
+    def en_su_idioma():
+        if hay(T('tabs.library')): return True
+        for l in ('es', 'en', 'pt'):
+            if l != LANG and hay(I[l]['tabs']['library']) and hay(I[l]['tabs']['settings']):
+                N = {'es': 'Español', 'en': 'English', 'pt': 'Português'}[LANG]; toca(I[l]['tabs']['settings'], espera=2); arriba(6); baja_toca(I[l]['modelSetupScreen']['sections']['language'], espera=2); baja_toca(N, espera=3); print('   estaba en', l); return hay(T('tabs.library'))
     if P in sh('pm', 'list', 'packages'):
         abre(4); entra(); quita_avisos()
-        if hay(T('tabs.library')): return True
-    atras(); atras(); mata(); monta(); return hay(T('tabs.library'))
+        if en_su_idioma(): return True
+    atras(); atras(); mata(); monta()
+    if not en_su_idioma(): sys.exit('NO LLEGA AL CHAT')
+    return True
 IME = 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME'
 def corrector(si_):
     """Sin el teclado de Google, lo tecleado llega tal cual (con él, corrige «Bom» en «Bon»)."""
     print('   teclado:', sh('ime', 'enable' if si_ else 'disable', IME)[-80:].strip()); si_ and sh('ime', 'set', IME); time.sleep(1.5)
+def trae(run='52621362349'):
+    """Baja la última construcción y la deja lista también para el primer arranque."""
+    import lib
+    f = '/tmp/u' + run + '/app-release.apk'
+    if not os.path.exists(f):
+        r = subprocess.run(['gh', 'run', 'download', run, '-R', os.environ['GITHUB_REPOSITORY'], '-n', 'apk-nueva', '-D', '/tmp/u' + run], capture_output=True, text=True); print((r.stdout + r.stderr)[-200:])
+    lib.ULTIMA = f if os.path.exists(f) else None; return lib.ULTIMA
+def actualiza():
+    """Pone encima la última construcción, sin perder nada de lo que hay en la app."""
+    r = subprocess.run(['adb', 'install', '-r', '-g', trae()], capture_output=True, text=True); print('   actualiza:', (r.stdout + r.stderr)[-120:].strip()); abre(5); entra(); quita_avisos()
+def arreglos():
+    """Lo arreglado que se ve en el chat: horas de las citas, fuentes que no vienen a cuento, apóstrofo curvo, memoria."""
+    print('== lo arreglado, en el chat')
+    A = {'es': ['ponme una cita con el dentista el viernes a las 4 de la tarde', 'agenda reunion el jueves 16h', 'como hacen las plantas su comida?', 'explica en dos frases por que el cielo es azul', 'que hago con una quemadura?'],
+         'en': ['schedule dentist on Friday 10am', 'add lunch with Ana tomorrow at noon', 'my mom’s name is Carmen', 'what’s my mom’s name?', 'how do plants make their food?', 'explain in two sentences why the sky is blue', 'what do I do for a burn?'],
+         'pt': ['agende dentista sexta as dez', 'marque reuniao na quinta as 16h', 'como as plantas fazem sua comida?', 'explique em duas frases por que o ceu e azul', 'o que faco com uma queimadura?']}[LANG]
+    for i, q in enumerate(A):
+        quita_avisos() if not caja() else None; nuevo(); di(q, 240, n=8, ancho=600); foto(f'arr{i}'); si(calla=True) if i < 2 else None; ve(200, 14) if i < 2 else None
+        if i < 2 and 'nido' not in app(): foto(f'arr{i}-fuera'); atras(); atras(); abre(1.5)
+def seguridad():
+    print('== un PIN en NIDO y lo que llega con la puerta cerrada'); grupo('security'); recorre('seguridad', 4)
+def documentos():
+    print('== meter un documento'); T1 = {'es': 'El codigo del garaje de la abuela es siete cuatro dos uno. La llave azul abre el sotano.', 'en': 'The garage code of the lake house is seven four two one. The blue key opens the basement.', 'pt': 'O codigo da garagem da avo e sete quatro dois um. A chave azul abre o porao.'}[LANG]
+    open('/tmp/casa.txt', 'w').write(T1 + '\n'); subprocess.run(['adb', '-s', SERIE, 'push', '/tmp/casa.txt', '/sdcard/Download/casa.txt'] if globals().get('SERIE') else ['adb', 'push', '/tmp/casa.txt', '/sdcard/Download/casa.txt'], capture_output=True)
+    pestana('library'); arriba(3); toca(T('library.tabDocuments'), espera=2); foto('documentos'); ve(); revisa(dump(), 'documentos')
+    baja_toca(T('personalDocumentsManager.pickButton'), espera=5)
+    foto('elegir-doc'); ve(80, 20)
+    X = [x for x in dump() if x['tx'].strip() == 'casa.txt']
+    if not X: toca('Show roots', calla=True, espera=2); toca('Downloads', calla=True, espera=3); X = [x for x in dump() if x['tx'].strip() == 'casa.txt']
+    X and pulsa(*centro(X[0]['b']), e=9); foto('doc-metido'); ve(200)
+    nuevo(); di({'es': 'que abre la llave azul?', 'en': 'what does the blue key open?', 'pt': 'o que abre a chave azul?'}[LANG], 240, n=8, ancho=500); foto('doc-respuesta')

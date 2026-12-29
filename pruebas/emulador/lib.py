@@ -193,6 +193,7 @@ def monta(idioma=None, apk='nueva'):
     """Instala, pasa el asistente del primer arranque (con la descarga) y llega al chat."""
     idioma = idioma or LANG
     ruta = f'apks/apk-{apk}/app-release.apk'; ruta = ruta if os.path.exists(ruta) else 'apks/app-release.apk'
+    ruta = globals().get('ULTIMA') or ruta; print('   apk:', ruta)
     for _ in range(8):
         r = subprocess.run(['adb', 'install', '-r', '-g', ruta], capture_output=True, text=True); print((r.stdout + r.stderr)[-300:].strip())
         if 'Success' in r.stdout: break
@@ -203,22 +204,24 @@ def monta(idioma=None, apk='nueva'):
     foto('primer-arranque'); ve()
     for _ in range(5):
         if idioma == 'en' and hay('Continue'): break
-        X = [x for x in busca(N) if x['b'][3] < H * .72]
+        X = [x for x in busca(N) if x['b'][1] < x['b'][3] < H * .72]
         if X: pulsa(*centro(X[0]['b']), e=2); break
-        desliza(.6, .4)
-    fin = esperado = None; t0 = time.time()
-    while time.time() - t0 < 1150:
+        desliza(.42, .2, ms=700)
+    fin = esperado = None; t0 = time.time(); tapado = False
+    while time.time() - t0 < 600:
         d = dump(); X = [x for x in d if x['c'] and x['en'] and x['t']]
-        if any(x['t'] == T('tabs.library', idioma) for x in d): break
-        B = [x for x in X if re.match(r'(?i)(empezar a chatear|start chatting|come[cç]ar a conversar|empezar descarga|start download|come[cç]ar (o )?download|iniciar|continuar|continue|siguiente|next|pr[oó]ximo|avan[cç]ar|empezar|start|come[cç]ar|reintentar|retry|tentar)', x['t'])]
+        if any(x['t'] in [I[l]['tabs']['library'] for l in I] and x['b'][1] > H * .8 for x in d): break
+        B = [x for x in X if x['b'][3] > x['b'][1] and re.match(r'(?i)(empezar a chatear|start chatting|come[cç]ar a conversar|empezar descarga|start download|come[cç]ar (o )?download|iniciar|continuar|continue|siguiente|next|pr[oó]ximo|avan[cç]ar|empezar|start|come[cç]ar|reintentar|retry|tentar)', x['t'])]
         sig = [x['t'] for x in B]
         if sig != esperado: print('   asistente:', sig, round(time.time() - t0), 's'); esperado = sig; foto('asistente'); revisa(d, 'asistente')
         pie = min([x['b'][1] for x in d if x['t'] in ('Emergencia', 'Emergency', 'Emergência') and x['b'][1] > H * .6] or [H])
-        if any(re.search('Escuchar la guía|Listen to the guide|Ouvir o guia', x['t']) for x in d): atras(1); continue
-        C = [x for x in B if centro(x['b'])[1] < pie - 4]
+        if any(re.search('Escuchar la guía|Listen to the guide|Ouvir o guia', x['t']) for x in d): atras(1); tapado = True; continue
+        if any(re.search('NIDO.*(mano en mano|m[aã]o a m[aã]o|de m[aã]o|Hand to hand)|Wi-Fi de(l otro)?|Join its Wi-Fi|What.s happening|Qué está pasando|que est[aá] acontecendo', x['t'], re.I) for x in d) and not sig: atras(1.5); desliza(.55, .3); continue
+        C = [x for x in B if not tapado or centro(x['b'])[1] < pie - 4]
+        if tapado and not C and hay('Emergencia'): tapado = False
         if C: pulsa(*centro(C[-1]['b']), e=2.5)
-        elif B: desliza(.6, .4); time.sleep(1)
+        elif B: desliza(.6, .4); time.sleep(1); tapado = False
         else:
-            if not any('%' in x['t'] for x in d): desliza()
+            if not any('%' in x['t'] for x in d): desliza(.42, .2, ms=700)
             time.sleep(4)
     print('listo a los', round(time.time() - t0), 's'); foto('llegada'); ve()
