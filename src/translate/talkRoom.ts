@@ -14,7 +14,7 @@
  */
 import { readRamSnapshot } from "../inference/ramBudget";
 import { installedWhisper, whisperSlowIds } from "../voice/VoiceInput";
-import { whisperToUse } from "../voice/whisperDictation";
+import { warmWhisperId, whisperToUse } from "../voice/whisperDictation";
 
 export interface RoomEngine {
   isLoaded: boolean;
@@ -22,12 +22,19 @@ export interface RoomEngine {
   unload(): Promise<void>;
 }
 
-/** Deja sitio para el dictado de NIDO si hace falta y se puede. true: descargó el modelo del chat. */
-export async function makeRoomToListen(engine: RoomEngine): Promise<boolean> {
-  if (!engine.isLoaded || engine.isGenerating()) return false;
+/**
+ * Deja sitio para el dictado de NIDO si hace falta y se puede. true: descargó el
+ * modelo que traduce. `quiet` le hace callar lo que esté escribiendo, y solo se
+ * llama si de verdad hay que descargarlo.
+ */
+export async function makeRoomToListen(engine: RoomEngine, quiet?: () => Promise<void>): Promise<boolean> {
+  if (!engine.isLoaded) return false;
   const installed = await installedWhisper();
   if (installed.length === 0) return false; // oye el reconocedor de Android: no gasta memoria de NIDO
+  if (installed.some((m) => m.id === warmWhisperId())) return false; // ya está abierto de la frase anterior
   if (whisperToUse(installed, readRamSnapshot(), await whisperSlowIds())) return false;
+  await quiet?.();
+  if (engine.isGenerating()) return false;
   await engine.unload();
   return true;
 }

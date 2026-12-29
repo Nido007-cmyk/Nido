@@ -28,6 +28,8 @@ export type VoiceEvent =
   | { type: "noSpeech" }
   | { type: "partial"; text: string }
   | { type: "result"; text: string }
+  /** En una charla (`among`): la lengua que oyó el dictado de NIDO, antes del resultado. */
+  | { type: "language"; language: string }
   /**
    * VN-16: `whisperHeld` dice por qué no dictó Whisper estando descargado
    * (no cabía en la memoria, apartado por dos fallos, falló en esta
@@ -168,6 +170,15 @@ export interface ListenOptions {
    * traductor cara a cara cada persona habla el suyo.
    */
   language?: string;
+  /**
+   * Una charla: el modelo de oír se abre mientras alguien habla y queda abierto
+   * para la frase siguiente. Quien lo pide llama después a coolWhisper().
+   */
+  keepOpen?: boolean;
+  /** Las lenguas de la charla, para que el dictado de NIDO diga cuál oyó (evento «language»). */
+  among?: readonly string[];
+  /** Silencio que da la frase por terminada, en manos libres. */
+  silenceMs?: number;
 }
 
 /** Modo conversación: silencio tras la frase que da la frase por terminada. */
@@ -259,15 +270,17 @@ async function startListeningSession(onEvent: ((event: VoiceEvent) => void) | un
   const installed = await installedWhisper();
   let held: WhisperHeld | undefined;
   if (installed.length > 0) {
-    const { whisperToUse, whisperSuspended } = await import("./whisperDictation");
+    const { warmWhisperId, whisperToUse, whisperSuspended } = await import("./whisperDictation");
     const { readRamSnapshot } = await import("../inference/ramBudget");
     const { getWhisperFailures } = await import("../models/settings");
     const { APP_VERSION } = await import("../security/backup");
     const suspended = whisperSuspended(await getWhisperFailures().catch(() => null), APP_VERSION);
     const slow = await whisperSlowIds();
     if (cancelPending) return null;
-    if (!suspended && whisperToUse(installed, readRamSnapshot(), slow)) {
-      return listenWithWhisper(onEvent, opts);
+    // El que quedó abierto ya tiene su memoria: no hay que volver a buscarle sitio.
+    const use = installed.find((m) => m.id === warmWhisperId()) ?? whisperToUse(installed, readRamSnapshot(), slow);
+    if (!suspended && use) {
+      return listenWithWhisper(onEvent, opts, use);
     }
     held = suspended ? "suspended" : "memory";
   }
@@ -341,7 +354,7 @@ async function noteWhisperSuccess(): Promise<void> {
   }
 }
 
-function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, opts: ListenOptions = {}): Promise<string | null> {
+function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, opts: ListenOptions = {}, model?: CatalogModel): Promise<string | null> {
   const native = VoiceInputNative!;
   // Modo conversación: sin la grabación que para sola (módulo viejo), el
   // reconocedor de Android, que también termina solo.
@@ -460,11 +473,11 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
       let asset: CatalogModel | null = null;
       let lighter: CatalogModel | null = null;
       try {
-        const { whisperToUse, whisperFitsNow } = await import("./whisperDictation");
+        const { warmWhisperId, whisperToUse, whisperFitsNow } = await import("./whisperDictation");
         const { readRamSnapshot } = await import("../inference/ramBudget");
         const installedNow = await installedWhisper();
         const snapshot = readRamSnapshot();
-        asset = whisperToUse(installedNow, snapshot, await whisperSlowIds());
+        asset = installedNow.find((m) => m.id === warmWhisperId()) ?? whisperToUse(installedNow, snapshot, await whisperSlowIds());
         // VN-13: el modelo ligero, si está, por si el preciso no acaba a tiempo.
         lighter =
           installedNow
@@ -493,7 +506,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         // de expo solo acepta URIs file://).
         // VN-11: el pico de la grabación dice si hubo voz (eco de la guía o no).
         const path = wavPath ?? rec.path;
-        const options = { uiLanguage: opts.language ?? i18n.language, signal: abort.signal, peak: rec.peak };
+        const options = { uiLanguage: opts.language ?? i18n.language, signal: abort.signal, peak: rec.peak, among: opts.among, onLanguage: (language: string) => onEvent?.({ type: "language", language }) };
         let text: string;
         try {
           text = await transcribeWithWhisper(path, asset, { ...options, keepWav: lighter !== null });
@@ -539,7 +552,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
             native.addListener("onRecordSilence", () => void stopAndTranscribe()),
             native.addListener("onRecordNoSpeech", () => void stopAndDiscard({ type: "noSpeech" })),
           );
-          await native.startRecordingHandsFree!(wavPath, WHISPER_MAX_RECORD_MS, HANDS_FREE_SILENCE_MS, HANDS_FREE_NO_SPEECH_MS);
+          await native.startRecordingHandsFree!(wavPath, WHISPER_MAX_RECORD_MS, opts.silenceMs ?? HANDS_FREE_SILENCE_MS, HANDS_FREE_NO_SPEECH_MS);
         } else {
           await native.startRecording!(wavPath, WHISPER_MAX_RECORD_MS);
         }
@@ -559,6 +572,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
           WHISPER_MAX_RECORD_MS + 10_000,
         );
         onEvent?.({ type: "start" });
+        if (opts.keepOpen && model) (await import("./whisperDictation")).warmWhisper(model);
       } catch (e) {
         if (whisperSession === mine) whisperSession = null;
         subs.forEach((s) => s.remove());
