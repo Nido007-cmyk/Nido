@@ -70,4 +70,9 @@ describe("normalizeForRouting — N-04: reparación acotada del verbo gatillo", 
     expect(normalizeForRouting("recueda")).toBe("recueda");
     expect(normalizeForRouting("recueda el papel")).toBe("recueda el papel");
   });
+
+  it("el apóstrofo curvo del teclado se lee como el recto", () => {
+    expect(normalizeForRouting("what’s my mom’s name?")).toBe("what's my mom's name?");
+    expect(normalizeForRouting("anota ‘leche’")).toBe("anota ‘leche’");
+  });
 });
