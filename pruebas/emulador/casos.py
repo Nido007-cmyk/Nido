@@ -334,3 +334,7 @@ def lista():
         abre(4); entra(); quita_avisos()
         if hay(T('tabs.library')): return True
     atras(); atras(); mata(); monta(); return hay(T('tabs.library'))
+IME = 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME'
+def corrector(si_):
+    """Sin el teclado de Google, lo tecleado llega tal cual (con él, corrige «Bom» en «Bon»)."""
+    print('   teclado:', sh('ime', 'enable' if si_ else 'disable', IME)[-80:].strip()); si_ and sh('ime', 'set', IME); time.sleep(1.5)
