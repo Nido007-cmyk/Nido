@@ -95,7 +95,9 @@ All notable changes to NIDO are recorded here. Versions follow
 - **Heart attack signs open their guide first.** "My left arm hurts and
   I feel nauseous" now always opens the chest pain and heart attack
   guide, whatever the search brings.
-- **A dog or cat with a cough no longer opens a guide for people.**
+- **A sick dog or cat no longer gets advice for people.** No guide for
+  people opens, and the answer no longer leans on articles about human
+  illnesses. NIDO looks in its first aid guide for dogs and cats.
 
 ## 0.1.160-alpha - 2026-12-24
 
