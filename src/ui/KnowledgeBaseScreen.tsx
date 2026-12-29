@@ -24,7 +24,7 @@ export function KnowledgeBaseScreen({ onClose }: { onClose: () => void }) {
   return (
     <View style={[styles.container, { backgroundColor: kit.c.bgPage }]}>
       <TopBar title={t("knowledgeBaseScreen.title")} onBack={onClose} />
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
         <PersonalDocumentsManager />
       </ScrollView>
     </View>
