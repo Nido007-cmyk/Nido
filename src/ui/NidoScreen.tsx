@@ -1140,6 +1140,12 @@ export function NidoScreen({
     },
     [connecting, loadContacts, nearby, t],
   );
+  // Un contacto al alcance desmiente el aviso de antes: falló el Bluetooth y
+  // entró por la Wi-Fi, y «No se pudo conectar» se quedaba con los dos conectados.
+  useEffect(() => {
+    if (online.size > 0) setLinkError(null);
+  }, [online]);
+
   // AUTO-RECONNECT 2026-10-08: registrar el conector vigente en el manager.
   // Sin cleanup al desmontar: los reintentos sobreviven a la navegación.
   useEffect(() => {
