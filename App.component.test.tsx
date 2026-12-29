@@ -82,11 +82,12 @@ jest.mock("./src/ui/ChatScreen", () => {
     // App le pasa onOpenLibrary, como el ChatScreen real hace dentro
     // de Ajustes > Biblioteca (CorpusSettingsTab). Sin la prop, el
     // marcador es el de siempre y el botón no existe.
-    ChatScreen: ({ onOpenLibrary }: { onOpenLibrary?: () => void }) =>
+    ChatScreen: ({ onOpenLibrary, startOnEmergency }: { onOpenLibrary?: () => void; startOnEmergency?: boolean }) =>
       ReactLocal.createElement(
         ReactLocal.Fragment,
         null,
         ReactLocal.createElement(TextLocal, null, "CHAT-MARKER"),
+        startOnEmergency ? ReactLocal.createElement(TextLocal, null, "CHAT-EN-EMERGENCIA") : null,
         onOpenLibrary
           ? ReactLocal.createElement(
               PressableLocal,
@@ -787,6 +788,19 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
     expect(await screen.findByText("WIZARD-MARKER")).toBeTruthy();
     expect(handlers).toHaveLength(0);
     spy.mockRestore();
+  });
+
+  // Tablet emulada, 2026-12-29: el SOS del widget abría el chat. NIDO pasa por la
+  // pantalla de bloqueo aunque no pida nada, y la capa se iba al desbloquear.
+  it("si se desbloquea con Emergencia abierta, el chat empieza en Emergencia", async () => {
+    mockState.modelsReady = true;
+    let unlock = () => {};
+    mockState.ensureUnlockedImpl = () => new Promise<void>((done) => { unlock = done; });
+    await renderApp();
+    await fireEvent.press(await screen.findByTestId("lock-open-emergency", {}, { timeout: 8000 }));
+    expect(await screen.findByText(en.emergency.disclaimer)).toBeTruthy();
+    await act(async () => unlock());
+    expect(await screen.findByText("CHAT-EN-EMERGENCIA", { includeHiddenElements: true })).toBeTruthy();
   });
 
   it("con NIDO bloqueado, Emergencia se abre sin PIN: los números y las guías del catálogo, nunca lo importado", async () => {

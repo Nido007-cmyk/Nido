@@ -367,7 +367,8 @@ function AppContent() {
   // Con NIDO bloqueado las dos se pueden abrir después, desde Emergencia.
   useEffect(() => {
     if (screen !== "chat" && screen !== "required-setup") setLibraryOpen(null);
-    if (screen !== "required-setup") setEmergencyOpen(false);
+    // Al chat sí pasa: él la enseña en su pestaña (startOnEmergency).
+    if (screen !== "required-setup" && screen !== "chat") setEmergencyOpen(false);
   }, [screen]);
   const isLocked = screen === "locked" || screen === "vault-locked";
   useEffect(() => {
@@ -979,6 +980,10 @@ function AppContent() {
         <View style={styles.container} importantForAccessibility={under}>
           <ChatScreen
             onRelaunchWizard={() => void afterWipe()}
+            // Quien tocó SOS con NIDO bloqueado sigue en Emergencia al
+            // desbloquear: antes esa capa se iba y quedaba el chat.
+            startOnEmergency={emergencyOpen}
+            onEmergencyShown={() => setEmergencyOpen(false)}
             onOpenLibrary={(target) => setLibraryOpen(target?.packId ? target : "all")}
           />
         </View>
