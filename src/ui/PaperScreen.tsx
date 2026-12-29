@@ -381,6 +381,7 @@ function Summary({ reading, lang, onLine, onRemind, onCall }: {
   const { t } = useTranslation();
   const now = new Date();
   const amount = mainAmount(reading);
+  // Con un total elegido, otro no puede llamarse igual: la persona no sabría cuál pagar.
   const otherAmounts = reading.amounts.filter((a) => a !== amount);
   const known = reading.kind !== "other";
   const line = (n: number) => t("paper.fromPaper", { line: reading.lines[n] ?? "" });
@@ -423,7 +424,7 @@ function Summary({ reading, lang, onLine, onRemind, onCall }: {
       {otherAmounts.length > 0 ? (
         <Card style={styles.list}>
           {otherAmounts.map((a, i) => (
-            <ListRow key={i} title={`${a.text}, ${t(`paper.amounts.${a.role}`).toLowerCase()}`} subtitle={line(a.line)} divider={i < otherAmounts.length - 1} onPress={() => onLine(a.line)} />
+            <ListRow key={i} title={`${a.text}, ${t(`paper.amounts.${amount && a.role === "total" ? "other" : a.role}`).toLowerCase()}`} subtitle={line(a.line)} divider={i < otherAmounts.length - 1} onPress={() => onLine(a.line)} />
           ))}
         </Card>
       ) : null}
