@@ -2003,7 +2003,7 @@
     "filesTitle": "¿Qué hago con esto?",
     "textTitle": "¿Qué hago con este texto?",
     "oneFile": "Un fichero compartido",
-    "manyFiles": "{{n}} ficheros compartidos",
+    "manyFiles": "{{n}} archivos compartidos",
     "someFailed": "No se pudieron abrir: {{n}}. Compártelos otra vez.",
     "allFailed": "La otra app no dejó leer lo que compartiste, o no es una foto ni un PDF. Prueba a compartirlo otra vez.",
     "files": {

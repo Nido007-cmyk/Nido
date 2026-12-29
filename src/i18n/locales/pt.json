@@ -2453,7 +2453,7 @@
             "steps": [
               "Compartilhar → NIDO: com um texto, abre um chat novo com ele escrito, sem enviar. Com fotos ou um PDF, o NIDO pergunta: explicar o papel, perguntar sobre a foto ou guardar nos seus documentos.",
               "Selecione um texto em qualquer app e escolha NIDO no menu que aparece: ele explica, resume ou traduz, sempre depois de você revisar.",
-              "Nas Configurações, em “$t(handy.title)”, ponha o widget na sua tela inicial e escolha o NIDO como assistente do telefone.",
+              "Em Ajustes, em “$t(handy.title)”, ponha o widget na sua tela inicial e escolha o NIDO como assistente do telefone.",
               "Mantenha pressionado o ícone do NIDO para ver Novo chat e Mensagens NIDO.",
               "Adicione o bloco “Perguntar ao NIDO” às suas configurações rápidas (editar configurações rápidas)."
             ]
