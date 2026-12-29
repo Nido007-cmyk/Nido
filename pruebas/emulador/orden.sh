@@ -1,4 +1,4 @@
-# ideas2-prep
+# ideas2-talk
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,45 +165,35 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-W=dict(lang='Español',go='Continuar',dl='Empezar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar')
-def todo(ancho=150,hasta=1900): return textos(desde=0,hasta=hasta,ancho=ancho)
-subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-sh('settings','put','system','time_12_24','12'); sh('settings','put','global','heads_up_notifications_enabled','0')
-for q in('POST_NOTIFICATIONS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','RECORD_AUDIO','BLUETOOTH_CONNECT','BLUETOOTH_SCAN','BLUETOOTH_ADVERTISE','NEARBY_WIFI_DEVICES'): sh('pm','grant','team.nido.app','android.permission.'+q)
-sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
-for q in('Allow','Permitir','Open NIDO','Abrir NIDO','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
-time.sleep(2); foto('p0'); print(todo(80))
-for _ in range(3):
-    if toca(W['lang'],calla=True,espera=2.5): break
-    desliza(1500,600)
-arriba(3); desliza(1500,600)
-for _ in range(4):
-    if toca(W['go'],calla=True,espera=2.5): break
-    desliza(1500,600)
-foto('p1'); print(todo(80)); desliza(1500,600); t0=time.time()
-B=[x for x in dump() if x['c'] and re.search('(?i)descarga|download',x['t'])]; print([x['t'] for x in B]); 
-if B: pulsa(*centro(B[-1]['b']),e=5)
-while time.time()-t0<1000:
-    d=dump()
-    if any(re.match('(?i)(empezar a chatear|start chatting|empezar a usar)',x['t']) for x in d): break
-    time.sleep(5)
-print('listo a los',round(time.time()-t0),'s'); foto('p2'); print(todo(80))
-for q in (W['done'],W['nxt'],W['nxt'],W['nxt'],W['start']): toca(q,calla=True,espera=3)
-foto('p3'); print(todo(80))
-for _ in range(3): atras(.8)
-vuelve(); time.sleep(2)
+def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
+sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(3)
+for _ in range(2): atras(.8)
+vuelve(); time.sleep(3)
 for q in("No mostrar más",'Cerrar','Ahora no','Entendido'): toca(q,calla=True,espera=1)
-toca('Ajustes',espera=3)
-if escribe('capturas'): sh('input','keyevent','111'); time.sleep(1.5)
-for _ in range(9):
-    F=[x for x in dump() if 'capturas de pantalla' in x['t'].lower() and x['b'][3]<1450]
-    if F: break
-    sh('input','swipe','360','1100','360','600','400'); time.sleep(1.2)
-print([(x['t'][:60],x['c'],x['ck'],x['b']) for x in F])
-S=[x for x in F if x['c']] or F
-if S and not S[0]['ck']:
-    pulsa(*centro(S[0]['b']),e=2); print([x['t'][:80] for x in dump() if x['c'] and x['t']][-6:]); si()
-print([(x['t'][:60],x['ck']) for x in dump() if 'capturas' in x['t'].lower()]); foto('cap'); toca('Chat',espera=2)
+toca('Historial de chats y atajos',espera=2.5); print(todo(50)); toca('Traductor cara a cara',True,espera=3); foto('30-traductor'); print(todo(120))
+def dilo(n,lado,texto,pre):
+    B=[x for x in dump() if x['t']=='Escribir en vez de hablar' or 'instead' in x['t'].lower() or 'vez de falar' in x['t'].lower()]
+    if not B: print('  sin botón de escribir',[x['t'] for x in dump() if x['c']]); return
+    pulsa(*centro(sorted(B,key=lambda x:x['b'][1])[lado]['b']),e=2)
+    c=caja()
+    if not c: print('  sin caja'); return
+    pulsa(*centro(c['b']),e=.6); sh('input','text',"'"+texto.replace(' ','%s').replace("'","")+"'"); time.sleep(1); foto(pre+'-escribe')
+    sh('input','keyevent','111'); time.sleep(.6)
+    t0=time.time()
+    if not (toca('Traducir',calla=True,espera=1) or toca('Translate',calla=True,espera=1)): print('  sin Traducir',todo(60))
+    while time.time()-t0<120:
+        T=[x['t'] for x in dump()]
+        if T and not any(x.startswith(('Traduciendo','Translating')) for x in T): break
+        time.sleep(1)
+    print(n,round(time.time()-t0),'s:',todo(200)); foto(pre)
+dilo('es→en',-1,'Me duele el pecho desde hace 2 horas','31')
+dilo('en→es',0,'Take one pill every 8 hours and do not drive','32')
+dilo('es→en',-1,'Cuanto cuesta la consulta?','33')
+toca('Frases',espera=2); foto('34-frases'); print(todo(60)); toca('Mi salud',calla=True,espera=1.5); foto('35-salud'); print(todo(60))
+T=[x for x in dump() if x['c'] and 'alerg' in x['t'].lower()]
+if T: pulsa(*centro(T[0]['b']),e=3); foto('36-frase'); print(todo(200))
+toca('Estamos cara a cara',calla=True,espera=2) or toca('Estamos del mismo lado',calla=True,espera=2); foto('37-mismo-lado')
+errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ideas2-prep')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ideas2-talk')" 2>&1 | tail -3
