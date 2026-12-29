@@ -11,6 +11,14 @@ All notable changes to NIDO are recorded here. Versions follow
 - **LFM3 1.7B**, a newer model of the same size as the recommended one,
   for Spanish, English and Portuguese. It is an optional download: the
   recommended model stays the same while we measure both on real phones.
+- **Hy-MT3 1.8B**, a model that only translates, for the face-to-face
+  translator and the "Translate" button in NIDO messages. Optional, 1.35 GB.
+  In 516 test sentences between Spanish, English and Portuguese, NIDO gets
+  499 right with it, and 384 with the chat model.
+- **Parakeet v3** by NVIDIA, for dictation and for the translator's ear.
+  Optional, 416 MB. With recordings of people it writes about 3 words out of
+  100 wrong, where the light Whisper gets about 10 wrong, and it takes half
+  the time. Numbers it hears are written as figures: "four hundred" is 400.
 
 ### Compare models on your own phone
 
