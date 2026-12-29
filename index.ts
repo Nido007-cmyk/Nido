@@ -4,6 +4,7 @@
  * See LICENSE file for details.
  */
 
+import './src/eager';
 import { registerRootComponent } from 'expo';
 import { installCrashRecorder } from 'ram-monitor';
 

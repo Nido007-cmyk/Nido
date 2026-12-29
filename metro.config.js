@@ -20,6 +20,15 @@ const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
 
+// Cada módulo se ejecuta cuando se usa por primera vez, no todos al abrir
+// (2026-12-29): la primera imagen sale antes y se ocupa menos memoria con lo
+// que no se ha abierto. Un módulo que hace algo AL IMPORTARSE (registrar una
+// comprobación, preparar el azar) ya no corre solo por estar importado: tiene
+// que estar en src/eager.ts. src/eager.test.ts lo vigila.
+config.transformer.getTransformOptions = async () => ({
+  transform: { experimentalImportSupport: true, inlineRequires: true },
+});
+
 if (process.env.NODE_ENV === "production") {
   const emptyModule = path.resolve(__dirname, "metro.empty-module.js");
   config.resolver.resolveRequest = (context, moduleName, platform) => {
