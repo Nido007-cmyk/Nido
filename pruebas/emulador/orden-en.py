@@ -1,4 +1,4 @@
-# frases2 | tope=1750
+# fin
 """La edad de un bebé y las señales de infarto, en la app corriendo y en los tres idiomas."""
 import subprocess, sys
 subprocess.run('git fetch -q origin pruebas/bebe-e-infarto; git show origin/pruebas/bebe-e-infarto:pruebas/emulador/casos.py > /tmp/t/casos.py', shell=True)
