@@ -107,6 +107,9 @@ All notable changes to NIDO are recorded here. Versions follow
   are now answered, with your documents in view.
 - **Explain this paper finds a deadline split over two lines** ("return it
   before" / "January 8") and offers to remind you.
+- **Two notes with the same name are numbered**, so you can say which one.
+- **"What's my favorite color?" without having told it** says so. It used to
+  recite the encyclopedia article on color.
 
 ### Explain this paper
 

@@ -19,6 +19,7 @@ import { petIsThePatient } from "../../routing/petPatient";
 import { answerFromGuide, answerFromGuideKey, coherenceSubstitute, crisisFirstAid, guidesToOffer } from "../../rag/guideAnswerRun";
 import { crisisNeedsHelpNow, withFirstAid } from "../../rag/saidGuide";
 import { verifiedImportedPacks } from "../../services/packImporter";
+import { listCustomCollections } from "../../rag/db";
 import { notification, NotificationFeedbackType } from "../../services/haptics";
 import { isBlankMessageText } from "./blankText";
 import { llamaEngine } from "../../inference/LlamaEngine";
@@ -46,7 +47,7 @@ import { tokensPerSecond } from "../../eval/evalHarness.pure";
 import { showSecureAlert } from "nido-secure-dialog";
 import { errorReason } from "../userFacingError";
 import { classifyIntent } from "../../agent/loop/intent";
-import { asksSomething, isCareQuestion, isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness } from "../../agent/loop/memoryQuery";
+import { asksSomething, isCareQuestion, isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness, onlyYouKnow } from "../../agent/loop/memoryQuery";
 import { allergyWarning, careContextBlock, careContextFacts } from "../../agent/loop/careMemory";
 import { beginUserTurn, choiceTurnKind, resetConversationState } from "../../agent/loop/toolRouter";
 import { answersOpenQuestion, directTurn } from "../../agent/instant/turn";
@@ -145,6 +146,16 @@ export interface ChatSendContext {
   activeSessionIdRef: RefObject<string | null>;
   /** Abre el mapa, con un punto señalado o sin él. */
   openMap: (at: Place | null) => void;
+}
+
+/** ¿Hay documentos o paquetes de la persona donde buscar? Si no se puede saber, se supone que sí. */
+async function hasOwnDocuments(): Promise<boolean> {
+  try {
+    if ((await listCustomCollections()).some((c) => c.active)) return true;
+    return (await verifiedImportedPacks()).size > 0;
+  } catch {
+    return true;
+  }
 }
 
 export async function runChatSend(override: { text: string; draft: string; segments?: Segment[] } | undefined, ctx: ChatSendContext) {
@@ -781,6 +792,14 @@ export async function runChatSend(override: { text: string; draft: string; segme
         // loop: no se paga dos veces en los turnos que entran.
         probedMemory = snap;
         probeWitness = memoryProbeWitness(query, snap);
+      } else if (snap && onlyYouKnow(query) && !(await hasOwnDocuments())) {
+        // «¿Cuál es mi color favorito?» sin habérselo contado: ni la
+        // enciclopedia ni las guías lo saben, y el modelo recitaba el
+        // artículo «Color». Con documentos propios puede estar en ellos y
+        // el turno sigue su camino; sin ellos, el loop dice que no lo
+        // encuentra en lo contado.
+        agentIntent = "recordar";
+        probedMemory = snap;
       }
     }
     // 0.1.25: si hay una elección pendiente («¿cuál nota?»), la

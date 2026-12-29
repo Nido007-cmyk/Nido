@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import {
+import { onlyYouKnow,
   answerMemoryQuery,
   asksSomething,
   factHasDatumInstance,
@@ -1825,5 +1825,30 @@ describe("la pregunta sin signos encuentra lo guardado", () => {
     for (const s of ["qué hago si me quemo la mano", "¿qué hago si me quemo la mano?", "what should I do if I burn my hand", "o que eu faço se queimar a minha mão"]) expect(isGenericMemoryQuestionShape(s), s).toBe(false);
     expect(isGenericMemoryQuestionShape("¿qué tengo que hacer mañana?")).toBe(true);
     for (const s of ["quien es mi hermana la que vive en otra ciudad", "who is my neighbor according to the bible"]) expect(isMemoryStyleQuery(s), s).toBe(false);
+  });
+});
+
+// Teléfono emulado, 2026-12-29: olvidado el color favorito, «whats my favorite
+// color?» recitaba el artículo «Color» de la enciclopedia.
+describe("lo que solo la persona sabe se contesta desde la memoria, esté o no", () => {
+  const EMPTY = { facts: [], people: [] };
+  it.each([
+    ["¿cuál es mi color favorito?", "es"],
+    ["cual es mi comida preferida", "es"],
+    ["¿dónde vivo?", "es"],
+    ["¿cuántos años tengo?", "es"],
+    ["what's my favorite color?", "en"],
+    ["whats my favorite color?", "en"],
+    ["where do I live?", "en"],
+    ["how old am I?", "en"],
+    ["qual é a minha cor favorita?", "pt"],
+    ["qual é meu filme preferido?", "pt"],
+    ["onde eu moro?", "pt"],
+  ] as const)("%s", (q, lang) => {
+    expect(onlyYouKnow(q)).toBe(true);
+    expect(answerMemoryQuery(q, EMPTY, lang)).toMatch(/No lo encuentro|I can't find|Não encontro/);
+  });
+  it.each(["¿cuál es el color favorito de Picasso?", "¿dónde vivo mejor, en la costa o en la sierra?", "what is my best option for a loan?"])("%s no", (q) => {
+    expect(onlyYouKnow(q)).toBe(false);
   });
 });

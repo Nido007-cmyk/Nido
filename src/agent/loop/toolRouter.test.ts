@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
+import { choiceLines, resolveChoiceReply,
   localizeHandlerText,
   calendarRange,
   extractToolAction,
@@ -1083,5 +1083,18 @@ describe("L-28 · stashChoice no siembra en un turno sin persona", () => {
       depsCon({ unattended: true }),
     );
     expect(out.response).toContain("¿Cuál?");
+  });
+});
+
+describe("choiceLines — dos notas con el mismo nombre", () => {
+  it("van numeradas para poder elegir, y «2» o «la segunda» eligen", () => {
+    const twins = ["ideas para el cumple de Ana", "Ideas para el cumple de Ana"];
+    expect(choiceLines(twins)).toBe("1. ideas para el cumple de Ana\n2. Ideas para el cumple de Ana");
+    const c = twins.map((title, i) => ({ id: String(i), label: title, match: title }));
+    expect(resolveChoiceReply("2", c)).toEqual({ type: "pick", index: 1 });
+    expect(resolveChoiceReply("la segunda", c)).toEqual({ type: "pick", index: 1 });
+  });
+  it("si se distinguen por el nombre, siguen con su punto", () => {
+    expect(choiceLines(["cumple de Ana", "cumple de Luis"])).toBe("• cumple de Ana\n• cumple de Luis");
   });
 });
