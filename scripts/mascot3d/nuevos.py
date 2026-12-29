@@ -47,9 +47,10 @@ CHISTERA_LADO = (-10, -7)
 
 
 def chistera(color="#3b3f4a", banda="#c7953f"):
-    """Sombrero de copa encajado en la cabeza; el brote asoma por arriba."""
+    """Sombrero de copa bajito encajado en la cabeza; el brote asoma por arriba sin subir más que con el gorro de cocinero
+    (más alto, NIDO se saldría del recuadro al saltar y del NIDO pequeño)."""
     m, b = R.tela("chistera", color, bump=0.08, scale=12), R.tela("chistera-b", banda, bump=0.10)
-    per = [(0.0, 2.800), (0.80, 2.800), (0.862, 2.790), (0.875, 2.760), (0.860, 2.450), (0.848, 2.120), (0.862, 2.078), (1.10, 2.062), (1.235, 2.078), (1.262, 2.058), (1.222, 2.036), (1.05, 2.030), (0.86, 2.040), (0.0, 2.100)]
+    per = [(0.0, 2.620), (0.80, 2.620), (0.862, 2.610), (0.875, 2.585), (0.860, 2.380), (0.848, 2.120), (0.862, 2.078), (1.10, 2.062), (1.235, 2.078), (1.262, 2.058), (1.222, 2.036), (1.05, 2.030), (0.86, 2.040), (0.0, 2.100)]
     parts = [W.torno("chistera", per, m), W.cinta(b, 0.855, 2.095, 0.852, 2.205, 0.018)]
     return W.ladea(parts, *CHISTERA_LADO), []
 
@@ -150,7 +151,7 @@ def paraguas():
 
 
 SOMBREROS = {"boina": boina, "chistera": chistera, "corona": corona}
-COPAS = {"boina": _copa((0.0, 0.10, 2.58), *BOINA_LADO), "chistera": _copa((0.0, 0.10, 2.80), *CHISTERA_LADO), "corona": W.COPA["ninguno"]}
+COPAS = {"boina": _copa((0.0, 0.10, 2.58), *BOINA_LADO), "chistera": _copa((0.0, 0.10, 2.62), *CHISTERA_LADO), "corona": W.COPA["ninguno"]}
 # Lo que tiene mango (tallo, cono, puño) pasa por dentro del puño: la mano lo agarra, no lo lleva pegado delante.
 EN_MANO = {
     "girasol": (girasol, dict(sube=0.02, delante=0.02, k=1.2)),

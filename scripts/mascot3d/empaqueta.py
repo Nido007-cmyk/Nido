@@ -16,11 +16,17 @@ Escribe:
 - assets/mascot/nido.webp: el NIDO de fábrica, entero y ya compuesto, a 192 px, y assets/mascot-nido.png,
   a 480 px, el del README.
 
+Los complementos (los sombreros, cosas para la mano y lugares nuevos) no van en la app: salen en un paquete
+aparte, `--paquete ruta.json` (por defecto, junto a las piezas), que se descarga desde el editor. Al acabar se
+apuntan su tamaño y su huella en la entrada «mascot-extras» de src/models/manifest.ts; firmarla es de la casa.
+
 Si las piezas vienen pintadas más grandes que la cuadrícula (1440 px, el doble), las medidas, las muestras y el
 NIDO pequeño se sacan igual, a 720; y cada pieza se guarda con todo su detalle, al doble de píxeles, en el mismo
 recuadro de la cuadrícula: la app la estira a su sitio y en pantallas grandes se ve nítida.
 """
 import base64
+import hashlib
+import io
 import json
 import re
 import subprocess
@@ -36,6 +42,16 @@ GRID, SMALL = 720, 96
 WHOLE = (2, -6, 716)
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path(sys.argv[1])
+PACK = Path(sys.argv[sys.argv.index("--paquete") + 1]) if "--paquete" in sys.argv else SRC / "mascot-extras-1.json"
+# Lo que va en el paquete de complementos (src/mascot/look.ts, ADDON_OPTIONS). Los lugares: su nombre en la app y en escenas.py.
+ADDON_HATS, ADDON_OBJECTS = ("beret", "tophat", "flowercrown"), ("sunflower", "icecream", "bottle", "radio", "ball", "umbrella")
+SCENES = {"meadow": "prado", "beach": "playa", "snow": "nieve", "night": "noche"}
+
+
+def is_addon(name):
+    """¿Va en el paquete? Piezas, forros y muestras de los complementos."""
+    n = name[6:] if name.startswith("thumb-") else name
+    return any(n == f"{k}-{h}" for k in ("hat", "back") for h in ADDON_HATS) or any(n == f"object-{o}" for o in ADDON_OBJECTS) or n.startswith("scene-")
 ART = ROOT / "assets" / "mascot"
 UI = ROOT / "src" / "ui" / "mascot"
 HEAD = """/**
@@ -281,6 +297,50 @@ def from_app():
     return json.loads(subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "-e", code], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 
 
+def write_pack(pack, marks, app_bytes):
+    """El paquete de complementos: brotes, lugares, y su tamaño y su huella en el catálogo."""
+    for h in ADDON_HATS:
+        x, y = marks["sprout"][h]
+        pack["sprout"][h] = {"x": x, "y": y}
+    for en, es in SCENES.items():
+        png = SRC / f"scene-{es}.png"
+        if not png.exists():
+            raise SystemExit(f"falta el lugar {es}: pinta escenas.py en {SRC}")
+        im = np.array(Image.open(png).convert("RGBA"))
+        f = im.shape[1] / (GRID * 2)  # el encuadre de escenas.py mide dos cuadrículas de ancho
+        x0, y0 = round(360 * f), round(180 * f)
+        cut = im[y0 : y0 + round(GRID * f), x0 : x0 + round(GRID * f)]
+        sky = (SRC / f"scene-{es}.txt").read_text().strip()
+        b = io.BytesIO()
+        Image.fromarray(cut, "RGBA").save(b, "WEBP", quality=86, alpha_quality=90, method=6)
+        pack["scenes"][en] = {"sky": sky, "webp": base64.b64encode(b.getvalue()).decode()}
+        bg = Image.new("RGBA", (cut.shape[1], cut.shape[0]), sky)
+        bg.alpha_composite(Image.fromarray(cut, "RGBA"))
+        t = io.BytesIO()
+        bg.resize((144, 144), Image.LANCZOS).save(t, "WEBP", quality=86, method=6)
+        pack["thumbs"][f"scene-{en}"] = base64.b64encode(t.getvalue()).decode()
+    # Lo que la app sabe de los complementos sin tenerlos: dónde va cada pieza y el brote. Las pruebas miden con
+    # esto que nada se salga, y al instalar el paquete se comprueba que trae justo esto.
+    out = [HEAD, "/** Los recuadros de las piezas de los complementos, en la cuadrícula de 720. */", "export const EXTRAS_BOXES: Readonly<Record<string, { x: number; y: number; w: number; h: number }>> = {"]
+    out += [f'  "{n}": {{ x: {l["x"]}, y: {l["y"]}, w: {l["w"]}, h: {l["h"]} }},' for n, l in sorted(pack["layers"].items())]
+    out += ["};", "", "/** Cuánto se mueve el brote con cada sombrero de los complementos. */", "export const EXTRAS_SPROUT_AT: Readonly<Record<string, { x: number; y: number }>> = {"]
+    out += [f'  "{h}": {{ x: {v["x"]}, y: {v["y"]} }},' for h, v in pack["sprout"].items()]
+    out += ["};", ""]
+    (UI / "extras.generated.ts").write_text("\n".join(out))
+    data = json.dumps(pack, separators=(",", ":")).encode()
+    PACK.write_bytes(data)
+    sha = hashlib.sha256(data).hexdigest()
+    manifest = ROOT / "src" / "models" / "manifest.ts"
+    text = manifest.read_text()
+    at = text.index('id: "mascot-extras"')
+    end = text.index("},", at)
+    entry = re.sub(r"sizeBytes: \d+", f"sizeBytes: {len(data)}", text[at:end])
+    entry = re.sub(r'sha256: "[0-9a-f]{64}"', f'sha256: "{sha}"', entry)
+    manifest.write_text(text[:at] + entry + text[end:])
+    print(f"app: {app_bytes / 1e6:.2f} MB en assets/mascot; complementos: {len(data) / 1e6:.2f} MB en {PACK}")
+    print(f"huella {sha}: firmar la entrada mascot-extras y subir el paquete a la release mascot-extras-v1")
+
+
 def main():
     ART.mkdir(parents=True, exist_ok=True)
     UI.mkdir(parents=True, exist_ok=True)
@@ -299,7 +359,7 @@ def main():
                 pieces[f"{n}-{side}"] = half(im, side)
         else:
             pieces[n] = im
-    for n in [n for n in pieces if n.startswith("hat-") and n != "hat-headphones"]:
+    for n in [n for n in pieces if n.startswith("hat-") and n not in ("hat-headphones", "hat-flowercrown")]:
         pieces[f"back-{n[4:]}"] = lining(pieces[n], pieces["body-cream"])
     pieces["shade-hat"] = hat_shade()
     for pose in ("rest", "front"):
@@ -313,21 +373,38 @@ def main():
 
     layers, small, total = {}, {}, 0
 
+    pack = {"format": "nido-mascot-extras", "version": 1, "layers": {}, "thumbs": {}, "avatar": {}, "sprout": {}, "scenes": {}}
+
+    def webp64(im, quality, alpha):
+        b = io.BytesIO()
+        Image.fromarray(im, "RGBA").save(b, "WEBP", quality=quality, alpha_quality=alpha, method=6)
+        return base64.b64encode(b.getvalue()).decode()
+
     def save(name, im, floor=3, quality=88, pad=2, hi=None):
-        """Recorta y guarda. El recuadro sale de la pieza a 720; con piezas más grandes, se guarda ese recuadro del original."""
+        """Recorta y guarda. El recuadro sale de la pieza a 720; con piezas más grandes, se guarda ese recuadro del original.
+        Los complementos van al paquete, no a la app."""
         nonlocal total
         cut, box = crop(im, floor, pad)
         if HI > 1:
             big = hi if hi is not None else hi_piece(name)
             x, y, w, h = (round(v * HI) for v in box)
             cut = big[y : y + h, x : x + w]
+        if is_addon(name):
+            pack["layers"][name] = {"x": box[0], "y": box[1], "w": box[2], "h": box[3], "webp": webp64(cut, quality, 90)}
+            return box
         f = ART / f"{name}.webp"
         Image.fromarray(cut, "RGBA").save(f, "WEBP", quality=quality, alpha_quality=90, method=6)
         total += f.stat().st_size
         return box
 
     for n, im in pieces.items():
-        layers[n] = save(n, im)
+        box = save(n, im)
+        if is_addon(n):
+            if not re.search(r"-(lift\d|up)-", n):
+                b, px = tiny(small_size(im, SMALL))
+                pack["avatar"][n] = {"x": b[0], "y": b[1], "w": b[2], "h": b[3], "rgba": px}
+            continue
+        layers[n] = box
         # En pequeño está quieto: sin brazos levantados ni la sombra de los brazos, que a ese tamaño no se ve.
         if re.search(r"-(lift\d|up)-", n) or n.startswith("shade-arm"):
             continue
@@ -408,8 +485,12 @@ def main():
         s = max(w, h)
         sq = np.zeros((s, s, 4), np.uint8)
         sq[(s - h) // 2 : (s - h) // 2 + h, (s - w) // 2 : (s - w) // 2 + w] = cut
+        small_sq = np.array(Image.fromarray(sq, "RGBA").resize((size, size), Image.LANCZOS))
+        if is_addon(name):
+            pack["thumbs"][name] = webp64(small_sq, 86, 88)
+            return None
         f = ART / f"thumb-{name}.webp"
-        Image.fromarray(sq, "RGBA").resize((size, size), Image.LANCZOS).save(f, "WEBP", quality=86, alpha_quality=88, method=6)
+        Image.fromarray(small_sq, "RGBA").save(f, "WEBP", quality=86, alpha_quality=88, method=6)
         total += f.stat().st_size
         return name
 
@@ -442,6 +523,7 @@ def main():
     out = [HEAD, "export const MASCOT_LAYERS = {"]
     out += [f'  "{n}": {row(n, b)},' for n, b in layers.items()]
     out += ["} as const;", "", "export type LayerName = keyof typeof MASCOT_LAYERS;", ""]
+    thumbs = [n for n in thumbs if n]
     out += ["/** Las muestras del editor. */", "export const MASCOT_THUMBS: Readonly<Record<string, number>> = {", *[f'  "{n}": require("../../../assets/mascot/thumb-{n}.webp"),' for n in thumbs], "};", ""]
     out += ["/** El resplandor de la luz, blanco: toma su color. */", f"export const MASCOT_GLOW = {row('glow', glow_box)};", "", "/** La sombra del suelo. */", f"export const MASCOT_SHADOW = {row('shadow', shadow_box)};", ""]
     (UI / "layers.generated.ts").write_text("\n".join(out))
@@ -450,13 +532,14 @@ def main():
     out += ["/** Los hombros, en cada postura: ahí gira el brazo. */", "export const SHOULDERS = {", *[f'  "{k}": {pt(v)},' for k, v in marks["shoulder"].items()], "} as const;", ""]
     out += ["/** El centro de la mano, en cada postura: por ahí se empalman al subir el brazo. */", "export const HANDS = {", *[f'  "{k}": {pt(v)},' for k, v in marks["hand"].items()], "} as const;", ""]
     out += ["/** Los ojos y las cejas: desde aquí crecen y giran. */", *[f'export const {k} = {{ left: {pt(v["left"])}, right: {pt(v["right"])} }} as const;' for k, v in (("EYE_AT", eye_at), ("BROW_AT", brow_at))], ""]
-    out += ["/** Cuánto se mueve el brote con cada sombrero. */", "export const SPROUT_AT: Readonly<Record<string, { x: number; y: number }>> = {", *[f'  "{k}": {pt(v)},' for k, v in marks["sprout"].items()], "};", ""]
+    out += ["/** Cuánto se mueve el brote con cada sombrero. */", "export const SPROUT_AT: Readonly<Record<string, { x: number; y: number }>> = {", *[f'  "{k}": {pt(v)},' for k, v in marks["sprout"].items() if k not in ADDON_HATS], "};", ""]
     out += ["/** El sitio de la luz: `base` es donde está pintada; en cada prenda, su centro y su tamaño. */", "export const LIGHT_AT: Readonly<Record<string, { x: number; y: number; scale: number }>> = {", *[f'  "{k}": {{ x: {v["at"][0]}, y: {v["at"][1]}, scale: {round(v["r"] / light["base"]["r"], 4)} }},' for k, v in sorted(light.items())], "};", ""]
     (UI / "measures.generated.ts").write_text("\n".join(out))
     out = [HEAD, "/** El lado del NIDO pequeño. */", f"export const AVATAR = {SMALL};", "/** El trozo de la cuadrícula que enseña: NIDO entero. */", f"export const WHOLE = {{ x: {WHOLE[0]}, y: {WHOLE[1]}, side: {WHOLE[2]} }};", "", "/** Cada pieza en reposo: dónde va y sus píxeles RGBA de 4 bits por canal, en base64. */", "export const AVATAR_LAYERS: Readonly<Record<string, { x: number; y: number; w: number; h: number; rgba: string }>> = {"]
     out += [f'  "{n}": {{ x: {b[0]}, y: {b[1]}, w: {b[2]}, h: {b[3]}, rgba: "{px}" }},' for n, (b, px) in small.items()]
     out += ["};", ""]
     (UI / "avatar.generated.ts").write_text("\n".join(out))
+    write_pack(pack, marks, total)
     print(len(layers), "piezas y", len(thumbs), "muestras:", round(total / 1024), "KB; el avatar,", round((UI / "avatar.generated.ts").stat().st_size / 1024), "KB")
 
 

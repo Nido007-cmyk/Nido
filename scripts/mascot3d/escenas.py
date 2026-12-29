@@ -9,7 +9,9 @@ Se pintan con la misma cámara y la misma luz que las piezas, en un encuadre de
 (x + 360, y + 180). Así el suelo cae siempre bajo los pies, a cualquier tamaño.
 El cielo sale transparente: lo pone la app con el color de cada escenario.
 
-Uso: python escenas.py salida/ [--solo prado,playa] [--muestras 48]
+Uso: python escenas.py salida/ [--solo prado,playa] [--muestras 48] [--escala 2] [--figura]
+
+Con --escala 2 se pinta al doble (2880 × 2160), como las piezas a 1440; con --figura, con su misma luz.
 """
 import math
 import os
@@ -27,6 +29,9 @@ import mundo as W
 PI = math.pi
 OUT = str(M.OUT)
 SOLO = [p for p in M.opt("--solo", "").split(",") if p]
+ESCALA = float(M.opt("--escala", "1"))
+if "--figura" in __import__("sys").argv:
+    import figura  # noqa: F401  (la misma luz que las piezas de figura)
 
 
 def loma(color, radio=3.2, alto=0.06, caida=0.55, z0=0.0, y0=0.9, name="loma", bump=0.10):
@@ -154,7 +159,7 @@ ESCENAS = {"prado": prado, "playa": playa, "nieve": nieve, "noche": noche}
 def main():
     os.makedirs(OUT, exist_ok=True)
     sc = R.estudio()
-    sc.render.resolution_x, sc.render.resolution_y = 1440, 1080
+    sc.render.resolution_x, sc.render.resolution_y = round(1440 * ESCALA), round(1080 * ESCALA)
     sc.camera.data.sensor_width = 72
     for name, hacer in ESCENAS.items():
         if SOLO and name not in SOLO:

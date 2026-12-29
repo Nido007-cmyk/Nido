@@ -1151,7 +1151,7 @@ describe("VA-05: el respaldo crudo también tiene tope antes de abrirse", () => 
 });
 
 describe("backup.ts — auditoría de la mascota (2026-12-25, F2): el aspecto viaja con el respaldo", () => {
-  const LOOK = { outfit: "hoodie-blue", hat: "headphones", object: "none", face: "joyful", sprout: "star", extra: "none", light: "violet", eyes: "green", wool: "gray" };
+  const LOOK = { outfit: "hoodie-blue", hat: "headphones", object: "none", face: "joyful", sprout: "star", extra: "none", light: "violet", eyes: "green", wool: "gray", scene: "none" };
   beforeEach(() => {
     vi.clearAllMocks();
     sqlx.sql = [];

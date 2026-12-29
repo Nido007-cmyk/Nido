@@ -258,6 +258,8 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       "nido-viaje-e5": "CC BY 4.0 (NIDO)",
       // 0.1.150: mapa sin red de Tucson (datos de OpenStreetMap, ODbL).
       "map-san-diego": "ODbL 1.0 (OpenStreetMap contributors)",
+      // 2026-12-29: los complementos de la mascota, dibujados para NIDO.
+      "mascot-extras": "MIT",
       "map-tucson": "ODbL 1.0 (OpenStreetMap contributors)",
     });
     // Capabilities enteras de los dos modelos requeridos (el LLM

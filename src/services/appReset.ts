@@ -43,6 +43,9 @@ const CORPUS_DIR = `${FileSystem.documentDirectory}corpus`;
 /** Mapas sin red: los packs viven en maps/ (docs/MAPS.md, filename «maps/map-<id>.mbtiles»). */
 const MAPS_DIR = `${FileSystem.documentDirectory}maps`;
 const EVAL_DIR = `${FileSystem.documentDirectory}eval`;
+/** Los complementos de la mascota: el paquete descargado (mascot/) y lo instalado de él (mascot-extras/, src/ui/mascot/extras.ts). */
+const MASCOT_PACK_DIR = `${FileSystem.documentDirectory}mascot`;
+const MASCOT_EXTRAS_DIR = `${FileSystem.documentDirectory}mascot-extras`;
 /**
  * SN-6 (auditoría 2026-12-23): lo recibido a medias de otro teléfono
  * (mapas y paquetes grandes por P2P, packShareApp.ts: partsDir). Cada
@@ -456,6 +459,9 @@ async function resetAllAppDataInner(): Promise<void> {
   // dejaba los mapas descargados.
   await FileSystem.deleteAsync(MAPS_DIR, { idempotent: true });
   await FileSystem.deleteAsync(EVAL_DIR, { idempotent: true });
+  // Los complementos de la mascota (2026-12-29): el paquete y lo instalado de él.
+  await FileSystem.deleteAsync(MASCOT_PACK_DIR, { idempotent: true });
+  await FileSystem.deleteAsync(MASCOT_EXTRAS_DIR, { idempotent: true });
   // SN-6: lo recibido a medias por P2P.
   await FileSystem.deleteAsync(P2P_PARTS_DIR, { idempotent: true });
   await FileSystem.deleteAsync(CACHE_DIR, { idempotent: true });
@@ -524,6 +530,8 @@ async function resetAllAppDataInner(): Promise<void> {
     CORPUS_DIR,
     MAPS_DIR,
     EVAL_DIR,
+    MASCOT_PACK_DIR,
+    MASCOT_EXTRAS_DIR,
     // SN-6: y lo recibido a medias por P2P se verifica ausente.
     P2P_PARTS_DIR,
   ]) {

@@ -15,14 +15,16 @@ import { expect, it } from "vitest";
 import { MASCOT_PARTS } from "../../mascot/look";
 import { HOP, HOP_REACH, hopRoom } from "./hop";
 import { GRID, SPROUT_AT } from "./measures.generated";
+import { EXTRAS_BOXES, EXTRAS_SPROUT_AT } from "./extras.generated";
 
 const LAYERS = new Map([...readFileSync("src/ui/mascot/layers.generated.ts", "utf8").matchAll(/"([\w-]+)": \{ src: .*? x: (\d+), y: (\d+), w: (\d+), h: (\d+) \}/g)].map((m) => [m[1], { y: +m[3] }] as const));
 const FEET = 688;
 
 it("el aire de encima alcanza para lo más alto del salto, con cualquier brote y sombrero", () => {
   let top = Infinity;
-  for (const sprout of MASCOT_PARTS.sprout) for (const hat of MASCOT_PARTS.hat) top = Math.min(top, LAYERS.get(`sprout-${sprout}`)!.y + (SPROUT_AT[hat]?.y ?? 0));
-  for (const hat of MASCOT_PARTS.hat) if (hat !== "none") top = Math.min(top, LAYERS.get(`hat-${hat}`)!.y);
+  // Con los complementos también: sus medidas viajan en la app (extras.generated.ts).
+  for (const sprout of MASCOT_PARTS.sprout) for (const hat of MASCOT_PARTS.hat) top = Math.min(top, LAYERS.get(`sprout-${sprout}`)!.y + (SPROUT_AT[hat]?.y ?? EXTRAS_SPROUT_AT[hat]?.y ?? 0));
+  for (const hat of MASCOT_PARTS.hat) if (hat !== "none") top = Math.min(top, (LAYERS.get(`hat-${hat}`) ?? EXTRAS_BOXES[`hat-${hat}`]).y);
   // Estirado desde los pies, subido por el salto, la respiración y la mirada.
   const peak = FEET - (FEET - top) * (1 + HOP.stretch) - HOP.jump - HOP.breathe - HOP.gaze;
   expect(-peak / GRID).toBeGreaterThan(0.05);

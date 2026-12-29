@@ -69,7 +69,8 @@
       "projector": "Projetor",
       "tts": "Leitura",
       "voice": "Voz de leitura",
-      "map": "Mapa"
+      "map": "Mapa",
+      "mascot": "Complementos"
     },
     "default": "Padrão",
     "compat": {
@@ -2781,7 +2782,8 @@
     "kokoro-voice-pt": "Voz em português",
     "lfm2-vl-450m-q4_0": "Fotos, modelo pequeno (LFM2-VL)",
     "lfm2-vl-450m-mmproj-q8_0": "Fotos, os olhos do modelo pequeno (LFM2-VL)",
-    "gemma-4-e4b-it-mmproj": "Fotos, os olhos do Gemma 4"
+    "gemma-4-e4b-it-mmproj": "Fotos, os olhos do Gemma 4",
+    "mascot-extras": "Complementos do NIDO"
   },
   "catalogDescriptions": {
     "phi-3_5-mini-instruct-q4km": "Bom com perguntas difíceis e explicações detalhadas. É mais lento e ocupa mais espaço, então combina com perguntas que podem esperar (~2,4 GB).",
@@ -2830,7 +2832,8 @@
     "map-san-diego": "Mapa sem conexão de San Diego e Tijuana: ruas, lugares pelo nome, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro que cruzam a fronteira, e zooms de 10 a 16. ~642 MB.",
     "corpus-standard": "Mais 1.000 temas tirados da Wikipédia, para responder sem internet.",
     "corpus-full": "Mais 4.000 temas tirados da Wikipédia, para responder sem internet.",
-    "lfm3-1_7b-br-q4km": "Feito para perguntas em português do Brasil: leve e rápido, para as perguntas do dia a dia (~1,1 GB)."
+    "lfm3-1_7b-br-q4km": "Feito para perguntas em português do Brasil: leve e rápido, para as perguntas do dia a dia (~1,1 GB).",
+    "mascot-extras": "Chapéus, coisas para segurar e lugares para o NIDO, desenhados para o app."
   },
   "groundingBadge": {
     "verified": "Conferida com as fontes",
@@ -3293,7 +3296,8 @@
       "extra": "Detalhe",
       "light": "Luz",
       "eyes": "Olhos",
-      "wool": "Lã"
+      "wool": "Lã",
+      "scene": "Lugar"
     },
     "options": {
       "outfit": {
@@ -3322,6 +3326,9 @@
         "nightcap": "De dormir",
         "santa": "Natal",
         "headphones": "Fones",
+        "beret": "Boina",
+        "tophat": "Cartola",
+        "flowercrown": "Flores",
         "none": "Nada"
       },
       "object": {
@@ -3336,7 +3343,13 @@
         "firstaid": "Primeiros socorros",
         "plant": "Vasinho",
         "spoon": "Colher",
-        "gift": "Presente"
+        "gift": "Presente",
+        "sunflower": "Girassol",
+        "icecream": "Sorvete",
+        "bottle": "Cantil",
+        "radio": "Rádio",
+        "ball": "Bola",
+        "umbrella": "Guarda-chuva"
       },
       "face": {
         "smile": "Sorriso",
@@ -3384,10 +3397,24 @@
         "rose": "Rosa",
         "gray": "Cinza",
         "cocoa": "Cacau"
+      },
+      "scene": {
+        "none": "Nenhum",
+        "meadow": "Prado",
+        "beach": "Praia",
+        "snow": "Neve",
+        "night": "Noite"
       }
     },
     "dressMe": "Me vista",
     "nowWearing": "Agora está com: {{list}}.",
+    "extras": {
+      "what": "Chapéus, coisas para segurar e lugares novos, como download à parte.",
+      "download": "Baixar complementos ({{size}})",
+      "downloading": "Baixando… {{percent}} %",
+      "remove": "Apagar complementos ({{size}})",
+      "failed": "Não deu para baixar. Tente de novo."
+    },
     "color": "Cor",
     "sets": {
       "home": "De casa",

@@ -17,15 +17,16 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, PixelRatio, StyleSheet, View, type ImageStyle } from "react-native";
-import { FACES, freeArms, layersOf, LIGHT_COLOR, RAISING, REACH, splitOption, TWO_HANDED, type LayerGroup, type MascotFace, type MascotLook, type Side } from "../../mascot/look";
+import { FACES, freeArms, layersOf, LIGHT_COLOR, RAISING, REACH, splitOption, TWO_HANDED, wearable, type LayerGroup, type MascotFace, type MascotLook, type Side } from "../../mascot/look";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useReducedMotion } from "../kit/useReducedMotion";
 import { useScreenReader } from "../kit/useScreenReader";
 import { armStep } from "./armSteps";
 import { HOP } from "./hop";
 import { MASCOT_GLOW, MASCOT_LAYERS, MASCOT_SHADOW, type LayerName } from "./layers.generated";
-import { BROW_AT, EYE_AT, GRID, LIGHT_AT, SPROUT_AT } from "./measures.generated";
-import { placed, type Box, type Point } from "./placed";
+import { getExtras, useExtras } from "./extras";
+import { BROW_AT, EYE_AT, GRID, LIGHT_AT } from "./measures.generated";
+import { placed, sproutAt, type Box, type Point } from "./placed";
 
 /** Qué está haciendo. */
 export type MascotMood = "calm" | "waving" | "thinking" | "asleep" | "happy" | "sorry";
@@ -314,7 +315,7 @@ export function groupStyles(m: Motion, k: number, look: Pick<MascotLook, "hat" |
       };
     };
     const shade = (side: Side) => ({ opacity: m[side].interpolate({ inputRange: [0, SHADE_GONE], outputRange: [1, 0], extrapolate: "clamp" }), transform: breathe });
-    const tip = SPROUT_AT[hat] ?? { x: 0, y: 0 };
+    const tip = sproutAt(hat);
     const chest = LIGHT_AT[splitOption(outfit).kind] ?? LIGHT_AT.base;
     const glowing: Moves = breathe;
     // Las hojas llegan un poco tarde: se aplastan al agacharse, se estiran al despegar y se quedan atrás al ladearse.
@@ -385,10 +386,21 @@ function box(b: Box, k: number): ImageStyle {
   return { position: "absolute", left, top, width: r((b.x + b.w) * k) - left, height: r((b.y + b.h) * k) - top };
 }
 
+/** Una pieza: de las que trae la app, o de los complementos descargados. */
+function layerOf(name: string): Box & { src: number | { uri: string } } {
+  const own = (MASCOT_LAYERS as Readonly<Record<string, Box & { src: number }>>)[name];
+  if (own) return own;
+  const extra = getExtras().layers[name];
+  return extra ? { ...extra, src: { uri: extra.uri } } : { x: 0, y: 0, w: 0, h: 0, src: { uri: "" } };
+}
+
 /** Una pieza. Al cambiarla, la anterior se queda debajo hasta que la nueva está pintada. */
 function Piece({ name, look, face, k, onReady }: { name: LayerName; look: MascotLook; face: MascotFace; k: number; onReady: (name: LayerName) => void }) {
   const [shown, setShown] = useState<{ name: LayerName; look: MascotLook }>({ name, look });
-  const draw = (n: LayerName, l: MascotLook, onLoad?: () => void) => <Image key={n} source={MASCOT_LAYERS[n].src} onLoad={onLoad} fadeDuration={0} resizeMode="stretch" style={box(placed(n, MASCOT_LAYERS[n], l, face), k)} />;
+  const draw = (n: LayerName, l: MascotLook, onLoad?: () => void) => {
+    const layer = layerOf(n);
+    return <Image key={n} source={layer.src} onLoad={onLoad} fadeDuration={0} resizeMode="stretch" style={box(placed(n, layer, l, face), k)} />;
+  };
   return (
     <>
       {shown.name !== name && draw(shown.name, shown.look)}
@@ -451,7 +463,11 @@ const FACE: Record<MascotMood, MascotFace | null> = { calm: null, waving: null, 
 /** Desde este tamaño se le nota un gesto suelto. */
 const FIDGET_FROM = 100;
 
-export function MascotFigure({ look, size, mood = "calm", playful = false, onTouch, cheer, still = false, testID }: Props) {
+export function MascotFigure({ look: asked, size, mood = "calm", playful = false, onTouch, cheer, still = false, testID }: Props) {
+  // Sin el paquete de complementos, lo que se llevaba de él se ve con lo de fábrica.
+  const { ready: addons, scenes } = useExtras();
+  const look = useMemo(() => wearable(asked, addons), [asked, addons]);
+  const scene = look.scene === "none" ? undefined : scenes[look.scene];
   const reduced = useReducedMotion();
   // Con un lector de pantalla cada movimiento le avisa de que algo cambió, y NIDO
   // aquí es un adorno: se queda quieto y el lector va más ligero.
@@ -500,6 +516,12 @@ export function MascotFigure({ look, size, mood = "calm", playful = false, onTou
 
   const figure = (
     <View style={{ width: size, height: size, opacity: ready ? 1 : 0 }} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" testID={testID}>
+      {scene && (
+        // El lugar va detrás y no se mueve: su suelo cae bajo los pies (escenas.py lo pinta con la misma cámara).
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: scene.sky, borderRadius: size * 0.08, overflow: "hidden" }]} testID={testID ? `${testID}-scene` : undefined}>
+          <Image source={{ uri: scene.uri }} fadeDuration={0} resizeMode="stretch" style={StyleSheet.absoluteFill} />
+        </View>
+      )}
       <Animated.View style={[StyleSheet.absoluteFill, move.shadow]}>
         <Image source={MASCOT_SHADOW.src} fadeDuration={0} resizeMode="stretch" style={box(MASCOT_SHADOW, k)} />
       </Animated.View>

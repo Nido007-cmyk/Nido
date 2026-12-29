@@ -11,7 +11,7 @@ import en from "../i18n/locales/en.json";
 import es from "../i18n/locales/es.json";
 import pt from "../i18n/locales/pt.json";
 import { at } from "../testing/at";
-import { FABRIC_COLOR, FACES, freeArms, HATS, isOfficial, layersOf, lookKey, MASCOT_PARTS, MASCOT_SETS, OFFICIAL_LOOK, OUTFITS, PART_ORDER, readLook, sameLook, SET_ORDER, splitOption, surpriseLook, wearSet, wearsSet, type MascotFace, type MascotLook } from "./look";
+import { ADDON_OPTIONS, FABRIC_COLOR, FACES, isAddon, freeArms, HATS, isOfficial, layersOf, lookKey, MASCOT_PARTS, MASCOT_SETS, OFFICIAL_LOOK, OUTFITS, PART_ORDER, readLook, sameLook, SET_ORDER, splitOption, surpriseLook, wearSet, wearsSet, type MascotFace, type MascotLook } from "./look";
 
 const EVERY_FACE = Object.keys(FACES) as MascotFace[];
 /** Un aspecto por cada opción de cada pieza. */
@@ -24,6 +24,9 @@ describe("las piezas", () => {
     const wanted = new Set([...EVERY, ...looks].flatMap((l) => EVERY_FACE.flatMap((f) => layersOf(l, f, freeArms(l)).map((x) => x.name))));
     for (const p of ["outfit", "hat", "object", "extra", "sprout", "eyes", "face"] as const) for (const o of MASCOT_PARTS[p]) if (o !== "none") wanted.add(`thumb-${p}-${o}`);
     for (const s of SET_ORDER) wanted.add(`thumb-set-${s}`);
+    // Los complementos no van en la app: llegan en su paquete (src/ui/mascot/extras.ts, que comprueba que vengan todos).
+    const addon = (n: string) => PART_ORDER.some((p) => (ADDON_OPTIONS[p] ?? []).some((o) => [`${p}-${o}`, `thumb-${p}-${o}`, `back-${o}`].includes(n)));
+    for (const n of [...wanted]) if (addon(n)) wanted.delete(n);
     const drawn = new Set(readdirSync("assets/mascot").map((f) => f.replace(/\.webp$/, "")));
     expect([...wanted].filter((n) => !drawn.has(n))).toEqual([]);
     expect([...drawn].filter((n) => !wanted.has(n)).sort()).toEqual(["glow", "nido", "shadow"]);
@@ -55,8 +58,10 @@ describe("las piezas", () => {
   it("detrás de la cabeza asoma el forro del sombrero que lleva, y de ningún otro", () => {
     for (const hat of MASCOT_PARTS.hat) {
       const names = layersOf({ ...OFFICIAL_LOOK, hat }).map((x) => x.name);
-      expect(names.filter((n) => n.startsWith("back-")), hat).toEqual(hat === "none" || hat === "headphones" ? [] : [`back-${hat}`]);
-      if (hat !== "none" && hat !== "headphones") expect(at(names, `back-${hat}`)).toBeLessThan(at(names, "body-cream"));
+      // La corona de flores va ceñida y deja la cabeza al aire: sin forro.
+      const bare = hat === "none" || hat === "headphones" || hat === "flowercrown";
+      expect(names.filter((n) => n.startsWith("back-")), hat).toEqual(bare ? [] : [`back-${hat}`]);
+      if (!bare) expect(at(names, `back-${hat}`)).toBeLessThan(at(names, "body-cream"));
     }
   });
 
@@ -156,8 +161,11 @@ it("cada pieza, cada conjunto y cada opción tienen nombre en los tres idiomas",
 
 it("las cantidades que se dicen de la mascota salen de aquí", () => {
   // Si esto cambia, cambian también el CHANGELOG, el README y lo que se publica.
-  const n = (part: keyof typeof MASCOT_PARTS) => (MASCOT_PARTS[part] as readonly string[]).filter((x) => x !== "none").length;
-  expect({ sets: SET_ORDER.length, outfit: n("outfit"), hat: n("hat"), object: n("object"), face: n("face"), sprout: n("sprout"), extra: n("extra"), light: n("light"), eyes: n("eyes"), wool: n("wool") }).toEqual({
-    sets: 13, outfit: 30, hat: 18, object: 11, face: 11, sprout: 6, extra: 2, light: 5, eyes: 5, wool: 5,
+  // Lo que trae la app, sin los complementos, que se descargan aparte (2026-12-29).
+  const n = (part: keyof typeof MASCOT_PARTS) => (MASCOT_PARTS[part] as readonly string[]).filter((x) => x !== "none" && !isAddon(part, x)).length;
+  expect({ sets: SET_ORDER.length, outfit: n("outfit"), hat: n("hat"), object: n("object"), face: n("face"), sprout: n("sprout"), extra: n("extra"), light: n("light"), eyes: n("eyes"), wool: n("wool"), scene: n("scene") }).toEqual({
+    sets: 13, outfit: 30, hat: 18, object: 11, face: 11, sprout: 6, extra: 2, light: 5, eyes: 5, wool: 5, scene: 0,
   });
+  // Y lo que trae el paquete de complementos.
+  expect(Object.fromEntries(Object.entries(ADDON_OPTIONS).map(([p, o]) => [p, o!.length]))).toEqual({ hat: 3, object: 6, scene: 4 });
 });

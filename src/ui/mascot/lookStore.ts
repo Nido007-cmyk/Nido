@@ -9,8 +9,9 @@
  * editor cambian a la vez la cabecera, los mensajes y las pantallas vacías.
  */
 import { useEffect, useSyncExternalStore } from "react";
-import { OFFICIAL_LOOK, sameLook, type MascotLook } from "../../mascot/look";
+import { OFFICIAL_LOOK, sameLook, wearable, type MascotLook } from "../../mascot/look";
 import { getMascotHidden, getMascotLook, setMascotHidden, setMascotLook } from "../../models/settings";
+import { getExtras, loadExtras, subscribeExtras } from "./extras";
 
 let look: MascotLook = OFFICIAL_LOOK;
 /** Nadie ha abierto todavía el editor. Hasta leer lo guardado se da por abierto: así no se ofrece «Vísteme» de más. */
@@ -31,8 +32,9 @@ function wear(next: MascotLook, isNew: boolean): void {
 
 /** Lee lo guardado, una vez. Si no se puede, NIDO va como siempre. */
 export function loadLook(): Promise<void> {
-  loading ??= getMascotLook()
-    .then((saved) => {
+  // Los complementos instalados se leen a la vez: sin ellos, lo que se llevaba de ellos se ve con lo de fábrica.
+  loading ??= Promise.all([getMascotLook(), loadExtras()])
+    .then(([saved]) => {
       lookRead = true;
       wear(saved ?? OFFICIAL_LOOK, saved === null);
       tell();
@@ -64,9 +66,25 @@ const subscribe = (l: () => void) => {
   return () => void listeners.delete(l);
 };
 
+/** Lo que se enseña: lo guardado, con cada complemento que no esté instalado cambiado por lo de fábrica. */
+let shown: { look: MascotLook | null; ready: boolean; value: MascotLook } = { look: null, ready: false, value: OFFICIAL_LOOK };
+function shownLook(): MascotLook {
+  const ready = getExtras().ready;
+  if (shown.look !== look || shown.ready !== ready) shown = { look, ready, value: wearable(look, ready) };
+  return shown.value;
+}
+const subscribeShown = (l: () => void) => {
+  const a = subscribe(l);
+  const b = subscribeExtras(l);
+  return () => {
+    a();
+    b();
+  };
+};
+
 export function useMascotLook(): MascotLook {
   useEffect(() => void loadLook(), []);
-  return useSyncExternalStore(subscribe, () => look, () => look);
+  return useSyncExternalStore(subscribeShown, shownLook, shownLook);
 }
 
 /** ¿Sigue como vino, sin que nadie haya abierto el editor? */

@@ -17,7 +17,7 @@ import { AccessibilityInfo, Image, PixelRatio, ScrollView, StyleSheet, Text, Vie
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FABRIC_COLOR, HATS, isOfficial, LIGHT_COLOR, MASCOT_PARTS, OFFICIAL_LOOK, OUTFITS, PART_ORDER, SET_ORDER, splitOption, surpriseLook, wearSet, wearsSet, WOOL_COLOR, type MascotLook, type MascotPart, type MascotSet } from "../mascot/look";
+import { ADDON_OPTIONS, FABRIC_COLOR, HATS, isAddon, isOfficial, LIGHT_COLOR, MASCOT_PARTS, OFFICIAL_LOOK, OUTFITS, PART_ORDER, SET_ORDER, splitOption, surpriseLook, wearSet, wearsSet, WOOL_COLOR, type MascotLook, type MascotPart, type MascotSet } from "../mascot/look";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { Pressable } from "./components/Pressable";
 import { NidoIcon } from "./components/icons/NidoIcon";
@@ -30,6 +30,8 @@ import { MASCOT_THUMBS } from "./mascot/layers.generated";
 import { saveHidden, saveLook, useMascotHidden, useMascotLook, useMascotUntouched } from "./mascot/lookStore";
 import { ListRow } from "./kit/ListRow";
 import { MascotFigure } from "./mascot/MascotFigure";
+import { ExtrasRow } from "./mascot/ExtrasRow";
+import { getExtras, useExtras } from "./mascot/extras";
 import { HOP_REACH } from "./mascot/hop";
 import { useScreenReader } from "./kit/useScreenReader";
 
@@ -74,12 +76,15 @@ export function describeChange(before: MascotLook, after: MascotLook, t: TFuncti
 }
 
 /** Lo que enseña cada opción: su muestra pintada, una pieza suelta o un color. */
-type Sample = { image: number; fill?: boolean } | { color: string; ring?: boolean } | null;
+type Sample = { image: number | { uri: string }; fill?: boolean } | { color: string; ring?: boolean } | null;
 function sampleOf(part: MascotPart, option: string): Sample {
   if (part === "wool") return { color: WOOL_COLOR[option as MascotLook["wool"]] };
   if (part === "light") return { color: LIGHT_COLOR[option as MascotLook["light"]], ring: true };
-  const thumb = MASCOT_THUMBS[`${part}-${option}`];
-  return thumb === undefined ? null : { image: thumb, fill: part === "outfit" || part === "hat" };
+  const key = `${part}-${option}`;
+  // Las muestras de los complementos llegan con su paquete.
+  const extra = getExtras().thumbs[key];
+  const thumb: number | { uri: string } | undefined = MASCOT_THUMBS[key] ?? (extra ? { uri: extra } : undefined);
+  return thumb === undefined ? null : { image: thumb, fill: part === "outfit" || part === "hat" || part === "scene" };
 }
 
 export function MascotScreen({ onClose }: { onClose: () => void }) {
@@ -155,7 +160,7 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
             testID="mascot-hide"
           />
           <View style={[styles.actions, { borderTopColor: kit.c.divider, paddingBottom: space[3] + insets.bottom }]}>
-            <Button label={t("mascot.surprise")} icon="wizard" variant="secondary" onPress={() => wear(surpriseLook(look))} style={styles.action} />
+            <Button label={t("mascot.surprise")} icon="wizard" variant="secondary" onPress={() => wear(surpriseLook(look, Math.random, getExtras().ready))} style={styles.action} />
             <Button label={t("mascot.reset")} variant="tertiary" disabled={isOfficial(look)} onPress={() => wear(OFFICIAL_LOOK)} style={styles.action} />
           </View>
           </View>
@@ -278,14 +283,21 @@ function Options({ part, look, room, onWear }: { part: MascotPart; look: MascotL
   const kinds = COLORED[part];
   const label = t(`mascot.parts.${part}`);
   const put = (option: string) => onWear({ ...look, [part]: option });
+  // Los complementos se ofrecen cuando están descargados; mientras, la fila de abajo dice cuánto pesan.
+  const { ready: addons } = useExtras();
+  const offers = ADDON_OPTIONS[part] !== undefined;
+  const extrasRow = offers ? <ExtrasRow /> : null;
   if (!kinds) {
-    const options = MASCOT_PARTS[part] as readonly string[];
+    const options = (MASCOT_PARTS[part] as readonly string[]).filter((o) => addons || !isAddon(part, o));
     // Las caras se enseñan con el personaje entero: piden una muestra más grande.
     const whole = part === "face";
     return (
+      <>
       <Shelf room={room} ideal={whole ? SETS_IDEAL : PIECES_IDEAL} least={whole ? SETS_LEAST : PIECES_LEAST} at={options.indexOf(look[part])}>
         {(cell) => options.map((option) => <Tile key={option} label={label} name={t(`mascot.options.${part}.${option}`)} sample={sampleOf(part, option)} full={whole} selected={look[part] === option} cell={cell} onPress={() => put(option)} />)}
       </Shelf>
+      {extrasRow}
+      </>
     );
   }
   const worn = splitOption(look[part]);
@@ -310,13 +322,16 @@ function Options({ part, look, room, onWear }: { part: MascotPart; look: MascotL
       </View>
       <Shelf room={room} ideal={PIECES_IDEAL} least={PIECES_LEAST} at={Object.keys(kinds).indexOf(worn.kind)}>
         {(cell) =>
-          Object.entries(kinds).map(([kind, tones]) => {
+          Object.entries(kinds)
+            .filter(([kind]) => addons || !isAddon(part, kind))
+            .map(([kind, tones]) => {
             const on = kind === worn.kind;
             const option = on ? look[part] : tones.length ? `${kind}-${tones[0]}` : kind;
             return <Tile key={kind} label={label} name={t(`mascot.options.${part}.${kind}`)} sample={sampleOf(part, option)} selected={on} cell={cell} onPress={() => put(option)} />;
           })
         }
       </Shelf>
+      {extrasRow}
     </>
   );
 }

@@ -160,6 +160,7 @@ const DIR_SCOPED: Record<string, string> = {
     "usb-import/ (el temporal de UsbFolderCore.write, que se renombra a status.json; appReset vacía esa carpeta entera con clear(), DN-2)",
   "embed-probes.pending.json":
     "eval/ (petición de la captura de sondas de embeddings, embedProbeRequest: EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR, que appReset borra entero)",
+  "index.json": "mascot-extras/ (el índice de los complementos instalados, extras.ts: MASCOT_EXTRAS_DIR, que appReset borra entero y verifica)",
   "resume.json": "models/ (cola de <modelo>.gguf.resume.json, modelTrust)",
   "execution_telemetry.json":
     "cache/ (exportExecutionTelemetry lo escribe en cacheDirectory; appReset borra CACHE_DIR entero — SEC-04 lo conserva por nombre en su barrido, pero el borrado total no lo deja)",
@@ -237,6 +238,7 @@ const WIPED_DIRS: Record<string, string> = {
   eval: "EVAL_DIR",
   cache: "CACHE_DIR",
   "p2p-parts": "P2P_PARTS_DIR (SN-6)",
+  "mascot-extras": "MASCOT_EXTRAS_DIR (los complementos de la mascota instalados, 2026-12-29)",
 };
 
 /** Carpetas que no son de los datos de la app en el teléfono, o que cuelgan de otra borrada. */

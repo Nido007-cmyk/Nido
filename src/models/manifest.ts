@@ -42,7 +42,12 @@ import { DownloadFailure } from "./downloadErrors";
  * OpenStreetMap, formato "mbtiles-raster", src/maps/). No entra en el chat
  * ni en la búsqueda: solo lo abre la pantalla del mapa.
  */
-export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice" | "map";
+/**
+ * Complementos de la mascota: "mascot" es el paquete de sombreros, cosas para la
+ * mano y lugares que no vienen con la app (src/ui/mascot/extras.ts). Solo lo usa
+ * el editor de NIDO.
+ */
+export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice" | "map" | "mascot";
 export type SetupTier = "standard" | "encyclopedia";
 
 /**
@@ -1441,6 +1446,21 @@ export const MODEL_CATALOG: CatalogModel[] = [
       "Offline map of San Diego and Tijuana: streets, places by name, drinking water, hospitals and other help points, with offline routes on foot and by car that cross the border, zooms 10 to 16. ~642MB.",
     required: false,
     mapBounds: [-117.3, 32.4, -116.88, 33.15],
+  },
+  {
+    // Complementos de NIDO (2026-12-29): 3 sombreros, 6 cosas para la mano y 4 lugares,
+    // como descarga aparte. Lo genera scripts/mascot3d/empaqueta.py; la casa lo sube a la
+    // release y firma esta entrada.
+    id: "mascot-extras",
+    kind: "mascot",
+    label: "NIDO add-ons",
+    filename: "mascot/mascot-extras-1.json",
+    sizeBytes: 0,
+    sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/mascot-extras-v1/mascot-extras-1.json",
+    license: "MIT",
+    description: "Hats, things to hold and places for NIDO, made for the app.",
+    required: false,
   },
   // Add more tested candidates / corpus packs here later (each needs a
   // unique `id` and `filename`). They ship with `required: false` and

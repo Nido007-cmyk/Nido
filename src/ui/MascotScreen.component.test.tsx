@@ -27,6 +27,11 @@ jest.mock("./theme/ThemeContext", () => {
   return { useTheme: () => ({ themeId: "daylight", fontScale: "standard", colors: daylightTheme }) };
 });
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+// La fila de descarga habla con el catálogo y el gestor de descargas: aquí solo importa que esté donde toca.
+jest.mock("./mascot/ExtrasRow", () => {
+  const { Text } = jest.requireActual("react-native") as typeof import("react-native");
+  return { ExtrasRow: () => <Text testID="mascot-extras">extras</Text> };
+});
 
 import { layersOf, OFFICIAL_LOOK, wearSet } from "../mascot/look";
 import { HomeMascot, homeMascotSize } from "./chat/HomeMascot";
@@ -34,6 +39,7 @@ import { MascotCard } from "./MascotCard";
 import { MascotScreen } from "./MascotScreen";
 import { MASCOT_LAYERS } from "./mascot/layers.generated";
 import { resetLookForTests } from "./mascot/lookStore";
+import { setExtrasForTests } from "./mascot/extras";
 import { describeChange, editorFigure } from "./MascotScreen";
 import { NidoMascot } from "./components/calm/NidoMascot";
 import { hopRoom, HOP_REACH } from "./mascot/hop";
@@ -295,5 +301,47 @@ describe("auditoría de la mascota", () => {
     } finally {
       jest.restoreAllMocks();
     }
+  });
+});
+
+/**
+ * Los complementos van como descarga aparte (2026-12-29): sin el paquete no se
+ * ofrecen, la fila dice cuánto pesan, y lo que se llevaba de ellos se ve con lo de fábrica.
+ */
+describe("los complementos, aparte", () => {
+  beforeEach(() => {
+    resetLookForTests();
+    mockSaved = null;
+    setExtrasForTests(null);
+  });
+
+  it("sin el paquete no se ofrecen, y la fila de descarga está en sombreros, en la mano y lugar", async () => {
+    await render(<MascotScreen onClose={() => {}} />);
+    for (const part of ["hat", "object", "scene"]) {
+      await tab(part);
+      expect(screen.getByTestId("mascot-extras")).toBeTruthy();
+    }
+    await tab("hat");
+    expect(screen.queryByRole("radio", { name: "mascot.parts.hat: mascot.options.hat.beret" })).toBeNull();
+    await tab("face");
+    expect(screen.queryByTestId("mascot-extras")).toBeNull();
+  });
+
+  it("con el paquete instalado se ofrecen", async () => {
+    setExtrasForTests({ ready: true, layers: {}, thumbs: {}, avatar: {}, sprout: {}, scenes: {} });
+    await render(<MascotScreen onClose={() => {}} />);
+    await tab("hat");
+    expect(screen.getByRole("radio", { name: "mascot.parts.hat: mascot.options.hat.beret" })).toBeTruthy();
+    await tab("scene");
+    expect(screen.getByRole("radio", { name: "mascot.parts.scene: mascot.options.scene.beach" })).toBeTruthy();
+  });
+
+  it("lo guardado con un complemento se ve con lo de fábrica si el paquete no está, sin perder lo guardado", async () => {
+    mockSaved = { ...OFFICIAL_LOOK, hat: "beret", outfit: "hoodie-blue" };
+    const view = await render(<MascotScreen onClose={() => {}} />);
+    await act(async () => { await Promise.resolve(); });
+    const names = view.container.queryAll((n) => n.type === "Image").map((n) => JSON.stringify(n.props.source));
+    expect(names).toContain(JSON.stringify(MASCOT_LAYERS["hat-felt-cream"].src));
+    expect(mockSaved.hat).toBe("beret");
   });
 });
