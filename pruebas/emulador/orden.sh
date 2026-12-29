@@ -1,4 +1,4 @@
-# c9-recibe
+# c10-recibe
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -178,20 +178,25 @@ def menu(q):
     print('sin',q)
 sh('am','force-stop','com.android.chrome')
 menu('Pasar NIDO a otro teléfono'); toca('Pasar NIDO',calla=True,espera=2); toca('Ya estamos en la misma Wi-Fi',espera=3); toca('Continuar',calla=True,espera=2); print(textos(desde=0,hasta=1560)[:12])
-R('adb forward tcp:9765 tcp:8765'); os.makedirs('/tmp/mm',exist_ok=True)
-print(R('curl -s -D- -o /tmp/mm/index.html http://127.0.0.1:9765/ | head -8; wc -c /tmp/mm/index.html; head -c 1500 /tmp/mm/index.html'))
+os.makedirs('/tmp/mm',exist_ok=True)
+IP=next(x['t'] for x in dump() if x['t'].startswith('http://')).split('//')[1].rstrip('/').split(':')
+def baja(ruta,f,al='es-US'):
+    """Lo pide desde dentro de la tablet, a la dirección que enseña la pantalla, como lo pediría el otro teléfono."""
+    pide=f"printf 'GET /{ruta} HTTP/1.1\\r\\nHost: {IP[0]}\\r\\nAccept-Language: {al}\\r\\n\\r\\n' | toybox nc -w 20 {IP[0]} {IP[1]}"
+    with open('/tmp/mm/_r','wb') as h: subprocess.run(['adb','exec-out',pide],stdout=h,timeout=400)
+    d=open('/tmp/mm/_r','rb').read(); k=d.find(b'\r\n\r\n'); open(f,'wb').write(d[k+4:]); return d[:max(k,0)].decode('latin1').split('\r\n')[0]+f' {len(d)-k-4}'
 nav=R('which google-chrome chromium chromium-browser | head -1')
 for l,al in (('es','es-US'),('en','en-US'),('pt','pt-BR')):
-    R(f"curl -s -H 'Accept-Language: {al}' -o /tmp/mm/p-{l}.html http://127.0.0.1:9765/")
+    print(baja('',f'/tmp/mm/p-{l}.html',al))
     R(f"{nav} --headless=new --no-sandbox --hide-scrollbars --force-device-scale-factor=2 --window-size=500,900 --screenshot=/tmp/mm/p-{l}.png file:///tmp/mm/p-{l}.html",60)
     R(f"python3 -c \"from PIL import Image; Image.open('/tmp/mm/p-{l}.png').convert('RGB').save('/tmp/fs/60-pagina-{l}.webp',quality=80)\"")
 print(nav,R('ls -la /tmp/mm /tmp/fs | tail -12'))
-IND=R("curl -s http://127.0.0.1:9765/nido-index.json || true") if False else R('curl -s http://127.0.0.1:9765/nido-index')
+print(baja('nido-index','/tmp/mm/nido-index')); IND=open('/tmp/mm/nido-index').read()
 o=json.loads(IND); print(o['version'],[(f['name'],f['size']) for f in o['files']])
 # La app entera, bajada como la bajaría el otro teléfono, es la misma que está instalada.
-print(R(f"curl -s -o /tmp/mm/{o['app']['name']} http://127.0.0.1:9765/{o['app']['name']}; sha256sum /tmp/mm/*.apk; adb shell 'sha256sum $(pm path team.nido.app | cut -d: -f2)'",200))
+print(baja(o['app']['name'],'/tmp/mm/'+o['app']['name'])); print(R("sha256sum /tmp/mm/*.apk; adb shell 'sha256sum $(pm path team.nido.app | cut -d: -f2)'",200))
 chicos=[f for f in o['files'] if f['size']<200e6]
-for f in chicos: R(f"cd /tmp/mm && curl -s -O http://127.0.0.1:9765/{f['name']}",200)
+for f in chicos: print(f['name'],baja(f['name'],'/tmp/mm/'+f['name']))
 print(R('ls -la /tmp/mm | tail -20'))
 foto('61-enviado')
 
@@ -218,4 +223,4 @@ toca('Recibir ',True,espera=2); foto('66-recibiendo'); time.sleep(25); foto('67-
 errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c9-recibe')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c10-recibe')" 2>&1 | tail -3
