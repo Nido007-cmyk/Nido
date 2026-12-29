@@ -8,19 +8,19 @@ permissions:
   contents: read
 jobs:
   medir:
-    name: ${{ matrix.m }} ${{ matrix.variante }} ${{ matrix.temp }}
+    name: ${{ matrix.m }} ${{ matrix.variante }} ${{ matrix.juego }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { m: qwen15, variante: "app", temp: "0.7", semillas: 3, solo: "", id: "qwen2.5-1.5b-instruct-q4km", u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370" }
-          - { m: qwen05, variante: "app", temp: "0.7", semillas: 3, solo: "", id: "qwen2.5-0.5b-instruct-q4km", u: "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf", s: "6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653" }
-          - { m: lfm3br, variante: "app", temp: "0.7", semillas: 3, solo: "", id: "ninguno", u: "https://huggingface.co/bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF/resolve/e2a494a9adc4e91c90327f7004e8946dc8e0ed2c/fabriciocarraro_LFM3-1.7B-BR-Q4_K_M.gguf", s: "2e86af586d6b5a93eb243bcab697db062d586084c08d9cff2181eeef51b5f9a6" }
-          - { m: lfm3br-ej, variante: "app", temp: "0.7", semillas: 3, solo: "", id: "qwen2.5-1.5b-instruct-q4km", u: "https://huggingface.co/bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF/resolve/e2a494a9adc4e91c90327f7004e8946dc8e0ed2c/fabriciocarraro_LFM3-1.7B-BR-Q4_K_M.gguf", s: "2e86af586d6b5a93eb243bcab697db062d586084c08d9cff2181eeef51b5f9a6" }
-          - { m: lfm3, variante: "app", temp: "0.7", semillas: 3, solo: "", id: "ninguno", u: "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf/LFM3-1.7B-Q4_K_M.gguf", s: "" }
-          - { m: gemma2, variante: "app", temp: "0.7", semillas: 2, solo: "", id: "ninguno", u: "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/6938c58e698502037401a5f19f6905f2fb2f7dee/gemma-4-E2B-it-Q4_0.gguf", s: "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52" }
+          - { m: qwen15, variante: "app", juego: "examen", lengua: "", semillas: 3, id: "qwen2.5-1.5b-instruct-q4km", u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370" }
+          - { m: lfm3br-ej, variante: "app", juego: "examen", lengua: "es", semillas: 2, id: "qwen2.5-1.5b-instruct-q4km", u: "https://huggingface.co/bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF/resolve/e2a494a9adc4e91c90327f7004e8946dc8e0ed2c/fabriciocarraro_LFM3-1.7B-BR-Q4_K_M.gguf", s: "2e86af586d6b5a93eb243bcab697db062d586084c08d9cff2181eeef51b5f9a6" }
+          - { m: qwen35-2b, variante: "modelo", juego: "casos,examen", lengua: "es", semillas: 2, id: "ninguno", u: "", s: "", repo: "unsloth/Qwen3.5-2B-GGUF" }
+          - { m: ministral3, variante: "modelo", juego: "casos,examen", lengua: "es", semillas: 2, id: "ninguno", u: "", s: "", repo: "unsloth/Ministral-3-3B-Instruct-2512-GGUF" }
+          - { m: smollm3, variante: "modelo", juego: "casos,examen", lengua: "es", semillas: 2, id: "ninguno", u: "", s: "", repo: "ggml-org/SmolLM3-3B-GGUF" }
+          - { m: minicpm5, variante: "modelo", juego: "casos,examen", lengua: "es", semillas: 2, id: "ninguno", u: "", s: "", repo: "openbmb/MiniCPM5-2B-GGUF" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
@@ -31,9 +31,15 @@ jobs:
         env:
           URL: ${{ matrix.u }}
           SHA: ${{ matrix.s }}
+          REPO: ${{ matrix.repo }}
         run: |
           set -eu
           cd "$RUNNER_TEMP"
+          if [ -z "$URL" ]; then
+            curl -fsSL "https://huggingface.co/api/models/$REPO?blobs=true" > repo.json
+            F=$(jq -r '[.siblings[].rfilename|select(test("Q4_K_M.*gguf$";"i"))|select(test("mmproj")|not)][0]' repo.json)
+            URL="https://huggingface.co/$REPO/resolve/$(jq -r .sha repo.json)/$F"; echo "@U $URL $(jq -c '.cardData.license, (.siblings[]|select(.rfilename=="'"$F"'")|.size)' repo.json | tr '\n' ' ')"
+          fi
           curl -fsSL --retry 5 https://github.com/ggml-org/llama.cpp/releases/download/b12445/llama-b12445-bin-ubuntu-x64.tar.gz | tar xz
           curl -fsSL --retry 5 -o m.gguf "$URL"
           sha256sum m.gguf; [ -z "$SHA" ] || echo "$SHA  m.gguf" | sha256sum -c
@@ -43,8 +49,8 @@ jobs:
       - name: Medir
         env:
           VARIANTE: ${{ matrix.variante }}
-          TEMP_CHARLA: ${{ matrix.temp }}
+          JUEGO: ${{ matrix.juego }}
+          LENGUA: ${{ matrix.lengua }}
           SEMILLAS: ${{ matrix.semillas }}
-          SOLO: ${{ matrix.solo }}
           MODELO: ${{ matrix.id }}
         run: npx tsx scripts/idiomas/medir.ts http://127.0.0.1:8080 "$VARIANTE" "$SEMILLAS"
