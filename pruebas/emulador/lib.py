@@ -60,6 +60,7 @@ def atras(e=1.3): sh('input', 'keyevent', '4'); time.sleep(e)
 def teclado(): return bool(re.search(r'mInputShown=true|mIsInputViewShown=true', sh('dumpsys', 'input_method')))
 def sinteclado():
     if teclado(): sh('input', 'keyevent', '111' if SDK >= 28 else '4'); time.sleep(.8)
+    if SDK >= 28 and teclado(): sh('input', 'keyevent', '4'); time.sleep(.8)
 def textos(d=None, ancho=220, todo=False):
     v = []
     for x in (dump() if d is None else d):
