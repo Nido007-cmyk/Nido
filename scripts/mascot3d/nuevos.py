@@ -31,7 +31,7 @@ def _copa(punto, grados, giro, pivote=(0, 0.10, 2.0)):
     return tuple(round(c, 3) for c in (T @ Vector(punto)))
 
 
-BOINA_LADO = (-8, 14)
+BOINA_LADO = (-17, 9)
 
 
 def boina(color="#b8504a"):
@@ -55,32 +55,46 @@ def chistera(color="#3b3f4a", banda="#c7953f"):
     return W.ladea(parts, *CHISTERA_LADO), []
 
 
-CORONA_LADO = (-4, 4)
+CORONA_LADO = (0, 0)
+# La corona va por encima de la frente: por delante sube hasta lo alto de la cabeza (las cejas, al levantarse,
+# quedan libres) y por detrás baja. Cada flor queda en la superficie de la cabeza: ni flota ni se hunde.
+CORONA_ALTO, CORONA_SUBE = 2.115, 0.20
+
+
+def _en_cabeza(a, encima=0.030):
+    """El punto del aro a ese ángulo (delante es -y) y hacia dónde mira la cabeza ahí."""
+    z = CORONA_ALTO
+    for _ in range(30):  # el aro corta la cabeza por un plano inclinado: delante, más alto
+        r = M.body_radius(z)
+        z = CORONA_ALTO - CORONA_SUBE * r * math.sin(a)
+    r = M.body_radius(z)
+    pend = (M.body_radius(z + 0.01) - M.body_radius(z - 0.01)) / 0.02
+    n = Vector((math.cos(a), math.sin(a), -0.6 * pend)).normalized()
+    return Vector(((r + encima) * math.cos(a), (r + encima) * math.sin(a), z)), n
 
 
 def corona(petalo="#f3b8c6", otro="#f6e4a0", hoja="#7f9a5a"):
-    """Corona de flores ceñida alrededor de la cabeza, por encima de la frente."""
+    """Corona de flores ceñida a la cabeza, por encima de la frente y de las cejas."""
     pet = [R.tela("corona-p1", petalo, bump=0.05), R.tela("corona-p2", otro, bump=0.05), R.tela("corona-p3", "#fbf6ec", bump=0.05)]
     centro, verde = R.tela("corona-c", "#e2a43c", bump=0.3, scale=24), R.tela("corona-h", hoja, bump=0.05)
-    parts = []
     n = 10
-    r, z = 0.925, 2.020
-    # Un aro de rama que asienta en la cabeza: las flores van cosidas a él, no sueltas.
-    parts.append(M.torus("corona-aro", (0, 0, z - 0.015), r - 0.015, 0.022, verde, rot=(0, 0, 0)))
+    # Un aro de rama apoyado en la cabeza: las flores van cosidas a él, no sueltas.
+    aro = [_en_cabeza(2 * PI * k / 72, 0.012)[0] for k in range(73)]
+    parts = [P.yarn(aro, 0.020, verde, plies=2, seg=12, step=0.012, taper=0.0, closed=True)]
     for i in range(n):
         a = 2 * PI * i / n + 0.15
-        c = Vector((r * math.cos(a), r * math.sin(a), z))
-        normal = Vector((math.cos(a), math.sin(a), 0.35)).normalized()
+        c, normal = _en_cabeza(a)
         mat = pet[i % 3]
         u = normal.cross(Vector((0, 0, 1))).normalized()
         v = normal.cross(u).normalized()
+        giro = normal.to_track_quat("Z", "Y").to_euler()
         for k in range(5):
             b = 2 * PI * k / 5 + i
-            p = c + (u * math.cos(b) + v * math.sin(b)) * 0.110 + normal * 0.035
-            parts.append(M.blob(f"corona-p{i}-{k}", p, (0.092, 0.092, 0.026), mat, wob=0.02, rot=normal.to_track_quat("Z", "Y").to_euler()))
-        parts.append(M.blob(f"corona-c{i}", c + normal * 0.060, (0.052, 0.052, 0.030), centro, wob=0, rot=normal.to_track_quat("Z", "Y").to_euler()))
-        h = Vector((r * math.cos(a + PI / n), r * math.sin(a + PI / n), z - 0.02))
-        parts.append(M.blob(f"corona-h{i}", h, (0.100, 0.040, 0.016), verde, wob=0.01, rot=(0.4, 0, a + PI / 2)))
+            p = c + (u * math.cos(b) + v * math.sin(b)) * 0.092 + normal * 0.030
+            parts.append(M.blob(f"corona-p{i}-{k}", p, (0.078, 0.078, 0.024), mat, wob=0.02, rot=giro))
+        parts.append(M.blob(f"corona-c{i}", c + normal * 0.052, (0.044, 0.044, 0.028), centro, wob=0, rot=giro))
+        h, hn = _en_cabeza(a + PI / n, 0.016)
+        parts.append(M.blob(f"corona-h{i}", h, (0.090, 0.036, 0.016), verde, wob=0.01, rot=hn.to_track_quat("Z", "X").to_euler()))
     return W.ladea(parts, *CORONA_LADO), []
 
 

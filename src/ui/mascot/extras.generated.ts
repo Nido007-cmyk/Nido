@@ -8,22 +8,22 @@
 
 /** Los recuadros de las piezas de los complementos, en la cuadrícula de 720. */
 export const EXTRAS_BOXES: Readonly<Record<string, { x: number; y: number; w: number; h: number }>> = {
-  "back-beret": { x: 150, y: 120, w: 420, h: 160 },
-  "back-tophat": { x: 150, y: 90, w: 420, h: 190 },
-  "hat-beret": { x: 150, y: 120, w: 420, h: 160 },
-  "hat-flowercrown": { x: 170, y: 150, w: 380, h: 120 },
-  "hat-tophat": { x: 150, y: 90, w: 420, h: 190 },
-  "object-ball": { x: 470, y: 420, w: 120, h: 120 },
-  "object-bottle": { x: 480, y: 470, w: 90, h: 200 },
-  "object-icecream": { x: 480, y: 380, w: 100, h: 230 },
-  "object-radio": { x: 450, y: 380, w: 160, h: 190 },
-  "object-sunflower": { x: 460, y: 300, w: 150, h: 300 },
-  "object-umbrella": { x: 480, y: 470, w: 90, h: 230 },
+  "back-beret": { x: 195, y: 209, w: 344, h: 111 },
+  "back-tophat": { x: 183, y: 209, w: 347, h: 119 },
+  "hat-beret": { x: 146, y: 110, w: 450, h: 211 },
+  "hat-flowercrown": { x: 182, y: 198, w: 359, h: 103 },
+  "hat-tophat": { x: 108, y: 113, w: 498, h: 216 },
+  "object-ball": { x: 527, y: 461, w: 113, h: 113 },
+  "object-bottle": { x: 541, y: 542, w: 81, h: 145 },
+  "object-icecream": { x: 525, y: 358, w: 99, h: 238 },
+  "object-radio": { x: 523, y: 340, w: 124, h: 185 },
+  "object-sunflower": { x: 516, y: 318, w: 125, h: 186 },
+  "object-umbrella": { x: 546, y: 481, w: 62, h: 221 },
 };
 
 /** Cuánto se mueve el brote con cada sombrero de los complementos. */
 export const EXTRAS_SPROUT_AT: Readonly<Record<string, { x: number; y: number }>> = {
-  "beret": { x: 26.73, y: 1.28 },
-  "tophat": { x: -10, y: -7 },
-  "flowercrown": { x: 0, y: 56.78 },
+  "beret": { x: 16.61, y: 4.28 },
+  "tophat": { x: -14.2, y: -7.73 },
+  "flowercrown": { x: 0.0, y: 56.78 },
 };

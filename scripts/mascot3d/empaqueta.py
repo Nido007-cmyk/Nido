@@ -371,6 +371,13 @@ def main():
         if not (WHOLE[0] <= x and WHOLE[1] <= y and x + w <= WHOLE[0] + WHOLE[2] and y + h <= WHOLE[1] + WHOLE[2]):
             raise SystemExit(f"{n} se sale del NIDO pequeño: saldría cortado")
 
+    # Antes de escribir nada: si un sombrero tapa la cara, no se toca lo que ya hay en la app.
+    app = from_app()
+    middle = lambda b: (b[0] + b[2] / 2, b[1] + b[3] / 2)  # noqa: E731
+    # Los ojos y las cejas giran y crecen desde su centro: el del dibujo, sin su sombra.
+    eye_at, brow_at = ({s: middle(crop(half(load(n), s), 40, 0)[1]) for s in ("left", "right")} for n in ("eyes-amber", "brows"))
+    uncovered(pieces, app["faces"], eye_at, brow_at)
+
     layers, small, total = {}, {}, 0
 
     pack = {"format": "nido-mascot-extras", "version": 1, "layers": {}, "thumbs": {}, "avatar": {}, "sprout": {}, "scenes": {}}
@@ -416,11 +423,6 @@ def main():
     shadow_box = save("shadow", shadow, 1, 80, hi=soft(360, 692, 196, 24, 0.34, (38, 36, 28), size=S))
     small["glow"] = tiny(small_size(glow, SMALL))
 
-    app = from_app()
-    middle = lambda b: (b[0] + b[2] / 2, b[1] + b[3] / 2)  # noqa: E731
-    # Los ojos y las cejas giran y crecen desde su centro: el del dibujo, sin su sombra.
-    eye_at, brow_at = ({s: middle(crop(half(load(n), s), 40, 0)[1]) for s in ("left", "right")} for n in ("eyes-amber", "brows"))
-    uncovered(pieces, app["faces"], eye_at, brow_at)
 
     def dressed(outfit, hat="felt-cream", obj="none", face=app["faces"]["smile"], extra="none", body=True):
         """El orden de layersOf en src/mascot/look.ts."""
