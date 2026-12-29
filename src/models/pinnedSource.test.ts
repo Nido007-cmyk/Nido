@@ -109,11 +109,9 @@ describe("catalog GGUF pinning (C/F2)", () => {
     "gemma-4-e2b-it-q4_0",
     // 0.1.159: el LFM3 para portugués de Brasil (sin firmar hasta la casa).
     "lfm3-1.7b-br-q4km",
-    // 2026-12-29: el LFM3 en todos sus idiomas (sin firmar hasta la casa).
-    "lfm3-1.7b-q4km",
   ];
 
-  it("census: the derived GGUF set is exactly today's thirteen models", () => {
+  it("census: the derived GGUF set is exactly today's twelve models", () => {
     expect(GGUF_ASSETS.map((a) => a.id).sort()).toEqual([...EXPECTED_GGUF_IDS].sort());
     for (const asset of GGUF_ASSETS) {
       expect(asset.filename.endsWith(".gguf"), `${asset.id}: not a GGUF file`).toBe(true);
