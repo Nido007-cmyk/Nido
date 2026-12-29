@@ -1,4 +1,4 @@
-# ideas3-papel
+# c4-mios
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,6 +165,12 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+TAM=[int(v) for v in re.findall(r'(\d+)x(\d+)',sh('wm','size'))[-1]]; print('pantalla',TAM)
+def desliza(y1,y2,x=None,ms=350,e=1.2):
+    # En pantallas bajas la barra de abajo no arrastra: se empieza por encima de ella.
+    k=TAM[1]/1920; a,b=int(y1*k),int(y2*k)
+    if a>TAM[1]*.72: d=a-int(TAM[1]*.72); a-=d; b=max(int(TAM[1]*.14),b-d)
+    sh('input','swipe',str(TAM[0]//2),str(a),str(TAM[0]//2),str(b),str(ms)); time.sleep(e)
 W=dict(lang='Español',go='Continuar',dl='Empezar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar')
 def todo(ancho=150,hasta=1900): return textos(desde=0,hasta=hasta,ancho=ancho)
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
@@ -173,14 +179,14 @@ for q in('POST_NOTIFICATIONS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','R
 sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
 for q in('Allow','Permitir','Open NIDO','Abrir NIDO','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
 time.sleep(2); foto('p0'); print(todo(80))
-for _ in range(3):
+for _ in range(6):
     if toca(W['lang'],True,calla=True,espera=2.5): break
     desliza(1500,600)
 arriba(3); desliza(1500,600)
 for _ in range(4):
     if toca(W['go'],calla=True,espera=2.5): break
     desliza(1500,600)
-foto('p1'); print(todo(80)); desliza(1500,600); t0=time.time()
+foto('p1'); print(todo(80)); desliza(1500,600); assert busca(W['dl'],True) or busca('descarga',True) or busca(W['done']), 'no se pasó de la primera pantalla'; t0=time.time()
 B=[x for x in dump() if x['c'] and re.search('(?i)descarga|download',x['t'])]; print([x['t'] for x in B]); 
 if B: pulsa(*centro(B[-1]['b']),e=5)
 while time.time()-t0<1000:
@@ -204,84 +210,34 @@ S=[x for x in F if x['c']] or F
 if S and not S[0]['ck']:
     pulsa(*centro(S[0]['b']),e=2); print([x['t'][:80] for x in dump() if x['c'] and x['t']][-6:]); si()
 print([(x['t'][:60],x['ck']) for x in dump() if 'capturas' in x['t'].lower()]); foto('cap'); toca('Chat',espera=2)
-for _ in range(3): atras(.8)
+
+sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(3)
 vuelve(); time.sleep(2)
-for q in("No mostrar más",'Cerrar','Ahora no','Entendido'): toca(q,calla=True,espera=1)
-toca('Ajustes',espera=3)
-if escribe('capturas'): sh('input','keyevent','111'); time.sleep(1.5)
-for _ in range(9):
-    F=[x for x in dump() if 'capturas de pantalla' in x['t'].lower() and x['b'][3]<1450]
-    if F: break
-    sh('input','swipe','360','1100','360','600','400'); time.sleep(1.2)
-print([(x['t'][:60],x['c'],x['ck'],x['b']) for x in F])
-S=[x for x in F if x['c']] or F
-if S and not S[0]['ck']:
-    pulsa(*centro(S[0]['b']),e=2); print([x['t'][:80] for x in dump() if x['c'] and x['t']][-6:]); si()
-print([(x['t'][:60],x['ck']) for x in dump() if 'capturas' in x['t'].lower()]); foto('cap'); toca('Chat',espera=2)
-for _ in range(3): atras(.8)
-vuelve(); time.sleep(2)
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
-def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
-F='/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf'; FB='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
-def carta(nombre,lineas,gira=1.2):
-    im=Image.new('RGB',(1700,2200),(250,248,243)); d=ImageDraw.Draw(im); y=170
-    for l in lineas:
-        g=l.startswith('#'); t=l.lstrip('#'); f=ImageFont.truetype(FB if g else F,50 if g else 38); d.text((150,y),t,fill=(30,30,34),font=f); y+=88 if g else 64
-    im=im.rotate(gira,fillcolor=(120,96,72),expand=True,resample=Image.BICUBIC); im.save(f'/tmp/{nombre}.jpg',quality=88); subprocess.run(['adb','push',f'/tmp/{nombre}.jpg',f'/sdcard/Download/{nombre}.jpg'],capture_output=True)
-carta('desalojo',['#FIVE DAY NOTICE TO PAY OR QUIT','','Date: December 27, 2026','To: Tenant, 114 E. Example St, Tucson AZ','','You owe rent in the amount of $1,150.00 and late','charges of $75.00.','','You must pay the total of $1,225.00 within 5 days of','the date of this notice or vacate the property.','','If you do not pay or move out, the landlord may file','an eviction case in Justice Court.','','Landlord: Desert Rentals LLC','Phone: (520) 555-0117'])
-carta('luz',['#DESERT ELECTRIC COMPANY','','Statement date 12/18/2026','Account number 4418 220 1190','','Previous balance $96.40','Payment received -$96.40','New charges $142.75','','#AMOUNT DUE $142.75','#Due date 01/18/2027','','A late fee of $5.00 applies if payment is not','received by the due date.','Please return this portion with your payment.','','Questions? Call 1-800-555-0142'],-.8)
-carta('cita',['#CLÍNICA SANTA ROSA','','Fecha: 28 de diciembre de 2026','Estimado paciente:','','Su cita con la Dra. Molina es el 12 de enero a las','10:30 a. m.','','Debe traer su identificación y su tarjeta del seguro.','Si no puede asistir, llame al (520) 555-0190 con','24 horas de anticipación.'],.6)
-sh('content','call','--uri','content://media','--method','scan_volume','--arg','external_primary')
-sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(4)
-vuelve(); time.sleep(3)
-for q in("No mostrar más",'Cerrar','Ahora no','Entendido'): toca(q,calla=True,espera=1)
-print('chat:',todo(60)[:12]); foto('00-chat')
-toca('Historial de chats y atajos',espera=2.5); foto('01-menu'); toca('Explícame un papel',espera=3); foto('02-inicio'); print(todo(120))
+def todo(ancho=150): return textos(desde=0,hasta=1560,ancho=ancho)
 def baja(y1=1250,y2=450,e=1.4): sh('input','swipe','360',str(y1),'360',str(y2),'500'); time.sleep(e)
-def fichero(n):
-    N=[x for x in dump() if n in x['t'].lower() and not re.match(r'(?i)(preview|vista previa|previsual)',x['t'])]
-    if not N: return False
-    pulsa(*centro(N[0]['b']),e=2); return True
-def elige(n):
-    toca('Elegir fotos o un PDF',espera=4)
-    if not fichero(n):
-        for q in ('Mostrar raíces','Show roots'): toca(q,espera=1.5,calla=True)
-        for q in ('Descargas','Downloads'): toca(q,espera=3,calla=True)
-        if not fichero(n): foto('x-selector'); print('selector:',todo(60))
-    for q in ('Seleccionar','SELECCIONAR','Abrir','ABRIR','Select'): 
-        if toca(q,calla=True,espera=1): break
-    t0=time.time()
-    while time.time()-t0<60:
-        d=dump()
-        if any(x['t'].startswith('Leyendo') for x in d): foto('03-leyendo') if time.time()-t0<3 else None; time.sleep(1); continue
-        if any(x['t'].startswith(('Parece','No se lee','Esto es lo que')) for x in d): break
-        time.sleep(1)
-    print('leído en',round(time.time()-t0),'s')
-def pasea(pre,n=6):
-    for k in range(n): foto(f'{pre}-{k}'); print('  ',todo(200)); baja()
-for i,n in enumerate(('desalojo','luz','cita')):
-    print('==',n); elige(n); pasea(f'1{i}-{n}',5)
-    if n=='luz':
-        for _ in range(8): sh('input','swipe','360','500','360','1300','200')
-        time.sleep(1)
-        for _ in range(4):
-            if busca('Recordármelo'): break
-            baja(1100,800)
-        toca('Recordármelo',espera=2); foto('20-aviso'); print(todo(100)); toca('El día antes',True,espera=1.2); foto('21-puesto'); print(todo(120)[-6:])
-    for _ in range(12):
-        if busca('Explicar otro papel'): break
-        baja()
-    if 1: toca('Explicar otro papel',espera=2)
-elige('desalojo')
-for _ in range(8):
-    if busca('Explicar con palabras sencillas'): break
-    baja()
-t0=time.time(); toca('Explicar con palabras sencillas',espera=2); foto('40-escribiendo')
-while time.time()-t0<240:
-    T=[x['t'] for x in dump()]
-    if T and not any('Parar' in x or x.startswith(('NIDO está','Escribiendo','Leyendo')) for x in T): break
-    time.sleep(2)
-print('modelo:',round(time.time()-t0),'s'); foto('41-explicado'); print(todo(700)); baja(1100,700); foto('42-explicado')
+def menu(q):
+    toca('Historial de chats y atajos',espera=2) or toca('Abrir el menú',espera=2)
+    for _ in range(3):
+        if toca(q,True,calla=True,espera=3): return True
+        sh('input','swipe','200','1100','200','600','400'); time.sleep(1)
+toca('Chat',calla=True,espera=2)
+print('menú',menu('Los míos')); foto('30-los-mios'); print(todo())
+toca('Mi ficha',espera=2); foto('31-ficha'); print(todo())
+E=[x for x in dump() if x['cls']=='EditText']
+for campo,texto in zip(E,['Rosa Example','Penicilina','Metformina 500 mg','Diabetes']):
+    sh('input','tap',*map(str,centro(campo['b']))); time.sleep(.8); sh('input','text',texto.replace(' ','%s')); time.sleep(.8); sh('input','keyevent','111'); time.sleep(.6)
+foto('32-ficha-llena'); baja(); foto('33-ficha-abajo'); print(todo())
+for q in('Enseñar mi ficha','sin desbloquear'):
+    if toca(q,True,calla=True,espera=1.5): break
+foto('34-ficha-a-la-vista'); baja(); toca('Guardar',espera=2); foto('35-guardada'); print(todo(80)[:12])
+toca('El plan',True,espera=2) or toca('Plan',True,espera=2); foto('36-plan'); print(todo()); atras(1.5)
+toca('mochila',True,espera=2); foto('37-mochila'); print(todo())
+for q in('Empezar con lo básico','básico','Añadir lo básico'):
+    if toca(q,True,calla=True,espera=2): break
+foto('38-mochila-basica'); print(todo()); atras(1.5)
+toca('Estoy bien',True,espera=2); foto('39-estoy-bien'); print(todo()); atras(1.5); atras(1.5)
+toca('Emergencia',espera=3); foto('40-emergencia'); print(todo(60)[:10])
+errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 3000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ideas3-papel')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c4-mios')" 2>&1 | tail -3
