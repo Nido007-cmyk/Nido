@@ -39,6 +39,7 @@ const HUMAN = /^(?:querer|amar|adorar|extrañar|echar|esperar|llamar|ver|recoger
 const THING_TOO = /^(?:esperar|ver|recoger|necesitar|buscar|cubrir|llevar|conocer|entender|recordar|cuidar)$/u;
 /** Lo que hace una persona, no una cosa: «me duele» se queda. */
 const DEED = /^(?:prestar|llamar|dar|decir|regalar|mandar|enviar|pedir|contar|ayudar|invitar|contestar|responder|escribir|esperar|traer|llevar|devolver|pagar|deber|enseñar|comprar|dejar|cobrar|prometer|hablar|avisar|recomendar|explicar|cuidar|visitar|apoyar|perdonar|mentir|gritar|ofrecer)$/u;
+const CHOSE = /^(?:comprar|pedir|dejar|olvidar|elegir|vender|mandar|enviar|traer|preparar|escribir|perder|hacer|encargar|recomendar|querer|guardar|prestar|regalar|pintar)$/u;
 const FIRST = new Set(["pres", "pret", "fut", "impf", "cond"]);
 const isFirst = (v: string): string | null => {
   const f = readVerb(v, "es");
@@ -142,6 +143,16 @@ function reader(text: string, reply = false, earlier = ""): string | null {
     const f = readVerb(v, "es").find((x) => x.person === 2);
     return f ? `${c}${mid}${conjugate(f.inf, f.tense, 1, "es")}` : all;
   });
+  // «la cama que compró» → «que compraste», si no se dice quién la compró.
+  if (!SOMEONE.test(t)) t = t.replace(/(?<!\p{L})((?:el|la|los|las|un|una)\s+\p{L}+\s+que\s+)(\p{L}+)(?!\p{L})(?!\s+(?:el|la|los|las|un|una|mis?|tus?|sus?|nuestr[oa]s?|\p{Lu}\p{Ll}+)(?!\p{L}))/gu, (all, head: string, v: string) => {
+    const f = readVerb(v, "es").find((x) => x.person === 2 && x.tense === "pret");
+    return f && CHOSE.test(f.inf) ? `${head}${conjugate(f.inf, "pret", 1, "es")}` : all;
+  });
+  // «estoy orgulloso de ti porque terminó la prepa»: ¿terminó quién?
+  if (/(?<!\p{L})(?:contigo|ti)(?!\p{L})/iu.test(t)) {
+    const why = /(?<!\p{L})(?:porque|ya que|desde que|cuando)\s+(?:(?:no|ya|lo|la|le)\s+)*(\p{L}+)(?!\p{L})/iu.exec(t)?.[1];
+    if (why && readVerb(why, "es").some((f) => f.person === 2 && FIRST.has(f.tense)) && !isFirst(why)) return null;
+  }
   // «mi mamá quiere que venga el domingo»: quien viene es quien lee.
   t = t.replace(/(?<!\p{L})((?:quiere|quieren|pide|piden|pidió|dice|dicen|dijo|necesita|necesitan|espera|esperan)\s+que\s+(?:no\s+|ya\s+no\s+)?)((?:(?:se|me|nos|lo|la|los|las|le|les)\s+){0,2})(\p{L}+)(?!\p{L})/giu, (all, head: string, clitics: string, v: string) => {
     const f = readVerb(v, "es").find((x) => x.person === 2 && (x.tense === "subj" || x.tense === "subjImpf"));

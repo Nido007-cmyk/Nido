@@ -14,6 +14,7 @@
  */
 import { attachEs, conjugate, readVerb } from "../../lang/persons";
 import { readOrder } from "./quote";
+import { genderWord, toPlural, toTu } from "./turn";
 
 type To = { tense: "pres" | "pret" | "fut" | "impf" } | { person: number; poss: [string, string]; me: string; name: string };
 
@@ -116,6 +117,8 @@ function toUsted(text: string): string | null {
 
 export function rewriteAnswer(query: string): string | null {
   const q = query.trim().replace(/\s+/g, " ");
+  const pair = genderWord(q);
+  if (pair) return pair;
   const of = TENSE_OF.exec(q);
   if (of) return rewriteAnswer(`Pasa al ${of[1]}: «${of[2]}»`);
   const m = ASK.exec(q);
@@ -126,6 +129,11 @@ export function rewriteAnswer(query: string): string | null {
     const u = toUsted(m[2]!.trim());
     return u && (/[.!?]$/.test(u) ? u : `${u}.`);
   }
+  if (/^(?:de\s+[«"“]?usted[»"”]?\s+)?a\s+[«"“]?t[uú][»"”]?$/iu.test(how) && (/(?<!\p{L})(?:usted|sus?|le)(?!\p{L})/iu.test(s) || readOrder(s.split(/[\s,]/)[0]!)?.usted)) {
+    const u = toTu(m[2]!.trim());
+    return u && (/[.!?]$/.test(u) ? u : `${u}.`);
+  }
+  if (/^(?:al?|en)\s+plural$/iu.test(how)) return /[¿?¡!]/.test(s) ? null : toPlural(s);
   if (s.split(/\s+/).length > 30 || /[¿?¡!]/.test(s)) return null;
   const found = verbs(s);
   if (!found || found.length === 0) return null;
@@ -151,6 +159,8 @@ export function rewriteAnswer(query: string): string | null {
   const main = found[0]!.person;
   const from = p[1] ? PERSONS[p[1].toLowerCase()]! : main === 2 && /(?<!\p{L})usted(?!\p{L})/iu.test(s) ? PERSONS.usted! : main === 5 && /(?<!\p{L})ustedes(?!\p{L})/iu.test(s) ? PERSONS.ustedes! : Object.values(PERSONS).find((x) => x.person === main)!;
   if (!from || from.person === goal.person) return null;
+  // «Mi hermana viene el lunes» a tú: quien viene es ella.
+  if (!p[1] && (from.person === 2 || from.person === 5) && /^(?:(?:el|la|los|las|mis?|tus?|sus?|un|una|unos|unas|nuestr[oa]s?)\s+\p{Ll}+|\p{Lu}\p{Ll}+\s+(?:y\s+\p{Lu}\p{Ll}+\s+)?(?:(?:no|ya|se|le|lo|la|me)\s+)*\p{Ll}+)/iu.test(s) && DET.test(`${/^\p{L}+/u.exec(s)![0]} `)) return null;
   let out = apply(s, found, (f) => (f.person === from.person ? conjugate(f.inf, f.tense as "pres", goal.person, "es") : f.word));
   if (!out) return null;
   // Los posesivos y los «me» de quien habla cambian con él.

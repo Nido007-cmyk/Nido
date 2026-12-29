@@ -203,6 +203,26 @@ it("con las frases de la medida, lo que se contesta sin modelo está bien", () =
   expect(CHAT_CASES.filter((c) => c.lang === "es" && said(c.ask)).length).toBeGreaterThanOrEqual(18);
 });
 
+it.each([
+  ["Pasa esta frase a tú: «¿Podría decirme dónde vive usted?»", "¿Podrías decirme dónde vives?"],
+  ["Pasa a tú: «Siéntese y dígame su nombre».", "Siéntate y dime tu nombre."],
+  ["Pasa a tú: «No se preocupe, yo le ayudo».", "No te preocupes, yo te ayudo."],
+  ["Pasa a tú: «El banco le espera mañana».", null],
+  ["Pasa a tú: «Mi hermana viene el lunes».", null],
+  ["Pon en plural: «El joven estudió para el examen».", "Los jóvenes estudiaron para el examen."],
+  ["Pon en plural: «Un lápiz rojo cuesta dos pesos».", "Unos lápices rojos cuestan dos pesos."],
+  ["Pon en plural: «El perro ladra y el gato duerme».", null],
+  ["¿Cuál es el femenino de «toro»?", "El femenino de «toro» es «vaca»."],
+  ["Trabajo de 12 de la noche a 8 de la mañana. ¿Cuántas horas trabajo?", "Son 8 horas."],
+  ["Si hoy es lunes, ¿qué día será en 10 días?", "Será jueves."],
+  ["Hoy es 28 de abril y la fiesta es en tres días. ¿Qué fecha es la fiesta?", "El 1 de mayo."],
+  ["Hoy es 27 de febrero y la fiesta es en tres días. ¿Qué fecha es la fiesta?", null],
+  ["Debo 600 dólares y pago 100 al mes. ¿En cuántos meses termino?", "En 6 meses: 600 ÷ 100."],
+  ["La caja trae 30 pastillas y tomo dos al día. ¿Para cuántos días alcanza?", null],
+  ["Escribe un mensaje a mi hermano: ya llegó la cama que compró.", "Hola, hermano. Ya llegó la cama que compraste."],
+  ["Escribe un mensaje a mi hijo: estoy orgulloso de él porque terminó la prepa.", null],
+])("%s", (q, a) => expect(said(q)).toBe(a));
+
 it("si hay dos lecturas, calla", () => {
   expect(tellBack("Le dije a mi mamá que no iba a ir", "es")).toBeNull();
   expect(tellBack("Busco casa y trabajo en Nogales", "es")).toBeNull();
