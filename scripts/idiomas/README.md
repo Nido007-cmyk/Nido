@@ -35,7 +35,7 @@ quien siga por aquí, que escriba otro.
 
 | Modelo | antes | ahora |
 |---|---|---|
-| Qwen2.5 1.5B (el de serie) | 55 | 77 |
+| Qwen2.5 1.5B (el de serie) | 55 | 75 a 77 |
 | Qwen2.5 0.5B | 35 | 66 |
 | Gemma 4 E2B, 2.8 GB | | 84 |
 | SmolLM3 3B, 1.9 GB (no está en el catálogo) | | 86 |
@@ -45,9 +45,9 @@ quien siga por aquí, que escriba otro.
 
 «Antes» es la app con los ejemplos y sin `src/agent/told`. «Ahora», con las
 reglas, que contestan 40 de las 99 y aciertan 38. La del 1.5B lleva también la
-nota de `ownWords.ts` solo en las preguntas; con ella en todo son 73, y sin ella,
-75. Dos intentos por frase; menos
-de unos 8 puntos puede ser azar. En las 100 del segundo examen: SmolLM3, 79;
+nota de `ownWords.ts` solo en las preguntas; con ella en todo son 73, y sin ella, 75.
+Dónde ponerla se eligió después de ver este examen, así que la cifra limpia es
+75. Dos intentos por frase; menos de unos 8 puntos puede ser azar. En las 100 del segundo examen: SmolLM3, 79;
 Gemma 4, 88; LFM3 BR, 82; Qwen2.5 1.5B, de 55 a 80; Qwen3.5, 73; MiniCPM5, 73.
 
 Qué lo subió:
