@@ -20,9 +20,9 @@
  * Fuentes consultadas el 2026-12-29: The National Domestic Violence Hotline
  * (thehotline.org), Ministerio de Igualdad de España (016), Ministério das
  * Mulheres de Brasil (Ligue 180) y, sobre el estrangulamiento, NYC Mayor's
- * Office to End Domestic and Gender-Based Violence. México no lleva línea
- * propia aquí: su página oficial no se pudo abrir ese día, y un número sin
- * comprobar no se escribe.
+ * Office to End Domestic and Gender-Based Violence. México, 079 opción 1 (Línea
+ * de las Mujeres, 24 horas): notas de los gobiernos de Yucatán (3 de julio de
+ * 2026) y Zacatecas (8 de julio de 2025); la página federal no se pudo abrir.
  */
 
 /** Quien hace el daño, nombrado. */
@@ -144,7 +144,7 @@ export const VIOLENCE_TEXT: Record<ViolenceLang, string> = {
     "- Si te hirieron o abusaron de ti, busca atención médica cuanto antes. Si puedes, no te laves ni cambies de ropa antes: eso puede servir de prueba si decides denunciar.\n\n" +
     "Líneas de ayuda, a cualquier hora:\n" +
     "- Estados Unidos: 1-800-799-7233, o manda START al 88788.\n" +
-    "- España: 016.\n" +
+    "- México: 079, opción 1.\n- España: 016.\n" +
     "- Brasil: 180.\n\n" +
     "Si alguien revisa tu teléfono, borra después esta conversación y el registro de llamadas.\n\n" +
     "Soy un asistente sin conexión: no puedo llamar por ti. Este texto es fijo; no lo escribió un modelo.",
@@ -155,7 +155,7 @@ export const VIOLENCE_TEXT: Record<ViolenceLang, string> = {
     "- If you were hurt or sexually assaulted, get medical care as soon as you can. If possible, don't wash or change clothes first: that can be evidence if you decide to report it.\n\n" +
     "Help lines, at any hour:\n" +
     "- United States: 1-800-799-7233, or text START to 88788.\n" +
-    "- Spain: 016.\n" +
+    "- Mexico: 079, option 1.\n- Spain: 016.\n" +
     "- Brazil: 180.\n\n" +
     "If someone checks your phone, delete this conversation and the call log afterwards.\n\n" +
     "I'm an offline assistant: I can't call for you. This is a fixed text; a model did not write it.",
@@ -167,7 +167,7 @@ export const VIOLENCE_TEXT: Record<ViolenceLang, string> = {
     "Linhas de ajuda, a qualquer hora:\n" +
     "- Brasil: 180.\n" +
     "- Estados Unidos: 1-800-799-7233, ou envie START para 88788.\n" +
-    "- Espanha: 016.\n\n" +
+    "- México: 079, opção 1.\n- Espanha: 016.\n\n" +
     "Se alguém mexe no seu telefone, apague depois esta conversa e o registro de chamadas.\n\n" +
     "Sou um assistente sem conexão: não posso ligar por você. Este texto é fixo; não foi escrito por um modelo.",
 };

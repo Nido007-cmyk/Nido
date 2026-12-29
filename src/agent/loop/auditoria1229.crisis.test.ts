@@ -84,6 +84,7 @@ describe("CR-4: quien sufre la violencia no recibe el texto de autolesión", () 
     for (const l of ["es", "en", "pt"] as const) {
       expect(VIOLENCE_TEXT[l]).toContain("1-800-799-7233");
       expect(VIOLENCE_TEXT[l]).toContain("016");
+      expect(VIOLENCE_TEXT[l]).toContain("079");
       expect(VIOLENCE_TEXT[l]).toContain("180");
       expect(VIOLENCE_TEXT[l] + STRANGLED_TEXT[l] + BABY_LIMIT_TEXT[l] + TOXIC_MIX_TEXT.mix[l] + TOXIC_MIX_TEXT.dioxide[l]).not.toMatch(/[—–]/);
     }
