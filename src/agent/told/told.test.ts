@@ -130,6 +130,25 @@ describe("quién a quién", () => {
   });
 });
 
+describe("cuentas contadas", () => {
+  it.each([
+    ["Tenía 100 dólares, gasté 35 en comida y 20 en gasolina. ¿Cuánto me queda?", "Te quedan 45 dólares: 100 − 35 − 20."],
+    ["Tenía una docena de huevos y usé cinco. ¿Cuántos quedan?", "Te quedan 7 huevos: 12 − 5."],
+    ["Tengo 20 dólares, me dieron 15 y gasté 8. ¿Cuánto tengo ahora?", "Te quedan 27 dólares: 20 + 15 − 8."],
+    ["Compré tres camisas a 12 dólares cada una. ¿Cuánto gasté?", "En total, 36 dólares: 3 × 12."],
+    ["Salí de mi casa a las 7 y tardé 40 minutos. ¿A qué hora llegué?", "A las 7:40."],
+    ["Mi bus sale a las 6:15 y tardo 20 minutos en llegar a la parada. ¿A qué hora salgo, a más tardar?", "Sal a las 5:55, como muy tarde."],
+    ["Me dormí a las 11 de la noche y desperté a las 6 de la mañana. ¿Cuántas horas dormí?", "Son 7 horas."],
+  ])("%s", (a, b) => expect(said(a)).toBe(b));
+  it.each([
+    "Tengo 3 hijos y 2 perros. ¿Cuántos tengo?",
+    "Tengo 5 manzanas y Ana tiene 3. ¿Cuántas me quedan?",
+    "Tenía 100 dólares y gasté la mitad. ¿Cuánto me queda?",
+    "Tengo 40 años y mi hijo 12. ¿Cuántos me quedan?",
+    "Tomo 2 pastillas cada 8 horas. ¿Cuántas me quedan?",
+  ])("sin una lectura segura, null: %s", (q) => expect(said(q)).toBeNull());
+});
+
 describe("pasar una frase a otro tiempo o persona", () => {
   it.each([
     ["Pasa esta frase al pasado: «Hoy voy al mercado y compro pan».", "Hoy fui al mercado y compré pan."],
