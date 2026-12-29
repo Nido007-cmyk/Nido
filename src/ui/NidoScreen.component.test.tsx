@@ -19,7 +19,7 @@
 // negociar) viven en los tests de src/p2p/ y no se duplican aquí.
 import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import React from "react";
-import { act, render, screen, fireEvent } from "@testing-library/react-native";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
 jest.mock("./theme", () => ({
@@ -333,6 +333,21 @@ describe("NidoScreen · fila del contacto emparejado (defecto UI 0.1.147)", () =
     expect(await screen.findByLabelText(/Ana, nido\.online/)).toBeTruthy();
     expect(screen.queryByText("nido.linkStopped") ?? screen.queryByText("nido.linkActive")).toBeTruthy();
   });
+
+  it("29 dic: «esperando confirmación» se retira solo cuando el mensaje llega", async () => {
+    mockContacts = [{ pkHex: "aabbccdd", name: "Ana", verified: true }];
+    setConnectedPeers(["aabbccdd"]);
+    mockConversation = [{ id: "m0", dir: "out", type: "chat", text: "antes", ts: 1, status: "delivered" }];
+    await render(<NidoScreen onClose={() => {}} />);
+    await fireEvent.press(await screen.findByLabelText(/Ana, nido\.online/));
+    await fireEvent.changeText(await screen.findByPlaceholderText("nido.messagePlaceholder"), "hola");
+    mockConversation = [...mockConversation, { id: "m1", dir: "out", type: "chat", text: "hola", ts: 2, status: "sent" }];
+    await fireEvent.press(screen.getByLabelText("nido.sendMessage"));
+    expect(await screen.findByText("nido.sentNotice")).toBeTruthy();
+    mockConversation = mockConversation.map((m) => ({ ...m, status: "delivered" }));
+    await waitFor(() => expect(screen.queryByText("nido.sentNotice")).toBeNull(), { timeout: 6000 });
+    mockConversation = [];
+  }, 12000);
 
   it("A1 · sin verificar y fuera de alcance: la etiqueta anuncia nombre, fuera de alcance y sin verificar", async () => {
     mockContacts = [{ pkHex: "aabbccdd", name: "Ana", verified: false }];

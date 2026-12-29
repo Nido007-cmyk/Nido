@@ -419,7 +419,7 @@ describe("G-M1-R1 — «¿cuál es el nombre de mi X?» entra en la ruta de nomb
 
   it("variantes reales: fusionada, dictada sin signos y con cortesía", () => {
     expect(answerMemoryQuery("¿cuál es el nombre de mima?", CARD, "es")).toBe("Tu mamá se llama Ana.");
-    expect(answerMemoryQuery("cual es el nombre de mi mama", CARD, "es")).toBe("Tu mama se llama Ana.");
+    expect(answerMemoryQuery("cual es el nombre de mi mama", CARD, "es")).toBe("Tu mamá se llama Ana.");
     expect(answerMemoryQuery("¿cuál es el nombre de mi mamá, por favor?", CARD, "es")).toBe("Tu mamá se llama Ana.");
   });
 
@@ -636,7 +636,7 @@ describe("ADV-F-C2 — el posesivo pt sale de la ficha servida, no de la pregunt
   const onlyGrandpa: MemoryQueryData = { facts: [], people: [{ name: "José", relationship: "avô" }] };
 
   it("asiento de la ficha: «minha avo» sin acento sirve el posesivo del abuelo", () => {
-    expect(answerMemoryQuery("como se chama minha avo?", onlyGrandpa, "pt")).toBe("Seu avo se chama José.");
+    expect(answerMemoryQuery("como se chama minha avo?", onlyGrandpa, "pt")).toBe("Seu avô se chama José.");
     const both: MemoryQueryData = {
       facts: [],
       people: [
@@ -644,9 +644,9 @@ describe("ADV-F-C2 — el posesivo pt sale de la ficha servida, no de la pregunt
         { name: "María", relationship: "avó" },
       ],
     };
-    expect(answerMemoryQuery("como se chama minha avo?", both, "pt")).toBe("Seu avo se chama José.");
+    expect(answerMemoryQuery("como se chama minha avo?", both, "pt")).toBe("Seu avô se chama José.");
     const onlyGrandma: MemoryQueryData = { facts: [], people: [{ name: "María", relationship: "avó" }] };
-    expect(answerMemoryQuery("como se chama minha avo?", onlyGrandma, "pt")).toBe("Sua avo se chama María.");
+    expect(answerMemoryQuery("como se chama minha avo?", onlyGrandma, "pt")).toBe("Sua avó se chama María.");
   });
 
   it("asiento del hecho: la palabra del hecho, con su acento, manda", () => {
@@ -654,7 +654,7 @@ describe("ADV-F-C2 — el posesivo pt sale de la ficha servida, no de la pregunt
       facts: [{ content: "meu avô se chama José", category: "general" }],
       people: [],
     };
-    expect(answerMemoryQuery("como se chama minha avo?", fact, "pt")).toBe("Seu avo se chama José.");
+    expect(answerMemoryQuery("como se chama minha avo?", fact, "pt")).toBe("Seu avô se chama José.");
   });
 
   it("suelo: la forma acentuada queda idéntica, y la ficha sin acento conserva el suelo de B9", () => {
