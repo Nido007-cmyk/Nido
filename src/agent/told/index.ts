@@ -15,20 +15,31 @@
  * Lo que no se sabe leer entero va al modelo, como siempre.
  */
 import type { InstantHit, Lang } from "../instant/text";
+import { extractContactAction } from "../loop/contactRouter";
+import { extractToolAction } from "../loop/toolRouter";
 import { turnLanguage } from "../../rag/pure";
 import { composeMessage, tonedAsk } from "./message";
+import { composeOther } from "./messageOther";
 import { rewriteAnswer } from "./rewrite";
 import { toldHint, whoAnswer } from "./who";
 
 export { fixPersons } from "./fix";
 
+/** «escribe un mensaje pa mi novia q la extraño». */
+const spelled = (s: string): string =>
+  s.replace(/(?<![\p{L}\d])(q|k|pa|xq|pq|xfa|tb|tmb)(?![\p{L}\d.])/gu, (x) => ({ q: "que", k: "que", pa: "para", xq: "porque", pq: "porque", xfa: "por favor", tb: "también", tmb: "también" })[x]!);
+
 export function toldAnswer(query: string, uiLang: Lang): InstantHit | null {
-  const q = (query ?? "").trim();
+  const q = spelled((query ?? "").trim());
   if (!q || q.length > 500 || q.includes("\n")) return null;
   const lang = turnLanguage(q) ?? uiLang;
-  if (lang === "es") {
+  if (lang !== "es") {
+    const message = composeOther(q, lang);
+    if (message && !extractContactAction(q) && !extractToolAction(q, new Date(), { peek: true })) return { kind: "message", lang, text: message };
+  } else {
+    // «Manda un SMS a Ana…», «guarda una nota»: eso es una orden, y tiene su sitio.
     const message = composeMessage(q);
-    if (message) return { kind: "message", lang, text: message };
+    if (message && !extractContactAction(q) && !extractToolAction(q, new Date(), { peek: true })) return { kind: "message", lang, text: message };
     const said = rewriteAnswer(q);
     if (said) return { kind: "rewrite", lang, text: said };
   }

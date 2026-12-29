@@ -44,7 +44,7 @@ const SKIP_ES = new Set("ser estar haber tener ir poder querer deber hacer decir
 const lemmas = (s: string): Set<string> => new Set(wordsOf(s).flatMap((w) => readVerb(w, "es").concat(readVerb(w.replace(/(?:me|te|se|lo|la|le|nos|los|las|les)$/u, ""), "es")).map((f) => f.inf).concat(readVerb(w, "es").length === 0 && /[aei]r$/.test(w) ? [w] : [])));
 const FUNCTION_ES = new Set("a al de del en el la los las lo le les un una unos unas y o que qué quien quién quienes quiénes cuando cuándo donde dónde como cómo cuanto cuánto cuantos cuántos cuanta cuánta cuantas cuántas cual cuál por para con sin se me te nos mi mis tu tus su sus es son fue era está estaba ha he han no yo tú él ella ahora entonces hora día sí ya exactamente hoy ayer".split(" "));
 
-const PERSON_THERE = /(?<!\p{L})(?:mis?|el|la|un|una)\s+\p{L}+|(?<!^)(?<![.»]\s)\p{Lu}\p{Ll}+/u;
+const PERSON_THERE = /(?<!\p{L})(?:[Mm]is?|[Ee]l|[Ll]a|al|un|una)\s+\p{L}+|(?<!^)(?<![.»]\s)\p{Lu}\p{Ll}+/u;
 /** ¿Dice lo contado lo que se pregunta? */
 const ANSWERED: Array<[RegExp, RegExp]> = [
   [/^¿?(?:a |con |de |para |por )?qui[eé]n(?:es)?(?!\p{L})/iu, PERSON_THERE],
@@ -117,6 +117,9 @@ export function whoAnswer(query: string, lang: PersonLang): string | null {
     }
     return null;
   }
+  // «¿Quién es más alto?»: la comparación ya está dicha entera.
+  const than = /^¿?qui[eé]n\s+(?:es|era|está|corre|trabaja|gana|come|habla)\s+(?:el\s+|la\s+)?((?:más|menos)\s+\p{L}+|mayor|menor|mejor|peor)\??$/iu.exec(s.ask);
+  if (than && !/(?<!\p{L})(?:pero|y)(?!\p{L})/iu.test(s.told) && new RegExp(`(?<!\\p{L})${than[1]!.replace(/s$/u, "s?")}\\s+que(?!\\p{L})`, "iu").test(s.told)) return back;
   const kind = ANSWERED.find(([q]) => q.test(s.ask));
   if (!kind || !kind[1].test(s.told)) return null;
   // Los verbos de la pregunta tienen que ser de lo contado, y las demás palabras también.
@@ -132,7 +135,9 @@ export function whoAnswer(query: string, lang: PersonLang): string | null {
     if (same) {
       // «Luis invitó a Marta y Marta invitó a Jorge. ¿Quién invitó a Jorge?»: hay que elegir.
       if (!both && !SKIP_ES.has(same) && times(same) > 1) return null;
-      if (!SKIP_ES.has(same)) verb = true;
+      // «¿De quién es la casa?»: «casa» también es de «casar», y ahí es una cosa.
+      const thing = new RegExp(`(?<!\\p{L})(?:el|la|los|las|un|una|mis?|tus?|sus?|del|al|de)\\s+${x}(?!\\p{L})`, "iu").test(s.ask);
+      if (!SKIP_ES.has(same) && !thing) verb = true;
       continue;
     }
     if (!toldWords.has(bare(x))) return null;

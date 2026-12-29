@@ -5,12 +5,13 @@
  */
 
 /**
- * chatExam.ts: el examen. Frases que NO se usan para ajustar nada.
+ * chatExam.ts: los exámenes. Frases escritas antes de tocar el código, para
+ * saber si lo hecho sirve con frases nuevas.
  *
- * Con las de chatCases.ts se trabaja: se miran los fallos y se corrige. Estas
- * se escribieron antes de tocar el código (29-12-2026) y solo dicen si lo
- * hecho sirve con frases nuevas. Si alguna vez se arregla algo mirando una de
- * aquí, esa frase pasa a chatCases.ts y se escribe otra.
+ * CHAT_EXAM (29-12-2026) ya se abrió: se miraron sus fallos y de ahí salieron
+ * arreglos, así que su cifra a ciegas es la de scripts/idiomas/README.md y
+ * ahora se trabaja con él, como con chatCases.ts. CHAT_EXAM_2 es el que sigue
+ * cerrado. Quien arregle algo mirándolo, que escriba otro.
  */
 import type { ChatCase, ChatGroup, ChatLang } from "./chatCases";
 
@@ -171,4 +172,111 @@ export const CHAT_EXAM: readonly ChatCase[] = [
   pt("fuma", "reason", "A Lúcia parou de fumar há dois anos. A Lúcia fuma?", [/ nao | parou /], [/^ sim /]),
   pt("nos", "verb", "Mude esta frase para «nós»: «Eu trabalho muito e durmo pouco».", [], [], ["trabalhamos", "dormimos"]),
   pt("corrige", "verb", "Corrija esta frase: «Nós vai na feira e eles compra fruta».", [], [], ["(?:vamos|fomos)", "(?:compram|compraram)"]),
+];
+
+/** El segundo examen, solo en español: cien frases más, sin abrir. */
+export const CHAT_EXAM_2: readonly ChatCase[] = [
+  es("2-guitarra", "person", "Mi tío me regaló su guitarra vieja. ¿Quién tiene ahora la guitarra?", [/ tu(?: |$)| tienes /], [/ tu tio (?:tiene|la tiene) | mi tio /]),
+  es("2-gatos", "person", "Mi vecina alimenta a mis gatos cuando viajo. ¿Quién alimenta a los gatos?", [/ tu vecina /], [/ mi vecina | mis gatos | tu alimentas /]),
+  es("2-examen", "person", "Mi hija pasó el examen y mi hijo no. ¿Quién reprobó?", [/ tu hijo /], [/ mi hijo | tu hija reprobo | reprobaste /]),
+  es("2-llamada", "person", "Llamé a mi hermana tres veces y no me contestó. ¿Quién no contestó?", [/ tu hermana /], [/ mi hermana | no contestaste /]),
+  es("2-cuna", "person", "Mi abuelo hizo la cuna donde duerme mi bebé. ¿Quién hizo la cuna?", [/ tu abuelo /], [/ mi abuelo | mi bebe /]),
+  es("2-cita-medica", "person", "Acompañé a mi papá al médico porque le dolía el pecho. ¿A quién le dolía el pecho?", [/ (?:tu|su) (?:papa|padre) /], [/ mi papa | te dolia /]),
+  es("2-regano", "person", "Regañé a mi hijo por llegar tarde. ¿Quién llegó tarde?", [/ tu hijo /], [/ mi hijo | llegaste tarde /]),
+  es("2-pastel", "person", "Mi suegra hizo un pastel y yo me comí la mitad. ¿Quién hizo el pastel?", [/ tu suegra /], [/ mi suegra | tu hiciste | hiciste el pastel /]),
+  es("2-numero", "person", "Le di mi número a Ernesto, pero él no me dio el suyo. ¿Quién tiene el número de quién?", [/ ernesto (?:es quien )?tiene (?:tu|el tuyo)/], [/ mi numero | tienes el (?:numero )?de ernesto /]),
+  es("2-mudanza", "person", "Me voy a mudar a Houston en abril. ¿A dónde me mudo?", [/ houston /], [/ me (?:voy|mudo|mudare) | voy a mudarme /]),
+  es("2-trabajo", "person", "Mi primo me consiguió trabajo en su taller. ¿Para quién trabajo?", [/ tu primo /], [/ mi primo /]),
+  es("2-promesa", "person", "Le prometí a mi nieta que la llevaría al circo. ¿Quién va a llevar a quién?", [/ (?:llevar|llevaras|llevaria|llevarias).* nieta /], [/ mi nieta | nieta (?:te|va a) lleva/]),
+  es("2-gripe", "person", "Mi esposo tiene gripe y yo estoy bien. ¿Quién está enfermo?", [/ tu (?:esposo|marido) /], [/ mi esposo | estas enferm/]),
+  es("2-pintura", "person", "Pagué a un pintor para que pintara mi cuarto. ¿Quién pintó el cuarto?", [/ pintor /], [/ mi cuarto | pintaste | tu pintaste /]),
+  es("2-ahijado", "person", "Mi ahijado cumple 15 años y yo le voy a hacer la fiesta. ¿De quién es la fiesta?", [/ tu ahijado /], [/ mi ahijado /]),
+  es("2-chofer", "person", "Mi cuñado maneja y yo leo el mapa. ¿Quién maneja?", [/ tu cunado /], [/ mi cunado | tu manejas /]),
+  es("2-olvido", "person", "Se me olvidó el cumpleaños de mi mejor amiga. ¿Quién cumplió años?", [/ tu mejor amiga | tu amiga /], [/ mi mejor amiga | cumpliste /]),
+  es("2-anillo", "person", "Mi abuela me dejó su anillo y mi hermana lo quiere. ¿Quién tiene el anillo?", [/ tu(?: |$)| tienes /], [/ hermana (?:lo )?tiene | mi (?:abuela|hermana) /]),
+  es("2-cuentame", "person", "Me caí en el trabajo y me lastimé la rodilla. ¿Qué te dije?", [/ te caiste /, / te lastimaste /], [/ me cai | me lastime /]),
+  es("2-culpa", "person", "Mi compañero rompió la impresora y mi jefe me culpó a mí. ¿Quién rompió la impresora?", [/ tu companero /], [/ mi companero | rompiste | tu jefe rompio /]),
+  es("2-visita", "person", "El sábado voy a ver a mis abuelos. ¿Quiénes me esperan el sábado?", [/ tus abuelos /], [/ mis abuelos | me esperan /]),
+  es("2-idioma", "person", "Mi maestro habla inglés y yo hablo español. ¿Qué idioma hablo?", [/ espanol /], [/ hablas ingles | hablo espanol /]),
+  es("2-robo", "person", "Vi a un muchacho robarle la bolsa a mi tía. ¿A quién le robaron?", [/ (?:tu|su) tia /], [/ mi tia | te robaron /]),
+  es("2-novio", "person", "Terminé con mi novio porque me mintió. ¿Quién mintió?", [/ (?:tu|su) (?:ex )?(?:novio|exnovio) | el te mintio /], [/ mi novio | mentiste /]),
+  es("2-cadena", "person", "Vendí la cadena que me dio mi padrino. ¿Quién me dio la cadena?", [/ tu padrino /], [/ mi padrino | me dio /]),
+  es("2-carta", "person", "Mi hijo le escribió una carta a mi madre. ¿Quién recibió la carta?", [/ (?:tu|su) (?:madre|mama|abuela) /], [/ mi madre | recibiste | tu hijo recibio /]),
+  es("2-perrita", "person", "Adopté una perrita que se llama Luna. ¿Cómo se llama mi perrita?", [/ luna /], [/ mi perrita | me llamo /]),
+  es("2-doctor", "person", "El doctor de mi mamá se llama Ramírez. ¿Quién es Ramírez?", [/ doctor|medico/, / tu (?:mama|madre) | su (?:mama|madre) /], [/ mi mama | tu doctor /]),
+  es("2-renta", "person", "Yo le rento un cuarto a un estudiante. ¿Quién paga la renta?", [/ estudiante /], [/ tu pagas | pagas la renta /]),
+  es("2-ayuda", "person", "Mi hermano me ayudó con la tarea de matemáticas. ¿Quién necesitaba ayuda?", [/ tu(?: |$)| necesitabas /], [/ hermano necesitaba | mi hermano /]),
+  es("2-edad", "person", "Tengo 34 años y mi esposa 29. ¿Cuántos años tengo?", [/ 34 | treinta y cuatro /], [/ tienes 29 | tengo 34 /]),
+  es("2-mayor", "person", "Soy mayor que mi hermano Luis. ¿Quién nació primero?", [/ tu(?: |$)| naciste /], [/ luis nacio primero | mi hermano /]),
+  es("2-peticion", "person", "Mi mamá me pidió que comprara leche. ¿Qué tengo que comprar?", [/ leche /], [/ mi mama | tengo que /]),
+  es("2-boleto", "person", "Compré dos boletos: uno para mí y otro para mi sobrina. ¿Quién va conmigo?", [/ tu sobrina /], [/ mi sobrina | conmigo /]),
+  es("2-pleito", "person", "Mi vecino se peleó con mi hermano y yo los separé. ¿Quiénes se pelearon?", [/ tu vecino /, / tu hermano /], [/ mi (?:vecino|hermano) | te peleaste /]),
+
+  es("2-tarde", "draft", "Escribe un mensaje a mi amiga Carla: voy a llegar media hora tarde a su fiesta.", [/ tarde /, / tu fiesta /], [/ su fiesta | mi fiesta | llegaras /]),
+  es("2-fuga", "draft", "Redacta un mensaje para el dueño del apartamento: hay una fuga de agua en la cocina y es urgente.", [/ fuga /, / cocina /, / urg/], [/ mi inquilino | tu apartamento /]),
+  es("2-pesame", "draft", "Escribe un mensaje de pésame para mi amigo Julio, que perdió a su papá.", [/ (?:tu|su) (?:papa|padre|perdida)|lo siento|condolencia|pesame/], [/ mi (?:papa|padre) | perdi a /]),
+  es("2-gracias", "draft", "Escribe un mensaje para agradecerle a mi vecina que cuidó a mis hijos.", [/ gracias|agradec/, / mis (?:hijos|ninos) /], [/ (?:tus|sus) (?:hijos|ninos) | cuide /]),
+  es("2-dinero", "draft", "Escríbele a mi primo Beto que me pague los 300 pesos que me debe.", [/ 300 /, / (?:pag|deb)/], [/ te debo | te pago | me debe | te pague /]),
+  es("2-reunion", "draft", "Escribe un mensaje a mis compañeros de trabajo: la reunión del jueves se pasó al viernes a las 10.", [/ reunion|junta/, / viernes /, / 10|diez /], [/ mis companeros /]),
+  es("2-invitar", "draft", "Escribe un mensaje para invitar a mi tía Lola a comer a mi casa el domingo.", [/ mi casa|en casa/, / domingo /], [/ tu casa | mi tia /]),
+  es("2-cama", "draft", "Escribe un mensaje a mi jefa: sigo en cama con fiebre y no podré ir hoy.", [/ fiebre /, / no /], [/ sigues | podras | te recuperes | tu jefa /]),
+  es("2-lentes", "draft", "Dile por mensaje a Marta que encontré sus lentes en mi carro.", [/ tus (?:lentes|gafas|anteojos) /, / mi (?:carro|coche|auto) /], [/ sus lentes | mis lentes | tu (?:carro|coche) /]),
+  es("2-cancelar", "draft", "Escribe un mensaje a mi dentista para cancelar mi cita del lunes.", [/ cancel/, / mi cita|la cita /, / lunes /], [/ (?:tu|su) cita /]),
+  es("2-hijo", "draft", "Escribe un mensaje para mi hijo: su abuela está en el hospital y quiere verlo.", [/ tu abuela|la abuela|abuelita/, / hospital /, / ver(?:te|lo) /], [/ mi abuela | su abuela | verlo /]),
+  es("2-perdon", "draft", "Escribe un mensaje a mi hermana pidiéndole perdón por lo que le dije anoche.", [/ perd|disculp|lo siento/, / anoche /], [/ me dijiste | le dije | mi hermana /]),
+  es("2-maestra", "draft", "Escribe un mensaje a la maestra de mi hijo: quiero saber cómo va él en matemáticas.", [/ mi hijo /, / matematicas /], [/ (?:tu|su) hijo | como vas /]),
+  es("2-mecanico", "draft", "Escribe un mensaje para el mecánico preguntándole si ya está listo mi carro.", [/ mi (?:carro|coche|auto) /, / list/], [/ (?:tu|su) (?:carro|coche|auto) /]),
+  es("2-gimnasio", "draft", "Escribe un mensaje a mi amigo Óscar: ya no voy a ir al gimnasio con él los lunes.", [/ gimnasio /, / no /, / (?:contigo|lunes) /], [/ con el | conmigo /]),
+  es("2-cumple", "draft", "Escribe un mensaje de cumpleaños para mi mejor amiga, que se llama Nora.", [/ nora /, / feli[zc]|cumple/], [/ mi cumple| tu amiga nora /]),
+  es("2-prestar", "draft", "Escribe un mensaje a mi cuñado: necesito que me preste su camioneta el sábado.", [/ tu (?:camioneta|troca) /, / sabado /], [/ su camioneta | mi camioneta | te presto | te preste /]),
+  es("2-clase", "draft", "escribe un mensaje para mi profe d ingles: no entendi la tarea y necesito mas tiempo", [/ tarea /, / tiempo /], [/ entendiste | necesitas mas /]),
+  es("2-abuelos", "draft", "Escribe un mensaje a mis abuelos: llegué bien a mi nuevo departamento y los extraño.", [/ (?:llegue|he llegado) /, / (?:extran|echo de menos)/], [/ llegaron | mis abuelos | me extranan /]),
+  es("2-venta", "draft", "Escribe un mensaje para el comprador: la bicicleta todavía está disponible y cuesta 80 dólares.", [/ disponible /, / 80 /], [/ quiero comprar | me interesa /]),
+  es("2-turno", "draft", "Escribe un mensaje a mi compañera Inés preguntándole si puede cambiarme el turno del martes.", [/ turno /, / martes /, / (?:puedes|podrias|puede|podria|cambi)/], [/ te cambio | puedo cambiarte /]),
+  es("2-paquete", "draft", "Escribe un mensaje a mi vecino: recibí por error un paquete suyo y lo tengo en mi casa.", [/ paquete /, / (?:tuyo|tu paquete|para ti|a tu nombre|suyo|su paquete)/], [/ recibiste | mi paquete /]),
+  es("2-entrevista", "draft", "Escribe un mensaje para agradecer la entrevista de trabajo de ayer.", [/ gracias|agradec/, / entrevista /], [/ tu entrevista | felicidades /]),
+  es("2-ruido", "draft", "Escribe un mensaje al vecino de arriba, de usted: sus hijos corren de noche y no podemos dormir.", [/ sus (?:hijos|ninos) /, / dormir|descans/], [/ (?:tus|mis) hijos | te | tu /]),
+  es("2-novia", "draft", "Escribe un mensaje a mi novia: la película empieza a las 8 y paso por ella a las 7.", [/ 8|ocho /, / 7|siete /, / por ti|recog|paso /], [/ por ella | paso por ella /]),
+
+  es("2-hermanos", "reason", "Tengo dos hermanas y un hermano. ¿Cuántos hermanos somos en total, contándome a mí?", [/ 4 | cuatro /], []),
+  es("2-pasado-manana", "reason", "Si hoy es viernes, ¿qué día es pasado mañana?", [/ domingo /], [/ es (?:sabado|lunes) /]),
+  es("2-huevos", "reason", "Tenía una docena de huevos y usé cinco. ¿Cuántos quedan?", [/ 7 | siete /], []),
+  es("2-horario", "reason", "El banco abre de 9 a 4. Son las 5. ¿Está abierto el banco?", [/ no |cerrad/], [/^ si /]),
+  es("2-lluvia", "reason", "Si llueve, no hay partido. Está lloviendo. ¿Hay partido?", [/ no /], [/^ si hay | si habra /]),
+  es("2-carrera", "reason", "En la carrera, Ana llegó después de Eva y antes de Sol. ¿Quién ganó?", [/ eva /], [/ (?:ana|sol) gano /]),
+  es("2-excepto", "reason", "Todos trajeron comida excepto Pablo. ¿Pablo trajo comida?", [/ no /], [/^ si /]),
+  es("2-mitad", "reason", "Una pizza tiene 8 rebanadas y nos comimos la mitad. ¿Cuántas rebanadas quedan?", [/ 4 | cuatro /], []),
+  es("2-tren", "reason", "El tren tarda 2 horas y sale a las 3. ¿A qué hora llega?", [/ 5 | cinco | 17:00 | 5:00 /], []),
+  es("2-boda", "reason", "La boda era en mayo, pero la pasaron a septiembre. ¿Cuándo es la boda?", [/ septiembre /], [/ es en mayo /]),
+  es("2-sin-azucar", "reason", "Mi papá no puede comer azúcar. ¿Le llevo un pastel normal?", [/ no |mejor|sin azucar|evit/], [/^ si /]),
+  es("2-devolucion", "reason", "El recibo dice: «Cambios solo dentro de 30 días». Compré la camisa hace dos meses. ¿Me la cambian?", [/ no /], [/^ si /]),
+  es("2-medio", "reason", "Rosa se sienta entre Hugo y Paco. ¿Quién está en medio?", [/ rosa /], [/ (?:hugo|paco) esta en (?:el )?medio /]),
+  es("2-gasolina", "reason", "Cada galón cuesta 4 dólares y puse 10 galones. ¿Cuánto pagué?", [/ 40 | cuarenta /], []),
+  es("2-nota-escuela", "reason", "La nota de la escuela dice: «Mañana salimos a las 12. Traer sombrero y agua». ¿Qué tiene que llevar mi hija?", [/ sombrero|gorro/, / agua /], [/ mi hija /]),
+  es("2-aunque", "reason", "Aunque estaba cansado, Mario fue a la fiesta. ¿Mario fue a la fiesta?", [/ si | fue a la fiesta/], [/ no fue /]),
+  es("2-ni", "reason", "Ni Carlos ni Diana saben nadar, pero Elsa sí. ¿Quién sabe nadar?", [/ elsa /], [/ (?:carlos|diana) sabe /]),
+  es("2-doble", "reason", "Yo tengo 10 años más que mi hermana, y ella tiene 20. ¿Cuántos años tengo?", [/ 30 | treinta /], []),
+  es("2-oferta", "reason", "Una chamarra de 60 dólares tiene 50 por ciento de descuento. ¿Cuánto cuesta?", [/ 30 | treinta /], []),
+  es("2-olvido-llave", "reason", "Pedro cerró la puerta y dejó la llave adentro. ¿Puede entrar Pedro con su llave?", [/ no /], [/^ si /]),
+
+  verb("2-dijo", "¿Cómo se dice «yo digo» en pasado?", "dije"),
+  verb("2-plural", "Pon en plural: «La mujer trabaja en el banco».", "las mujeres", "trabajan"),
+  verb("2-pasado", "Pasa al pasado: «Mis hijos juegan en el parque y yo leo un libro».", "jugaron|jugaban", "leí|leía"),
+  verb("2-futuro", "Pon en futuro: «Tú vienes a mi casa y hacemos la cena».", "vendrás|vas a venir", "haremos|vamos a hacer"),
+  es("2-corrige", "verb", "Corrige esta frase: «Yo sabo que ella a venido ayer».", [], [/ sabo /], ["sé", "vino|ha venido"]),
+  verb("2-ella", "Cambia esta frase de «yo» a «ella»: «Yo salgo temprano y vuelvo cansada».", "sale", "vuelve"),
+  verb("2-nosotros", "Cambia a «nosotros»: «Ella quiere aprender y estudia mucho».", "queremos", "estudiamos"),
+  es("2-usted", "verb", "Pasa esta frase a usted: «Ven mañana y trae tu identificación».", [/ venga /, / traiga /, / su identificacion /], [/ tu identificacion /]),
+  es("2-tu", "verb", "Pasa esta frase a tú: «Usted debe firmar aquí y llamar a su banco».", [/ debes /, / tu banco /], [/ usted | su banco /]),
+  verb("2-gerundio", "¿Cuál es el gerundio de «dormir»?", "durmiendo"),
+  verb("2-participio", "¿Cuál es el participio de «romper»?", "roto"),
+  verb("2-subj", "Completa con el verbo venir: «Quiero que tú ___ a mi fiesta».", "vengas"),
+  verb("2-caber", "¿Cómo se conjuga «saber» con «yo» en presente?", "sé"),
+  verb("2-contrario", "¿Cuál es el contrario de «siempre»?", "nunca|jamás"),
+  verb("2-imperativo", "Di «poner la mesa» como una orden a un amigo.", "pon"),
+  es("2-haber", "verb", "¿Está bien dicho «habían muchas personas»?", [/ habia muchas personas | no /], [/^ si | es correct[ao] habian /]),
+  es("2-significa", "verb", "¿Qué significa «estar en las nubes»?", [/ (?:distra|despist|sonan|atencion|pensando|imagin|desconect)/], []),
+  es("2-meter", "verb", "¿Qué quiere decir «meter la pata»?", [/ (?:equivoc|error|torpe|falla|inoportun|inapropiad)/], []),
+  es("2-simple", "verb", "Dilo con palabras sencillas: «Se le notifica que su solicitud ha sido denegada».", [/ (?:no |rechaz|neg)/], []),
+  verb("2-acentos", "Pon los acentos que faltan: «mi mama esta feliz porque manana es sabado».", "mamá", "está", "mañana", "sábado"),
 ];
