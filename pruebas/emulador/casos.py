@@ -357,7 +357,7 @@ IME = 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinI
 def corrector(si_):
     """Sin el teclado de Google, lo tecleado llega tal cual (con él, corrige «Bom» en «Bon»)."""
     print('   teclado:', sh('ime', 'enable' if si_ else 'disable', IME)[-80:].strip()); si_ and sh('ime', 'set', IME); time.sleep(1.5)
-def trae(run='52610063049'):
+def trae(run='52614326526'):
     """Baja la última construcción y la deja lista también para el primer arranque."""
     import lib
     f = '/tmp/u' + run + '/app-release.apk'
