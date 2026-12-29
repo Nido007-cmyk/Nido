@@ -18,7 +18,7 @@
  * el «su» («mi hijo dejó su gorra en su carro»), o si se pide un tono («largo»,
  * «formal», «cariñoso»), null, y lo escribe el modelo.
  */
-import { contentToReader, MANY, type MessageAsk } from "../../lang/reader";
+import { askReader, contentToReader, MANY, type MessageAsk } from "../../lang/reader";
 
 
 
@@ -34,6 +34,11 @@ const WITH_NOUN = new RegExp(`^${PLEASE}${CAN}(?:escrib(?:e|eme|ir|irme|as|irle|
 const WRITE_TO = new RegExp(`^${PLEASE}${CAN}(?:escr[ií]b(?:ele|eles|irle|irles)|decir(?:le|les))()(?:\\s+por\\s+(?:mensaje|whats\\s?app|escrito))?\\s+(?:al|a)\\s+${TO}(?:\\s*[,:]\\s*|\\s+)que\\s+(.{4,400})$`, "isu");
 const BY_MESSAGE = new RegExp(`^${PLEASE}(?:dile|av[ií]sale)()\\s+por\\s+(?:mensaje|whats\\s?app|escrito)\\s+(?:al|a)\\s+${TO}(?:\\s*[,:]\\s*|\\s+)que\\s+(.{4,400})$`, "isu");
 
+/** «…preguntándole si puede cambiarme el turno». */
+const ASKING = new RegExp(`^${PLEASE}${CAN}(?:escr[ií]b\\p{L}+|redact\\p{L}+|red[aá]ct\\p{L}+|haz\\p{L}*|hacer\\p{L}*|prep[aá]r\\p{L}+|m[aá]nda\\p{L}*)?\\s*(?:(?:un|una|el)\\s+)?${NOUN}(${PLAIN_ADJ})\\s+(?:para|al|a)\\s+${TO}\\s*[,:]?\\s+(?:pregunt[aá]ndo(?:le|les)?|para\\s+pregunta(?:r|rle|rles)|(?:y\\s+)?preg[uú]nta(?:le|les))\\s+(.{4,300})$`, "isu");
+/** «Necesito avisarle a mi jefa que voy a llegar tarde. Escríbeme el mensaje». */
+const NEED = new RegExp(`^${PLEASE}(?:necesito|quiero|tengo\\s+que|quisiera|debo)\\s+(?:decir|avisar|contar|explicar|escribir)le()\\s+(?:al|a)\\s+${TO}\\s+que\\s+([^.;:]{4,300})[.;,]\\s*(?:(?:por favor,?\\s+)?(?:escr[ií]be|ay[uú]da|haz|red[aá]cta|prepara)(?:me|lo|melo)?(?:\\s+a\\s+escribir(?:lo|le)?)?(?:\\s+(?:el|un)\\s+${NOUN})?)[.\\s]*$`, "isu");
+
 /** «Un amigo me escribió: «…». Escribe una respuesta diciéndole que no puedo». */
 const REPLY = new RegExp(`^(?:(.{2,60}?)\\s+me\\s+(?:escribi[oó]|mand[oó]|dijo|pregunt[oó]|envi[oó]|pone|dice)[^«"“]{0,30}[«"“][^»"”]{2,300}[»"”][.\\s]*)${PLEASE}(?:escr[ií]be(?:le|me)?|prepara|red[aá]cta(?:me)?|cont[eé]sta(?:le)?|resp[oó]nde(?:le)?)(?:\\s+(?:un\\s+mensaje|una\\s+(?:respuesta|nota|contestación)))?${PLAIN_ADJ}(?:\\s+(?:diciéndo|diciendo|avisándo|explicándo)(?:le)?|\\s+para\\s+decirle)?\\s+que\\s+(.{4,400})$`, "isu");
 
@@ -42,7 +47,7 @@ export function readMessageAsk(query: string): MessageAsk | null {
   if (q.length > 500) return null;
   const back = REPLY.exec(q);
   if (back && !/[«»“”"¿?]/.test(back[2]!)) return { to: back[1]!.trim(), content: back[2]!.replace(/[.\s]+$/, ""), usted: false, reply: true };
-  const m = WITH_NOUN.exec(q) ?? WRITE_TO.exec(q) ?? BY_MESSAGE.exec(q);
+  const m = NEED.exec(q) ?? WITH_NOUN.exec(q) ?? WRITE_TO.exec(q) ?? BY_MESSAGE.exec(q);
   if (!m) return null;
   const adj = m[1] ?? "";
   let to = m[2]!.trim().replace(/,$/, "");
@@ -80,6 +85,13 @@ export function greeting(to: string): string {
 
 /** El mensaje listo para mandar, o null si es mejor que lo escriba el modelo. */
 export function composeMessage(query: string): string | null {
+  const about = ASKING.exec(query.trim().replace(/\s+/g, " "));
+  if (about) {
+    if (/[«»“”"¿?:]/.test(about[3]!)) return null;
+    const to = about[2]!.trim().replace(/,?\s*de usted$/iu, "");
+    const asked = askReader({ to, content: about[3]!.replace(/[.\s]+$/, ""), usted: /de usted/iu.test(`${about[1] ?? ""} ${about[2]}`) });
+    return asked && `${greeting(to)} ${asked}`;
+  }
   const ask = readMessageAsk(query);
   if (!ask) return null;
   const body = contentToReader(ask);

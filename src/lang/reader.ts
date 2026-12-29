@@ -164,6 +164,8 @@ function reader(text: string, reply = false, earlier = ""): string | null {
     if (f && HUMAN.test(f.inf)) { if (THING_TOO.test(f.inf)) unclear = true; return `te ${v}`; }
     return all;
   });
+  // «mi papá y yo lo vamos a visitar».
+  t = t.replace(/(?<!\p{L})l[oa]\s+((?:vamos|íbamos|queremos|podemos|van|quieren)\s+(?:a\s+)?(?:visitar|llamar|invitar|ayudar|acompañar|felicitar|abrazar|extrañar|ver|esperar|recoger))(?!\p{L})/giu, "te $1");
   if (unclear) return null;
   const alone = !SOMEONE.test(t);
   t = t.replace(/(?<!\p{L})(lo que|qué)\s+le(?=\s+\p{L})/giu, (all, c: string) => (alone ? `${c} te` : all));
@@ -177,6 +179,35 @@ function reader(text: string, reply = false, earlier = ""): string | null {
 
 /** «puede pasar mañana», «tiene que venir»: sin decir quién, es quien lee. */
 const DOES = /^((?:ya\s+|no\s+|ya\s+no\s+|también\s+)?(?:me\s+|se\s+)?)(puede|tiene|debe|necesita|podría|debería|olvidó|dejó|ganó|perdió)(?!\p{L})/iu;
+
+/** Lo que se pregunta a alguien es de él: «si puede», «cuándo viene». */
+const ASKABLE = /^(?:ir|venir|poder|querer|tener|saber|necesitar|recibir|vivir|trabajar|pensar|conocer|preferir|acordar|recordar|traer|llevar|comer|dormir|hacer|decir|volver|salir|regresar|seguir|estar)$/;
+/** «si puede cambiarme el turno» → «¿Puedes cambiarme el turno?» */
+export function askReader(ask: MessageAsk): string | null {
+  const m = /^(si|cu[aá]ndo|d[oó]nde|a qu[eé] hora|qu[eé]|c[oó]mo|por qu[eé]|cu[aá]nt[oa]s?|cu[aá]nto|con qui[eé]n)\s+(.{3,200})$/iu.exec(ask.content.trim());
+  if (!m || /(?<!\p{L})(?:él|ella|le)(?!\p{L})/iu.test(m[2]!)) return null;
+  const formal = ask.usted || FORMAL.test(ask.to) || MANY.test(ask.to);
+  const v = /^((?:(?:no|ya|todavía|también|me|se|lo|la|los|las|nos|hoy|mañana)\s+)*)(\p{L}+)(?!\p{L})(.*)$/isu.exec(m[2]!);
+  if (!v) return null;
+  const f = readVerb(v[2]!, "es");
+  if (f.length === 0) return null;
+  let said = m[2]!;
+  if (!isFirst(v[2]!) && !formal) {
+    const third = f.find((x) => x.person === 2 && FIRST.has(x.tense));
+    if (!third) { if (!f.some((x) => x.person === 5 || x.person === 3)) return null; }
+    // «si ya está listo mi carro», «cuándo sale el camión»: el sujeto va detrás.
+    else if (!/^\s+(?:list[oa]\s+|abiert[oa]\s+|bien\s+)?(?:mis?|el|los|las|un|una|nuestr[oa]s?)\s+\p{L}+/iu.test(v[3]!) || /^(?:poder|querer|tener|saber|necesitar|recibir|conocer|preferir|traer|llevar|hacer)$/.test(third.inf)) {
+      if (!ASKABLE.test(third.inf)) return null;
+      said = `${v[1]!.replace(/(?<!\p{L})se(?!\p{L})/iu, "te")}${conjugate(third.inf, third.tense, 1, "es")}${v[3]!}`;
+    }
+  }
+  if (!formal) said = said.replace(/(?<!\p{L})sus(?!\p{L})/giu, "tus").replace(/(?<!\p{L})su(?!\p{L})/giu, "tu").replace(/(?<!\p{L})(\p{L}+[aei]r)se(?!\p{L})/giu, "$1te").replace(/(?<!\p{L})con\s+(?:él|ella)(?!\p{L})/giu, "contigo");
+  if (SOMEONE.test(said) && /(?<!\p{L})(?:tus?|sus?)(?!\p{L})/iu.test(said)) return null;
+  const word = m[1]!.toLowerCase();
+  const tilde: Record<string, string> = { cuando: "cuándo", donde: "dónde", como: "cómo", que: "qué", "a que hora": "a qué hora", "por que": "por qué" };
+  const head = word === "si" ? "" : `${tilde[word] ?? word} `;
+  return `¿${cap(`${head}${said.trim()}`)}?`;
+}
 
 /** Lo que la persona quiere decir, ya hablándole a quien lo lee. */
 export function contentToReader(ask: MessageAsk): string | null {
