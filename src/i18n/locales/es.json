@@ -687,6 +687,12 @@
     },
     "benchRunRange": "Pasada {{pp}}/{{tg}}: lee a {{speedPp}} tok/s ({{ppMin}}–{{ppMax}}) y genera a {{speedTg}} tok/s ({{tgMin}}–{{tgMax}})",
     "benchLoad": "Carga del modelo: {{s}} s",
+    "tuneDesc": "Cada procesador rinde distinto. NIDO puede probar tres formas de repartir el trabajo y quedarse con la que contesta antes en este teléfono. Tarda un par de minutos.",
+    "tuneRun": "Buscar la forma más rápida",
+    "tuneRunning": "Probando {{step}} de {{total}}…",
+    "tunePressure": "Ahora el teléfono va frenado: está caliente, con poca batería o ahorrando. Enchúfalo, espera a que se enfríe y prueba otra vez.",
+    "tuneTrial": "Con {{n}} núcleos: lee a {{read}} tok/s y escribe a {{write}} tok/s",
+    "tuneBest": "Gana con {{n}} núcleos. Desde ahora este modelo trabaja así.",
     "photoTitle": "Preguntar sobre fotos",
     "photoDesc": "Para preguntar sobre una foto sin internet. En teléfonos pequeños: descarga LFM2-VL-450M y su parte de visión (unos 323 MB en total; responde en español e inglés). Si usas Gemma 4 E4B, descarga su parte de visión (unos 990 MB) y contestará él, en los tres idiomas."
   },

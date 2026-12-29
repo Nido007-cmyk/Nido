@@ -73,11 +73,13 @@ jest.mock("../services/haptics", () => ({
   NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
 }));
 
+const mockTune = jest.fn();
 jest.mock("../inference/LlamaEngine", () => ({
   llamaEngine: {
     probeNpuDevice: jest.fn(async () => mockNpuDevice),
     getModelInfo: () => mockResidentInfo,
     benchLoadedModel: async () => null,
+    tuneThreads: () => mockTune(),
     provenContexts: async () => ({}),
     predictedCrashSafety: async () => 1,
   },
@@ -334,6 +336,22 @@ describe("ModelSetupScreen · medir velocidad (tanda too-heavy, 0.1.115)", () =>
     const btn = screen.getByLabelText("modelSetupScreen.benchRun");
     expect(btn.props.disabled ?? btn.props.accessibilityState?.disabled ?? false).toBe(false);
     expect(screen.queryByText("modelSetupScreen.benchNoModel")).toBeNull();
+  });
+
+  it("buscar la forma más rápida enseña cada prueba y cuál ganó; con el teléfono frenado, por qué no mide", async () => {
+    mockResidentInfo = { filename: "qwen3-0.6b-q4_k_m.gguf", nCtx: 2048, memoryProfile: "default" };
+    mockTune.mockResolvedValueOnce({ best: 2, trials: [{ threads: 2, read: 21, write: 9 }, { threads: 4, read: 15, write: 6 }] });
+    await renderModelsSection();
+    await act(async () => fireEvent.press(screen.getByTestId("tune-threads")));
+    expect(screen.getAllByText(/tuneTrial/)).toHaveLength(2);
+    expect(screen.getByText(/tuneBest/)).toBeTruthy();
+    mockTune.mockResolvedValueOnce("pressure");
+    await act(async () => fireEvent.press(screen.getByTestId("tune-threads")));
+    expect(screen.getByText("modelSetupScreen.tunePressure")).toBeTruthy();
+    expect(screen.queryByText(/tuneBest/)).toBeNull();
+    mockTune.mockRejectedValueOnce(new Error("x"));
+    await act(async () => fireEvent.press(screen.getByTestId("tune-threads")));
+    expect(screen.getByText("modelSetupScreen.benchFailed")).toBeTruthy();
   });
 });
 

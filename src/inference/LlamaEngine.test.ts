@@ -278,9 +278,12 @@ vi.mock("ram-monitor", () => ({
 // mockTrustError y probar que la carga se niega antes de initLlama.
 // 0.1.127: el ajuste de la decodificación especulativa (por defecto apagado).
 let mockSpeculativeEnabled = false;
+const mockTuned = new Map<string, number>();
 vi.mock("../models/settings", async (orig) => ({
   ...(await orig<typeof import("../models/settings")>()),
   getSpeculativeEnabled: async () => mockSpeculativeEnabled,
+  getTunedThreads: async (key: string) => mockTuned.get(key) ?? null,
+  setTunedThreads: async (key: string, n: number) => void mockTuned.set(key, n),
 }));
 vi.mock("../models/modelTrust", () => ({
   assertTrustedModelFileByName: vi.fn(async () => {
@@ -1442,6 +1445,193 @@ describe("P2.4 telemetry", () => {
     }
   });
 
+  describe("medir con cuántos hilos contesta antes (tuneThreads)", () => {
+    const run = (speedPp: number, speedTg: number) => ({ speedPp, speedTg, nGpuLayers: 0, nThreads: 4, nBatch: 128, nUBatch: 128, flashAttn: 0 });
+    beforeEach(() => {
+      mockProcessorCount = 8;
+      mockBenchCalls.length = 0;
+      mockTuned.clear();
+      initCalls.length = 0;
+    });
+    afterEach(() => {
+      mockProcessorCount = null;
+      mockBenchResults = null;
+      mockTuned.clear();
+      mockBattery = null;
+      refreshDevicePressure();
+    });
+
+    it("prueba, se queda con el mejor, lo recuerda para ese modelo y no toca los demás", async () => {
+      mockBenchResults = [run(20, 9), run(21, 9), run(14, 6), run(15, 6), run(12, 4), run(12, 4)];
+      const engine = new LlamaEngine();
+      await engine.load("models/a.gguf");
+      const nCtx = engine.getModelInfo()!.nCtx;
+      const steps: string[] = [];
+      const r = await engine.tuneThreads((done, total) => steps.push(`${done}/${total}`));
+      expect(r).toEqual({ best: 2, trials: [{ threads: 2, read: 21, write: 9 }, { threads: 4, read: 15, write: 6 }, { threads: 6, read: 12, write: 4 }] });
+      expect(steps).toEqual(["0/3", "1/3", "2/3"]);
+      expect(engine.getModelInfo()).toMatchObject({ filename: "models/a.gguf", nThreads: 2, nCtx });
+      await engine.unload();
+      await engine.load("models/a.gguf");
+      expect(engine.getModelInfo()?.nThreads).toBe(2);
+      await engine.load("models/b.gguf");
+      expect(engine.getModelInfo()?.nThreads).toBe(4);
+      await engine.unload();
+    });
+
+    it("con el teléfono frenado no mide, y si falla deja el modelo como estaba", async () => {
+      const engine = new LlamaEngine();
+      expect(await engine.tuneThreads()).toBeNull();
+      await engine.load("models/a.gguf");
+      mockBattery = { levelPct: 10, charging: false, powerSave: false };
+      expect(await engine.tuneThreads()).toBe("pressure");
+      expect(mockBenchCalls).toHaveLength(0);
+      mockBattery = null;
+      mockBenchResults = Array.from({ length: 6 }, () => run(0, 0));
+      await expect(engine.tuneThreads()).rejects.toThrow();
+      expect(mockTuned.size).toBe(0);
+      expect(engine.getModelInfo()?.nThreads).toBe(4);
+      await engine.unload();
+    });
+
+    it("la medida nunca salta el tope por batería o calor", async () => {
+      mockTuned.set("models/a.gguf|8", 6);
+      mockBattery = { levelPct: 10, charging: false, powerSave: false };
+      refreshDevicePressure();
+      const engine = new LlamaEngine();
+      await engine.load("models/a.gguf");
+      expect(engine.getModelInfo()!.nThreads).toBeLessThan(6);
+      expect(engine.exceedsThreadCap).toBe(false);
+      await engine.unload();
+    });
+  });
+
+  describe("leer por adelantado (primeTurn)", () => {
+    const PUB = "Eres NIDO. Contesta corto y claro, en el idioma de la persona. ".repeat(4).trim();
+    const SECRET = "Mi hija se llama Lucía";
+    const system = { role: "system", content: `${PUB} Usa las fuentes.` };
+    const past = [{ role: "user", content: SECRET }, { role: "assistant", content: "Qué nombre tan bonito." }];
+    const fmt = (m: Array<{ role: string; content: string }>) =>
+      m.map((x) => `<|im_start|>${x.role}\n${x.content}<|im_end|>\n`).join("") + "<|im_start|>assistant\n";
+    let log: string[];
+    const start = async () => {
+      const engine = new LlamaEngine();
+      await engine.load("models/a.gguf");
+      log = [];
+      const ctx = created[created.length - 1] as unknown as Record<string, unknown>;
+      ctx.tokenize = async (t: string) => ({ tokens: new Array(Math.ceil(t.length / 4)).fill(0) });
+      ctx.getFormattedChat = async (m: Array<{ role: string; content: string }>) => ({ prompt: fmt(m) });
+      const real = ctx.completion as (p: unknown, cb: (d: { token: string }) => void) => Promise<unknown>;
+      ctx.completion = (p: Record<string, unknown>, cb: (d: { token: string }) => void) => {
+        log.push(p.messages ? "turno" : `lee${p.n_predict}:${String(p.prompt)}`);
+        return real(p, cb);
+      };
+      ctx.saveSession = async (path: string, o: { tokenSize: number }) => {
+        log.push("guarda");
+        promptCacheFiles.set(path, Date.now());
+        return o.tokenSize;
+      };
+      ctx.loadSession = async () => {
+        log.push("trae");
+        return { tokens_loaded: 9 };
+      };
+      return { engine, ctx };
+    };
+    const reads = () => log.filter((l) => l.startsWith("lee")).map((l) => l.slice(l.indexOf(":") + 1));
+    beforeEach(() => {
+      mockStopVerdict = { stopped_eos: true };
+      mockCacheDir = "file:///cache/";
+      promptCacheFiles.clear();
+    });
+    afterEach(() => {
+      mockStopVerdict = null;
+      mockCacheDir = null;
+      promptCacheFiles.clear();
+    });
+
+    it("lee a trozos lo que va delante de la pregunta, sin escribir nada, y no lo repite", async () => {
+      const { engine } = await start();
+      const signal = new AbortController().signal;
+      expect(await engine.primeTurn({ messages: [system, ...past], signal })).toBe("done");
+      const r = reads();
+      expect(r.length).toBeGreaterThan(1);
+      expect(log.every((l) => l.startsWith("lee0:"))).toBe(true);
+      r.forEach((t, i) => i && expect(t.startsWith(r[i - 1]!)).toBe(true));
+      const turn = fmt([system, ...past, { role: "user", content: "¿Cómo se llama?" }]);
+      expect(turn.startsWith(r.at(-1)!)).toBe(true);
+      expect(turn.slice(r.at(-1)!.length).startsWith("¿Cómo se llama?")).toBe(true);
+      log.length = 0;
+      expect(await engine.primeTurn({ messages: [system, ...past], signal })).toBe("done");
+      expect(log).toEqual([]);
+      await engine.unload();
+    });
+
+    it("guarda en disco solo el texto fijo de la app, antes de leer nada de la persona", async () => {
+      const { engine } = await start();
+      await engine.primeTurn({ messages: [system, ...past], publicPrefix: PUB, signal: new AbortController().signal });
+      const at = log.indexOf("guarda");
+      expect(at).toBeGreaterThan(0);
+      expect(log[at - 1]!.endsWith(PUB)).toBe(true);
+      expect(log.slice(0, at).join()).not.toContain(SECRET);
+      expect(log.slice(at).join()).toContain(SECRET);
+      expect(log.filter((l) => l === "guarda")).toHaveLength(1);
+      await engine.unload();
+      // Al volver a abrir lo trae y solo lee lo demás.
+      const again = await start();
+      await again.engine.primeTurn({ messages: [system, ...past], publicPrefix: PUB, signal: new AbortController().signal });
+      expect(log[0]).toBe("trae");
+      expect(log).not.toContain("guarda");
+      expect(reads()[0]!.length).toBeGreaterThan(PUB.length);
+      await again.engine.unload();
+    });
+
+    it("un contexto que ya leyó algo de la persona no se guarda nunca", async () => {
+      const { engine } = await start();
+      const signal = new AbortController().signal;
+      await engine.primeTurn({ messages: [{ role: "system", content: `Estilo propio: ${SECRET}.` }], signal });
+      await engine.primeTurn({ messages: [system, ...past], publicPrefix: PUB, signal });
+      await engine.generate({ messages: [system, ...past, { role: "user", content: "¿Y?" }], publicPrefix: PUB });
+      expect(log).not.toContain("guarda");
+      expect(promptCacheFiles.size).toBe(0);
+      await engine.unload();
+    });
+
+    it("cede: con la señal cortada no lee, y una respuesta pedida no espera a que acabe", async () => {
+      const { engine } = await start();
+      const cut = new AbortController();
+      cut.abort();
+      expect(await engine.primeTurn({ messages: [system], signal: cut.signal })).toBe("skipped");
+      expect(log).toEqual([]);
+      const long = { role: "system", content: "Una frase larga de verdad. ".repeat(400) };
+      const priming = engine.primeTurn({ messages: [long], signal: new AbortController().signal });
+      await vi.waitFor(() => expect(reads().length).toBeGreaterThan(0), { interval: 1 });
+      await engine.generate({ messages: [long, { role: "user", content: "¿Y?" }] });
+      expect(await priming).toBe("stopped");
+      expect(reads().at(-1)!.length).toBeLessThan(long.content.length);
+      expect(log).toContain("turno");
+      await engine.unload();
+    });
+
+    it("descargar el modelo a mitad no se queda parado, y un trozo que falla no estropea el turno", async () => {
+      const long = { role: "system", content: "Una frase larga de verdad. ".repeat(400) };
+      const a = await start();
+      const priming = a.engine.primeTurn({ messages: [long], signal: new AbortController().signal });
+      await vi.waitFor(() => expect(reads().length).toBeGreaterThan(0), { interval: 1 });
+      await a.engine.unload();
+      expect(await priming).toBe("stopped");
+      expect((created[created.length - 1] as FakeContext).releasedWhileGenerating).toBe(false);
+      const b = await start();
+      const good = b.ctx.completion;
+      b.ctx.completion = async () => {
+        throw new Error("decode");
+      };
+      expect(await b.engine.primeTurn({ messages: [system], signal: new AbortController().signal })).toBe("stopped");
+      b.ctx.completion = good;
+      expect(await b.engine.primeTurn({ messages: [system], signal: new AbortController().signal })).toBe("skipped");
+      await b.engine.unload().catch(() => {});
+    });
+  });
+
   it("0.1.121: n_keep protege el prompt del sistema (tokens + margen de plantilla)", async () => {
     const { keepTokensFor, N_KEEP_TEMPLATE_MARGIN } = await import("./LlamaEngine");
     expect(keepTokensFor(300, 2048)).toBe(300 + N_KEEP_TEMPLATE_MARGIN);
@@ -1997,7 +2187,7 @@ describe("M-06: la presión que llega después de cargar", () => {
   it("el chat consulta el tope antes de dar por bueno el modelo cargado", async () => {
     const { readFileSync } = await import("node:fs");
     const screen = readFileSync("src/ui/ChatScreen.tsx", "utf8");
-    expect(screen).toContain("if (llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap) return true;");
+    expect(screen).toMatch(/const resident = \(\) =>\s*llamaEngine\.isLoaded && !llamaEngine\.exceedsThreadCap &&[^;]+;\s*if \(resident\(\)\) return true;/);
   });
 });
 

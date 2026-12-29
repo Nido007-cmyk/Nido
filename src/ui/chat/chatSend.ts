@@ -83,7 +83,8 @@ import { trimToCompleteSentences } from "../../inference/completeSentences";
 import { getMemoryInfo } from "ram-monitor";
 import { userFacingError } from "../userFacingError";
 import { historyForModel, previousUserText } from "../chatRetry";
-import { researchStageLabel, resolveActiveModel, verbatimStart, verbatimTurns } from "./chatScreenModel";
+import { researchStageLabel, resolveActiveModel } from "./chatScreenModel";
+import { verbatimStart, verbatimTurns } from "./verbatimWindow";
 import type { Message } from "./chatScreenModel";
 import type { IconName } from "../components/icons/iconRegistry";
 import type { Dispatch, RefObject, SetStateAction } from "react";
@@ -1108,9 +1109,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
       // El estilo de fábrica es texto de la app; el escrito por la persona no se guarda en disco.
       const publicPrefix = activePersonalityId === "custom" ? undefined : chatPublicPrefix(baseSystemPrompt);
 
-      // Sin la pregunta de este turno: a estas alturas ya está en la lista, y
-      // contada como historia llegaba dos veces al modelo.
-      const priorMessages = historyForModel(messagesRef.current.filter((m) => m.id !== userMsg.id && m.id !== assistantId));
+      const priorMessages = historyForModel(messagesRef.current, [userMsg.id, assistantId]);
       const history = { summary: sessionSummaryRef.current, turns: verbatimTurns(priorMessages) };
       // R-03 (ronda física 0.1.68): la consulta de recuperación se
       // construye UNA vez con la conversación a la vista — un

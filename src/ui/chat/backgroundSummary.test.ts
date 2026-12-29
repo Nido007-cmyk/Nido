@@ -153,14 +153,15 @@ describe("BackgroundSummary", () => {
 describe("el envío (chatSend.ts)", () => {
   const src = readFileSync(join(__dirname, "chatSend.ts"), "utf8");
   const body = src.slice(at(src, "export async function runChatSend("));
-  const WAIT = "await background.free();";
+  const WAIT = "await freeEngine();";
 
   it("corta el resumen sin esperarlo, y la pregunta se ve antes de esperar a nada nativo", () => {
     const toShown = body.slice(0, at(body, "setMessages((prev) => [...prev, userMsg,"));
     expect(toShown).toContain("background.drop();");
-    // Lo único que lo espera hasta ahí es la función que pide el modelo, sin llamarla.
+    expect(toShown).toContain("prewarm.drop();");
+    // Lo único que espera al motor hasta ahí es la función que pide el modelo, sin llamarla.
     expect(toShown.split(WAIT)).toHaveLength(2);
-    expect(toShown).toMatch(/const requireChatModel = async \(\): Promise<void> => \{\s*await background\.free\(\);/);
+    expect(toShown).toMatch(/const requireChatModel = async \(planned\?: CatalogModel\): Promise<void> => \{\s*await freeEngine\(\);/);
     expect(toShown).not.toContain("requireChatModel();");
   });
 

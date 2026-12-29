@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { MascotCard } from "./MascotCard";
 import { MODEL_CATALOG, CatalogModel, AssetKind, OFFERED_CORPUS, htpAcceleratesQuant, isListedModel } from "../models/manifest";
 import type { ModelBenchReport } from "../inference/modelBench";
+import type { ThreadTrial } from "../inference/threadTuning";
 import { defaultLlmForDevice } from "../models/defaultModel";
 import { llamaEngine, BenchUnavailableError } from "../inference/LlamaEngine";
 import { ModelManager } from "../models/ModelManager";
@@ -576,6 +577,23 @@ export function ModelSetupScreen(props: Props) {
     }
   }, []);
 
+  // Hilos: se prueban unos pocos y se queda el que contesta antes en este teléfono.
+  const [tune, setTune] = useState<{ step: number; total: number } | { best: number; trials: ThreadTrial[] } | "pressure" | "failed" | null>(null);
+  const tuning = tune !== null && typeof tune === "object" && "step" in tune;
+  const runTune = useCallback(async () => {
+    setBenchBusy(true);
+    setTune({ step: 1, total: 1 });
+    try {
+      const r = await llamaEngine.tuneThreads((done, total) => setTune({ step: done + 1, total }));
+      setTune(r);
+    } catch (e) {
+      console.warn("[bench] hilos:", e instanceof Error ? e.message : String(e));
+      setTune("failed");
+    } finally {
+      setBenchBusy(false);
+    }
+  }, []);
+
   // Tanda too-heavy: sin modelo residente en el motor, el botón de
   // medir no corre y la nota «sin modelo» se pinta ANTES de cualquier
   // pulsación — la pantalla ya lee la residencia para las tarjetas
@@ -1089,9 +1107,34 @@ export function ModelSetupScreen(props: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={t("modelSetupScreen.benchRun")}
               >
-                <Text style={styles.wizardBtnText}>{benchBusy ? t("modelSetupScreen.benchRunning") : t("modelSetupScreen.benchRun")}</Text>
+                <Text style={styles.wizardBtnText}>{benchBusy && !tuning ? t("modelSetupScreen.benchRunning") : t("modelSetupScreen.benchRun")}</Text>
               </Pressable>
-              {benchBusy && <Text style={styles.note}>{t("modelSetupScreen.benchExpectation")}</Text>}
+              <Text style={styles.note}>{t("modelSetupScreen.tuneDesc")}</Text>
+              <Pressable
+                style={[styles.wizardBtn, (benchBusy || residentInfo == null) && { opacity: 0.4 }]}
+                onPress={() => void runTune()}
+                disabled={benchBusy || residentInfo == null}
+                accessibilityRole="button"
+                accessibilityLabel={t("modelSetupScreen.tuneRun")}
+                testID="tune-threads"
+              >
+                <Text style={styles.wizardBtnText}>
+                  {tuning ? t("modelSetupScreen.tuneRunning", { step: tune.step, total: tune.total }) : t("modelSetupScreen.tuneRun")}
+                </Text>
+              </Pressable>
+              {tune === "pressure" && <Text style={styles.note}>{t("modelSetupScreen.tunePressure")}</Text>}
+              {tune === "failed" && <Text style={styles.note}>{t("modelSetupScreen.benchFailed")}</Text>}
+              {tune !== null && typeof tune === "object" && "best" in tune && (
+                <View accessibilityLiveRegion="polite">
+                  {tune.trials.map((r) => (
+                    <Text key={r.threads} style={styles.note}>
+                      {t("modelSetupScreen.tuneTrial", { n: r.threads, read: formatDecimal(r.read, lang, 1), write: formatDecimal(r.write, lang, 1) })}
+                    </Text>
+                  ))}
+                  <Text style={styles.note}>{t("modelSetupScreen.tuneBest", { n: tune.best })}</Text>
+                </View>
+              )}
+              {benchBusy && !tuning && <Text style={styles.note}>{t("modelSetupScreen.benchExpectation")}</Text>}
               {benchIdleNote === "noModel" && <Text style={styles.note}>{t("modelSetupScreen.benchNoModel")}</Text>}
               {benchIdleNote === "failed" && <Text style={styles.note}>{t("modelSetupScreen.benchFailed")}</Text>}
               {benchIdleNote === "unavailable" && <Text style={styles.note}>{t("modelSetupScreen.benchUnavailable")}</Text>}
