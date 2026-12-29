@@ -83,10 +83,23 @@ function native(): NativeLaunch | null {
   }
 }
 
+let held = false;
+
+/**
+ * Al salir de NIDO se guarda lo que llegue hasta que el chat vuelva a montarse.
+ * Con NIDO abierto detrás, Android entrega lo compartido ANTES de volver a la
+ * pantalla: el chat que estaba a punto de bloquearse lo recogía y se perdía con
+ * él, y la persona veía el chat vacío (tablet emulada, 2026-12-29).
+ */
+export function holdLaunchActions(on: boolean): void {
+  held = on;
+}
+
 /** Recoge (y borra) la acción pendiente, si la hay. Nunca lanza. */
-export function takeLaunchAction(): LaunchAction | null {
+export function takeLaunchAction(from: Pick<NativeLaunch, "getPendingAction"> | null = native()): LaunchAction | null {
+  if (held) return null;
   try {
-    return parseLaunchAction(native()?.getPendingAction());
+    return parseLaunchAction(from?.getPendingAction());
   } catch {
     return null;
   }

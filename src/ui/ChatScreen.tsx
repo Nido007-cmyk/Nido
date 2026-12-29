@@ -116,7 +116,7 @@ import { SendGuard } from "./sendGuard";
 import { Toast } from "./Toast";
 import { ModelLoadErrorCard } from "./components/ModelLoadErrorCard";
 import { SourceReader } from "./components/SourceReader";
-import { onLaunchAction, registerShortcuts, takeLaunchAction, takeSharedFiles, type SharedFile } from "../services/launchActions";
+import { holdLaunchActions, onLaunchAction, registerShortcuts, takeLaunchAction, takeSharedFiles, type SharedFile } from "../services/launchActions";
 import { discardPickedFiles } from "../services/pickedFileCleanup";
 import { recordRouterSample, type StageDropReason } from "../services/routerStats";
 import { addMemoryPressureListener, getAvailableMemory } from "ram-monitor";
@@ -160,10 +160,15 @@ function recordToMessage(r: ChatMessageRecord): Message {
 
 export function ChatScreen({
   onRelaunchWizard,
+  startOnEmergency = false,
+  onEmergencyShown,
   onOpenLibrary,
   onFilesArrived,
 }: {
   onRelaunchWizard?: () => void;
+  /** Se tocó SOS con NIDO bloqueado: al abrirse, sigue en Emergencia. */
+  startOnEmergency?: boolean;
+  onEmergencyShown?: () => void;
   /** 0.1.86: abre el lector de guías (la capa vive en App). */
   /** Abre el lector de guías: entero, en una colección o en una guía. */
   onOpenLibrary?: (target?: GuideTarget) => void;
@@ -207,6 +212,8 @@ export function ChatScreen({
     setGenerating(value);
   };
   const [showPromptIdeas, setShowPromptIdeas] = useState(false);
+  /** Se entró por algo (compartir, el widget, SOS): eso va primero, sin las ideas encima. */
+  const cameWithRef = useRef(startOnEmergency);
   // 0.1.14: guía de usuario y onboarding de primera vez.
   const [showGuide, setShowGuide] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -635,7 +642,7 @@ export function ChatScreen({
       } catch {
         /* noop: si falla, arranca en chat vacío como antes */
       }
-      if (showIdeasOnStart({ onboarding, restoredMessages, hidden: await getHidePromptIdeas() })) setShowPromptIdeas(true);
+      if (showIdeasOnStart({ onboarding, restoredMessages, hidden: await getHidePromptIdeas(), cameWithSomething: cameWithRef.current })) setShowPromptIdeas(true);
     })();
   }, [refreshSessions]);
 
@@ -1191,6 +1198,8 @@ export function ChatScreen({
   const applyLaunchAction = useCallback(async () => {
     const action = takeLaunchAction();
     if (!action) return;
+    cameWithRef.current = true;
+    setShowPromptIdeas(false);
     if (action.action === "p2p") {
       setShowNido(true);
       setActiveTab("nido");
@@ -1253,6 +1262,15 @@ export function ChatScreen({
     updateInput(prompt + text, "shared");
   };
 
+  const showEmergencyFirst = useStable(() => {
+    if (!startOnEmergency) return;
+    selectTabRef.current?.("emergency");
+    onEmergencyShown?.();
+  });
+  useEffect(() => showEmergencyFirst(), [showEmergencyFirst]);
+
+  // Este chat ya es el de después del desbloqueo: lo que esperaba es suyo.
+  useEffect(() => holdLaunchActions(false), []);
   useEffect(() => {
     void applyLaunchAction();
     const off = onLaunchAction(() => void applyLaunchAction());
