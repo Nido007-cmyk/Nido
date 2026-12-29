@@ -1,0 +1,29 @@
+name: Mejoras
+on:
+  push:
+    branches: [pruebas/medida-mejoras]
+permissions:
+  contents: read
+jobs:
+  medir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        v: ["liso,regla,regla-antes", "regla-glos,regla-glos-antes-repara", "regla-parec,regla-votan", "regla-vuelta"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: |
+          set -eu
+          mkdir -p /tmp/l; cd /tmp/l; git clone --depth 1 https://github.com/ggml-org/llama.cpp .
+          cmake -B build -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release > /dev/null
+          cmake --build build -j4 --target llama-server > /dev/null
+          curl -fL --retry 5 -sS -o m.gguf "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf"; sha256sum m.gguf
+          nohup build/bin/llama-server -m m.gguf -c 2048 -np 1 -t 4 --port 8080 --jinja > srv.log 2>&1 &
+          for i in $(seq 90); do curl -sf http://127.0.0.1:8080/health && break; sleep 2; done
+      - run: npx vitest run pruebas/mejoras/mejoras.test.ts --disableConsoleIntercept
+        env: { VARIANTES: "${{ matrix.v }}" }
