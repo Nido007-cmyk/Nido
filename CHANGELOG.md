@@ -31,6 +31,33 @@ All notable changes to NIDO are recorded here. Versions follow
 - **Portuguese dates read right**: "na sexta-feira, 1º de janeiro", not "em
   sexta-feira, 1 de janeiro".
 
+### Explain this paper
+
+- **A letter, a bill or a notice you don't understand: take a photo.**
+  NIDO reads it on the phone and tells you what it looks like, what they
+  ask for, how much and by when. Every date and amount shows the line of
+  the paper it comes from, so you can check it. It is in the "+" of the
+  chat and in the menu, in Spanish, English and Portuguese.
+- **It says when it isn't sure.** "03/04" can be March or April, so NIDO
+  shows both. "Within 30 days" is worked out from the date of the letter
+  and marked as worked out; if the letter has no date, or they are
+  business days, NIDO says it can't work out the day. A blurry photo is
+  not guessed at.
+- **One tap sets the reminder**, a week before, the day before or that
+  same day.
+- **What matters is said in fixed, reviewed words, not by a model.** NIDO
+  recognises the sentences these papers repeat: pay or leave, go to court,
+  they may cut the service, you can appeal, and more than twenty others.
+  Each one shows its line on the paper. Only a paper with none of them
+  offers the model, and its whole answer is dropped if a number, a date or
+  who pays whom doesn't match the paper.
+- **Who to ask, from official pages.** For papers from the United States,
+  and some from Mexico and Spain, NIDO shows the official phone or page,
+  where it comes from and the day it was read. It needs no internet.
+- **It warns of a likely scam** when a paper that claims to be from an
+  office asks for gift cards, wire transfers or cryptocurrency.
+- **The paper isn't kept.** The photo is deleted as soon as it is read and
+  the text goes when you close the screen.
 ### Hand to hand
 
 - **Give NIDO to a phone next to yours, without internet.** Your phone

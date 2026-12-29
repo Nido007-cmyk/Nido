@@ -56,6 +56,7 @@ export interface ChatComposerContext {
   deepResearchEnabled: boolean;
   toggleDeepResearch: () => Promise<void>;
   pickPhoto: () => Promise<void>;
+  openPaper: () => void;
   dictating: boolean;
   /** Lo que hace el micrófono: se lee en el cuadro de texto mientras está vacío. */
   dictationPhase?: DictationPhase;
@@ -118,6 +119,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
     deepResearchEnabled,
     toggleDeepResearch,
     pickPhoto,
+    openPaper,
     showNotice,
     openVoiceSettings,
     dictating,
@@ -271,6 +273,7 @@ export function renderChatComposer(ctx: ChatComposerContext) {
           tone={t(`personalities.${personalityId}.label`)}
           research={deepResearchEnabled}
           onPhoto={() => void pickPhoto()}
+          onPaper={openPaper}
           onResearch={() => void toggleDeepResearch()}
           onTone={() => void cycleTone()}
         />

@@ -499,6 +499,9 @@ function AppContent() {
     void import("./src/services/pickedFileCleanup")
       .then((m) => m.purgePickerCache())
       .catch(() => undefined); // silencio-justificado: limpieza de mejor esfuerzo
+    void import("./src/papers/paperSource")
+      .then((m) => m.purgePaperPhotos())
+      .catch(() => undefined); // silencio-justificado: limpieza de mejor esfuerzo
     try {
       // Meta #2 (update integrity): el catálogo de descargas debe estar
       // firmado por la clave de manifiestos de NIDO antes de confiar en sus

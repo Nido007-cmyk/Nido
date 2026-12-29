@@ -555,6 +555,8 @@
       "title": "Mais opções",
       "photo": "Adicionar uma foto",
       "photoHint": "Pergunte sobre o que aparece nela.",
+      "paper": "Explicar um papel",
+      "paperHint": "Uma carta, uma conta, um aviso: o que é e o que pedem.",
       "research": "Pesquisar a fundo",
       "researchHint": "Procura em mais fontes e demora mais.",
       "tone": "Tom do NIDO"
@@ -582,7 +584,8 @@
       "telemetry": "Medições",
       "about": "Sobre o NIDO",
       "map": "Mapa e bússola",
-      "handoff": "Passar o NIDO para outro telefone"
+      "handoff": "Passar o NIDO para outro telefone",
+      "paper": "Explique um papel"
     },
     "inputPlaceholder": "Pergunte algo…",
     "scrollToBottom": "Ir para o fim da conversa",
@@ -2243,6 +2246,19 @@
             "tip": "Se uma página não pôde ser lida, a importação avisa com o nome do arquivo: nada falha em silêncio. A leitura é de texto impresso: manuscrito, fotos tortas ou borradas e tabelas podem sair errados. Se um número importa, compare com o papel."
           },
           {
+            "id": "paper",
+            "title": "Explique este papel",
+            "what": "Chega uma carta, uma conta ou um aviso que você não entende. O NIDO lê a foto no seu telefone e diz o que parece, o que pedem, quanto e até quando.",
+            "steps": [
+              "No chat, toque em “+” e em “$t(chatScreen.more.paper)”. Também está no menu.",
+              "Tire uma foto ou escolha um PDF. Se tiver várias páginas, adicione uma a uma.",
+              "Veja as datas e os valores: cada um mostra a linha do papel de onde saiu. Toque para ver no texto.",
+              "Toque em “$t(paper.reminder.button)” em uma data para o NIDO avisar a tempo.",
+              "Se quiser um resumo no seu idioma, toque em “$t(paper.model.button)”. O modelo escreve e fica marcado como dele."
+            ],
+            "tip": "Datas, valores e lembretes não precisam de um modelo. O NIDO não é advogado nem médico: ajuda você a entender o papel e diz a quem perguntar."
+          },
+          {
             "id": "multilingual",
             "title": "Busca em espanhol e português",
             "what": "Entende perguntas em espanhol e português e encontra o artigo certo mesmo quando está em inglês.",
@@ -3549,5 +3565,265 @@
       "trouble": "Alguns telefones pedem internet para conferir quem fez um app. Se o seu não deixar instalar, conecte-se um momento e abra o arquivo de novo."
     },
     "setup": "Receber de outro NIDO"
+  },
+  "paper": {
+    "title": "Explique este papel",
+    "start": {
+      "title": "Chegou um papel que você não entende?",
+      "message": "Tire uma foto. O NIDO diz o que é, o que pedem, quanto e até quando.",
+      "camera": "Tirar uma foto",
+      "files": "Escolher fotos ou um PDF",
+      "points": {
+        "what": "Cada dado mostra a linha do papel de onde saiu, para você conferir.",
+        "when": "Se houver uma data, um toque cria o lembrete.",
+        "private": "A foto é lida no seu telefone e apagada. O papel não fica guardado nem sai daqui."
+      },
+      "tip": "Funciona melhor com o papel plano, com luz e inteiro na foto. A letra escrita à mão pode ser lida errado."
+    },
+    "reading": {
+      "one": "Lendo o papel…",
+      "pages": "Lendo a página {{page}} de {{total}}…",
+      "hint": "Tudo acontece no seu telefone. Uma página pode levar alguns segundos."
+    },
+    "trouble": {
+      "noOcr": "Esta versão do NIDO não consegue ler o texto de uma foto neste telefone.",
+      "password": "Esse PDF tem senha. Abra com a senha, salve uma cópia sem ela e tente com a cópia.",
+      "tooLong": "É longo demais para ler de uma vez. Tente com as páginas que mais importam.",
+      "unsupported": "O NIDO lê fotos e arquivos PDF. Esse arquivo é de outro tipo.",
+      "cameraDenied": "Sem permissão da câmera não dá para tirar a foto. Você também pode escolher uma que já tenha.",
+      "cameraBlocked": "A câmera está bloqueada para o NIDO. Dê a permissão nas configurações do Android ou escolha uma foto que já tenha.",
+      "noCamera": "Nenhum aplicativo de câmera foi encontrado. Escolha uma foto que já tenha.",
+      "failed": "Não foi possível ler. Tente outra foto, com mais luz e o papel plano.",
+      "openSettings": "Abrir as configurações do Android"
+    },
+    "poor": {
+      "title": "Não dá para ler bem",
+      "message": "O NIDO quase não encontrou letras na foto e não quer adivinhar. Tente de novo com mais luz, o papel plano e sem sombras."
+    },
+    "partial": "Este PDF tem {{total}} páginas escaneadas e o NIDO leu as primeiras {{read}}. O que vem abaixo não inclui o resto.",
+    "looksLike": "Parece {{what}}",
+    "fromPaper": "No papel: “{{line}}”",
+    "seeLine": "Toque para ver no texto",
+    "serious": {
+      "title": "Este papel pode ser importante",
+      "message": "O NIDO ajuda você a entender, mas não é advogado e pode ler errado uma linha. Confira as datas no papel e mostre a alguém que conheça o assunto."
+    },
+    "kinds": {
+      "court": {
+        "name": "um papel da justiça",
+        "what": "Um tribunal avisa sobre um processo ou chama você.",
+        "who": "Ligue para o tribunal que assina o papel e diga o número do processo. Um advogado, ou um serviço de assistência jurídica gratuita, pode ler com você."
+      },
+      "eviction": {
+        "name": "um aviso de despejo ou de aluguel",
+        "what": "Quem aluga para você diz que há aluguel atrasado ou que é preciso deixar a moradia.",
+        "who": "Pergunte em um serviço de assistência jurídica ou de moradia da sua região. Esses avisos costumam ter prazos curtos."
+      },
+      "immigration": {
+        "name": "um papel de imigração",
+        "what": "Um órgão de imigração escreve sobre um pedido ou uma entrevista.",
+        "who": "Pergunte a um advogado de imigração ou a uma organização credenciada. Nos Estados Unidos, um “notário” não é advogado e não pode dar conselho legal."
+      },
+      "tax": {
+        "name": "um papel de impostos",
+        "what": "Um órgão de impostos escreve sobre uma declaração, um pagamento ou uma restituição.",
+        "who": "Pergunte ao órgão que assina o papel. Procure o telefone na página oficial, não só na carta. Um contador também pode ler."
+      },
+      "debt": {
+        "name": "uma cobrança de dívida",
+        "what": "Uma empresa diz que você deve dinheiro.",
+        "who": "Antes de pagar, você pode pedir por escrito os detalhes da dívida e conferir se é sua. Um serviço de assistência jurídica ou de defesa do consumidor pode orientar."
+      },
+      "benefits": {
+        "name": "uma carta sobre benefícios",
+        "what": "Um programa de ajuda escreve sobre seu pedido, sua renovação ou seus benefícios.",
+        "who": "Pergunte no órgão que cuida do seu caso, com o número do caso em mãos."
+      },
+      "medical": {
+        "name": "um papel médico",
+        "what": "Uma clínica ou um hospital escreve sobre uma consulta, um resultado ou uma conta.",
+        "who": "Ligue para a clínica ou o hospital que assina. Se for sobre sua saúde, pergunte ao seu médico."
+      },
+      "insurance": {
+        "name": "um papel de seguro",
+        "what": "Uma seguradora explica o que paga, o que não paga ou o que muda na sua apólice.",
+        "who": "Ligue para o número do seu cartão do seguro, com o número da apólice em mãos."
+      },
+      "school": {
+        "name": "um recado da escola",
+        "what": "A escola avisa sobre uma atividade, uma reunião ou algo para assinar.",
+        "who": "Pergunte na secretaria da escola ou a quem assina o recado."
+      },
+      "bank": {
+        "name": "um papel do banco",
+        "what": "Um banco escreve sobre uma conta, um cartão ou uma cobrança.",
+        "who": "Ligue para o número no verso do seu cartão, não para o de uma carta que você não esperava."
+      },
+      "bill": {
+        "name": "uma conta para pagar",
+        "what": "Uma empresa pede o pagamento de um serviço.",
+        "who": "Ligue para a empresa que enviou, com o número da conta em mãos. Se não puder pagar tudo, pergunte se dá para parcelar."
+      },
+      "other": {
+        "name": "Isto é o que encontrei no papel",
+        "what": "Não está claro que tipo de papel é, então não vou adivinhar.",
+        "who": "Pergunte a quem assina o papel. Se pedir dinheiro ou dados e você não esperava, mostre antes a alguém de confiança."
+      }
+    },
+    "means": {
+      "title": "O que diz, em poucas palavras",
+      "hint": "São textos escritos e revisados, não do modelo. Toque em um para ver a linha do papel.",
+      "payee": {
+        "landlord": "ao dono do imóvel",
+        "company": "à empresa que presta o serviço",
+        "taxes": "ao órgão de impostos",
+        "collector": "à empresa que cobra a dívida",
+        "court": "ao tribunal",
+        "clinic": "à clínica ou ao hospital",
+        "insurer": "à seguradora",
+        "office": "ao órgão que assina o papel",
+        "sender": "a quem assina o papel"
+      },
+      "refund": "Fala de um reembolso: esse dinheiro é para você.",
+      "notBill": "Diz que não é uma cobrança.",
+      "pay": "Pedem que você pague {{amount}} {{payee}}.",
+      "payOrLeave": "O papel pede que você pague ou deixe o imóvel dentro do prazo.",
+      "leave": "Pedem que você deixe o imóvel.",
+      "evictionCase": "Se você não fizer isso, o dono do imóvel pode levar o seu despejo à justiça.",
+      "goToCourt": "Você tem que comparecer em pessoa no dia indicado.",
+      "answerCourt": "Você tem que responder ao tribunal por escrito.",
+      "sued": "Você foi processado, ou pode ser.",
+      "withoutYou": "Se você não for ou não responder, podem decidir o caso sem você e contra você.",
+      "arrest": "Se você não comparecer, podem mandar prender você.",
+      "fine": "Se você não for ou não responder, pode receber uma multa.",
+      "removal": "É um caso para decidir se você tem que sair do país.",
+      "removalWithoutYou": "Se você não for à audiência, o juiz pode ordenar a sua expulsão sem você estar lá.",
+      "shutoff": "Se você não pagar, podem cortar o seu serviço.",
+      "lateFee": "Se você pagar atrasado, cobram mais.",
+      "lateFeeAmount": "Se você pagar atrasado, cobram uma taxa de {{amount}}.",
+      "collections": "Podem passar a sua dívida para uma empresa de cobrança.",
+      "credit": "Podem avisar os órgãos de crédito, e isso pode sujar o seu nome.",
+      "wages": "Podem descontar uma parte do seu salário.",
+      "seize": "Podem tomar dinheiro ou bens seus para cobrar a dívida.",
+      "lien": "Podem registrar a dívida contra a sua casa ou os seus bens.",
+      "license": "A sua carteira de motorista ou o registro do veículo podem ser suspensos.",
+      "policyEnds": "O seu seguro pode ser cancelado.",
+      "benefitsEnd": "Os seus benefícios ou a sua cobertura terminam, diminuem ou são negados.",
+      "appeal": "Se você não concorda, pode pedir uma revisão (recurso). Veja o prazo.",
+      "dispute": "Se a dívida não é sua ou o valor está errado, você pode dizer isso por escrito. Veja o prazo.",
+      "sendPapers": "Pedem que você envie documentos ou um formulário.",
+      "bring": "Pedem que você leve alguma coisa. Veja o quê no papel.",
+      "tellBefore": "Se você não puder ir, avise antes."
+    },
+    "dates": {
+      "title": "Até quando",
+      "none": "Não encontrei nenhuma data no papel.",
+      "due": "Prazo",
+      "appointment": "Compromisso",
+      "issued": "Data do papel",
+      "other": "Outra data",
+      "or": "ou",
+      "past": "Esta data já passou.",
+      "uncertain": "O papel não deixa claro qual número é o dia e qual é o mês. Confira antes de confiar.",
+      "within_one": "Em {{count}} dia",
+      "within_other": "Em {{count}} dias",
+      "withinBusiness_one": "Em {{count}} dia útil",
+      "withinBusiness_other": "Em {{count}} dias úteis",
+      "notCounted": "Não consigo calcular o dia exato com o que o papel diz. Pergunte a partir de quando conta.",
+      "counted_one": "Eu calculei: {{count}} dia desde a data do papel. Pode contar desde que você recebeu: pergunte.",
+      "counted_other": "Eu calculei: {{count}} dias desde a data do papel. Pode contar desde que você recebeu: pergunte.",
+      "yearGuessed": "O papel não diz o ano: é a próxima vez que esse dia chega."
+    },
+    "amounts": {
+      "title": "Quanto",
+      "none": "Não encontrei nenhum valor em dinheiro.",
+      "total": "Total",
+      "minimum": "Pagamento mínimo",
+      "fee": "Multa ou juros",
+      "other": "Outro valor"
+    },
+    "asks": {
+      "title": "O que pedem",
+      "none": "Não encontrei uma frase que peça para você fazer algo. Veja o texto inteiro para ter certeza.",
+      "copied": "São frases do papel, copiadas como estão.",
+      "copiedOther": "São frases do papel, copiadas como estão, no idioma dele. Para entender no seu, use o botão abaixo.",
+      "copiedAbove": "São frases do papel, copiadas como estão no idioma dele. O importante está acima, no seu."
+    },
+    "phone": {
+      "title": "Telefones",
+      "hint": "Abre o discador com o número pronto",
+      "caution": "Se você não esperava este papel, procure o número por conta própria antes de ligar.",
+      "failed": "Não foi possível abrir o telefone."
+    },
+    "model": {
+      "title": "Com palavras simples",
+      "intro": "O modelo do seu telefone pode contar em poucas frases, no seu idioma. Demora um pouco.",
+      "button": "Explicar com palavras simples",
+      "again": "Tentar de novo",
+      "writing": "O modelo está lendo o papel. Pode levar um minuto ou mais.",
+      "stop": "Parar",
+      "busy": "O modelo está escrevendo no chat. Espere ele terminar.",
+      "noModel": "Para isto é preciso um modelo baixado. O resto desta tela não precisa.",
+      "failed": "O modelo não conseguiu explicar. O que está acima continua valendo.",
+      "nothing": "O que o modelo escreveu não batia com o papel, então não mostro. Confie no que está acima.",
+      "byModel": "Escrito pelo modelo e comparado com o papel pelo NIDO. Confira você também.",
+      "byModelOther": "Escrito pelo modelo a partir de um papel em outro idioma. O NIDO conferiu os números e as datas, mas não cada frase: pode errar.",
+      "dropped_one": "Tirei {{count}} frase que não batia.",
+      "dropped_other": "Tirei {{count}} frases que não batiam.",
+      "cut": "O papel é longo e ele só leu o começo."
+    },
+    "who": {
+      "title": "A quem perguntar"
+    },
+    "text": {
+      "title": "O texto do papel",
+      "show": "Ver o texto inteiro",
+      "hide": "Ocultar",
+      "copy": "Copiar o texto",
+      "copied": "Texto copiado",
+      "copyFailed": "Não foi possível copiar."
+    },
+    "reminder": {
+      "title": "Quando aviso você?",
+      "button": "Lembrar",
+      "buttonFor": "Lembrar para {{day}}",
+      "sameDay": "No mesmo dia",
+      "hoursBefore": "Duas horas antes",
+      "dayBefore": "No dia anterior",
+      "weekBefore": "Uma semana antes",
+      "textDue": "Prazo de {{what}}: {{day}}{{extra}}",
+      "textAppointment": "Compromisso de {{what}}: {{day}}{{extra}}",
+      "saved": "Pronto: aviso você {{when}}",
+      "savedSilent": "Guardado para {{when}}. Sem permissão de notificações, você verá ao abrir o NIDO.",
+      "failed": "Não foi possível salvar o lembrete. Tente de novo."
+    },
+    "more": {
+      "camera": "Outra página",
+      "files": "Adicionar arquivo",
+      "other": "Explicar outro papel"
+    },
+    "footer": "O NIDO lê letra impressa e pode errar. Antes de pagar ou assinar, compare os números com o papel. Ao fechar esta tela, o texto é apagado.",
+    "help": {
+      "title": "Ajuda oficial",
+      "from": "Fonte: {{source}}, lida em {{day}}",
+      "scamTitle": "Cuidado: pode ser um golpe",
+      "scam": "Este papel pede o pagamento de um jeito muito comum em golpes. Não pague ainda nem dê seus dados. Procure por conta própria o número do órgão e pergunte se é verdade.",
+      "cp14": "CP14 é o primeiro aviso de que você deve impostos. Costumam dar 21 dias; vale a data que está na sua carta. Se você não puder pagar tudo, pode pedir um parcelamento.",
+      "cp2000": "CP2000 não é uma cobrança. Os dados da sua declaração não batem com os que o IRS recebeu, e pedem que você responda até a data indicada.",
+      "goToCourt": "O governo aconselha a não desistir antes de ir ao tribunal: responda por escrito e peça ajuda lá.",
+      "hud": "Um conselheiro de moradia aprovado pelo governo pode ajudar você com o aluguel e o despejo.",
+      "legalAid": "Neste site você pode procurar ajuda jurídica gratuita perto de você.",
+      "debtRights": "Você tem 30 dias para contestar a dívida por escrito. Até responderem, têm que parar a cobrança do que você contesta.",
+      "irs": "Se a carta parecer estranha, ligue para o IRS neste número, o da página oficial.",
+      "taxAdvocate": "O Defensor do Contribuinte ajuda de graça quando você não consegue resolver com o IRS.",
+      "eoir": "Linha automática do tribunal de imigração para conferir a data da sua audiência. Tenha à mão o seu número A.",
+      "moved": "Se você mudar de endereço, tem que avisar o tribunal de imigração para receber as cartas dele.",
+      "medicalBill": "Ajuda do governo com contas médicas que você não esperava ou não entende.",
+      "ssa": "Seguro Social dos Estados Unidos. Atendem de segunda a sexta.",
+      "energy": "O LIHEAP ajuda a pagar luz, gás e aquecimento, conforme a sua renda. Procure neste site.",
+      "line211": "O 211 informa que ajudas existem perto de você para aluguel, contas e comida.",
+      "condusef": "A CONDUSEF orienta sobre bancos, seguros e empresas de cobrança.",
+      "incibe": "O 017 é gratuito e ajuda se você acha que é um golpe pela internet ou por telefone."
+    }
   }
 }
