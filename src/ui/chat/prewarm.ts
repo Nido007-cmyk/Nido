@@ -95,6 +95,6 @@ export class Prewarm {
   /** Hasta que suelte el motor. No espera a una carga: el turno la aprovecha. */
   async free(): Promise<void> {
     this.job?.cut.abort();
-    await this.job?.reading?.catch(() => {});
+    await this.job?.reading?.catch(() => {}); // silencio-justificado: solo se espera a que suelte el motor; el fallo lo trata prepare()
   }
 }

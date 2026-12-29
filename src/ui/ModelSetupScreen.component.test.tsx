@@ -73,7 +73,7 @@ jest.mock("../services/haptics", () => ({
   NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
 }));
 
-const mockTune = jest.fn();
+const mockTune = jest.fn<() => Promise<unknown>>();
 jest.mock("../inference/LlamaEngine", () => ({
   llamaEngine: {
     probeNpuDevice: jest.fn(async () => mockNpuDevice),
