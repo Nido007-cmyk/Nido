@@ -1,4 +1,4 @@
-# c15-m5
+# c16-u1
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,6 +165,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+_R=lambda c,t=400: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+if not os.path.exists('/tmp/apk3/app-release.apk'): print(_R('mkdir -p /tmp/apk3; cd /tmp/apk3 && gh run download 52605388214 -R "$GITHUB_REPOSITORY" -n apk-x86_64; ls -la /tmp/apk3'))
+print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk3/app-release.apk')[-200:]); vuelve(); time.sleep(6)
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
 def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
 def sin_ideas():
@@ -176,7 +179,6 @@ def sin_ideas():
         time.sleep(1.5)
 sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(3); vuelve(); sin_ideas()
 for q in('Ahora no','Entendido'): toca(q,calla=True,espera=1)
-toca('Empezar',calla=True,espera=4)
 # Las pantallas nuevas en español, inglés y portugués, y con la letra grande.
 import json
 T=json.loads(r'''{"es": {"family": "Los míos", "handoff": "Pasar NIDO a otro teléfono", "talk": "Traductor cara a cara", "say": "Tengo cita el martes a las 3 y media", "ask": "mi papa se puso morado comiendo y no le sale la voz"}, "en": {"family": "My people", "handoff": "Give NIDO to another phone", "talk": "Face-to-face translator", "say": "Take 2 pills every 8 hours, not 3", "ask": "my dad turned purple while eating and cant speak"}, "pt": {"family": "Os meus", "handoff": "Passar o NIDO para outro telefone", "talk": "Tradutor frente a frente", "say": "Meu filho tem alergia a amendoim", "ask": "meu pai ficou roxo comendo e nao consegue falar"}}''')
@@ -199,8 +201,8 @@ def pon(i,texto):
     if tid(i,.8): sh('input','text',"'"+texto.replace(' ','%s')+"'"); time.sleep(.5); sh('input','keyevent','111'); time.sleep(.5)
 def menu(q,L):
     sh('input','tap','63','98'); time.sleep(2)
-    for _ in range(8):
-        F=[x for x in dump() if x['t']==q and x['b'][3]<1290 and x['b'][0]<300]
+    for _ in range(5):
+        F=[x for x in dump() if x['t']==q and x['b'][3]<1365 and x['b'][0]<300]
         if F: pulsa(*centro(F[0]['b']),e=2.5); return True
         sh('input','swipe','200','1150','200','500','400'); time.sleep(1)
     print('  sin menú',q)
@@ -215,24 +217,49 @@ def idioma(nombre):
     if not toca(nombre,True,espera=3): 
         sh('input','keyevent','123'); [sh('input','keyevent','67') for _ in range(10)]; sh('input','text','language'); time.sleep(1.5); sh('input','keyevent','111'); toca(nombre,True,espera=3)
     inicio()
-
-def mano(L,pre):
-    print('==',pre); inicio(); menu(T[L]['handoff'],L); foto(pre+'-1'); print(textos(desde=0,ancho=120))
-    if tid('handoff-give',2.5): foto(pre+'-2'); tid('handoff-same',4); foto(pre+'-3'); baja(); foto(pre+'-4'); print(textos(desde=0,ancho=160)); atras(2)
-    inicio(); menu(T[L]['handoff'],L)
-    if tid('handoff-receive',2.5): foto(pre+'-5'); print(textos(desde=0,ancho=160)); baja(); foto(pre+'-6')
-sh('settings','put','system','font_scale','1.6'); time.sleep(3); sh('am','force-stop','team.nido.app'); vuelve(); time.sleep(5); sin_ideas(); sh('input','tap','63','98'); time.sleep(2.5); foto('m0')
-for k in range(3):
-    sh('input','swipe','200','1150','200','500','400'); time.sleep(.3); foto(f'm{k}a'); time.sleep(3); foto(f'm{k}b')
-    print([ (x['t'],x['b']) for x in dump() if x['t'] in ('Mediciones','Pasar NIDO a otro teléfono','RAM (NIDO)')])
-def mano(L,pre):
-    print('==',pre); inicio(); menu(T[L]['handoff'],L); foto(pre+'-1'); print(textos(desde=0,ancho=120))
-    if tid('handoff-give',2.5): foto(pre+'-2'); tid('handoff-same',4); foto(pre+'-3'); baja(); foto(pre+'-4'); print(textos(desde=0,ancho=160)); atras(2)
-    inicio(); menu(T[L]['handoff'],L)
-    if tid('handoff-receive',2.5): foto(pre+'-5'); print(textos(desde=0,ancho=160)); baja(); foto(pre+'-6')
-sh('settings','put','system','font_scale','1.6'); time.sleep(3); sh('am','force-stop','team.nido.app'); vuelve(); time.sleep(5); sin_ideas(); mano('es','grande'); sh('settings','put','system','font_scale','1.0'); time.sleep(3)
-
+from PIL import Image as _I, ImageDraw as _D, ImageFont as _F
+FB='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
+im=_I.new('RGB',(1700,2200),(250,248,243)); d_=_D.Draw(im); y=170
+for l in ['SUPERIOR COURT OF PIMA COUNTY','CIVIL SUMMONS','Case No. C2026-0412','Date: December 20, 2026','','You are hereby summoned to appear in this court.','You have 20 calendar days to file a written answer.','Hearing: January 15, 2027 at 1:30 in the afternoon','If you do not answer, a judgment may be entered','against you.','','Questions? Call (520) 555-0117']: d_.text((130,y),l,fill=(30,30,34),font=_F.truetype(FB,44)); y+=92
+im.save('/tmp/corte.jpg',quality=90); subprocess.run(['adb','push','/tmp/corte.jpg','/sdcard/Pictures/corte.jpg'],capture_output=True); sh('content','call','--uri','content://media','--method','scan_volume','--arg','external_primary'); time.sleep(3)
+P='team.nido.app'; A=P+'/.MainActivity'
+def am(*a): return subprocess.run(['adb','shell','am start '+' '.join(a)],capture_output=True,text=True).stdout[-60:]
+def comparte():
+    q=sh('content','query','--uri','content://media/external/images/media','--projection','_id:_display_name'); m=re.findall(r'_id=(\d+), _display_name=corte',q)
+    if m: am('-a android.intent.action.SEND -t image/jpeg --grant-read-uri-permission --eu android.intent.extra.STREAM content://media/external/images/media/'+m[-1],'-n',A); time.sleep(7)
+def ronda(L,pre,llena):
+    X=T[L]; print('==',pre)
+    # Compartir con NIDO abierto detrás (en la pantalla de inicio del teléfono).
+    sh('input','keyevent','3'); time.sleep(2); comparte(); foto(pre+'-01-compartir'); print(textos(desde=0,ancho=70)[:12])
+    if tid('incoming-paper',7,1): foto(pre+'-02-papel'); print(textos(desde=0,ancho=140)); baja(1300,420); foto(pre+'-03-papel'); print(textos(desde=0,ancho=140)); baja(1300,420); foto(pre+'-04-papel')
+    inicio()
+    am("-a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT \"'Your coverage ends on January 31 unless you renew it.'\"",'-n',A); time.sleep(5); foto(pre+'-05-seleccion'); print(textos(desde=0,ancho=80)[:10]); inicio()
+    menu(X['family'],L); foto(pre+'-10-los-mios')
+    tid('family-card',2)
+    if llena:
+        for i,t in (('card-name','Rosa Example'),('card-birth','4 mar 1961'),('card-blood','O+'),('card-allergies','Penicilina'),('card-conditions','Diabetes'),('card-medicines','Metformina 500 mg')): pon(i,t)
+        pon('contact-name-0','Ana'); pon('contact-phone-0','5205550117'); foto(pre+'-11-ficha'); tid('card-open',1.5); baja(); foto(pre+'-12-ficha'); tid('card-save',2.5)
+    else: foto(pre+'-11-ficha'); baja(); foto(pre+'-12-ficha'); atras(1.5)
+    tid('family-plan',2); foto(pre+'-13-plan'); atras(1.5)
+    tid('family-kit',2); foto(pre+'-14-mochila')
+    if llena: tid('kit-baby',.8); tid('kit-basics',2.5)
+    foto(pre+'-15-mochila'); print(textos(desde=0,ancho=90)); atras(1.5)
+    tid('family-safe',2); foto(pre+'-16-estoy-bien'); inicio()
+    menu(X['handoff'],L); foto(pre+'-20-mano'); tid('handoff-give',3); foto(pre+'-21-dar'); inicio()
+    menu(X['talk'],L); foto(pre+'-30-traductor')
+    if tid('talk-type',2,1):
+        tid('talk-draft',.8,1); sh('input','text',"'"+X['say'].replace(' ','%s')+"'"); time.sleep(1); foto(pre+'-31-escribe'); tid('talk-send',1,1)
+        for _ in range(40):
+            if any(n.startswith('talk-main') for n,_b in ids()) and not any(n=='talk-stop' for n,_b in ids()): break
+            time.sleep(1.5)
+        foto(pre+'-32-traducido'); print(textos(desde=0,ancho=140))
+    inicio(); tid('tab-settings',2,1); c=caja()
+    if c: pulsa(*centro(c['b']),e=.8); sh('input','text','widget'); time.sleep(1.5); sh('input','keyevent','111'); time.sleep(1)
+    foto(pre+'-40-ajustes'); inicio()
+    if di(X['ask'],tope=150,muestra=False) is not None: pass
+    foto(pre+'-50-sentido'); print(textos(desde=0,ancho=160)[-14:]); inicio()
+ronda('es','es',True); idioma('English'); ronda('en','en',False)
 errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c15-m5')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c16-u1')" 2>&1 | tail -3
