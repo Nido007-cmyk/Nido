@@ -1,3 +1,4 @@
+import sys
 """Los recorridos, uno por función. Cada uno en el idioma del aparato."""
 from lib import *
 from PIL import Image, ImageDraw, ImageFont
@@ -347,12 +348,14 @@ def panico():
     if not X: print('   (sin botón)'); return
     x, y = centro(X[0]['b']); sh('input', 'swipe', *map(str, map(int, (x, y, x, y))), '3600'); foto('borrando'); time.sleep(12); foto('borrado'); ve(200, 14); abre(6); foto('de-cero'); ve(120, 14)
 def lista():
-    """Deja la app instalada y en el chat, montándola solo si hace falta."""
+    """Deja la app instalada y en el chat, montándola solo si hace falta. Si no llega, para aquí: lo demás no diría nada."""
     trae()
     if P in sh('pm', 'list', 'packages'):
         abre(4); entra(); quita_avisos()
         if hay(T('tabs.library')): return True
-    atras(); atras(); mata(); monta(); return hay(T('tabs.library'))
+    atras(); atras(); mata(); monta()
+    if not hay(T('tabs.library')): sys.exit('NO LLEGA AL CHAT')
+    return True
 IME = 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME'
 def corrector(si_):
     """Sin el teclado de Google, lo tecleado llega tal cual (con él, corrige «Bom» en «Bon»)."""
