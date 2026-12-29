@@ -57,7 +57,7 @@ def manda(*a, puerta=True):
 def comparte(nombre, tipo='image/jpeg'):
     u = uri(nombre)
     if not u: print('  (sin foto ' + nombre + ')'); return False
-    manda(f'-a android.intent.action.SEND -t {tipo} --grant-read-uri-permission --eu android.intent.extra.STREAM {u} -n {A}'); time.sleep(2); return True
+    manda(f'-a android.intent.action.SEND -t {tipo} --grant-read-uri-permission -d {u} --eu android.intent.extra.STREAM {u} -n {A}'); time.sleep(2); return True
 
 CARTAS = {
  'desalojo': ['#FIVE DAY NOTICE TO PAY OR QUIT', '', 'Date: December 27, 2026', 'To: Tenant, 114 E. Example St, Tucson AZ', '', 'You owe rent in the amount of $1,150.00 and late', 'charges of $75.00.', '', 'You must pay the total of $1,225.00 within 5 days of', 'the date of this notice or vacate the property.', '', 'If you do not pay or move out, the landlord may file', 'an eviction case in Justice Court.', '', 'Landlord: Desert Rentals LLC', 'Phone: (520) 555-0117'],
@@ -317,7 +317,7 @@ def respaldo():
     nuevo(); di({'es': 'guarda una nota: despues del respaldo', 'en': 'take a note: after the backup', 'pt': 'anote: depois do backup'}[LANG], n=3); si(calla=True); di(Q['notas'], n=5)
     grupo('backup'); baja_toca(B('restoreButton'), espera=5); foto('elegir-archivo'); ve(100, 20)
     X = [x for x in dump() if re.search(r'(?i)nido.*\.\w+$|backup|respaldo', x['t']) and x['b'][1] > H * .2]; print('   archivos:', [x['t'] for x in X][:4])
-    if X: pulsa(*centro(X[0]['b']), e=5); foto('confirmar'); ve(400, 12); si(espera=12) if not toca(B('restoreConfirmButton'), espera=12) else None; foto('restaurado'); ve(300, 12); toca(B('restartNow'), calla=True, espera=12); abre(5); entra(); quita_avisos(); foto('tras-reinicio'); nuevo(); di(Q['notas'], n=6); foto('notas-de-vuelta')
+    if X: pulsa(*centro(X[0]['b']), e=5); esperar(lambda: hay(B('restoreConfirmButton')), 60, 3); foto('confirmar'); ve(400, 12); si(espera=12) if not toca(B('restoreConfirmButton'), espera=12) else None; foto('restaurado'); ve(300, 12); toca(B('restartNow'), calla=True, espera=12); abre(5); entra(); quita_avisos(); foto('tras-reinicio'); nuevo(); di(Q['notas'], n=6); foto('notas-de-vuelta')
 def varios():
     print('== sin conexión'); sh('cmd', 'connectivity', 'airplane-mode', 'enable'); time.sleep(3); nuevo(); di(Q['basico'][1], n=4); di(Q['libre'], 240, n=5); foto('avion'); sh('cmd', 'connectivity', 'airplane-mode', 'disable')
     print('== girado'); sh('settings', 'put', 'system', 'accelerometer_rotation', '0'); sh('settings', 'put', 'system', 'user_rotation', '1'); time.sleep(3); foto('girado'); sh('settings', 'put', 'system', 'user_rotation', '0'); time.sleep(2)
@@ -346,6 +346,27 @@ def corrector(si_):
     print('   teclado:', sh('ime', 'enable' if si_ else 'disable', IME)[-80:].strip()); si_ and sh('ime', 'set', IME); time.sleep(1.5)
 def actualiza(run='52598791534'):
     """Pone encima la última construcción, sin perder nada de lo que hay en la app."""
-    if not os.path.exists('/tmp/ultima/app-release.apk'):
-        r = subprocess.run(['gh', 'run', 'download', run, '-R', os.environ['GITHUB_REPOSITORY'], '-n', 'apk-nueva', '-D', '/tmp/ultima'], capture_output=True, text=True); print((r.stdout + r.stderr)[-200:])
-    r = subprocess.run(['adb', 'install', '-r', '-g', '/tmp/ultima/app-release.apk'], capture_output=True, text=True); print('   actualiza:', (r.stdout + r.stderr)[-120:].strip()); abre(5); entra(); quita_avisos()
+    if not os.path.exists('/tmp/u'+run+'/app-release.apk'):
+        r = subprocess.run(['gh', 'run', 'download', run, '-R', os.environ['GITHUB_REPOSITORY'], '-n', 'apk-nueva', '-D', '/tmp/u'+run], capture_output=True, text=True); print((r.stdout + r.stderr)[-200:])
+    r = subprocess.run(['adb', 'install', '-r', '-g', '/tmp/u'+run+'/app-release.apk'], capture_output=True, text=True); print('   actualiza:', (r.stdout + r.stderr)[-120:].strip()); abre(5); entra(); quita_avisos()
+def arreglos():
+    """Lo arreglado que se ve en el chat: horas de las citas, fuentes que no vienen a cuento, apóstrofo curvo, memoria."""
+    print('== lo arreglado, en el chat')
+    A = {'es': ['ponme una cita con el dentista el viernes a las 4 de la tarde', 'agenda reunion el jueves 16h', 'como hacen las plantas su comida?', 'explica en dos frases por que el cielo es azul', 'que hago con una quemadura?'],
+         'en': ['schedule dentist on Friday 10am', 'add lunch with Ana tomorrow at noon', 'my mom’s name is Carmen', 'what’s my mom’s name?', 'how do plants make their food?', 'explain in two sentences why the sky is blue', 'what do I do for a burn?'],
+         'pt': ['agende dentista sexta as dez', 'marque reuniao na quinta as 16h', 'como as plantas fazem sua comida?', 'explique em duas frases por que o ceu e azul', 'o que faco com uma queimadura?']}[LANG]
+    for i, q in enumerate(A):
+        nuevo(); di(q, 240, n=8, ancho=600); foto(f'arr{i}'); si(calla=True) if i < 2 else None; ve(200, 14) if i < 2 else None
+        if i < 2 and 'nido' not in app(): foto(f'arr{i}-fuera'); atras(); atras(); abre(1.5)
+def seguridad():
+    print('== un PIN en NIDO y lo que llega con la puerta cerrada'); grupo('security'); recorre('seguridad', 4)
+def documentos():
+    print('== meter un documento'); T1 = {'es': 'El codigo del garaje de la abuela es siete cuatro dos uno. La llave azul abre el sotano.', 'en': 'The garage code of the lake house is seven four two one. The blue key opens the basement.', 'pt': 'O codigo da garagem da avo e sete quatro dois um. A chave azul abre o porao.'}[LANG]
+    open('/tmp/casa.txt', 'w').write(T1 + '\n'); subprocess.run(['adb', '-s', SERIE, 'push', '/tmp/casa.txt', '/sdcard/Download/casa.txt'] if globals().get('SERIE') else ['adb', 'push', '/tmp/casa.txt', '/sdcard/Download/casa.txt'], capture_output=True)
+    pestana('library'); arriba(3); toca(T('library.tabDocuments'), espera=2); foto('documentos'); ve(); revisa(dump(), 'documentos')
+    baja_toca(T('personalDocumentsManager.pickButton'), espera=5)
+    foto('elegir-doc'); ve(80, 20)
+    X = [x for x in dump() if 'casa.txt' in x['t']]
+    if not X: toca('Show roots', calla=True, espera=2); toca('Downloads', calla=True, espera=3); X = [x for x in dump() if 'casa.txt' in x['t']]
+    X and pulsa(*centro(X[0]['b']), e=9); foto('doc-metido'); ve(200)
+    nuevo(); di({'es': 'que abre la llave azul?', 'en': 'what does the blue key open?', 'pt': 'o que abre a chave azul?'}[LANG], 240, n=8, ancho=500); foto('doc-respuesta')

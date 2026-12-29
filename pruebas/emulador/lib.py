@@ -215,11 +215,12 @@ def monta(idioma=None, apk='nueva'):
         if sig != esperado: print('   asistente:', sig, round(time.time() - t0), 's'); esperado = sig; foto('asistente'); revisa(d, 'asistente')
         pie = min([x['b'][1] for x in d if x['t'] in ('Emergencia', 'Emergency', 'Emergência') and x['b'][1] > H * .6] or [H])
         if any(re.search('Escuchar la guía|Listen to the guide|Ouvir o guia', x['t']) for x in d): atras(1); tapado = True; continue
+        if any(re.search('NIDO.*(mano en mano|m[aã]o a m[aã]o|de m[aã]o|Hand to hand)|Wi-Fi de(l otro)?|Join its Wi-Fi|What.s happening|Qué está pasando|que est[aá] acontecendo', x['t'], re.I) for x in d) and not sig: atras(1.5); desliza(.55, .3); continue
         C = [x for x in B if not tapado or centro(x['b'])[1] < pie - 4]
         if tapado and not C and hay('Emergencia'): tapado = False
         if C: pulsa(*centro(C[-1]['b']), e=2.5)
         elif B: desliza(.6, .4); time.sleep(1); tapado = False
         else:
-            if not any('%' in x['t'] for x in d): desliza()
+            if not any('%' in x['t'] for x in d): desliza(.55, .25)
             time.sleep(4)
     print('listo a los', round(time.time() - t0), 's'); foto('llegada'); ve()
