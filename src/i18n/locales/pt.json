@@ -37,18 +37,18 @@
     "deleteTitle": "Apagar esta conversa?",
     "deleteBody": "“{{title}}” será apagado deste telefone. Não dá para desfazer.",
     "deleteConfirm": "Apagar",
-    "deleteBusy": "Espere a resposta terminar para apagar este chat."
+    "deleteBusy": "Espere a resposta terminar para apagar esta conversa."
   },
   "installNotice": {
     "pausedTooHeavy": "Há uma parte baixada ({{done}}) de um modelo que não cabe neste dispositivo. Você pode apagá-la para liberar espaço.",
     "integrity": "O arquivo baixado não coincide com sua impressão digital, então não conta como baixado. Se baixar de novo, a cópia nova o substitui.",
-    "interrupted": "A última transferência foi interrompida antes de terminar. Se baixar de novo, começará do início.",
-    "sizeMismatch": "A última transferência chegou incompleta e foi apagado. Se baixar de novo, chegará uma cópia nova.",
-    "storage": "Não houve espaço livre suficiente para terminar a transferência. Libere espaço e tente de novo.",
-    "stalled": "A última transferência travou e não terminou. Você pode tentar de novo.",
+    "interrupted": "O último download foi interrompido antes de terminar. Se baixar de novo, começará do início.",
+    "sizeMismatch": "O último download chegou incompleto e foi apagado. Se baixar de novo, chegará uma cópia nova.",
+    "storage": "Não houve espaço livre suficiente para terminar o download. Libere espaço e tente de novo.",
+    "stalled": "O último download travou e não terminou. Você pode tentar de novo.",
     "paused": "Uma parte já está baixada ({{done}} de {{total}}). Se baixar de novo, continuará daí.",
     "unverifiable": "O arquivo está no aparelho, mas não pôde ser verificado, então não conta como baixado. Se baixar de novo, será verificado outra vez.",
-    "failed": "A última transferência não terminou. Você pode tentar de novo."
+    "failed": "O último download não terminou. Você pode tentar de novo."
   },
   "catalogItemCard": {
     "discardPartial": "Apagar o que foi baixado",
@@ -112,8 +112,8 @@
   },
   "modelLoadErrorCard": {
     "corrupt": {
-      "title": "A transferência não passou na verificação",
-      "detail": "O arquivo baixado está incompleto ou danificado. A transferência provavelmente foi interrompida.",
+      "title": "O download não passou na verificação",
+      "detail": "O arquivo baixado está incompleto ou danificado. O download provavelmente foi interrompido.",
       "recommendation": "Baixe novamente ou troque para um modelo que você já tem em Ajustes."
     },
     "missing": {
@@ -208,9 +208,9 @@
       "confirm": "Confirmar a exclusão de todos os dados"
     },
     "wipeRecovery": {
-      "recovering": "A concluir a eliminação de dados interrompida…",
-      "blockedTitle": "Eliminação de dados incompleta",
-      "blockedBody": "A eliminação total de dados foi interrompida e não pôde ser concluída com segurança. O app não será iniciado com dados parcialmente eliminados. Você pode tentar novamente ou reinstalar o app.",
+      "recovering": "Concluindo a exclusão de dados interrompida…",
+      "blockedTitle": "Exclusão de dados incompleta",
+      "blockedBody": "A exclusão total dos dados foi interrompida e não pôde ser concluída com segurança. O app não será iniciado com dados apagados pela metade. Você pode tentar novamente ou reinstalar o app.",
       "retry": "Tentar novamente"
     },
     "startupError": {
@@ -242,7 +242,7 @@
       "storageLow": "Armazenamento acabando",
       "freeOf": "{{free}} livres",
       "totalOf": "{{total}} no total",
-      "privateTitle": "Privado por desenho",
+      "privateTitle": "Feito para ser privado",
       "privateText": "Sem necessidade de conta. O NIDO só se conecta quando você pedir, por exemplo, para baixar um modelo.",
       "language": "Idioma",
       "continue": "Continuar"
@@ -252,7 +252,7 @@
       "subtitle": "Comece com o essencial ou adicione mais conhecimento agora. Você sempre pode adicionar mais depois.",
       "recommended": "Recomendado",
       "downloadSize": "Cerca de {{size}} para baixar",
-      "startDownload": "Iniciar transferência",
+      "startDownload": "Iniciar download",
       "back": "Voltar",
       "modelTitle": "Escolha seu modelo",
       "modelSubtitle": "O modelo inicial é escolhido conforme a RAM do seu telefone. Você pode mudar depois em Ajustes.",
@@ -271,15 +271,15 @@
       "downloading": "Baixando… {{done}} de {{total}}",
       "timeLeft": "Cerca de {{time}} restantes",
       "timeUnknown": "Calculando quanto falta…",
-      "keepOpen": "Você pode trocar de app: a transferência continua.",
+      "keepOpen": "Você pode trocar de app: o download continua.",
       "assetCounter": "Arquivo {{current}} de {{total}}",
-      "errorTitle": "A transferência foi interrompida.",
+      "errorTitle": "O download foi interrompido.",
       "errorText": "Verifique sua conexão e tente novamente. Nada foi instalado ainda.",
       "tryAgain": "Tentar novamente",
       "autoRetrying": "Tentando novamente automaticamente em {{seconds}}s (tentativa {{attempt}} de {{max}})…",
-      "restartStuck": "Transferências travadas? Reiniciar",
+      "restartStuck": "Downloads travados? Reiniciar",
       "whileYouWaitTitle": "Enquanto você espera",
-      "whileYouWaitText": "Emergência e a biblioteca de guias já funcionam: não precisam do modelo. Abra se precisar e volte quando quiser; a transferência continua."
+      "whileYouWaitText": "Emergência e a biblioteca de guias já funcionam: não precisam do modelo. Abra se precisar e volte quando quiser; o download continua."
     },
     "step4": {
       "settingUp": "Organizando seu conhecimento",
@@ -304,7 +304,7 @@
       "creative": "Criativa"
     },
     "deepResearchTitle": "Modo pesquisa profunda",
-    "deepResearchNote": "Divide sua pergunta em subperguntas, pesquisa cada uma separadamente e depois sintetiza uma resposta. Várias chamadas sequenciais ao mesmo modelo, visivelmente mais lento que uma resposta normal, não é o mesmo que múltiplos modelos de IA rodando ao mesmo tempo. Independente do estilo de resposta acima: isso muda o quanto de pesquisa entra na resposta, não o seu tom. Os dois se combinam (ex.: Pesquisa Profunda + Sucinto ainda sintetiza uma resposta final curta).",
+    "deepResearchNote": "Divide sua pergunta em subperguntas, pesquisa cada uma separadamente e depois sintetiza uma resposta. Várias chamadas sequenciais ao mesmo modelo, visivelmente mais lento que uma resposta normal, não é o mesmo que múltiplos modelos de IA rodando ao mesmo tempo. Independente do estilo de resposta acima: isso muda o quanto de pesquisa entra na resposta, não o seu tom. Os dois se combinam (ex.: Pesquisa Profunda + Sucinto ainda assim sintetiza uma resposta final curta).",
     "adaptiveRoutingTitle": "Roteamento adaptativo",
     "adaptiveRoutingNote": "Classifica cada mensagem e escolhe qual modelo baixado responde a ela (ex.: um modelo leve para conversa casual, um mais forte para perguntas de pesquisa/comparação), alternando entre eles conforme necessário. Ativado por padrão e independente da Pesquisa Profunda. Se falhar por qualquer motivo, o chat volta automaticamente ao seu modelo ativo normal, nunca deixando você sem resposta."
   },
@@ -419,7 +419,7 @@
     "engineSystem": "Só o serviço de voz do sistema (do Google ou do fabricante): pode enviar o áudio pela internet",
     "onDeviceOnlyLabel": "Só reconhecimento no telefone",
     "onDeviceOnlyValue": "Ligado, o ditado só funciona se o seu telefone puder reconhecer a voz sem internet (Android 12 ou posterior com reconhecedor no telefone). Se desligar, o NIDO pode usar o serviço de voz do sistema, que pode enviar o seu áudio pela internet.",
-    "onlineOnlyNote": "Este telefone não tem reconhecedor de voz no telefone, então o ditado está desligado. Se aceitar que o serviço do sistema possa enviar o seu áudio pela internet, desligue «Só reconhecimento no telefone».",
+    "onlineOnlyNote": "Este telefone não traz um reconhecedor de voz próprio, então o ditado está desligado. Se aceitar que o serviço do sistema possa enviar o seu áudio pela internet, desligue «Só reconhecimento no telefone».",
     "engineWhisper": "Whisper no telefone: o áudio não sai daqui (se não couber na memória naquele momento, usa-se o reconhecedor do Android)",
     "whisperLabel": "Ditado com Whisper (sem internet)",
     "whisperValue": "Um modelo de voz de uns 148 MB que entende espanhol, inglês e português e funciona em qualquer telefone, sem depender do reconhecedor do Android. Com ele baixado, o ditado o usa primeiro.",
@@ -431,7 +431,7 @@
   },
   "interfaceSettings": {
     "hapticFeedbackLabel": "Feedback tátil",
-    "hapticFeedbackValue": "Vibrar ao tocar, enviar e ao finalizar respostas, em todo o app, não só na entrada de voz."
+    "hapticFeedbackValue": "Vibra ao tocar, ao enviar e quando as respostas terminam, em todo o app, não só na entrada de voz."
   },
   "keyStore": {
     "dbKeyCorrupt": "A chave de criptografia armazenada está danificada ou tem um formato inesperado. O NIDO parou aqui de propósito: o NIDO não irá sobrescrevê-la nem abrir o banco sem ela. Se persistir, reinstalar é a única recuperação (os dados locais existentes não podem ser descriptografados sem a chave original).",
@@ -445,17 +445,17 @@
   },
   "p2pIdentityRecovery": {
     "title": "Suas chaves de identidade foram perdidas",
-    "whatHappened": "O NIDO encontrou seu registro de identidade, mas as chaves secretas que provam que é você sumiram do armazenamento seguro do telefone (keystore). Isso pode acontecer após uma atualização do sistema, uma redefinição de segurança ou uma restauração falha.",
+    "whatHappened": "O NIDO encontrou seu registro de identidade, mas as chaves secretas que provam que é você sumiram do armazenamento seguro do telefone (keystore). Isso pode acontecer após uma atualização do sistema, uma redefinição de segurança ou uma restauração que falhou.",
     "whatHappenedMismatch": "O NIDO encontrou seu registro de identidade, e o armazenamento seguro deste telefone guarda sim uma chave secreta, mas ela não é a que pertence a essa identidade: veio de outro aparelho, por exemplo por uma restauração. O NIDO não mistura chaves de duas identidades.",
-    "consequence": "Sua identidade antiga não pode mais ser usada. Seus contatos antigos não vão mais te reconhecer. Você terá que re-emparelhar com cada um. Nada foi enviado em seu nome.",
+    "consequence": "Sua identidade antiga não pode mais ser usada. Seus contatos antigos não vão mais te reconhecer. Você terá que se emparelhar de novo com cada um. Nada foi enviado em seu nome.",
     "archived": "Seu registro de identidade antigo foi mantido no arquivo, para que você possa explicar aos contatos o que aconteceu.",
     "recoverButton": "Criar uma nova identidade",
     "confirmTitle": "Criar uma nova identidade?",
-    "confirmBody": "Seus contatos antigos não vão mais te reconhecer. Será necessário re-emparelhar com cada um. Isso não pode ser desfeito.",
+    "confirmBody": "Seus contatos antigos não vão mais te reconhecer. Você terá que se emparelhar de novo com cada um. Isso não pode ser desfeito.",
     "secondTitle": "Tem certeza absoluta?",
-    "secondBody": "Última chance: sua identidade antiga será aposentada permanentemente e arquivada. Continuar?",
+    "secondBody": "Última chance: sua identidade antiga será desativada para sempre e arquivada. Continuar?",
     "recovering": "Criando nova identidade…",
-    "recovered": "Nova identidade criada. Re-emparelhe com seus contatos para voltar a conversar.",
+    "recovered": "Nova identidade criada. Emparelhe de novo com seus contatos para voltar a conversar.",
     "cancel": "Cancelar",
     "lostIdentityLabel": "Identidade perdida"
   },
@@ -492,7 +492,7 @@
     },
     "facts": {
       "emptyTitle": "Sem dados guardados",
-      "emptyDescription": "Quando você me contar algo sobre si, vai ficar guardado aqui."
+      "emptyDescription": "Quando você me contar algo sobre você, vou guardar aqui."
     },
     "notes": {
       "emptyTitle": "Sem notas",
@@ -506,8 +506,8 @@
       "emptyTitle": "Sem lembretes",
       "emptyDescription": "Peça-me um lembrete e ele aparecerá aqui."
     },
-    "deleteTitle": "Eliminar",
-    "deleteMessage": "Eliminar este item da memória? Não pode ser desfeito.",
+    "deleteTitle": "Apagar",
+    "deleteMessage": "Apagar este item da memória? Isso não pode ser desfeito.",
     "markDone": "Marcar como feito",
     "loadMore": "Ver mais",
     "source": {
@@ -522,13 +522,13 @@
     "outgoingTitle": "Proposta enviada para {{peer}}",
     "outgoingSending": "Enviando...",
     "outgoingWaiting": "Aguardando resposta",
-    "acceptedOn": "Aceito em {{date}}",
+    "acceptedOn": "Aceita em {{date}}",
     "activeTitle": "Colaborações ativas",
     "peerOffline": "O contato não está online. Tente quando estiver por perto com o NIDO aberto.",
     "proposeButton": "+ Propor colaboração",
     "selectContactAndDescribe": "Selecione um contato e escreva a proposta.",
     "sendFailed": "Não foi possível enviar.",
-    "contactNotVerified": "Vocês ainda não compararam a impressão digital com este contato. Façam isso na conversa dele ou na aba Contatos e tentem de novo.",
+    "contactNotVerified": "Você e este contato ainda não compararam as impressões digitais. Faça isso na conversa dele ou na aba Contatos e tente de novo.",
     "proposePlaceholder": "O que você quer propor?",
     "contactLabel": "Contato:",
     "proposalLabel": "Proposta:",
@@ -555,6 +555,8 @@
       "title": "Mais opções",
       "photo": "Adicionar uma foto",
       "photoHint": "Pergunte sobre o que aparece nela.",
+      "paper": "Explicar um papel",
+      "paperHint": "Uma carta, uma conta, um aviso: o que é e o que pedem.",
       "research": "Pesquisar a fundo",
       "researchHint": "Procura em mais fontes e demora mais.",
       "tone": "Tom do NIDO"
@@ -575,13 +577,16 @@
     "toneChanged": "Tom: {{tone}}",
     "modelDownloadComplete": "Transferência de \"{{label}}\" concluída",
     "drawerItems": {
+      "family": "Os meus",
       "prompts": "Ideias para perguntar",
       "myDocuments": "Meus documentos",
       "memory": "Minha memória",
       "settings": "Ajustes",
       "telemetry": "Medições",
       "about": "Sobre o NIDO",
-      "map": "Mapa e bússola"
+      "map": "Mapa e bússola",
+      "handoff": "Passar o NIDO para outro telefone",
+      "paper": "Explique um papel"
     },
     "inputPlaceholder": "Pergunte algo…",
     "scrollToBottom": "Ir para o fim da conversa",
@@ -603,7 +608,7 @@
     "rateUp": "Boa resposta",
     "rateDown": "Resposta ruim",
     "rateHelpful": "Útil",
-    "rateUnhelpful": "Não útil",
+    "rateUnhelpful": "Pouco útil",
     "reportAnswer": "Denunciar",
     "reportAnswerHint": "Abre seu e-mail com um rascunho que você revisa e envia. O NIDO não envia nada sozinho.",
     "reportAnswerNoMail": "Nenhum app de e-mail encontrado. Escreva para arsrs91@gmail.com para denunciar.",
@@ -611,7 +616,7 @@
     "stageTimedOut": "Uma etapa demorou demais e foi interrompida",
     "interrupted": "Resposta cortada: o app fechou antes de terminar. Pergunte de novo para continuar.",
     "interruptedMemory": "Resposta cortada: o NIDO foi fechado por falta de memória. Feche outros apps ou escolha um modelo mais leve em Ajustes e pergunte de novo.",
-    "emptyTitle": "Olá, sou NIDO",
+    "emptyTitle": "Olá, sou o NIDO",
     "emptySubtitle": "Seu agente privado. O NIDO só se conecta quando você pedir.",
     "privacyHint": "Privado · O NIDO só se conecta quando você pedir",
     "suggestions": {
@@ -683,7 +688,7 @@
       "add": "Adicionar uma foto para perguntar sobre ela"
     },
     "nearlyFull": "Esta conversa está quase cheia. Quando encher, as mensagens mais antigas serão removidas. Comece uma conversa nova para guardar todas.",
-    "nearlyFullNew": "Nova conversa",
+    "nearlyFullNew": "Novo chat",
     "trimmed_one": "1 mensagem antiga foi removida desta conversa porque ela estava cheia.",
     "trimmed_other": "{{count}} mensagens antigas foram removidas desta conversa porque ela estava cheia.",
     "inputFull": "Cabem 4000 caracteres por mensagem. Se você colou mais, o final não entrou: divida ou importe como documento.",
@@ -707,7 +712,7 @@
         "micDenied": "Sem permissão para usar o microfone não consigo te ouvir.",
         "micDeniedSettings": "Sem permissão para usar o microfone não consigo te ouvir. Você pode ativá-la nas configurações do app.",
         "listenFailed": "Não consegui te ouvir direito, então vou encerrar a conversa.",
-        "languageMissing": "Falta o seu idioma no ditado do telefone, então encerro a conversa. O do NIDO se baixa em Ajustes, em Voz.",
+        "languageMissing": "Falta o seu idioma no ditado do telefone, então encerro a conversa. Você pode baixar o do NIDO em Ajustes, em Voz.",
         "languageMissingMemory": "Falta o seu idioma no ditado do telefone e o do NIDO agora não cabe na memória, então encerro a conversa. Feche outros apps e tente de novo.",
         "languageMissingSuspended": "Falta o seu idioma no ditado do telefone e o do NIDO está pausado por duas falhas até a próxima versão, então encerro a conversa.",
         "languageMissingFailed": "Falta o seu idioma no ditado do telefone e o do NIDO falhou desta vez, então encerro a conversa. Tente de novo."
@@ -729,7 +734,7 @@
     "versionBadge": "v{{version}} • {{build}}",
     "buildDevelopment": "BUILD DE DESENVOLVIMENTO",
     "buildRelease": "BUILD DE LANÇAMENTO",
-    "airGappedTitle": "Privado por desenho",
+    "airGappedTitle": "Feito para ser privado",
     "airGappedBody": "O NIDO é seu assistente pessoal de IA que funciona inteiramente no seu telefone: sem conta, sem nuvem, sem servidores. Suas perguntas e seus documentos ficam neste dispositivo. As mensagens que você envia aos seus contatos emparelhados viajam criptografadas, de telefone a telefone, sem passar por nenhum servidor.",
     "hardwareTitle": "Feito para o seu telefone",
     "hardwareBody": "O NIDO foi projetado para rodar em um telefone: mantém baixo o uso de memória e monitora o armazenamento para que o app seja rápido e responsivo.",
@@ -744,7 +749,7 @@
     "limitsTitle": "Conheça os limites",
     "limitsBody": "O NIDO executa modelos de IA dentro do seu telefone. Eles podem errar ou inventar dados, e os modelos menores com mais frequência. Não dependa só do NIDO para decisões de saúde, jurídicas, financeiras ou de segurança: consulte um profissional ou uma fonte confiável.",
     "privacyTitle": "Privacidade e termos",
-    "privacyBody": "O NIDO não tem contas, nem análise de uso, nem servidores próprios. Ele só se conecta quando você pedir: as transferências que você inicia (modelos e pacotes de conhecimento) e as mensagens com seus contatos emparelhados, que viajam criptografadas entre telefones por Bluetooth ou pela sua rede local. Cada conexão fica registrada: você pode vê-la em Ajustes → «Verificação de segurança e registro de rede». A política de privacidade e os termos de uso completos estão em PRIVACY.md e TERMS.md no repositório.",
+    "privacyBody": "O NIDO não tem contas, nem análise de uso, nem servidores próprios. Ele só se conecta quando você pedir: os downloads que você inicia (modelos e pacotes de conhecimento) e as mensagens com seus contatos emparelhados, que viajam criptografadas entre telefones por Bluetooth ou pela sua rede local. Cada conexão fica registrada: você pode vê-la em Ajustes → «Verificação de segurança e registro de rede». A política de privacidade e os termos de uso completos estão em PRIVACY.md e TERMS.md no repositório.",
     "privacyOpen": "Ler a política de privacidade",
     "licensesTitle": "Licenças",
     "licensesBody": "A licença do NIDO, de cada modelo de IA, do texto da Wikipédia que ele traz e das bibliotecas com que é feito.",
@@ -794,7 +799,7 @@
       },
       {
         "category": "Privacidade total",
-        "prompt": "O que significa ser 100% offline? Minha conversa sai deste dispositivo em algum momento?"
+        "prompt": "O que significa você ser 100% offline? Minha conversa sai deste dispositivo em algum momento?"
       }
     ]
   },
@@ -806,7 +811,7 @@
     "waitingApproval": "Aguardando sua aprovação",
     "completed": "Concluído",
     "failed": "Algo deu errado",
-    "offline": "Offline - trabalhando localmente",
+    "offline": "Sem conexão · trabalhando no dispositivo",
     "stopped": "Interrompido por você"
   },
   "personalities": {
@@ -874,7 +879,7 @@
     "loadTime": "Carregamento",
     "ttft": "TTFT",
     "totalTime": "Total",
-    "memory": "Mem. Pico",
+    "memory": "Pico de mem.",
     "tokens": "Tokens",
     "runEvaluation": "Avaliar",
     "missed": {
@@ -998,12 +1003,12 @@
     "verifyConfirm": "Coincidem",
     "verifiedNotice": "{{name}} verificado.",
     "verifyFailed": "Não foi possível verificar este contato.",
-    "unverifiedBanner": "Vocês ainda não compararam a impressão digital com {{name}}. Até que o façam, as negociações, as tarefas delegadas e os pacotes com este contato ficam em pausa.",
-    "linkActive": "Ligação ativa",
-    "linkStopped": "Ligação parada",
+    "unverifiedBanner": "Você e {{name}} ainda não compararam as impressões digitais. Até que façam isso, as negociações, as tarefas delegadas e os pacotes com este contato ficam em pausa.",
+    "linkActive": "Conexão ativa",
+    "linkStopped": "Conexão parada",
     "tabChats": "Conversas",
     "tabContacts": "Contatos",
-    "tabLink": "Ligação",
+    "tabLink": "Conexão",
     "tabNegotiations": "Negociações",
     "noContactsTitle": "Sem contatos ainda",
     "noContactsBody": "Emparelhe seu primeiro contato na aba Contatos: mostre seu QR e cole o código dele como texto.",
@@ -1033,9 +1038,9 @@
     "reportFailed": "Não foi possível salvar a denúncia. Tente de novo.",
     "reportNoMail": "Nenhum app de e-mail encontrado. Escreva para arsrs91@gmail.com para denunciar.",
     "howItWorksTitle": "Como funciona",
-    "howItWorksBody": "As mensagens são criptografadas no seu telefone e viajam direto para o outro NIDO por Bluetooth, sem internet nem servidores. Se seu contato não estiver ao alcance, a mensagem fica em fila criptografada e só é enviada quando ele aparecer.",
+    "howItWorksBody": "As mensagens são criptografadas no seu telefone e viajam direto para o outro NIDO por Bluetooth ou pela mesma rede Wi-Fi, sem internet nem servidores. Se seu contato não estiver ao alcance, a mensagem fica em fila criptografada e é enviada sozinha assim que ele aparecer.",
     "myCodeTitle": "Meu código",
-    "myCodeBody": "Mostre este QR ao seu contato para emparelhar. Verifiquem a impressão digital lendo-a em voz alta antes de confiar.",
+    "myCodeBody": "Mostre este QR ao seu contato para vocês se emparelharem. Comparem a impressão digital lendo-a em voz alta antes de confiar.",
     "copyCode": "Copiar código como texto",
     "codeLabel": "Código",
     "pairTitle": "Emparelhar contato",
@@ -1052,9 +1057,9 @@
     "searching": "Procurando… aproxime outro NIDO com Bluetooth ativo.",
     "connectButton": "Conectar",
     "privacyTitle": "Privacidade",
-    "privacyBody": "O NIDO não usa internet: a descoberta e as mensagens usam apenas Bluetooth clássico entre seus dispositivos e os dos seus contatos. Nada chega a nenhum servidor.",
+    "privacyBody": "O NIDO não usa internet: a descoberta e as mensagens vão por Bluetooth ou, se ele falhar, pelo Wi-Fi local, direto entre o seu telefone e os dos seus contatos. Nada chega a nenhum servidor.",
     "messagePlaceholder": "Mensagem criptografada…",
-    "queuedNotice": "Fila criptografada: será enviada ao estar ao alcance.",
+    "queuedNotice": "Fila criptografada: será enviada quando estiver ao alcance.",
     "sentNotice": "Enviado · aguardando confirmação.",
     "queuedSuffix": "na fila",
     "sentSuffix": "aguardando",
@@ -1073,17 +1078,17 @@
     "pairReplaceAction": "Substituir",
     "pairDifferentPersonAction": "Outra pessoa",
     "pairReplaceConfirmTitle": "Substituir identidade?",
-    "pairReplaceConfirmMessage": "Isso aposenta a identidade anterior permanentemente. Mensagens já falhadas continuam falhadas e nunca são migradas. Não pode ser desfeito.",
+    "pairReplaceConfirmMessage": "Isso desativa a identidade anterior para sempre. As mensagens que já falharam continuam sem envio e não passam para a nova identidade. Isso não pode ser desfeito.",
     "pairNewNameLabel": "Nome para esta pessoa",
     "pairNewNamePlaceholder": "ex.: Beto (trabalho)",
     "pairNameTaken": "“{{name}}” já está em uso. Escolha um nome único.",
     "pairCancelledNotice": "Emparelhamento cancelado. Nada foi alterado.",
     "resendToSuccessorTitle": "Reenviar como nova mensagem?",
-    "resendToSuccessorMessage": "A identidade anterior foi aposentada. Enviar este texto como NOVA mensagem para “{{name}}”? A mensagem falhada anterior continua falhada.",
+    "resendToSuccessorMessage": "A identidade anterior foi desativada. Enviar este texto como mensagem NOVA para “{{name}}”? A mensagem anterior continua sem envio.",
     "resentToSuccessorNotice": "Enviado como nova mensagem para a nova identidade.",
-    "retryRefusedSuperseded": "Não tentado novamente: esta identidade foi aposentada por um re-emparelhamento. Reenvie como nova mensagem para a nova identidade.",
-    "retryRefusedOrphaned": "Não tentado novamente: a identidade de destino é desconhecida.",
-    "retryRefusedUserCancelled": "Não tentado novamente: você cancelou esta mensagem.",
+    "retryRefusedSuperseded": "A mensagem não foi reenviada: esta identidade foi desativada ao emparelhar de novo. Envie-a como mensagem nova para a nova identidade.",
+    "retryRefusedOrphaned": "A mensagem não foi reenviada: a identidade de destino é desconhecida.",
+    "retryRefusedUserCancelled": "A mensagem não foi reenviada: você a cancelou.",
     "resendCancelledTitle": "Enviar novamente como nova mensagem?",
     "resendCancelledMessage": "Você cancelou esta mensagem. Enviar novamente como NOVA mensagem? A mensagem cancelada continua cancelada.",
     "errorLabel": "Erro",
@@ -1095,12 +1100,12 @@
     "connectPaired": "Conectar a {{name}}",
     "revoke": "Revogar",
     "revokeTitle": "Revogar {{name}}",
-    "revokeConfirm": "Será desconectado e futuras conexões serão bloqueadas. Para reconectar será necessário emparelhar novamente.",
+    "revokeConfirm": "Este contato será desconectado e as futuras conexões dele serão bloqueadas. Para conectar de novo você terá que emparelhá-lo outra vez.",
     "revokeContact": "Revogar contato {{name}}",
     "revoked": "{{name}} revogado.",
     "revokeFailed": "Não foi possível revogar o contato.",
     "revocationStoreCorruptTitle": "Armazenamento de revogações corrompido",
-    "revocationStoreCorruptBody": "Não foi possível ler a lista de dispositivos revogados. As conexões das Mensagens NIDO estão bloqueadas por segurança até que seja resolvido. Isso não restaura confiança a ninguém.",
+    "revocationStoreCorruptBody": "Não foi possível ler a lista de dispositivos revogados. As conexões do Mensagens NIDO estão bloqueadas por segurança até que isso seja resolvido. Isso não restaura confiança a ninguém.",
     "revocationRecoveryTitle": "Redefinir armazenamento de revogações",
     "revocationRecoveryMessage": "Isso excluirá a lista de revogações corrompida e permitirá novas conexões. AVISO: revogações anteriores serão perdidas e você precisará revogar novamente onde apropriado. Isso não concede confiança automaticamente a ninguém.",
     "revocationRecoveryConfirm": "Redefinir lista",
@@ -1114,7 +1119,7 @@
     "troubleshootTitle": "Problemas para conectar?",
     "troubleshootBody": "Se não conectar, tente nesta ordem:\n\n1. Abra o NIDO nesta tela nos dois telefones e toque em Conectar em qualquer um.\n2. Ligue o Bluetooth nos dois. Se o Bluetooth falhar, coloque os dois na mesma rede Wi-Fi (não precisa de internet): o NIDO usa o Wi-Fi local como reserva.\n3. Reinicie os dois telefones.\n4. Em Configurações do Android → Bluetooth, emparelhe os telefones entre si.\n5. Se desconectar em segundo plano: Configurações → Apps → NIDO → Bateria → Sem restrições.",
     "deleteContactTitle": "Excluir “{{name}}”?",
-    "deleteContactConfirm": "Isso remove o contato e toda a conversa com ele deste dispositivo. Para falar de novo será preciso emparelhar escaneando o código QR. Não pode ser desfeito.",
+    "deleteContactConfirm": "Isso remove o contato e toda a conversa com essa pessoa deste dispositivo. Para falar de novo será preciso emparelhar escaneando o código QR. Não pode ser desfeito.",
     "deleteContactLabel": "Excluir o contato {{name}}",
     "contactDeleted": "“{{name}}” foi excluído.",
     "deleteContactFailed": "Não foi possível excluir o contato.",
@@ -1135,7 +1140,7 @@
     "disappear_604800": "1 semana",
     "disappear_2419200": "4 semanas",
     "disappearSet": "Mensagens temporárias: {{value}}",
-    "disappearHint": "As mensagens novas deste chat se apagam sozinhas nos dois telefones. Para você, o tempo conta a partir do envio; para seu contato, a partir de quando ele a vê. O NIDO do seu contato adota esta configuração com sua próxima mensagem (versões anteriores do NIDO a ignoram). Ninguém pode impedir que alguém fotografe a tela com outra câmera.",
+    "disappearHint": "As mensagens novas desta conversa são apagadas sozinhas nos dois telefones. Para você, o tempo conta a partir do envio; para seu contato, a partir de quando ele a vê. O NIDO do seu contato adota esta configuração com sua próxima mensagem (versões anteriores do NIDO a ignoram). Ninguém pode impedir que alguém fotografe a tela com outra câmera.",
     "disappearBadge": "temporária",
     "relay": {
       "title": "De amigo em amigo",
@@ -1147,7 +1152,7 @@
       "privacy": "Só de contatos, no máximo 200 envelopes e 2 MB, e cada envelope é apagado após 72 horas ou ao ser entregue. Mensagens temporárias nunca viajam assim.",
       "viaFriends": "via amigos",
       "travelling": "viajando por amigos",
-      "sendToggle": "Enviar minhas mensagens por amigos quando não chegarem",
+      "sendToggle": "Enviar minhas mensagens por meio de amigos quando não chegarem",
       "sendDesc": "Se uma mensagem sua não sair direto, ela é selada em um envelope para um contato levar. Desativado, suas mensagens só viajam direto: se não chegarem, ficam no seu telefone.",
       "storeFull": "Uma mensagem sua não pôde ser selada: o espaço para envelopes está cheio. Será tentado de novo com a próxima."
     },
@@ -1157,7 +1162,7 @@
     "pqActive": "chave por mensagem · assinatura pós-quântica conferida",
     "pqFailed": "A última conexão não conseguiu provar a chave pós-quântica do código QR de {{name}}, então o NIDO a cortou. Nenhuma mensagem foi enviada por ela. Alguém pode estar se passando por {{name}}: confirmem pessoalmente. Se a pessoa reinstalou o NIDO, apague o contato e escaneiem os códigos de novo.",
     "pqWaiting": "{{name}} está com a proteção pós-quântica desligada. Suas mensagens esperam aqui sem ser enviadas. Peça que a ligue nos Ajustes ou que escaneie seu código de novo.",
-    "oldNidoWarning": "Saudação privada ainda não confirmada com este contato: até vocês se conectarem com o NIDO 0.1.49 ou posterior nos dois telefones, quem estiver por perto pode ver que você está chamando.",
+    "oldNidoWarning": "Saudação privada ainda não confirmada com este contato: até vocês se conectarem com o NIDO 0.1.49 ou posterior nos dois telefones, quem estiver por perto pode ver que você está chamando este contato.",
     "info": {
       "btNoPermissionLan": "Sem permissão de Bluetooth: o NIDO vai usar só o Wi-Fi local.",
       "btServerDownLan": "O Bluetooth não ficou pronto para receber. Enquanto isso o NIDO usa o Wi-Fi local; para usar Bluetooth, feche esta tela e abra de novo.",
@@ -1212,8 +1217,8 @@
       "insecure-http": "é um link http sem criptografia; a que se deve abrir é a versão https"
     },
     "pairDisambiguationTitle": "Esclarecer emparelhamento",
-    "pairAmbiguousAsk_one": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contato ativo com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “replace” (a mesma pessoa com um dispositivo novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “different person” (outra pessoa): dê um nome único para o novo contato;\n• “cancel”: não fazer nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
-    "pairAmbiguousAsk_other": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contatos ativos com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “replace” (a mesma pessoa com um dispositivo novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “different person” (outra pessoa): dê um nome único para o novo contato;\n• “cancel”: não fazer nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
+    "pairAmbiguousAsk_one": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contato ativo com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “é a mesma pessoa” (com um telefone novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “é outra pessoa”: dê um nome único para o novo contato;\n• “cancele”: não faço nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
+    "pairAmbiguousAsk_other": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contatos ativos com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “é a mesma pessoa” (com um telefone novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “é outra pessoa”: dê um nome único para o novo contato;\n• “cancele”: não faço nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
     "pairReplaceConfirmMessage": "SUBSTITUIR a identidade de “{{name}}”?\nImpressão digital: {{fingerprint}}\n\nIsso retira a identidade antiga EM TODOS OS LUGARES: suas rotas, sessões e mensagens pendentes são perdidas, e a caixa de saída pendente é marcada como falha. As mensagens antigas continuam legíveis. Não pode ser desfeito. Confirme apenas se verificou este código pessoalmente.",
     "pairDifferentPersonConfirmMessage": "Emparelhar “{{name}}” como uma PESSOA DIFERENTE chamada “{{newName}}”?\nImpressão digital: {{fingerprint}}\n\nAmbas as identidades continuam ativas. Confirme apenas se escaneou este código pessoalmente.",
     "pairCancelled": "Emparelhamento cancelado: nada foi gravado.",
@@ -1222,19 +1227,19 @@
   },
   "downloadErrors": {
     "checksumMismatch": "A verificação de integridade falhou (SHA-256 não confere), então o arquivo foi excluído. Tentar de novo baixa tudo desde o início.",
-    "sizeMismatch": "A transferência falhou na verificação: recebido {{received}} de {{expected}}. O arquivo incompleto foi excluído, então tentar de novo começa do início.",
+    "sizeMismatch": "O download não passou na verificação: recebido {{received}} de {{expected}}. O arquivo incompleto foi excluído, então tentar de novo começa do início.",
     "sizeMismatchOtherVersion": "O arquivo no servidor é de uma versão diferente da que este NIDO espera (recebido {{received}}, esperado {{expected}}), então nada foi instalado. Atualize o NIDO para a versão mais recente e baixe de novo.",
     "notFound": "O arquivo não está mais disponível no servidor (HTTP {{status}}). Tentar de novo não vai resolver.",
     "httpErrorTransient": "O servidor retornou um erro (HTTP {{status}}) após {{received}} de {{expected}}. Você pode tentar de novo; pode funcionar mais tarde.",
     "httpErrorPermanent": "O servidor retornou um erro (HTTP {{status}}) após {{received}} de {{expected}}. Repetir a mesma requisição não vai ajudar.",
-    "unpinnedSource": "Esta entrada de modelo não tem uma revisão de transferência fixada, então nenhuma requisição de rede foi feita. Tentar de novo não vai ajudar até que a entrada do catálogo seja corrigida.",
-    "unknownSourceContract": "A fonte de transferência desta entrada não é uma fonte segura reconhecida, então nenhuma requisição de rede foi feita. Tentar de novo não vai ajudar até que a entrada do catálogo seja corrigida.",
-    "stalled": "A transferência parou (sem progresso por {{seconds}}s). Seu progresso ({{received}} de {{expected}}) foi mantido: tentar de novo continua de onde parou.",
-    "interrupted": "A transferência foi interrompida após {{received}} de {{expected}}. O arquivo parcial foi descartado, então tentar de novo começa do início.",
+    "unpinnedSource": "Esta entrada de modelo não tem uma revisão de download fixada, então nenhuma requisição de rede foi feita. Tentar de novo não vai ajudar até que a entrada do catálogo seja corrigida.",
+    "unknownSourceContract": "A fonte de download desta entrada não é uma fonte segura reconhecida, então nenhuma requisição de rede foi feita. Tentar de novo não vai ajudar até que a entrada do catálogo seja corrigida.",
+    "stalled": "O download parou (sem progresso por {{seconds}}s). Seu progresso ({{received}} de {{expected}}) foi mantido: tentar de novo continua de onde parou.",
+    "interrupted": "O download foi interrompido após {{received}} de {{expected}}. O arquivo parcial foi descartado, então tentar de novo começa do início.",
     "connectionLost": "A conexão caiu após {{received}} de {{expected}}. Seu progresso foi mantido: tentar de novo continua de onde parou.",
-    "insufficientStorage": "Não há espaço livre suficiente neste telefone para esta transferência: são necessários {{needed}} livres (com uma margem para o telefone continuar funcionando) e só há {{free}}. Libere espaço e tente novamente.",
-    "insufficientStorageUnknownFree": "Não há espaço livre suficiente neste telefone para esta transferência: são necessários {{needed}} livres (com uma margem para o telefone continuar funcionando). Libere espaço e tente novamente.",
-    "insufficientBudget": "O NIDO guarda seus modelos, pacotes e mapas em no máximo {{budget}}, e com esta transferência chegaria a {{projected}}. Remova um modelo ou um pacote e tente novamente.",
+    "insufficientStorage": "Não há espaço livre suficiente neste telefone para este download: são necessários {{needed}} livres (com uma margem para o telefone continuar funcionando) e só há {{free}}. Libere espaço e tente novamente.",
+    "insufficientStorageUnknownFree": "Não há espaço livre suficiente neste telefone para este download: são necessários {{needed}} livres (com uma margem para o telefone continuar funcionando). Libere espaço e tente novamente.",
+    "insufficientBudget": "O NIDO guarda seus modelos, pacotes e mapas em no máximo {{budget}}, e com este download chegaria a {{projected}}. Remova um modelo ou um pacote e tente novamente.",
     "cancelled": "A verificação foi cancelada após {{received}} de {{expected}}. Nada foi excluído. Você pode verificar novamente."
   },
   "agentTasks": {
@@ -1252,7 +1257,7 @@
     "serviceTitle": "Mensagens NIDO",
     "serviceText": "Pronto para receber mensagens dos seus contatos",
     "serviceChannel": "Mensagens NIDO",
-    "serviceChannelDescription": "Mantém ativo o serviço de Mensagens NIDO para que as mensagens dos seus contatos cheguem",
+    "serviceChannelDescription": "Mantém ativo o serviço do Mensagens NIDO para que as mensagens dos seus contatos cheguem",
     "sendChatEmpty": "A mensagem está vazia.",
     "sendChatBlocked": "Você bloqueou {{name}}: não é possível enviar nada. Desbloqueie no contato se quiser escrever.",
     "termsRequired": "Antes de usar o Mensagens NIDO, aceite os termos na aba NIDO.",
@@ -1302,7 +1307,7 @@
     "tokensOut": "Tokens",
     "totalTime": "Tempo total",
     "peakMemQuery": "Pico de memória",
-    "emptyInfer": "Responda algo primeiro. As estatísticas aparecerão aqui.",
+    "emptyInfer": "Pergunte algo primeiro. As estatísticas aparecerão aqui.",
     "routingTitle": "Última decisão de roteamento",
     "modelUsed": "Modelo usado",
     "taskType": "Tipo de tarefa",
@@ -1333,7 +1338,7 @@
     "cpu": "Processador",
     "decimalSeparator": ",",
     "specStats": "{{accepted}} de {{proposed}} tokens do rascunho aceitos",
-    "device": "Aparelho",
+    "device": "Dispositivo",
     "chip": "Chip",
     "android": "Android",
     "abi": "Arquitetura",
@@ -1353,7 +1358,7 @@
     "hideDetails": "Ocultar detalhes"
   },
   "approvalCard": {
-    "title": "Nido quer {{action}}",
+    "title": "O NIDO quer {{action}}",
     "dataLeaving": "Dados que saem do dispositivo:",
     "deny": "Cancelar",
     "approveOnce": "Permitir uma vez",
@@ -1414,8 +1419,8 @@
     "unavailableTitle": "Ainda não está pronto",
     "unavailableMessage": "O NIDO ainda está carregando sua identidade. Espere alguns segundos e tente de novo.",
     "choosePeerTitle": "Para quem você quer enviar?",
-    "offerHeldUnverified": "A oferta de {{name}} ficou em pausa: vocês ainda não compararam a impressão digital. Quando compararem, peçam para enviar de novo.",
-    "offerHeldUnverifiedGeneric": "Uma oferta ficou em pausa: vocês ainda não compararam a impressão digital com esse contato. Quando compararem, peçam para enviar de novo.",
+    "offerHeldUnverified": "A oferta de {{name}} ficou em pausa: você ainda não comparou a impressão digital. Quando comparar, peça para enviar de novo.",
+    "offerHeldUnverifiedGeneric": "Uma oferta ficou em pausa: você ainda não comparou a impressão digital com esse contato. Quando comparar, peça para enviar de novo.",
     "verifying": "Verificando se chegou inteiro...",
     "waiting": "Em pausa: continua sozinho quando o outro telefone voltar",
     "largeHint": "É grande: por Bluetooth pode levar uma hora ou mais; na mesma rede Wi-Fi, bem menos. Deixe o NIDO aberto nos dois telefones. Se cair, continua de onde parou.",
@@ -1432,7 +1437,7 @@
   },
   "voiceInputAlert": {
     "unavailableTitle": "Entrada de voz indisponível",
-    "unavailableMessage": "Nenhum serviço de reconhecimento de voz foi encontrado neste dispositivo (comum em GrapheneOS / builds sem Google). Digite sua pergunta.",
+    "unavailableMessage": "Nenhum serviço de reconhecimento de voz foi encontrado neste dispositivo (é comum no GrapheneOS e em outras versões do Android sem Google). Digite sua pergunta.",
     "onlineOnlyMessage": "Este telefone não consegue reconhecer a voz sem internet, e o NIDO está configurado para não enviar o seu áudio para fora. Digite a sua pergunta, ou permita o serviço de voz do sistema em Ajustes › Voz (pode enviar o áudio pela internet).",
     "startLabel": "Ditar por voz",
     "stopLabel": "Parar o ditado",
@@ -1440,16 +1445,16 @@
     "transcribingLabel": "Transcrevendo no telefone…",
     "cancelTranscribing": "Parar de transcrever",
     "fallbackTitle": "O Whisper não conseguiu com este ditado",
-    "fallbackMessage": "Segue o reconhecedor do Android do telefone: diga de novo. Se o Whisper falhar duas vezes seguidas, o ditado usará o Android diretamente até a próxima versão do app.",
+    "fallbackMessage": "O reconhecedor do Android do telefone assume: diga de novo. Se o Whisper falhar duas vezes seguidas, o ditado usará o Android diretamente até a próxima versão do app.",
     "fallbackMemoryTitle": "Não há memória para transcrever com o Whisper",
-    "fallbackMemoryMessage": "Agora o telefone não tem memória livre para transcrever com o Whisper (há um modelo trabalhando). Segue o reconhecedor do Android do telefone: diga de novo.",
+    "fallbackMemoryMessage": "Agora o telefone não tem memória livre para transcrever com o Whisper (há um modelo trabalhando). O reconhecedor do Android do telefone assume: diga de novo.",
     "fallbackNoSpaceTitle": "Não há espaço para gravar",
-    "fallbackNoSpaceMessage": "O telefone não tem espaço livre para gravar o áudio que o Whisper transcreve. Segue o reconhecedor do telefone: diga de novo. Libere espaço para voltar a usar o ditado do NIDO.",
+    "fallbackNoSpaceMessage": "O telefone não tem espaço livre para gravar o áudio que o Whisper transcreve. O reconhecedor do telefone assume: diga de novo. Libere espaço para voltar a usar o ditado do NIDO.",
     "languageHeldMemoryMessage": "Você já tem o ditado do NIDO, mas agora ele não cabe na memória, e falta o seu idioma no reconhecedor do telefone. Feche outros apps e toque no microfone de novo.",
     "languageHeldSuspendedMessage": "Você já tem o ditado do NIDO, mas ele falhou duas vezes seguidas e está pausado até a próxima versão do app, e falta o seu idioma no reconhecedor do telefone. Você pode digitar a sua pergunta.",
     "languageHeldFailedMessage": "O ditado do NIDO falhou desta vez e falta o seu idioma no reconhecedor do telefone. Toque no microfone de novo.",
     "micDeniedTitle": "Falta a permissão de microfone",
-    "micDeniedMessage": "O NIDO não consegue ouvir sem o microfone. Você pode ativá-la nas configurações do app.",
+    "micDeniedMessage": "O NIDO não consegue ouvir sem o microfone. Você pode ativá-lo nas configurações do app.",
     "silence": "Não ouvi nada. Toque no microfone e fale em seguida.",
     "busyTitle": "O microfone está ocupado",
     "busyMessage": "Outro app está ditando ou gravando. Feche-o e toque no microfone de novo.",
@@ -1461,17 +1466,17 @@
   },
   "tasks": {
     "approvalTitle": "Solicitação de tarefa",
-    "contactNotVerified": "Vocês ainda não compararam a impressão digital com este contato. Façam isso na conversa dele ou na aba Contatos e tentem de novo.",
+    "contactNotVerified": "Você e este contato ainda não compararam as impressões digitais. Faça isso na conversa dele ou na aba Contatos e tente de novo.",
     "fromPeer": "De {{name}} ({{pk}})",
-    "untrustedLabel": "Mensagem deles (não confiável):",
+    "untrustedLabel": "Mensagem do contato (não confiável):",
     "scopesLabel": "Será permitido:",
     "allowOnce": "Permitir uma vez",
     "documentLabel": "Documento anexado (não confiável):",
     "documentMeta": "{{bytes}} bytes · SHA-512 {{hash}}",
     "scope": {
-      "task:answer": "Responder uma pergunta com conhecimento local",
-      "task:summarize": "Resumir um documento anexado",
-      "task:remember": "Salvar um fato em área isolada"
+      "task:answer": "Responder uma pergunta",
+      "task:summarize": "Resumir um documento",
+      "task:remember": "Salvar um dado (área isolada)"
     },
     "requestTask": "Pedir tarefa",
     "taskCancel": "Cancelar",
@@ -1493,12 +1498,12 @@
     "screenCaptureOn": "Capturas permitidas. A chave do backup e o código de emparelhamento continuam protegidos.",
     "screenCaptureOff": "Capturas bloqueadas de novo.",
     "npuAccelTitle": "Aceleração por NPU (experimental)",
-    "npuAccelDesc": "Passa o modelo de conversa para o chip de IA do seu telefone (o NPU Hexagon) em vez do processador comum. É experimental: pode falhar, e se falhar o app continua no processador de sempre sem cortar a sua conversa. Só aparece em telefones que têm esse chip.",
+    "npuAccelDesc": "Passa o modelo de conversa para o chip de IA do seu telefone (a NPU Hexagon) em vez do processador comum. É experimental: pode falhar, e se falhar o app continua no processador de sempre sem cortar a sua conversa. Só aparece em telefones que têm esse chip.",
     "npuAccelModels": "Com este chip, acelera de verdade: {{models}}.",
     "npuAccelOthers": "Os outros modelos do catálogo ({{models}}) usam um formato que esse chip não aproveita (Q4_K_M): com eles nem é tentado e tudo segue como sempre.",
     "gpuAccelTitle": "Aceleração por GPU (automática)",
     "gpuAccelDesc": "Se o seu telefone tem um chip gráfico Adreno 700 ou mais novo (exceto o Adreno 730, que por enquanto roda no processador) e o modelo usa um formato que esse chip aproveita (Q4_0), o NIDO passa parte do modelo para a GPU sem você tocar em nada. Se o telefone ou o formato não se encaixam, tudo roda no processador de sempre: não há nada para ativar. Com muito calor ou bateria baixa, a GPU fica de fora dessa carga para cuidar do telefone.",
-    "delegationDesc": "Um NIDO emparelhado pode pedir para você executar tarefas. Cada tarefa requer sua aprovação.",
+    "delegationDesc": "Outro NIDO emparelhado pode pedir tarefas ao seu. Cada tarefa requer sua aprovação explícita.",
     "delegationTitle": "Tarefas delegadas (experimental)",
     "sealedHelloTitle": "Saudação privada",
     "sealedHelloDesc": "Quando este telefone chama um NIDO emparelhado que tem suporte, as primeiras mensagens vão seladas e ninguém por perto vê quem está chamando. Ativada por padrão; com um NIDO antigo nada muda.",
@@ -1520,7 +1525,7 @@
     "dekCopyPrompt": "SUA CHAVE (copie e guarde separada do backup):",
     "dekWarning": "Sem esta chave o backup é inútil.",
     "copyKey": "Copiar chave",
-    "keyCopiedNote": "Chave copiada. O NIDO apaga-a da área de transferência após 60 segundos, ou quando voltar ao NIDO se saiu antes.",
+    "keyCopiedNote": "Chave copiada. O NIDO a apaga da área de transferência após 60 segundos, ou quando você voltar ao NIDO, se tiver saído antes.",
     "understood": "Entendido",
     "dekFraudWarning": "NIDO nunca pedirá esta chave. Não a compartilhe com ninguém, nem mesmo com suposto suporte técnico.",
     "createButton": "Criar backup",
@@ -1546,7 +1551,7 @@
       "noDatabase": "Faltam os dados.",
       "manifestIncomplete": "Falta a impressão digital usada para conferir se está inteiro.",
       "tooNew": "É de uma versão mais nova do NIDO. Atualize o NIDO para restaurá-lo.",
-      "fromComputer": "É uma cópia do NIDO PC: ela só é restaurada no NIDO PC. Para trazer sua memória para este celular, exporte-a no NIDO PC em “Memória portátil” e importe-a aqui com “Importar memória”.",
+      "fromComputer": "É um backup do NIDO PC: ele só é restaurado no NIDO PC. Para trazer sua memória para este celular, exporte-a no NIDO PC em “Memória portátil” e importe-a aqui com “Importar memória”.",
       "otherInstall": "É de outra instalação do NIDO: a chave deste telefone não o abre. Use “Restaurar com a chave do backup”.",
       "wontOpen": "A chave deste telefone não o abre: é de outra instalação ou está danificado. Se for de outra instalação, use “Restaurar com a chave do backup”.",
       "cantVerify": "Não foi possível conferir se está inteiro.",
@@ -1555,8 +1560,8 @@
       "unknown": "Não foi possível lê-lo."
     },
     "restoreTitle": "Restaurar backup",
-    "restoreConfirm": "Isso substituirá suas conversas, notas, documentos e conhecimento atuais pelos do backup. O que você apagou depois de fazê-lo (conversas, notas, documentos, contatos que removeu) voltará. Os contatos que você revogou continuam revogados. Não viajam no backup: suas configurações nem as ferramentas que você desativou (ficam como estiverem neste telefone), sua identidade NIDO a NIDO (nunca sai do telefone, por design: em um telefone novo você emparelha de novo) e os pacotes baixados (são baixados de novo). Continuar?",
-    "restoreConfirmDated": "Este backup é de {{date}}{{made}}. Ele substituirá suas conversas, notas, documentos e conhecimento atuais pelos daquele dia: o que você apagou desde então (conversas, notas, documentos, contatos que removeu) voltará. Os contatos que você revogou continuam revogados. Não viajam no backup: suas configurações nem as ferramentas que você desativou (ficam como estiverem neste telefone), sua identidade NIDO a NIDO (nunca sai do telefone, por design: em um telefone novo você emparelha de novo) e os pacotes baixados (são baixados de novo). Continuar?",
+    "restoreConfirm": "Isso substituirá suas conversas, notas, documentos e conhecimento atuais pelos do backup. O que você apagou depois de fazê-lo (conversas, notas, documentos, contatos que removeu) voltará. Os contatos que você revogou continuam revogados. Não viajam no backup: suas configurações nem as ferramentas que você desativou (ficam como estiverem neste telefone), sua identidade NIDO a NIDO (nunca sai do telefone, de propósito: em um telefone novo você emparelha de novo) e os pacotes baixados (são baixados de novo). Continuar?",
+    "restoreConfirmDated": "Este backup é de {{date}}{{made}}. Ele substituirá suas conversas, notas, documentos e conhecimento atuais pelos daquele dia: o que você apagou desde então (conversas, notas, documentos, contatos que removeu) voltará. Os contatos que você revogou continuam revogados. Não viajam no backup: suas configurações nem as ferramentas que você desativou (ficam como estiverem neste telefone), sua identidade NIDO a NIDO (nunca sai do telefone, de propósito: em um telefone novo você emparelha de novo) e os pacotes baixados (são baixados de novo). Continuar?",
     "restoreMadeWith": " (NIDO {{version}})",
     "restoreConfirmButton": "Restaurar",
     "restoreDoneTitle": "Restaurado",
@@ -1566,7 +1571,7 @@
     "restoreFailed": "Não foi possível restaurar.",
     "pickerFailed": "Não foi possível abrir o seletor.",
     "cancel": "Cancelar",
-    "sectionDesc": "Exporte seu banco de dados criptografado. Guarde-o com sua chave em um lugar seguro.",
+    "sectionDesc": "Exporte seu banco de dados criptografado. Guarde o backup e a chave dele em dois lugares seguros diferentes.",
     "screenTitle": "Backup e recuperação",
     "screenDesc": "Seu banco de dados está criptografado. O backup copia o arquivo criptografado. Você precisa guardar sua chave separadamente: sem ela, o backup não pode ser restaurado. Nenhum servidor vê seus dados.",
     "rotateErrors": {
@@ -1576,8 +1581,8 @@
       "noDatabases": "Os bancos de dados não foram encontrados.",
       "staging": "Não foi possível preparar a troca de chave. Nada foi alterado.",
       "storeFailed": "Não foi possível salvar a nova chave; a anterior foi mantida.",
-      "storeFailedPending": "Não foi possível salvar a nova chave e uma das suas bases não voltou à anterior. Nada se perdeu: feche o NIDO e abra de novo para concluir a troca.",
-      "busy": "Uma base de dados estava em uso e não pôde ser fechada a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
+      "storeFailedPending": "Não foi possível salvar a nova chave e um dos seus bancos de dados não voltou à chave anterior. Nada se perdeu: feche o NIDO e abra de novo para concluir a troca.",
+      "busy": "Um banco de dados estava em uso e não pôde ser fechado a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
     },
     "keyNeedsLockTitle": "Para ver sua chave, você precisa de um bloqueio de tela",
     "keyNeedsLockBody": "Seu telefone não tem PIN, padrão nem digital, então qualquer pessoa com ele na mão poderia ler a chave. Defina um bloqueio de tela nas configurações do Android e volte aqui para vê-la. Criar backups continua funcionando como sempre. Só a chave fica oculta.",
@@ -1592,7 +1597,7 @@
       "noDeviceKey": "Este telefone não tem uma chave de criptografia disponível. Use “Restaurar com a chave do backup”.",
       "wrongKey": "A chave não abre este backup. Verifique se é a chave que você guardou ao criá-lo.",
       "authCancelled": "Autenticação cancelada.",
-      "busy": "Uma base de dados estava em uso e não pôde ser fechada a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
+      "busy": "Um banco de dados estava em uso e não pôde ser fechado a tempo. Nada foi alterado. Espere o NIDO terminar o que está fazendo e tente de novo."
     },
     "createNow": "Criar backup agora",
     "showKey": "Ver minha chave de criptografia",
@@ -1645,13 +1650,13 @@
   },
   "networkLog": {
     "title": "REGISTRO DE REDE",
-    "body": "Aqui fica registrada a atividade de rede do próprio NIDO: transferências, conexões por Wi-Fi local, Bluetooth e descoberta de proximidade. As entradas nunca contêm seu conteúdo: apenas o tipo de atividade, para onde foi, o tamanho, a hora e o resultado. O que o sistema ou outro app faz, como abrir um link ou o ditado por voz do sistema, não é uma requisição do NIDO e não aparece aqui.",
+    "body": "Aqui fica registrada a atividade de rede do próprio NIDO: downloads, conexões por Wi-Fi local, Bluetooth e descoberta de proximidade. As entradas nunca contêm seu conteúdo: apenas o tipo de atividade, para onde foi, o tamanho, a hora e o resultado. O que o sistema ou outro app faz, como abrir um link ou o ditado por voz do sistema, não é uma requisição do NIDO e não aparece aqui.",
     "empty": "Nenhuma requisição de rede registrada.",
     "showing": "Mostrando as últimas {{shown}} de {{total}}.",
     "kind": {
-      "download_start": "Transferência iniciada",
-      "download_complete": "Transferência concluída",
-      "download_failed": "Transferência com falha",
+      "download_start": "Download iniciado",
+      "download_complete": "Download concluído",
+      "download_failed": "O download falhou",
       "lan_connect": "Conexão por Wi-Fi local",
       "bt_connect": "Conexão por Bluetooth",
       "discovery": "Descoberta iniciada"
@@ -1825,7 +1830,7 @@
         "description": "Abre o discador com o número pronto. Quem liga é você."
       },
       "phone_controls": {
-        "label": "Mandar no telefone",
+        "label": "Controlar o telefone",
         "description": "Abre um aplicativo instalado, a câmera, os alarmes do relógio ou uma tela de Ajustes, cria um alarme no relógio e cuida da lanterna, do volume e da música, quando você pede com todas as letras. O modelo não pode fazer isso por conta própria. Com isto desligado, o NIDO ainda diz a bateria, o espaço livre e o modelo do celular."
       },
       "send_sms": {
@@ -1834,7 +1839,7 @@
       },
       "nido_send_message": {
         "label": "Enviar uma mensagem NIDO",
-        "description": "Envia uma mensagem criptografada a um contato emparelhado por Bluetooth ou pela Wi-Fi local, sem internet."
+        "description": "Envia uma mensagem criptografada a um contato emparelhado por Bluetooth ou pelo Wi-Fi local, sem internet."
       }
     }
   },
@@ -1906,8 +1911,8 @@
     "fmtTraceLabel": "  rastro:",
     "fmtLastCrashTitle": "== Última falha Java/JS ==",
     "fmtNone": "(nenhuma)",
-    "nativeDiedGenerating": "A última morte nativa foi gerando: {{model}} · nCtx {{nCtx}} · perfil {{profile}} · indexação em curso: {{reembed}}",
-    "nativeDiedIdle": "A última morte nativa não foi gerando: {{model}} · nCtx {{nCtx}} · perfil {{profile}} · indexação em curso: {{reembed}}",
+    "nativeDiedGenerating": "A última falha nativa foi enquanto gerava: {{model}} · nCtx {{nCtx}} · perfil {{profile}} · indexação em curso: {{reembed}}",
+    "nativeDiedIdle": "A última falha nativa não foi enquanto gerava: {{model}} · nCtx {{nCtx}} · perfil {{profile}} · indexação em curso: {{reembed}}",
     "nativeYes": "sim",
     "nativeNo": "não",
     "nativeHold": "Após essa falha, a indexação em segundo plano fica desativada durante esta sessão."
@@ -1930,7 +1935,7 @@
     "promptTitle": "Proteger seus dados do NIDO",
     "promptSubtitle": "Confirme com seu PIN ou digital",
     "confirmTitle": "Ativar a proteção por hardware?",
-    "confirmBody": "Seus dados do NIDO só abrirão com o PIN, padrão ou digital deste telefone.\n\nImportante: se um dia você REMOVER o bloqueio de tela do telefone, o Android apaga esta chave e o NIDO não conseguirá abrir seus dados; só será possível recuperá-los com um backup e sua chave.\n\nPor isso é preciso um backup dos últimos 30 dias, com a chave guardada (Sobre o NIDO → Abrir backup).",
+    "confirmBody": "Seus dados do NIDO só abrirão com o PIN, padrão ou digital deste telefone.\n\nImportante: se um dia você REMOVER o bloqueio de tela do telefone, o Android apaga esta chave e o NIDO não conseguirá abrir seus dados; só será possível recuperá-los com um backup e sua chave.\n\nPor isso é preciso um backup dos últimos 30 dias salvo em uma pasta fora do app, com a chave guardada (Sobre o NIDO → Abrir backup).",
     "confirmActivate": "Ativar",
     "activated": "Proteção ativada.",
     "deactivateTitle": "Desativar a proteção por hardware?",
@@ -1944,7 +1949,7 @@
     "errGeneric": "Não foi possível concluir. Nada foi alterado.",
     "lockSubtitle": "Seus dados estão protegidos pelo chip de segurança. Desbloqueie com seu PIN, padrão ou digital.",
     "keyInvalidated": "O Android invalidou a chave de segurança do NIDO (normalmente porque o bloqueio de tela foi removido). Seus dados não podem ser abertos sem um backup.",
-    "keyUnusable": "A chave de segurança do NIDO não pode mais ser lida neste dispositivo (falta a chave do chip ou o arquivo da chave embrulhada está danificado). Seus dados não podem ser abertos sem um backup.",
+    "keyUnusable": "A chave de segurança do NIDO não pode mais ser lida neste dispositivo (falta a chave do chip ou o arquivo da chave criptografada está danificado). Seus dados não podem ser abertos sem um backup.",
     "promptVerify": "Confirme mais uma vez para verificar a proteção",
     "errUnsupported": "A proteção por hardware requer Android 11 ou superior.",
     "rewrapProtect": "Confirme para proteger a nova chave",
@@ -1979,6 +1984,63 @@
   "launch": {
     "shortcutNewChat": "Novo chat",
     "shortcutP2P": "Mensagens NIDO"
+  },
+  "incoming": {
+    "filesTitle": "O que faço com isto?",
+    "textTitle": "O que faço com este texto?",
+    "oneFile": "Um arquivo compartilhado",
+    "manyFiles": "{{n}} arquivos compartilhados",
+    "someFailed": "Não foi possível abrir: {{n}}. Compartilhe de novo.",
+    "allFailed": "O outro app não deixou ler o que você compartilhou, ou não é uma foto nem um PDF. Tente compartilhar de novo.",
+    "files": {
+      "paper": {
+        "title": "Explicar este papel",
+        "hint": "O que é, o que pedem, quanto e para quando."
+      },
+      "photo": {
+        "title": "Perguntar sobre a foto",
+        "hint": "Ela vai para o chat e você escreve a pergunta."
+      },
+      "documents": {
+        "title": "Guardar nos meus documentos",
+        "hint": "O NIDO procura nele quando você perguntar. Fica criptografado no seu telefone."
+      }
+    },
+    "text": {
+      "explain": {
+        "title": "Explicar com palavras simples",
+        "prompt": "Explique com palavras simples este texto:"
+      },
+      "summarize": {
+        "title": "Resumir",
+        "prompt": "Resuma este texto em poucas frases:"
+      },
+      "translate": {
+        "title": "Traduzir para o português",
+        "prompt": "Traduza para o português este texto:"
+      },
+      "ask": {
+        "title": "Eu escrevo a pergunta"
+      }
+    },
+    "textNote": "Fica escrito no chat para você revisar. Nada é enviado sozinho."
+  },
+  "handy": {
+    "title": "NIDO à mão",
+    "words": "widget tela inicial assistente botão compartilhar atalho selecionar",
+    "widget": {
+      "title": "Pôr o widget na tela inicial",
+      "hint": "Perguntar, falar, explicar um papel e SOS, com um toque.",
+      "byHand": "Segure um espaço vazio da tela inicial, toque em Widgets e procure o NIDO."
+    },
+    "assistant": {
+      "title": "Usar o NIDO como assistente",
+      "hint": "Segure o botão de início ou o de ligar e o NIDO escuta você. O Android pede que você mesmo escolha.",
+      "on": "Ao chamar o assistente do telefone, o NIDO abre e escuta você.",
+      "yes": "Sim",
+      "failed": "Este telefone não abriu essa tela. Procure «assistente digital» nas configurações do Android."
+    },
+    "other": "Você também pode compartilhar uma foto, um PDF ou um texto com o NIDO a partir de qualquer app, ou selecionar um texto e escolher NIDO no menu que aparece. O NIDO não vê o que está na sua tela."
   },
   "guide": {
     "title": "Aprenda a usar o NIDO",
@@ -2017,7 +2079,7 @@
         "me lembra de beber água em 1 hora"
       ],
       "s3Title": "Isto é só o começo",
-      "s3Body": "Busco na Wikipedia sem internet, leio seus documentos, te lembro das coisas, falo com outro NIDO por Bluetooth e protejo seus dados com o chip de segurança do seu telefone."
+      "s3Body": "Busco na Wikipédia sem internet, leio seus documentos, te lembro das coisas, falo com outro NIDO por Bluetooth e protejo seus dados com o chip de segurança do seu telefone."
     },
     "modules": [
       {
@@ -2191,7 +2253,7 @@
           {
             "id": "wikipedia",
             "title": "Perguntar sem internet",
-            "what": "O NIDO responde com artigos da Wikipedia guardados no seu dispositivo e mostra as fontes.",
+            "what": "O NIDO responde com artigos da Wikipédia guardados no seu dispositivo e mostra as fontes.",
             "steps": [
               "Quando todas as frases da resposta têm respaldo nas fontes, você verá «$t(groundingBadge.verified)» embaixo dela.",
               "Se o NIDO removeu frases sem respaldo, a faixa avisa em âmbar. Se um número não bate com a fonte, não há faixa e a caixa de fontes mostra o que a fonte diz."
@@ -2246,6 +2308,19 @@
               "o que meu documento diz sobre a dose do xarope?"
             ],
             "tip": "Se uma página não pôde ser lida, a importação avisa com o nome do arquivo: nada falha em silêncio. A leitura é de texto impresso: manuscrito, fotos tortas ou borradas e tabelas podem sair errados. Se um número importa, compare com o papel."
+          },
+          {
+            "id": "paper",
+            "title": "Explique este papel",
+            "what": "Chega uma carta, uma conta ou um aviso que você não entende. O NIDO lê a foto no seu telefone e diz o que parece, o que pedem, quanto e até quando.",
+            "steps": [
+              "No chat, toque em “+” e em “$t(chatScreen.more.paper)”. Também está no menu.",
+              "Tire uma foto ou escolha um PDF. Se tiver várias páginas, adicione uma a uma.",
+              "Veja as datas e os valores: cada um mostra a linha do papel de onde saiu. Toque para ver no texto.",
+              "Toque em “$t(paper.reminder.button)” em uma data para o NIDO avisar a tempo.",
+              "Se quiser um resumo no seu idioma, toque em “$t(paper.model.button)”. O modelo escreve e fica marcado como dele."
+            ],
+            "tip": "Datas, valores e lembretes não precisam de um modelo. O NIDO não é advogado nem médico: ajuda você a entender o papel e diz a quem perguntar."
           },
           {
             "id": "multilingual",
@@ -2335,11 +2410,36 @@
             "tip": "Compartilhar não gasta dados: tudo viaja entre os dois telefones."
           },
           {
+            "id": "handoff",
+            "title": "Passar o NIDO para outro telefone",
+            "what": "Passe o app, os modelos e os guias para um telefone que esteja ao lado, sem internet.",
+            "steps": [
+              "Abra «$t(chatScreen.drawerItems.handoff)» no menu e toque em «$t(handoff.give.open)».",
+              "O outro telefone se conecta à rede Wi-Fi que o seu cria e abre a página.",
+              "Com o NIDO instalado lá, toque em «$t(handoff.receive.title)» e escolha o que receber."
+            ],
+            "tip": "Seus chats e documentos não passam. Deixe as duas telas abertas."
+          },
+          {
+            "id": "family",
+            "title": "Os meus",
+            "what": "Avise a sua família que você está bem, leve a sua ficha com alergias e contatos, e guarde o plano e a mochila de emergência.",
+            "steps": [
+              "Abra “$t(chatScreen.drawerItems.family)” no menu, ou em Emergência.",
+              "Em “$t(family.safe.title)” escolha quem avisar. Você vê a mensagem inteira antes de enviar.",
+              "Em “$t(family.card.title)” escreva só o que quiser. Se ligar “$t(family.card.open)”, ela aparece em Emergência mesmo com o NIDO bloqueado.",
+              "Em “$t(family.kit.title)” ponha a data do que vence e o NIDO avisa duas semanas antes."
+            ],
+            "tip": "As mensagens entre NIDOs chegam quando os telefones estão perto. Para avisar longe, use o SMS enquanto houver sinal."
+          },
+          {
             "id": "outside",
             "title": "NIDO de qualquer app",
             "what": "Use o NIDO sem abri-lo antes.",
             "steps": [
-              "Compartilhar → NIDO: selecione texto em qualquer app, toque em Compartilhar e escolha NIDO. Abre um chat novo com o texto escrito, sem enviar.",
+              "Compartilhar → NIDO: com um texto, abre um chat novo com ele escrito, sem enviar. Com fotos ou um PDF, o NIDO pergunta: explicar o papel, perguntar sobre a foto ou guardar nos seus documentos.",
+              "Selecione um texto em qualquer app e escolha NIDO no menu que aparece: ele explica, resume ou traduz, sempre depois de você revisar.",
+              "Em Ajustes, em “$t(handy.title)”, ponha o widget na sua tela inicial e escolha o NIDO como assistente do telefone.",
               "Mantenha pressionado o ícone do NIDO para ver Novo chat e Mensagens NIDO.",
               "Adicione o bloco “Perguntar ao NIDO” às suas configurações rápidas (editar configurações rápidas)."
             ]
@@ -2357,7 +2457,7 @@
               "Para conversar falando, com a caixa de texto vazia toque no botão redondo dela: o NIDO escuta, responde em voz alta e volta a escutar, sem você tocar na tela. Diga “pare”, ou toque em “$t(chatScreen.handsFree.end)”, para encerrar.",
               "Para uma voz de leitura mais natural, nessa mesma seção de Voz baixe “$t(voiceSettings.kokoroLabel)” (uns 177 MB, mais a voz do seu idioma): com os dois baixados, a leitura em voz alta usa primeiro o Kokoro; se não couber na memória naquele momento, lê a voz do sistema."
             ],
-            "tip": "Precisa de permissão de microfone. Com o Whisper baixado, o ditado funciona em qualquer telefone e sem internet; se naquele momento não couber na memória ou falhar, segue o reconhecedor do Android."
+            "tip": "Precisa de permissão de microfone. Com o Whisper baixado, o ditado funciona em qualquer telefone e sem internet; se naquele momento não couber na memória ou falhar, o reconhecedor do Android assume."
           },
           {
             "id": "photos",
@@ -2402,7 +2502,7 @@
             "steps": [
               "$t(chatScreen.drawerItems.settings) → Backup → $t(backup.screenTitle) → $t(backup.createButton).",
               "Copie e guarde a chave mostrada: sem ela o backup não pode ser aberto.",
-              "Tire o arquivo do NIDO com “$t(backup.saveToDownloads)” ou “$t(backup.shareButton)”. Se ficar dentro, ele se apaga com o app."
+              "Tire o arquivo do NIDO com “$t(backup.saveToDownloads)” ou “$t(backup.shareButton)”. Se ficar dentro, ele é apagado junto com o app."
             ]
           },
           {
@@ -2461,7 +2561,7 @@
           {
             "id": "accel",
             "title": "Aceleração: GPU e NPU",
-            "what": "Seu telefone pode dividir o trabalho do modelo entre três lugares: o processador de sempre, o chip gráfico (a GPU) e, em alguns telefones, um chip de IA (o NPU). A GPU entra sozinha quando pode: não tem botão. A NPU é um interruptor experimental que só aparece se o seu telefone tiver esse chip.",
+            "what": "Seu telefone pode dividir o trabalho do modelo entre três lugares: o processador de sempre, o chip gráfico (a GPU) e, em alguns telefones, um chip de IA (a NPU). A GPU entra sozinha quando pode: não tem botão. A NPU é um interruptor experimental que só aparece se o seu telefone tiver esse chip.",
             "steps": [
               "Na GPU você não toca: se o seu telefone tem um chip gráfico Adreno 700 ou mais novo (exceto o Adreno 730) e o modelo usa o formato Q4_0, o NIDO usa a GPU ao carregar o modelo. Se não, tudo roda no processador, como sempre.",
               "A NPU fica em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models): se o seu telefone tem um chip Hexagon da série v73 ou mais novo, você verá ali o interruptor «Aceleração por NPU (experimental)», desligado de fábrica. Se você não o vê, seu telefone não tem esse chip.",
@@ -2500,6 +2600,170 @@
       }
     ]
   },
+  "family": {
+    "title": "Os meus",
+    "intro": "Para quando algo acontece: avisar os seus, ter a sua ficha à mão e saber onde se encontrar.",
+    "private": "Tudo isto fica criptografado no seu telefone e vai no seu backup. Não sai daqui se você não enviar.",
+    "unreadable": "Não foi possível abrir o que estava guardado. Feche o NIDO e entre de novo. Nada foi apagado.",
+    "saveFailed": "Não foi possível guardar. Tente de novo.",
+    "saved": "Guardado",
+    "save": "Guardar",
+    "contactName": "Nome",
+    "contactPhone": "Telefone",
+    "safe": {
+      "title": "Estou bem",
+      "hint": "Avise vários contatos NIDO de uma vez.",
+      "ok": "Estou bem",
+      "help": "Preciso de ajuda",
+      "helpWarning": "Isto avisa os seus, não a emergência. Se há perigo, ligue primeiro para o número de emergência.",
+      "note": "Acrescentar algo (se quiser)",
+      "noteHint": "Onde você está, com quem, do que precisa.",
+      "preview": "É isto que será enviado:",
+      "who": "Para quem?",
+      "noList": "Não foi possível ler os seus contatos NIDO.",
+      "nobody": "Você ainda não tem contatos NIDO. Emparelhe os telefones da sua família antes de precisar.",
+      "openNido": "Abrir NIDO",
+      "reach": "Vai criptografado de NIDO a NIDO, sem internet. Chega se o telefone da pessoa está perto ou no mesmo Wi-Fi. Se não, espera e sai quando estiver, ou por um amigo dos dois se você ativou isso.",
+      "send": "Enviar para {{n}}",
+      "pickSomeone": "Escolha quem avisar",
+      "sendOne": "Enviar para {{name}}",
+      "failed": "Não foi possível enviar. Abra o NIDO uma vez, aceite as condições e tente de novo.",
+      "result": {
+        "sent": "{{name}}: saiu para o telefone da pessoa",
+        "waiting": "{{name}}: em espera, o telefone não está perto",
+        "failed": "{{name}}: não foi possível enviar"
+      },
+      "sms": "Avisar por SMS",
+      "smsHint": "Abre Mensagens com o texto escrito, para os contatos da sua ficha e do seu plano. Quem envia é você, e precisa de sinal.",
+      "smsFailed": "Não foi possível abrir Mensagens."
+    },
+    "card": {
+      "title": "Minha ficha",
+      "shown": "Ficha da pessoa deste telefone",
+      "hint": "Alergias, remédios e para quem ligar.",
+      "isOpen": "Aparece sem desbloquear o NIDO",
+      "isClosed": "Só você vê",
+      "intro": "Preencha só o que quiser. O NIDO não confere estes dados: mostra o que você escrever.",
+      "people": "Para quem ligar",
+      "callMine": "Ligar para",
+      "fields": {
+        "name": "Nome",
+        "birth": "Nascimento",
+        "blood": "Tipo sanguíneo",
+        "allergies": "Alergias",
+        "conditions": "Doenças",
+        "medicines": "Remédios que tomo",
+        "notes": "Algo mais"
+      },
+      "hints": {
+        "allergies": "Remédios, alimentos, picadas, látex.",
+        "medicines": "Nome e dose, como na caixa."
+      },
+      "openTitle": "Com o NIDO bloqueado",
+      "open": "Mostrar minha ficha sem desbloquear o NIDO",
+      "openHint": "Quem estiver com o seu telefone desbloqueado poderá vê-la em Emergência.",
+      "looksLike": "Desmarque o que não quiser mostrar. Vai aparecer assim:",
+      "nothingShown": "Ainda não há nada para mostrar.",
+      "openFailed": "Foi guardado, mas não deu para mudar o que aparece sem desbloquear. Tente de novo."
+    },
+    "plan": {
+      "title": "Nosso plano",
+      "hint": "Onde se encontrar se não houver telefone.",
+      "ready": "Ponto de encontro e quem busca quem",
+      "intro": "Combinem juntos e que todos saibam de cor. Um plano escrito só em um telefone não serve se esse telefone não está.",
+      "fields": {
+        "near": "Ponto de encontro perto de casa",
+        "far": "Ponto de encontro longe",
+        "pickUp": "Quem busca quem",
+        "notes": "Algo mais"
+      },
+      "hints": {
+        "near": "Se for preciso sair depressa: uma árvore, a casa de um vizinho.",
+        "far": "Se não der para voltar ao bairro.",
+        "pickUp": "Crianças, idosos, animais.",
+        "notes": "Onde se fecha a água e o gás, os papéis, as cópias."
+      },
+      "outside": "Contato de fora",
+      "outsideHint": "Alguém que more longe. Quando as linhas enchem, às vezes é mais fácil falar com outra cidade."
+    },
+    "kit": {
+      "title": "A mochila",
+      "hint": "O que vocês levam e o que vence.",
+      "count": "{{n}} coisas",
+      "attention": "Vencido: {{old}} · Vence logo: {{soon}}",
+      "intro": "Anote o que vocês têm preparado. Com uma data, o NIDO avisa antes de vencer.",
+      "add": "Acrescentar algo",
+      "addBasics": "Adicionar a lista",
+      "full": "A lista vai até {{n}} coisas.",
+      "starter": "Começar com uma lista",
+      "people": "Quantas pessoas são?",
+      "baby": "Há um bebê",
+      "children": "Há crianças",
+      "pets": "Há animais",
+      "source": "É a lista oficial de {{page}}, lida em {{day}}. Água: um galão (quase 4 litros) por pessoa por dia. O NIDO conta {{days}} dias, até 12 pessoas. Tire o que não fizer falta.",
+      "amounts": {
+        "litres": "{{n}} litros",
+        "meals": "{{days}} dias para {{n}}",
+        "each": "{{n}}"
+      },
+      "list": {
+        "water": "Água para beber e se lavar",
+        "food": "Comida que não precise cozinhar",
+        "opener": "Abridor de latas manual",
+        "medicines": "Remédios de cada pessoa",
+        "firstAid": "Kit de primeiros socorros",
+        "flashlight": "Lanterna",
+        "batteries": "Pilhas",
+        "radio": "Rádio a pilha ou de manivela",
+        "charger": "Carregador e bateria para o telefone",
+        "whistle": "Apito para pedir ajuda",
+        "documents": "Cópias de documentos, em saco impermeável",
+        "cash": "Dinheiro em espécie",
+        "blanket": "Cobertores ou sacos de dormir",
+        "clothes": "Muda de roupa e calçado resistente",
+        "masks": "Máscaras contra poeira",
+        "wipes": "Lenços umedecidos e sacos de lixo",
+        "hygiene": "Sabão, álcool em gel e higiene pessoal",
+        "glasses": "Óculos de reserva",
+        "sheeting": "Plástico, tesoura e fita adesiva",
+        "tool": "Chave ou alicate para fechar o gás e a água",
+        "map": "Mapa da região",
+        "paper": "Papel e lápis",
+        "formula": "Fórmula infantil e mamadeiras",
+        "diapers": "Fraldas e pomada",
+        "games": "Livros e jogos para as crianças",
+        "petFood": "Comida e água para os animais"
+      },
+      "state": {
+        "expired": "Venceu em {{day}}",
+        "today": "Vence hoje",
+        "soon": "Faltam {{n}} dias, até {{day}}",
+        "good": "Bom até {{day}}",
+        "undated": "Sem data"
+      },
+      "deleted": "Tirado da lista",
+      "reminderText": "Confira a mochila: {{name}} vence em {{day}}",
+      "savedRings": "Guardado. Aviso você em {{day}}.",
+      "savedSilent": "Guardado, com um lembrete para {{day}}. As notificações do NIDO estão desligadas, então não vai tocar."
+    },
+    "item": {
+      "title": "Uma coisa da mochila",
+      "name": "O que é",
+      "nameMissing": "Escreva o que é.",
+      "amount": "Quanto",
+      "amountHint": "6 litros, 2 latas, 1 caixa.",
+      "expires": "Vence",
+      "day": "Dia",
+      "month": "Mês",
+      "year": "Ano",
+      "dateHint": "Como está na embalagem. Se só tem mês e ano, deixe o dia vazio.",
+      "badDate": "Essa data não existe. Ponha pelo menos o mês e o ano.",
+      "remind": "Avisar antes",
+      "remindOn": "Em {{day}}, às 9",
+      "tooLate": "Já não dá tempo de avisar antes.",
+      "delete": "Tirar da lista"
+    }
+  },
   "exactAlarm": {
     "title": "Lembretes na hora exata",
     "ok": "Os lembretes chegam na hora exata.",
@@ -2534,7 +2798,7 @@
     "licenseLink": "Texto oficial",
     "notes": {
       "lfm": "Não é Apache nem MIT: o uso comercial só é permitido a entidades com menos de 10 milhões de USD de receita anual, e quem o redistribuir deve entregar uma cópia da licença.",
-      "ccBySa": "Você pode compartilhar e adaptar dando crédito à Wikipédia (e ao NIDO como compilador dos pacotes), com ligação para a licença, indicando as mudanças e mantendo CC BY-SA 4.0.",
+      "ccBySa": "Você pode compartilhar e adaptar dando crédito à Wikipédia (e ao NIDO como compilador dos pacotes), com um link para a licença, indicando as mudanças e mantendo CC BY-SA 4.0.",
       "ccByNido": "Guias escritos pelo NIDO a partir das recomendações públicas da Cruz Vermelha, da AHA, da OMS e de outras organizações, que não os revisaram nem endossam o NIDO. Você pode compartilhá-los e adaptá-los citando o NIDO. Informação geral: não substitui um curso de primeiros socorros; em uma emergência, ligue para o número de emergência.",
       "odbl": "Mapas desenhados pelo NIDO com dados do OpenStreetMap (© colaboradores do OpenStreetMap). Você pode usá-los e compartilhá-los citando o OpenStreetMap; a base de dados continua sob a ODbL."
     }
@@ -2556,6 +2820,7 @@
     "settings": "Ajustes"
   },
   "emergency": {
+    "familyHint": "Avisar, sua ficha e o plano da família",
     "title": "Emergência",
     "changeCountry": "Mudar de país: {{name}}",
     "chooseCountry": "Escolha seu país",
@@ -2571,7 +2836,7 @@
     "pickCountry": "Escolher país",
     "whatsHappening": "O que está acontecendo?",
     "describeLabel": "Descreva o que está acontecendo",
-    "describePlaceholder": "Ex.: meu filho engasgou",
+    "describePlaceholder": "Ex.: meu filho está engasgando",
     "describeHint": "O NIDO responde com os guias do celular, sem internet.",
     "ask": "Perguntar",
     "disclaimer": "Se alguém está em perigo, ligue primeiro. O NIDO não substitui os serviços de emergência.",
@@ -2678,7 +2943,7 @@
     "eraseSection": "Apagar tudo"
   },
   "answering": {
-    "title": "NIDO está respondendo…",
+    "title": "O NIDO está respondendo…",
     "text": "A resposta continua sendo escrita mesmo se você sair do app.",
     "channel": "Respostas em andamento"
   },
@@ -2826,7 +3091,7 @@
     "nido-campo-e5": "18 guias sem conexão (6 em cada idioma: espanhol, inglês e português) para a vida no campo e com animais, para buscar em espanhol, português e inglês. ~0,3 MB.",
     "nido-viaje": "18 guias sem conexão (6 em cada idioma: espanhol, inglês e português) para a estrada e as viagens de carro. ~0,2 MB.",
     "nido-viaje-e5": "18 guias sem conexão (6 em cada idioma: espanhol, inglês e português) para a estrada e as viagens de carro, para buscar em espanhol, português e inglês. ~0,2 MB.",
-    "standard": "Uma enciclopédia (3.806 temas em espanhol, 3.855 em inglês e 3.717 em português) e 122 guias em cada idioma: primeiros socorros, desastres, casa e viagens. Vêm dentro do app: não baixa mais nada.",
+    "standard": "Uma enciclopédia (3.806 temas em espanhol, 3.855 em inglês e 3.717 em português) e 122 guias em cada idioma: primeiros socorros, desastres, casa e viagens. Vêm dentro do app: não é preciso baixar mais nada.",
     "encyclopedia": "Acrescenta o começo de cerca de 50.000 artigos da Wikipédia, escritos em inglês, para temas menos comuns.",
     "kokoro-82m-fp16": "Lê as respostas em voz alta com uma voz natural, em espanhol, inglês e português. Funciona sem conexão. Precisa da voz do seu idioma.",
     "kokoro-voice-es": "A voz em espanhol para o Kokoro.",
@@ -2922,7 +3187,7 @@
       "foot": "Versão"
     },
     "peer": {
-      "subject": "NIDO: denúncia de um contato do repasse",
+      "subject": "NIDO: denúncia de um contato",
       "intro": "Revise este e-mail antes de enviá-lo. Você pode apagar o que não quiser compartilhar. O NIDO não envia nada sozinho, e esta denúncia não inclui suas mensagens: apenas o nome do contato e o início da impressão digital pública dele.",
       "who": "Contato denunciado",
       "fp": "Impressão digital pública (início)",
@@ -3261,7 +3526,7 @@
     "preparing": "Preparando a biblioteca",
     "count": "{{done}} de {{total}}",
     "doneTitle": "Tudo no lugar",
-    "doneBody": "O NIDO já tem o que precisa. Pode desligar o cabo e ativar o modo avião: ele não vai pedir internet.",
+    "doneBody": "O NIDO já tem o que precisa. Pode desconectar o cabo e ativar o modo avião: ele não vai pedir internet.",
     "start": "Começar",
     "leftOutTitle": "Isto não entrou",
     "leftOut": {
@@ -3274,11 +3539,16 @@
     "failedTitle": "Não deu para terminar",
     "noSpace": "Falta espaço: é preciso ter {{size}} livres. Apague algo do celular e tente de novo.",
     "retry": "Tentar de novo",
-    "later": "Deixar para depois"
+    "later": "Deixar para depois",
+    "fromPhone": {
+      "title": "Recebendo do outro telefone",
+      "body": "O NIDO confere cada arquivo antes de guardar. Deixe esta tela aberta.",
+      "doneBody": "O NIDO já guardou o que você recebeu. Pode sair dessa rede Wi-Fi: ele não vai pedir internet."
+    }
   },
   "mascot": {
     "title": "Seu mascote",
-    "subtitle": "Toque para ele pular. As mudanças se salvam sozinhas.",
+    "subtitle": "Toque para ele pular. As mudanças são salvas automaticamente.",
     "open": "Vestir seu mascote",
     "openDesc": "Dê a ele roupa, chapéu, óculos ou algo na mão. Você vai vê-lo assim em todo o app.",
     "partsLabel": "O que mudar",
@@ -3449,5 +3719,354 @@
     "source": "De onde vem",
     "built": "Construído em",
     "failed": "Não foi possível ler o pacote. Tente de novo."
+  },
+  "handoff": {
+    "title": "De mão em mão",
+    "intro": "Passe o NIDO para um telefone que esteja ao lado, sem internet: o app, os modelos e os guias.",
+    "nothingYours": "Só passam o app e arquivos públicos. Seus chats, documentos, contatos e ajustes não passam.",
+    "give": {
+      "title": "Passar o NIDO para outro telefone",
+      "short": "Este telefone cria uma rede Wi-Fi só para isso, e o outro baixa por ela.",
+      "open": "Passar o NIDO",
+      "looking": "Vendo o que você pode passar",
+      "body": "Deixe os dois telefones juntos. Este cria uma rede Wi-Fi sem internet, e o outro se conecta e escolhe o que levar.",
+      "has": "O que você pode passar",
+      "app": "O app NIDO {{version}} ({{size}})",
+      "noApp": "O app não pode ser passado deste telefone, porque foi instalado em partes. Os modelos e os guias, sim.",
+      "files_one": "{{count}} modelo ou pacote ({{size}})",
+      "files_other": "{{count}} modelos e pacotes ({{size}})",
+      "start": "Criar a rede Wi-Fi",
+      "same": "Já estamos na mesma rede Wi-Fi",
+      "permission": "O Android vai pedir permissão para usar os aparelhos Wi-Fi próximos ou a localização. O NIDO só usa isso para criar esta rede e não olha onde você está.",
+      "settings": "Abrir ajustes",
+      "step1": "Conecte o outro telefone a esta rede Wi-Fi",
+      "step1Same": "Os dois na mesma rede Wi-Fi",
+      "sameBody": "Confira se o outro telefone está na mesma rede Wi-Fi que este.",
+      "byHand": "Aponte a câmera dele para cá. Se ela não ler o código, procure esta rede nos ajustes de Wi-Fi:",
+      "wifi": "Rede: {{name}}\nSenha: {{password}}",
+      "wifiOpen": "Rede: {{name}}\nSem senha",
+      "step2": "Abra esta página no outro telefone",
+      "byHandPage": "De novo com a câmera, ou escrito no navegador:",
+      "step3": "Receba os modelos e os guias",
+      "step3Body": "Com o NIDO já instalado, toque em «Receber de outro NIDO» no outro telefone, sem sair desta rede Wi-Fi.",
+      "theApp": "NIDO",
+      "waiting": "Esperando o outro telefone",
+      "sending": "Enviando: {{name}}",
+      "sent": "Enviado: {{name}}",
+      "keepOpen": "Deixe esta tela aberta. Ao sair, a rede Wi-Fi se desliga.",
+      "stop": "Terminar"
+    },
+    "receive": {
+      "title": "Receber de outro NIDO",
+      "short": "Outro telefone com NIDO passa modelos e guias para você sem gastar dados.",
+      "open": "Receber",
+      "step1": "No outro telefone",
+      "step1Body": "Abra o NIDO, o menu e «{{menu}}», e toque em «{{button}}».",
+      "step2": "Conecte-se à rede Wi-Fi dele",
+      "step2Body": "Aponte a câmera para o primeiro código que ele mostra. Se o Android disser que essa rede não tem internet, escolha continuar conectado.",
+      "step3": "Procure o outro NIDO",
+      "look": "Procurar",
+      "address": "Endereço (se não encontrar)",
+      "addressHelp": "É o que aparece embaixo do segundo código, por exemplo 192.168.1.20.",
+      "looking": "Conectando",
+      "pick": "Escolha o que quer receber. O que combina com este telefone já está marcado.",
+      "nothing": "Você já tem tudo o que esse telefone oferece.",
+      "have_one": "{{count}} você já tem.",
+      "have_other": "{{count}} você já tem.",
+      "other_one": "{{count}} é de outra versão do NIDO e não aparece na lista.",
+      "other_other": "{{count}} são de outra versão do NIDO e não aparecem na lista.",
+      "noRoom": "Não cabem: são necessários {{needed}} livres enquanto são guardados, e você tem {{free}}. Marque menos coisas.",
+      "get_one": "Receber {{count}} ({{size}})",
+      "get_other": "Receber {{count}} ({{size}})",
+      "again": "Procurar de novo",
+      "keepOpen": "Deixe os dois telefones juntos e esta tela aberta. No fim, o NIDO confere cada arquivo antes de guardar.",
+      "pause": "Pausar",
+      "cutTitle": "A conexão caiu",
+      "cut": "Confira se você continua na rede Wi-Fi do outro telefone. O que já chegou não se perde.",
+      "go": "Continuar",
+      "drop": "Deixar e apagar o que chegou"
+    },
+    "errors": {
+      "unsupported": "Este Android não consegue criar a rede Wi-Fi. Conecte os dois telefones à mesma rede e toque em «Já estamos na mesma rede Wi-Fi».",
+      "permission": "Sem essa permissão o Android não deixa criar a rede Wi-Fi. Você também pode conectar os dois telefones à mesma rede e tocar em «Já estamos na mesma rede Wi-Fi».",
+      "settings": "O Android não pergunta mais por essa permissão. Ative nos ajustes do NIDO e tente de novo.",
+      "location-off": "Ligue a localização do telefone e tente de novo. Até o Android 12 ela é necessária para criar a rede Wi-Fi. O NIDO não olha onde você está.",
+      "busy": "O telefone já está compartilhando a internet ou usando o Wi-Fi para outra coisa. Desligue isso e tente de novo.",
+      "failed": "Não foi possível criar a rede Wi-Fi, ou ela se desligou. Tente de novo, ou conecte os dois telefones à mesma rede.",
+      "no-wifi": "Este telefone não está conectado a nenhuma rede Wi-Fi.",
+      "not-found": "Não encontro o outro NIDO. Confira se você está na rede Wi-Fi dele e se a tela dele continua aberta.",
+      "bad-address": "Esse endereço não é de uma rede local. Copie como aparece no outro telefone."
+    },
+    "page": {
+      "title": "NIDO, de mão em mão",
+      "intro": "O NIDO é um assistente que funciona sem internet. Você está recebendo do telefone que está ao lado.",
+      "download": "Baixar o NIDO {{version}} ({{size}})",
+      "noApp": "Esse telefone não consegue passar o app. Se você já tem o NIDO, vá para o passo 3.",
+      "step1": "Baixe o NIDO e abra o arquivo.",
+      "step2": "Se o Android perguntar, permita que o navegador instale apps. Instale só se você conhece quem está passando.",
+      "step3": "Abra o NIDO sem sair desta rede Wi-Fi e toque em «{{button}}».",
+      "trouble": "Alguns telefones pedem internet para conferir quem fez um app. Se o seu não deixar instalar, conecte-se um momento e abra o arquivo de novo."
+    },
+    "setup": "Receber de outro NIDO"
+  },
+  "paper": {
+    "title": "Explique este papel",
+    "start": {
+      "title": "Chegou um papel que você não entende?",
+      "message": "Tire uma foto. O NIDO diz o que é, o que pedem, quanto e até quando.",
+      "camera": "Tirar uma foto",
+      "files": "Escolher fotos ou um PDF",
+      "points": {
+        "what": "Cada dado mostra a linha do papel de onde saiu, para você conferir.",
+        "when": "Se houver uma data, um toque cria o lembrete.",
+        "private": "A foto é lida no seu telefone e apagada. O papel não fica guardado nem sai daqui."
+      },
+      "tip": "Funciona melhor com o papel plano, com luz e inteiro na foto. A letra escrita à mão pode ser lida errado."
+    },
+    "reading": {
+      "one": "Lendo o papel…",
+      "pages": "Lendo a página {{page}} de {{total}}…",
+      "hint": "Tudo acontece no seu telefone. Uma página pode levar alguns segundos."
+    },
+    "trouble": {
+      "noOcr": "Esta versão do NIDO não consegue ler o texto de uma foto neste telefone.",
+      "password": "Esse PDF tem senha. Abra com a senha, salve uma cópia sem ela e tente com a cópia.",
+      "tooLong": "É longo demais para ler de uma vez. Tente com as páginas que mais importam.",
+      "unsupported": "O NIDO lê fotos e arquivos PDF. Esse arquivo é de outro tipo.",
+      "cameraDenied": "Sem permissão da câmera não dá para tirar a foto. Você também pode escolher uma que já tenha.",
+      "cameraBlocked": "A câmera está bloqueada para o NIDO. Dê a permissão nas configurações do Android ou escolha uma foto que já tenha.",
+      "noCamera": "Nenhum aplicativo de câmera foi encontrado. Escolha uma foto que já tenha.",
+      "failed": "Não foi possível ler. Tente outra foto, com mais luz e o papel plano.",
+      "openSettings": "Abrir as configurações do Android"
+    },
+    "poor": {
+      "title": "Não dá para ler bem",
+      "message": "O NIDO quase não encontrou letras na foto e não quer adivinhar. Tente de novo com mais luz, o papel plano e sem sombras."
+    },
+    "partial": "Este PDF tem {{total}} páginas escaneadas e o NIDO leu as primeiras {{read}}. O que vem abaixo não inclui o resto.",
+    "looksLike": "Parece {{what}}",
+    "fromPaper": "No papel: “{{line}}”",
+    "seeLine": "Toque para ver no texto",
+    "serious": {
+      "title": "Este papel pode ser importante",
+      "message": "O NIDO ajuda você a entender, mas não é advogado e pode ler errado uma linha. Confira as datas no papel e mostre a alguém que conheça o assunto."
+    },
+    "kinds": {
+      "court": {
+        "name": "um papel da justiça",
+        "what": "Um tribunal avisa sobre um processo ou chama você.",
+        "who": "Ligue para o tribunal que assina o papel e diga o número do processo. Um advogado, ou um serviço de assistência jurídica gratuita, pode ler com você."
+      },
+      "eviction": {
+        "name": "um aviso de despejo ou de aluguel",
+        "what": "Quem aluga para você diz que há aluguel atrasado ou que é preciso deixar a moradia.",
+        "who": "Pergunte em um serviço de assistência jurídica ou de moradia da sua região. Esses avisos costumam ter prazos curtos."
+      },
+      "immigration": {
+        "name": "um papel de imigração",
+        "what": "Um órgão de imigração escreve sobre um pedido ou uma entrevista.",
+        "who": "Pergunte a um advogado de imigração ou a uma organização credenciada. Nos Estados Unidos, um “notário” não é advogado e não pode dar conselho legal."
+      },
+      "tax": {
+        "name": "um papel de impostos",
+        "what": "Um órgão de impostos escreve sobre uma declaração, um pagamento ou uma restituição.",
+        "who": "Pergunte ao órgão que assina o papel. Procure o telefone na página oficial, não só na carta. Um contador também pode ler."
+      },
+      "debt": {
+        "name": "uma cobrança de dívida",
+        "what": "Uma empresa diz que você deve dinheiro.",
+        "who": "Antes de pagar, você pode pedir por escrito os detalhes da dívida e conferir se é sua. Um serviço de assistência jurídica ou de defesa do consumidor pode orientar."
+      },
+      "benefits": {
+        "name": "uma carta sobre benefícios",
+        "what": "Um programa de ajuda escreve sobre seu pedido, sua renovação ou seus benefícios.",
+        "who": "Pergunte no órgão que cuida do seu caso, com o número do caso em mãos."
+      },
+      "medical": {
+        "name": "um papel médico",
+        "what": "Uma clínica ou um hospital escreve sobre uma consulta, um resultado ou uma conta.",
+        "who": "Ligue para a clínica ou o hospital que assina. Se for sobre sua saúde, pergunte ao seu médico."
+      },
+      "insurance": {
+        "name": "um papel de seguro",
+        "what": "Uma seguradora explica o que paga, o que não paga ou o que muda na sua apólice.",
+        "who": "Ligue para o número do seu cartão do seguro, com o número da apólice em mãos."
+      },
+      "school": {
+        "name": "um recado da escola",
+        "what": "A escola avisa sobre uma atividade, uma reunião ou algo para assinar.",
+        "who": "Pergunte na secretaria da escola ou a quem assina o recado."
+      },
+      "bank": {
+        "name": "um papel do banco",
+        "what": "Um banco escreve sobre uma conta, um cartão ou uma cobrança.",
+        "who": "Ligue para o número no verso do seu cartão, não para o de uma carta que você não esperava."
+      },
+      "bill": {
+        "name": "uma conta para pagar",
+        "what": "Uma empresa pede o pagamento de um serviço.",
+        "who": "Ligue para a empresa que enviou, com o número da conta em mãos. Se não puder pagar tudo, pergunte se dá para parcelar."
+      },
+      "other": {
+        "name": "Isto é o que encontrei no papel",
+        "what": "Não está claro que tipo de papel é, então não vou adivinhar.",
+        "who": "Pergunte a quem assina o papel. Se pedir dinheiro ou dados e você não esperava, mostre antes a alguém de confiança."
+      }
+    },
+    "means": {
+      "title": "O que diz, em poucas palavras",
+      "hint": "São textos escritos e revisados, não do modelo. Toque em um para ver a linha do papel.",
+      "payee": {
+        "landlord": "ao dono do imóvel",
+        "company": "à empresa que presta o serviço",
+        "taxes": "ao órgão de impostos",
+        "collector": "à empresa que cobra a dívida",
+        "court": "ao tribunal",
+        "clinic": "à clínica ou ao hospital",
+        "insurer": "à seguradora",
+        "office": "ao órgão que assina o papel",
+        "sender": "a quem assina o papel"
+      },
+      "refund": "Fala de um reembolso: esse dinheiro é para você.",
+      "notBill": "Diz que não é uma cobrança.",
+      "pay": "Pedem que você pague {{amount}} {{payee}}.",
+      "payOrLeave": "O papel pede que você pague ou deixe o imóvel dentro do prazo.",
+      "leave": "Pedem que você deixe o imóvel.",
+      "evictionCase": "Se você não fizer isso, o dono do imóvel pode levar o seu despejo à justiça.",
+      "goToCourt": "Você tem que comparecer em pessoa no dia indicado.",
+      "answerCourt": "Você tem que responder ao tribunal por escrito.",
+      "sued": "Você foi processado, ou pode ser.",
+      "withoutYou": "Se você não for ou não responder, podem decidir o caso sem você e contra você.",
+      "arrest": "Se você não comparecer, podem mandar prender você.",
+      "fine": "Se você não for ou não responder, pode receber uma multa.",
+      "removal": "É um caso para decidir se você tem que sair do país.",
+      "removalWithoutYou": "Se você não for à audiência, o juiz pode ordenar a sua expulsão sem você estar lá.",
+      "shutoff": "Se você não pagar, podem cortar o seu serviço.",
+      "lateFee": "Se você pagar atrasado, cobram mais.",
+      "lateFeeAmount": "Se você pagar atrasado, cobram uma taxa de {{amount}}.",
+      "collections": "Podem passar a sua dívida para uma empresa de cobrança.",
+      "credit": "Podem avisar os órgãos de crédito, e isso pode sujar o seu nome.",
+      "wages": "Podem descontar uma parte do seu salário.",
+      "seize": "Podem tomar dinheiro ou bens seus para cobrar a dívida.",
+      "lien": "Podem registrar a dívida contra a sua casa ou os seus bens.",
+      "license": "A sua carteira de motorista ou o registro do veículo podem ser suspensos.",
+      "policyEnds": "O seu seguro pode ser cancelado.",
+      "benefitsEnd": "Os seus benefícios ou a sua cobertura terminam, diminuem ou são negados.",
+      "appeal": "Se você não concorda, pode pedir uma revisão (recurso). Veja o prazo.",
+      "dispute": "Se a dívida não é sua ou o valor está errado, você pode dizer isso por escrito. Veja o prazo.",
+      "sendPapers": "Pedem que você envie documentos ou um formulário.",
+      "bring": "Pedem que você leve alguma coisa. Veja o quê no papel.",
+      "tellBefore": "Se você não puder ir, avise antes."
+    },
+    "dates": {
+      "title": "Até quando",
+      "none": "Não encontrei nenhuma data no papel.",
+      "due": "Prazo",
+      "appointment": "Compromisso",
+      "issued": "Data do papel",
+      "other": "Outra data",
+      "or": "ou",
+      "past": "Esta data já passou.",
+      "uncertain": "O papel não deixa claro qual número é o dia e qual é o mês. Confira antes de confiar.",
+      "within_one": "Em {{count}} dia",
+      "within_other": "Em {{count}} dias",
+      "withinBusiness_one": "Em {{count}} dia útil",
+      "withinBusiness_other": "Em {{count}} dias úteis",
+      "notCounted": "Não consigo calcular o dia exato com o que o papel diz. Pergunte a partir de quando conta.",
+      "counted_one": "Eu calculei: {{count}} dia desde a data do papel. Pode contar desde que você recebeu: pergunte.",
+      "counted_other": "Eu calculei: {{count}} dias desde a data do papel. Pode contar desde que você recebeu: pergunte.",
+      "yearGuessed": "O papel não diz o ano: é a próxima vez que esse dia chega."
+    },
+    "amounts": {
+      "title": "Quanto",
+      "none": "Não encontrei nenhum valor em dinheiro.",
+      "total": "Total",
+      "minimum": "Pagamento mínimo",
+      "fee": "Multa ou juros",
+      "other": "Outro valor"
+    },
+    "asks": {
+      "title": "O que pedem",
+      "none": "Não encontrei uma frase que peça para você fazer algo. Veja o texto inteiro para ter certeza.",
+      "copied": "São frases do papel, copiadas como estão.",
+      "copiedOther": "São frases do papel, copiadas como estão, no idioma dele. Para entender no seu, use o botão abaixo.",
+      "copiedAbove": "São frases do papel, copiadas como estão no idioma dele. O importante está acima, no seu."
+    },
+    "phone": {
+      "title": "Telefones",
+      "hint": "Abre o discador com o número pronto",
+      "caution": "Se você não esperava este papel, procure o número por conta própria antes de ligar.",
+      "failed": "Não foi possível abrir o telefone."
+    },
+    "model": {
+      "title": "Com palavras simples",
+      "intro": "O modelo do seu telefone pode contar em poucas frases, no seu idioma. Demora um pouco.",
+      "button": "Explicar com palavras simples",
+      "again": "Tentar de novo",
+      "writing": "O modelo está lendo o papel. Pode levar um minuto ou mais.",
+      "stop": "Parar",
+      "busy": "O modelo está escrevendo no chat. Espere ele terminar.",
+      "noModel": "Para isto é preciso um modelo baixado. O resto desta tela não precisa.",
+      "failed": "O modelo não conseguiu explicar. O que está acima continua valendo.",
+      "nothing": "O que o modelo escreveu não batia com o papel, então não mostro. Confie no que está acima.",
+      "byModel": "Escrito pelo modelo e comparado com o papel pelo NIDO. Confira você também.",
+      "byModelOther": "Escrito pelo modelo a partir de um papel em outro idioma. O NIDO conferiu os números e as datas, mas não cada frase: pode errar.",
+      "dropped_one": "Tirei {{count}} frase que não batia.",
+      "dropped_other": "Tirei {{count}} frases que não batiam.",
+      "cut": "O papel é longo e ele só leu o começo."
+    },
+    "who": {
+      "title": "A quem perguntar"
+    },
+    "text": {
+      "title": "O texto do papel",
+      "show": "Ver o texto inteiro",
+      "hide": "Ocultar",
+      "copy": "Copiar o texto",
+      "copied": "Texto copiado",
+      "copyFailed": "Não foi possível copiar."
+    },
+    "reminder": {
+      "title": "Quando aviso você?",
+      "button": "Lembrar",
+      "buttonFor": "Lembrar para {{day}}",
+      "sameDay": "No mesmo dia",
+      "hoursBefore": "Duas horas antes",
+      "dayBefore": "No dia anterior",
+      "weekBefore": "Uma semana antes",
+      "textDue": "Prazo de {{what}}: {{day}}{{extra}}",
+      "textAppointment": "Compromisso de {{what}}: {{day}}{{extra}}",
+      "saved": "Pronto: aviso você {{when}}",
+      "savedSilent": "Guardado para {{when}}. Sem permissão de notificações, você verá ao abrir o NIDO.",
+      "failed": "Não foi possível salvar o lembrete. Tente de novo."
+    },
+    "more": {
+      "camera": "Outra página",
+      "files": "Adicionar arquivo",
+      "other": "Explicar outro papel"
+    },
+    "footer": "O NIDO lê letra impressa e pode errar. Antes de pagar ou assinar, compare os números com o papel. Ao fechar esta tela, o texto é apagado.",
+    "help": {
+      "title": "Ajuda oficial",
+      "from": "Fonte: {{source}}, lida em {{day}}",
+      "scamTitle": "Cuidado: pode ser um golpe",
+      "scam": "Este papel pede o pagamento de um jeito muito comum em golpes. Não pague ainda nem dê seus dados. Procure por conta própria o número do órgão e pergunte se é verdade.",
+      "cp14": "CP14 é o primeiro aviso de que você deve impostos. Costumam dar 21 dias; vale a data que está na sua carta. Se você não puder pagar tudo, pode pedir um parcelamento.",
+      "cp2000": "CP2000 não é uma cobrança. Os dados da sua declaração não batem com os que o IRS recebeu, e pedem que você responda até a data indicada.",
+      "goToCourt": "O governo aconselha a não desistir antes de ir ao tribunal: responda por escrito e peça ajuda lá.",
+      "hud": "Um conselheiro de moradia aprovado pelo governo pode ajudar você com o aluguel e o despejo.",
+      "legalAid": "Neste site você pode procurar ajuda jurídica gratuita perto de você.",
+      "debtRights": "Você tem 30 dias para contestar a dívida por escrito. Até responderem, têm que parar a cobrança do que você contesta.",
+      "irs": "Se a carta parecer estranha, ligue para o IRS neste número, o da página oficial.",
+      "taxAdvocate": "O Defensor do Contribuinte ajuda de graça quando você não consegue resolver com o IRS.",
+      "eoir": "Linha automática do tribunal de imigração para conferir a data da sua audiência. Tenha à mão o seu número A.",
+      "moved": "Se você mudar de endereço, tem que avisar o tribunal de imigração para receber as cartas dele.",
+      "medicalBill": "Ajuda do governo com contas médicas que você não esperava ou não entende.",
+      "ssa": "Seguro Social dos Estados Unidos. Atendem de segunda a sexta.",
+      "energy": "O LIHEAP ajuda a pagar luz, gás e aquecimento, conforme a sua renda. Procure neste site.",
+      "line211": "O 211 informa que ajudas existem perto de você para aluguel, contas e comida.",
+      "condusef": "A CONDUSEF orienta sobre bancos, seguros e empresas de cobrança.",
+      "incibe": "O 017 é gratuito e ajuda se você acha que é um golpe pela internet ou por telefone."
+    }
   }
 }

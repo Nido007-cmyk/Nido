@@ -778,10 +778,10 @@ export function multiReminderText(
     failed === 0
       ? ""
       : lang === "en"
-        ? `\n\n${failed} could not be saved. Ask me again for the ones missing from the list.`
+        ? `\n\n${failed} could not be saved. Ask me again for the ${failed === 1 ? "one" : "ones"} missing from the list.`
         : lang === "pt"
-          ? `\n\n${failed} não puderam ser guardados. Peça de novo os que faltam na lista.`
-          : `\n\n${failed} no se pudieron guardar. Pídeme otra vez los que falten en la lista.`;
+          ? `\n\n${failed} não ${failed === 1 ? "pôde ser guardado. Peça de novo o que falta" : "puderam ser guardados. Peça de novo os que faltam"} na lista.`
+          : `\n\n${failed} no se ${failed === 1 ? "pudo guardar. Pídeme otra vez el que falta" : "pudieron guardar. Pídeme otra vez los que faltan"} en la lista.`;
   const endless = !untilDays
     ? ""
     : lang === "en"

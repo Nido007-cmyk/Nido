@@ -84,7 +84,7 @@
     },
     "downloadingAsset": "Downloading",
     "verifyingAsset": "Verifying",
-    "eta": "ETA: {{eta}}",
+    "eta": "Time left: {{eta}}",
     "retryDownload": "Retry download",
     "downloadAsset": "Download",
     "loadingModel": "Loading model…",
@@ -304,9 +304,9 @@
       "creative": "Creative"
     },
     "deepResearchTitle": "Deep research mode",
-    "deepResearchNote": "Breaks your question into sub-questions, researches each separately, then synthesizes one answer. Several sequential model calls on the same model, noticeably slower than a normal reply, not multiple AI models running at once. Independent from the response style above: it changes how much research goes into an answer, not its tone. The two combine (e.g. Deep Research + Succinct still synthesizes a short final answer).",
+    "deepResearchNote": "Breaks your question into sub-questions, researches each separately, then synthesizes one answer. Several sequential model calls on the same model, noticeably slower than a normal reply, not multiple AI models running at once. Independent of the response style above: it changes how much research goes into an answer, not its tone. The two combine (e.g. Deep Research + Succinct still synthesizes a short final answer).",
     "adaptiveRoutingTitle": "Adaptive routing",
-    "adaptiveRoutingNote": "Classifies each message and picks which downloaded model answers it (e.g. a lightweight model for small talk, a stronger one for research/comparison questions), switching between them as needed. On by default and independent from Deep Research. If it fails for any reason, chat falls back to your normal active model automatically, it never leaves you without a response."
+    "adaptiveRoutingNote": "Classifies each message and picks which downloaded model answers it (e.g. a lightweight model for small talk, a stronger one for research/comparison questions), switching between them as needed. On by default and independent of Deep Research. If it fails for any reason, chat falls back to your normal active model automatically, it never leaves you without a response."
   },
   "corpusSettingsTab": {
     "downloadablePacks": "To download",
@@ -431,7 +431,7 @@
   },
   "interfaceSettings": {
     "hapticFeedbackLabel": "Haptic feedback",
-    "hapticFeedbackValue": "Vibrate on taps, sends, and responses finishing, app-wide, not just voice input."
+    "hapticFeedbackValue": "Vibrates on taps, on sends and when answers finish, across the whole app, not just voice input."
   },
   "keyStore": {
     "dbKeyCorrupt": "The stored database encryption key is damaged or has an unexpected format. NIDO stopped here on purpose: NIDO will not overwrite it or open the database without it. If this keeps happening, reinstalling is the only recovery (existing local data cannot be decrypted without the original key).",
@@ -555,6 +555,8 @@
       "title": "More options",
       "photo": "Add a photo",
       "photoHint": "Ask about what it shows.",
+      "paper": "Explain a paper",
+      "paperHint": "A letter, a bill, a notice: what it is and what they ask.",
       "research": "Deep research",
       "researchHint": "Looks through more sources and takes longer.",
       "tone": "NIDO’s tone"
@@ -575,13 +577,16 @@
     "toneChanged": "Tone: {{tone}}",
     "modelDownloadComplete": "\"{{label}}\" download complete",
     "drawerItems": {
+      "family": "My people",
       "prompts": "Prompt ideas",
       "myDocuments": "My documents",
       "memory": "My memory",
       "settings": "Settings",
       "telemetry": "Measurements",
       "about": "About NIDO",
-      "map": "Map and compass"
+      "map": "Map and compass",
+      "handoff": "Give NIDO to another phone",
+      "paper": "Explain a paper"
     },
     "inputPlaceholder": "Ask anything…",
     "scrollToBottom": "Go to the end of the conversation",
@@ -603,7 +608,7 @@
     "rateUp": "Good response",
     "rateDown": "Bad response",
     "rateHelpful": "Helpful",
-    "rateUnhelpful": "Unhelpful",
+    "rateUnhelpful": "Not helpful",
     "reportAnswer": "Report",
     "reportAnswerHint": "Opens your email with a draft you review and send. NIDO sends nothing on its own.",
     "reportAnswerNoMail": "No email app found. Write to arsrs91@gmail.com to report it.",
@@ -806,7 +811,7 @@
     "waitingApproval": "Waiting for your approval",
     "completed": "Completed",
     "failed": "Something went wrong",
-    "offline": "Offline - working locally",
+    "offline": "Offline · working on the device",
     "stopped": "Stopped by you"
   },
   "personalities": {
@@ -1033,7 +1038,7 @@
     "reportFailed": "The report could not be saved. Try again.",
     "reportNoMail": "No email app found. Write to arsrs91@gmail.com to report it.",
     "howItWorksTitle": "How it works",
-    "howItWorksBody": "Messages are encrypted on your phone and travel straight to the other NIDO over Bluetooth: no internet, no servers. If your contact isn’t within reach, the message stays in an encrypted queue and is sent only when they appear.",
+    "howItWorksBody": "Messages are encrypted on your phone and travel straight to the other NIDO over Bluetooth or the same Wi-Fi network: no internet, no servers. If your contact isn’t within reach, the message stays in an encrypted queue and is sent on its own as soon as they appear.",
     "troubleshootTitle": "Trouble connecting?",
     "troubleshootBody": "If it won’t connect, try in this order:\n\n1. Open NIDO on this screen on both phones and tap Connect on either one.\n2. Turn on Bluetooth on both. If Bluetooth fails, put both on the same Wi-Fi network (no internet needed): NIDO uses local Wi-Fi as a fallback.\n3. Restart both phones.\n4. In Android Settings → Bluetooth, pair the phones with each other.\n5. If it disconnects in background: Settings → Apps → NIDO → Battery → Unrestricted.",
     "myCodeTitle": "My code",
@@ -1074,9 +1079,9 @@
     "pairedNotFound": "Could not connect to {{name}}. Make sure the other phone has NIDO open on the NIDO messages screen with the screen on, then try again.",
     "waitingForPeer": "Waiting for {{name}} to connect… If it doesn’t call in a few seconds, this phone will.",
     "privacyTitle": "Privacy",
-    "privacyBody": "NIDO uses no internet: discovery and messages use only classic Bluetooth between your devices and your contacts’. Nothing ever reaches a server.",
+    "privacyBody": "NIDO uses no internet: discovery and messages go over Bluetooth or, if that fails, over local Wi-Fi, straight between your phone and your contacts’ phones. Nothing ever reaches a server.",
     "messagePlaceholder": "Encrypted message…",
-    "queuedNotice": "Encrypted queue: will send when in reach.",
+    "queuedNotice": "Encrypted queue: it will be sent when they are in reach.",
     "sentNotice": "Sent · awaiting confirmation.",
     "queuedSuffix": "queued",
     "sentSuffix": "waiting",
@@ -1095,7 +1100,7 @@
     "pairReplaceAction": "Replace",
     "pairDifferentPersonAction": "Different person",
     "pairReplaceConfirmTitle": "Replace identity?",
-    "pairReplaceConfirmMessage": "This permanently retires the old identity. Messages already failed stay failed and are never moved. This cannot be undone.",
+    "pairReplaceConfirmMessage": "This permanently retires the old identity. Messages that already failed stay failed and are not moved to the new identity. This cannot be undone.",
     "pairNewNameLabel": "Name for this person",
     "pairNewNamePlaceholder": "e.g. Beto (work)",
     "pairNameTaken": "“{{name}}” is already taken. Choose a unique name.",
@@ -1302,7 +1307,7 @@
     "tokensOut": "Tokens",
     "totalTime": "Total time",
     "peakMemQuery": "Peak memory",
-    "emptyInfer": "Answer something first. Stats will appear here.",
+    "emptyInfer": "Ask something first. Stats will appear here.",
     "routingTitle": "Last routing decision",
     "modelUsed": "Model used",
     "taskType": "Task type",
@@ -1353,7 +1358,7 @@
     "hideDetails": "Hide details"
   },
   "approvalCard": {
-    "title": "Nido wants to {{action}}",
+    "title": "NIDO wants to {{action}}",
     "dataLeaving": "Data leaving this device:",
     "deny": "Cancel",
     "approveOnce": "Allow once",
@@ -1463,7 +1468,7 @@
     "approvalTitle": "Task request",
     "contactNotVerified": "You and this contact have not compared fingerprints yet. Do it from their conversation or the Contacts tab, then try again.",
     "fromPeer": "From {{name}} ({{pk}})",
-    "untrustedLabel": "Their message (untrusted):",
+    "untrustedLabel": "The contact's message (untrusted):",
     "scopesLabel": "It will be allowed to:",
     "documentLabel": "Attached document (untrusted):",
     "documentMeta": "{{bytes}} bytes · SHA-512 {{hash}}",
@@ -1499,7 +1504,7 @@
     "gpuAccelTitle": "GPU acceleration (automatic)",
     "gpuAccelDesc": "If your phone has an Adreno 700 or newer graphics chip (except the Adreno 730, which runs on the processor for now) and the model uses a format that chip can take advantage of (Q4_0), NIDO moves part of the model onto the GPU without you touching anything. If your phone or the format doesn't qualify, everything runs on the regular processor as always: there is nothing to switch on. When the phone is very hot or the battery is low, the GPU sits that load out to look after your phone.",
     "delegationTitle": "Delegated tasks (experimental)",
-    "delegationDesc": "A paired NIDO can ask you to run tasks. Every task requires your explicit approval.",
+    "delegationDesc": "A paired NIDO can ask yours to run tasks. Every task requires your explicit approval.",
     "sealedHelloTitle": "Private hello",
     "sealedHelloDesc": "When this phone calls a paired NIDO that supports it, the first messages are sealed so nobody nearby can see who is calling. On by default; with an older NIDO nothing changes.",
     "ratchetV5Title": "New key per message + quantum-resistant",
@@ -1566,7 +1571,7 @@
     "restoreFailed": "Could not restore.",
     "pickerFailed": "Could not open the picker.",
     "cancel": "Cancel",
-    "sectionDesc": "Export your encrypted database. Store it with your key in a safe place.",
+    "sectionDesc": "Export your encrypted database. Keep the backup and its key in two different safe places.",
     "screenTitle": "Backup and recovery",
     "screenDesc": "Your database is encrypted. The backup copies the encrypted file. You need to save your key separately: without it, the backup cannot be restored. No server ever sees your data.",
     "rotateErrors": {
@@ -1576,7 +1581,7 @@
       "noDatabases": "The databases weren't found.",
       "staging": "Couldn't prepare the key change. Nothing was changed.",
       "storeFailed": "Couldn't save the new key; the previous one was kept.",
-      "storeFailedPending": "Couldn't save the new key, and one of your databases didn't go back to the previous one. Nothing is lost: close NIDO and open it again to finish the change.",
+      "storeFailedPending": "Couldn't save the new key, and one of your databases didn't go back to the previous key. Nothing is lost: close NIDO and open it again to finish the change.",
       "busy": "A database was in use and couldn't be closed in time. Nothing was changed. Wait for NIDO to finish what it is doing and try again."
     },
     "keyNeedsLockTitle": "A screen lock is needed to show your key",
@@ -1906,8 +1911,8 @@
     "fmtTraceLabel": "  trace:",
     "fmtLastCrashTitle": "== Latest Java/JS crash ==",
     "fmtNone": "(none)",
-    "nativeDiedGenerating": "The last native death happened while generating: {{model}} · nCtx {{nCtx}} · profile {{profile}} · background indexing running: {{reembed}}",
-    "nativeDiedIdle": "The last native death did not happen while generating: {{model}} · nCtx {{nCtx}} · profile {{profile}} · background indexing running: {{reembed}}",
+    "nativeDiedGenerating": "The last native crash happened while generating: {{model}} · nCtx {{nCtx}} · profile {{profile}} · background indexing running: {{reembed}}",
+    "nativeDiedIdle": "The last native crash did not happen while generating: {{model}} · nCtx {{nCtx}} · profile {{profile}} · background indexing running: {{reembed}}",
     "nativeYes": "yes",
     "nativeNo": "no",
     "nativeHold": "After that failure, background indexing is off for this session."
@@ -1979,6 +1984,63 @@
   "launch": {
     "shortcutNewChat": "New chat",
     "shortcutP2P": "NIDO messages"
+  },
+  "incoming": {
+    "filesTitle": "What should I do with this?",
+    "textTitle": "What should I do with this text?",
+    "oneFile": "A shared file",
+    "manyFiles": "{{n}} shared files",
+    "someFailed": "Couldn't be opened: {{n}}. Share them again.",
+    "allFailed": "The other app didn't let NIDO read what you shared, or it isn't a photo or a PDF. Try sharing it again.",
+    "files": {
+      "paper": {
+        "title": "Explain this paper",
+        "hint": "What it is, what it asks for, how much and by when."
+      },
+      "photo": {
+        "title": "Ask about the photo",
+        "hint": "It goes into the chat and you write the question."
+      },
+      "documents": {
+        "title": "Save it to my documents",
+        "hint": "NIDO looks in it when you ask. It stays encrypted on your phone."
+      }
+    },
+    "text": {
+      "explain": {
+        "title": "Explain it in plain words",
+        "prompt": "Explain this text to me in plain words:"
+      },
+      "summarize": {
+        "title": "Summarize it",
+        "prompt": "Summarize this text in a few sentences:"
+      },
+      "translate": {
+        "title": "Translate it into English",
+        "prompt": "Translate this text into English:"
+      },
+      "ask": {
+        "title": "I'll write the question"
+      }
+    },
+    "textNote": "It is written in the chat for you to review. Nothing is sent on its own."
+  },
+  "handy": {
+    "title": "NIDO at hand",
+    "words": "widget home screen assistant button share shortcut select",
+    "widget": {
+      "title": "Put the widget on the home screen",
+      "hint": "Ask, talk, explain a paper and SOS, in one tap.",
+      "byHand": "Press and hold an empty spot on the home screen, tap Widgets and look for NIDO."
+    },
+    "assistant": {
+      "title": "Use NIDO as the assistant",
+      "hint": "Press and hold the home or power button and NIDO listens. Android asks you to choose it yourself.",
+      "on": "Calling the phone's assistant opens NIDO, and it listens.",
+      "yes": "Yes",
+      "failed": "This phone didn't open that screen. Look for \"digital assistant\" in Android settings."
+    },
+    "other": "You can also share a photo, a PDF or a text with NIDO from any app, or select a text and pick NIDO in the menu that appears. NIDO doesn't see what is on your screen."
   },
   "guide": {
     "title": "Learn to use NIDO",
@@ -2065,7 +2127,7 @@
               "Put the phone on the floor next to the cushion and follow the beep and the circle.",
               "If you choose to give breaths, NIDO counts 30 compressions and 2 breaths, and reminds you to swap every 2 minutes."
             ],
-            "tip": "It's practice only: in a real emergency, call the emergency number. The screen stays on while you practise, and it needs no internet and no AI model."
+            "tip": "It's practice only: in a real emergency, call the emergency number. The screen stays on while you practice, and it needs no internet and no AI model."
           },
           {
             "id": "quick",
@@ -2180,7 +2242,7 @@
               "call Ana",
               "send an sms to Ana saying I'm running late"
             ],
-            "tip": "Before calling or sending an SMS, NIDO shows you the number and asks you to confirm. Needs contacts permission."
+            "tip": "Before calling or sending an SMS, NIDO shows you the number and asks you to confirm. It needs the contacts permission."
           }
         ]
       },
@@ -2246,6 +2308,19 @@
               "what does my document say about the syrup dose?"
             ],
             "tip": "If a page couldn't be read, the import warns you with the file's name: nothing fails in silence. Reading works on printed text: handwriting, crooked or blurry photos and tables can come out wrong. If a figure matters, check it against the paper."
+          },
+          {
+            "id": "paper",
+            "title": "Explain this paper",
+            "what": "You get a letter, a bill or a notice you don't understand. NIDO reads the photo on your phone and tells you what it looks like, what they ask for, how much and by when.",
+            "steps": [
+              "In the chat, tap “+” and “$t(chatScreen.more.paper)”. It's in the menu too.",
+              "Take a photo or choose a PDF. If it has several pages, add them one by one.",
+              "Look at the dates and amounts: each one shows the line of the paper it comes from. Tap it to see it in the text.",
+              "Tap “$t(paper.reminder.button)” on a date so NIDO reminds you in time.",
+              "If you want a summary in your language, tap “$t(paper.model.button)”. The model writes it and it's marked as its own."
+            ],
+            "tip": "Dates, amounts and reminders don't need a model. NIDO isn't a lawyer or a doctor: it helps you understand the paper and tells you who to ask."
           },
           {
             "id": "multilingual",
@@ -2335,11 +2410,36 @@
             "tip": "Sharing uses no data: everything travels between the two phones."
           },
           {
+            "id": "handoff",
+            "title": "Give NIDO to another phone",
+            "what": "Give the app, the models and the guides to a phone next to yours, without internet.",
+            "steps": [
+              "Open \"$t(chatScreen.drawerItems.handoff)\" in the menu and tap \"$t(handoff.give.open)\".",
+              "The other phone joins the Wi-Fi yours creates and opens the page.",
+              "With NIDO installed there, tap \"$t(handoff.receive.title)\" and choose what to receive."
+            ],
+            "tip": "Your chats and documents are not passed on. Keep both screens open."
+          },
+          {
+            "id": "family",
+            "title": "My people",
+            "what": "Tell your family you're OK, carry a card with your allergies and contacts, and keep the plan and the go bag.",
+            "steps": [
+              "Open “$t(chatScreen.drawerItems.family)” in the menu, or from Emergency.",
+              "In “$t(family.safe.title)” choose who to tell. You see the whole message before you send it.",
+              "In “$t(family.card.title)” write only what you want. If you turn on “$t(family.card.open)”, it shows under Emergency even with NIDO locked.",
+              "In “$t(family.kit.title)” enter the date of what expires and NIDO reminds you two weeks before."
+            ],
+            "tip": "Messages between NIDOs arrive when the phones are near each other. To reach someone far away, use the text message while there is signal."
+          },
+          {
             "id": "outside",
             "title": "NIDO from any app",
             "what": "Use NIDO without opening it first.",
             "steps": [
-              "Share → NIDO: select text in any app, tap Share and pick NIDO. A new chat opens with the text typed in, not sent.",
+              "Share → NIDO: with a text, a new chat opens with it typed in, not sent. With photos or a PDF, NIDO asks you: explain the paper, ask about the photo or save it to your documents.",
+              "Select a text in any app and pick NIDO in the menu that appears: it explains it, sums it up or translates it, always after you review it.",
+              "In Settings, under “$t(handy.title)”, put the widget on your home screen and choose NIDO as the phone's assistant.",
               "Long-press the NIDO icon for New chat and NIDO messages.",
               "Add the “Ask NIDO” tile to your Quick Settings (edit Quick Settings)."
             ]
@@ -2465,7 +2565,7 @@
             "steps": [
               "The GPU is hands-off: if your phone has an Adreno 700 or newer graphics chip (except the Adreno 730) and the model uses the Q4_0 format, NIDO uses it when the model loads. If not, everything runs on the processor, as always.",
               "The NPU lives under $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models): if your phone has a Hexagon chip from the v73 series or newer, you'll see the 'NPU acceleration (experimental)' switch there, off by default. If you don't see it, your phone doesn't have that chip.",
-              "If you turn the NPU on and something fails, NIDO carries on on the processor without cutting your conversation short."
+              "If you turn the NPU on and something fails, NIDO keeps going on the processor without cutting your conversation short."
             ],
             "tip": "When the phone is very hot or the battery is low, NIDO leaves the GPU and the NPU out of that load to look after your phone: it's normal for everything to run on the processor at that moment."
           },
@@ -2499,6 +2599,170 @@
         ]
       }
     ]
+  },
+  "family": {
+    "title": "My people",
+    "intro": "For when something happens: tell your people, have your card at hand and know where to meet.",
+    "private": "All of this is kept encrypted on your phone and goes in your backup. It doesn't leave unless you send it.",
+    "unreadable": "What you saved couldn't be opened. Close NIDO and come back in. Nothing has been deleted.",
+    "saveFailed": "Couldn't save. Try again.",
+    "saved": "Saved",
+    "save": "Save",
+    "contactName": "Name",
+    "contactPhone": "Phone",
+    "safe": {
+      "title": "I'm OK",
+      "hint": "Tell several NIDO contacts at once.",
+      "ok": "I'm OK",
+      "help": "I need help",
+      "helpWarning": "This tells your people, not the emergency services. If there is danger, call the emergency number first.",
+      "note": "Add something (if you like)",
+      "noteHint": "Where you are, who with, what you need.",
+      "preview": "This is what gets sent:",
+      "who": "Who to?",
+      "noList": "Your NIDO contacts couldn't be read.",
+      "nobody": "You have no NIDO contacts yet. Pair your family's phones before you need it.",
+      "openNido": "Open NIDO",
+      "reach": "It goes encrypted from NIDO to NIDO, without internet. It arrives if their phone is nearby or on the same Wi-Fi. If not, it waits and leaves when it is, or through a friend of both if you have that turned on.",
+      "send": "Send to {{n}}",
+      "pickSomeone": "Choose who to tell",
+      "sendOne": "Send to {{name}}",
+      "failed": "Couldn't send. Open NIDO once, accept its terms and try again.",
+      "result": {
+        "sent": "{{name}}: on its way to their phone",
+        "waiting": "{{name}}: waiting, their phone isn't nearby",
+        "failed": "{{name}}: couldn't be sent"
+      },
+      "sms": "Tell them by text message",
+      "smsHint": "Opens Messages with the text written, for the contacts on your card and in your plan. You send it, and it needs signal.",
+      "smsFailed": "Messages couldn't be opened."
+    },
+    "card": {
+      "title": "My card",
+      "shown": "Card of this phone's owner",
+      "hint": "Allergies, medicines and who to call.",
+      "isOpen": "Can be seen without unlocking NIDO",
+      "isClosed": "Only you can see it",
+      "intro": "Fill in only what you want. NIDO doesn't check this: it shows what you write.",
+      "people": "Who to call",
+      "callMine": "Call",
+      "fields": {
+        "name": "Name",
+        "birth": "Date of birth",
+        "blood": "Blood type",
+        "allergies": "Allergies",
+        "conditions": "Conditions",
+        "medicines": "Medicines I take",
+        "notes": "Anything else"
+      },
+      "hints": {
+        "allergies": "Medicines, foods, stings, latex.",
+        "medicines": "Name and dose, as on the box."
+      },
+      "openTitle": "With NIDO locked",
+      "open": "Show my card without unlocking NIDO",
+      "openHint": "Anyone holding your unlocked phone will be able to see it under Emergency.",
+      "looksLike": "Untick what you don't want to show. It will look like this:",
+      "nothingShown": "There is nothing to show yet.",
+      "openFailed": "Saved, but what can be seen without unlocking couldn't be changed. Try again."
+    },
+    "plan": {
+      "title": "Our plan",
+      "hint": "Where to meet if phones don't work.",
+      "ready": "Meeting place and who picks up whom",
+      "intro": "Agree on it together and make sure everyone knows it by heart. A plan written only on one phone is no use if that phone isn't there.",
+      "fields": {
+        "near": "Meeting place near home",
+        "far": "Meeting place further away",
+        "pickUp": "Who picks up whom",
+        "notes": "Anything else"
+      },
+      "hints": {
+        "near": "If you have to get out fast: a tree, a neighbor's house.",
+        "far": "If you can't go back to the neighborhood.",
+        "pickUp": "Children, older people, pets.",
+        "notes": "Where the water and gas shut-offs are, the papers, the copies."
+      },
+      "outside": "Out-of-town contact",
+      "outsideHint": "Someone who lives far away. When lines are full, another city sometimes gets through first."
+    },
+    "kit": {
+      "title": "The go bag",
+      "hint": "What you carry and what expires.",
+      "count": "{{n}} things",
+      "attention": "Expired: {{old}} · Expiring soon: {{soon}}",
+      "intro": "Write down what you have ready. With a date, NIDO reminds you before it expires.",
+      "add": "Add something",
+      "addBasics": "Add the list",
+      "full": "The list holds up to {{n}} things.",
+      "starter": "Start with a list",
+      "people": "How many people are you?",
+      "baby": "There is a baby",
+      "children": "There are children",
+      "pets": "There are pets",
+      "source": "This is the official list from {{page}}, read on {{day}}. Water: one gallon (almost 4 liters) per person per day. NIDO counts {{days}} days, for up to 12 people. Remove what you don't need.",
+      "amounts": {
+        "litres": "{{n}} liters",
+        "meals": "{{days}} days for {{n}}",
+        "each": "{{n}}"
+      },
+      "list": {
+        "water": "Water for drinking and washing",
+        "food": "Food that needs no cooking",
+        "opener": "Manual can opener",
+        "medicines": "Each person's medicines",
+        "firstAid": "First aid kit",
+        "flashlight": "Flashlight",
+        "batteries": "Batteries",
+        "radio": "Battery or hand-crank radio",
+        "charger": "Phone charger and backup battery",
+        "whistle": "Whistle to signal for help",
+        "documents": "Copies of documents, in a waterproof bag",
+        "cash": "Cash",
+        "blanket": "Blankets or sleeping bags",
+        "clothes": "Change of clothes and sturdy shoes",
+        "masks": "Dust masks",
+        "wipes": "Moist wipes and garbage bags",
+        "hygiene": "Soap, hand sanitizer and personal hygiene",
+        "glasses": "Spare glasses",
+        "sheeting": "Plastic sheeting, scissors and tape",
+        "tool": "Wrench or pliers to turn off gas and water",
+        "map": "Local map",
+        "paper": "Paper and pencil",
+        "formula": "Infant formula and bottles",
+        "diapers": "Diapers and cream",
+        "games": "Books and games for the children",
+        "petFood": "Food and water for pets"
+      },
+      "state": {
+        "expired": "Expired on {{day}}",
+        "today": "Expires today",
+        "soon": "{{n}} days left, until {{day}}",
+        "good": "Good until {{day}}",
+        "undated": "No date"
+      },
+      "deleted": "Removed from the list",
+      "reminderText": "Check the go bag: {{name}} expires on {{day}}",
+      "savedRings": "Saved. I'll remind you on {{day}}.",
+      "savedSilent": "Saved, with a reminder for {{day}}. NIDO's notifications are off, so it won't ring."
+    },
+    "item": {
+      "title": "A thing in the bag",
+      "name": "What it is",
+      "nameMissing": "Write what it is.",
+      "amount": "How much",
+      "amountHint": "6 liters, 2 cans, 1 box.",
+      "expires": "Expires",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year",
+      "dateHint": "As printed on the package. If it only has month and year, leave the day empty.",
+      "badDate": "That date doesn't exist. Enter at least the month and the year.",
+      "remind": "Remind me before",
+      "remindOn": "On {{day}}, at 9",
+      "tooLate": "It's too late to remind you before.",
+      "delete": "Remove from the list"
+    }
   },
   "exactAlarm": {
     "title": "Reminders on time",
@@ -2556,6 +2820,7 @@
     "settings": "Settings"
   },
   "emergency": {
+    "familyHint": "Tell them, your card and your family plan",
     "title": "Emergency",
     "changeCountry": "Change country: {{name}}",
     "chooseCountry": "Choose your country",
@@ -2737,7 +3002,7 @@
     },
     "camera": {
       "toggle": "Measure my rate with the camera (optional)",
-      "hint": "Leave the phone on the floor next to the cushion, screen up: the front camera sees you from below. NIDO measures your rate and tells you \"faster\" or \"slower\". Frames are analysed on the spot: they are not stored and never leave the phone.",
+      "hint": "Leave the phone on the floor next to the cushion, screen up: the front camera sees you from below. NIDO measures your rate and tells you \"faster\" or \"slower\". Frames are analyzed on the spot: they are not stored and never leave the phone.",
       "starting": "Turning the camera on…",
       "failed": "The camera couldn't be used. The beep keeps marking the rate.",
       "looking": "Measuring your rate… (follow the beep)",
@@ -2750,7 +3015,7 @@
       "good": "Good rate, keep going."
     },
     "practice": {
-      "open": "Practise CPR",
+      "open": "Practice CPR",
       "openHint": "On a cushion or a manikin; NIDO can measure your rate with the camera",
       "title": "CPR practice",
       "banner": "Practice mode: do it on a firm cushion or a manikin, never on a person. If someone does not respond and is not breathing, close this and call your emergency number."
@@ -2812,8 +3077,8 @@
     "nido-esencial-e5": "174 offline guides (58 each in Spanish, English and Portuguese) on first aid, health at home, disasters and survival, searchable in Spanish, Portuguese and English. ~1.23MB.",
     "nido-local": "Checked emergency numbers for 69 countries in the Americas, Europe, Africa, Asia and Oceania, each with its official source, plus what official alerts mean. Spanish, English and Portuguese. ~0.4MB.",
     "nido-local-e5": "Checked emergency numbers for 69 countries, each with its official source, plus what official alerts mean; searchable in Spanish, Portuguese and English. ~0.4MB.",
-    "nido-ninos": "18 offline guides (6 each in Spanish, English and Portuguese) on first aid and health for babies and children, organised by age. ~0.3MB.",
-    "nido-ninos-e5": "18 offline guides (6 each in Spanish, English and Portuguese) on first aid and health for babies and children, organised by age, searchable in Spanish, Portuguese and English. ~0.3MB.",
+    "nido-ninos": "18 offline guides (6 each in Spanish, English and Portuguese) on first aid and health for babies and children, organized by age. ~0.3MB.",
+    "nido-ninos-e5": "18 offline guides (6 each in Spanish, English and Portuguese) on first aid and health for babies and children, organized by age, searchable in Spanish, Portuguese and English. ~0.3MB.",
     "nido-crisis": "12 offline guides (4 each in Spanish, English and Portuguese) for the hardest moments: when someone talks about dying, panic attacks and grief, with verified crisis lines for 14 countries. ~0.2MB.",
     "nido-crisis-e5": "12 offline guides (4 each in Spanish, English and Portuguese) for the hardest moments: when someone talks about dying, panic attacks and grief, with verified crisis lines for 14 countries; searchable in Spanish, Portuguese and English. ~0.2MB.",
     "nido-sin-servicios": "18 offline guides (6 each in Spanish, English and Portuguese) on living at home when the services fail: without water, electricity or gas. ~0.3MB.",
@@ -2922,7 +3187,7 @@
       "foot": "Version"
     },
     "peer": {
-      "subject": "NIDO: report of a relay contact",
+      "subject": "NIDO: report of a contact",
       "intro": "Review this email before sending it. You can delete anything you don't want to share. NIDO sends nothing on its own, and this report does not include your messages: only the contact's name and the start of their public fingerprint.",
       "who": "Reported contact",
       "fp": "Public fingerprint (start)",
@@ -3266,7 +3531,7 @@
     "leftOutTitle": "These didn't get in",
     "leftOut": {
       "missing": "didn't reach the phone",
-      "unknown": "isn't in NIDO's catalogue",
+      "unknown": "isn't in NIDO's catalog",
       "size": "arrived incomplete",
       "damaged": "arrived damaged and was deleted",
       "failed": "couldn't be saved"
@@ -3274,7 +3539,12 @@
     "failedTitle": "Couldn't finish",
     "noSpace": "There isn't enough room: {{size}} must be free. Delete something from the phone and try again.",
     "retry": "Try again",
-    "later": "Leave it for later"
+    "later": "Leave it for later",
+    "fromPhone": {
+      "title": "Receiving from the other phone",
+      "body": "NIDO checks each file before saving it. Keep this screen open.",
+      "doneBody": "NIDO has saved what you were given. You can leave that Wi-Fi: it won't ask for internet."
+    }
   },
   "mascot": {
     "title": "Your mascot",
@@ -3440,14 +3710,363 @@
     }
   },
   "packLicence": {
-    "open": "Licence and sources",
-    "close": "Hide licence and sources",
-    "none": "This pack carries no licence details.",
-    "license": "Licence",
-    "licenseUrl": "Licence text",
+    "open": "License and sources",
+    "close": "Hide license and sources",
+    "none": "This pack carries no license details.",
+    "license": "License",
+    "licenseUrl": "License text",
     "attribution": "Who to credit",
     "source": "Where it comes from",
     "built": "Built on",
     "failed": "The pack couldn't be read. Try again."
+  },
+  "handoff": {
+    "title": "Hand to hand",
+    "intro": "Give NIDO to a phone next to yours, without internet: the app, the models and the guides.",
+    "nothingYours": "Only the app and public files are passed on. Your chats, documents, contacts and settings are not.",
+    "give": {
+      "title": "Give NIDO to another phone",
+      "short": "This phone creates a Wi-Fi just for this, and the other one downloads from it.",
+      "open": "Give NIDO",
+      "looking": "Checking what you can give",
+      "body": "Put the two phones together. This one creates a Wi-Fi without internet. The other one joins it and chooses what to take.",
+      "has": "What you can give",
+      "app": "The NIDO app {{version}} ({{size}})",
+      "noApp": "The app can't be passed on from this phone, because it was installed in parts. The models and guides can.",
+      "files_one": "{{count}} model or pack ({{size}})",
+      "files_other": "{{count}} models and packs ({{size}})",
+      "start": "Create the Wi-Fi",
+      "same": "We're already on the same Wi-Fi",
+      "permission": "Android will ask for permission to use nearby Wi-Fi devices or location. NIDO uses it only to create this network and doesn't check where you are.",
+      "settings": "Open settings",
+      "step1": "Connect the other phone to this Wi-Fi",
+      "step1Same": "Both on the same Wi-Fi",
+      "sameBody": "Check that the other phone is on the same Wi-Fi as this one.",
+      "byHand": "Point its camera here. If it can't read the code, look for this network in its Wi-Fi settings:",
+      "wifi": "Network: {{name}}\nPassword: {{password}}",
+      "wifiOpen": "Network: {{name}}\nNo password",
+      "step2": "Open this page on the other phone",
+      "byHandPage": "With the camera again, or typed in the browser:",
+      "step3": "Receive the models and guides",
+      "step3Body": "Once NIDO is installed there, tap \"Receive from another NIDO\" on the other phone, still on this Wi-Fi.",
+      "theApp": "NIDO",
+      "waiting": "Waiting for the other phone",
+      "sending": "Sending: {{name}}",
+      "sent": "Sent: {{name}}",
+      "keepOpen": "Keep this screen open. When you leave it, the Wi-Fi turns off.",
+      "stop": "Finish"
+    },
+    "receive": {
+      "title": "Receive from another NIDO",
+      "short": "Another phone with NIDO gives you models and guides without using your data.",
+      "open": "Receive",
+      "step1": "On the other phone",
+      "step1Body": "Open NIDO, the menu and \"{{menu}}\", and tap \"{{button}}\".",
+      "step2": "Join its Wi-Fi",
+      "step2Body": "Point the camera at the first code it shows. If Android says that network has no internet, choose to stay connected.",
+      "step3": "Find the other NIDO",
+      "look": "Search",
+      "address": "Address (if it isn't found)",
+      "addressHelp": "It is shown under the second code, for example 192.168.1.20.",
+      "looking": "Connecting",
+      "pick": "Choose what you want to receive. What suits this phone is already ticked.",
+      "nothing": "You already have everything that phone offers.",
+      "have_one": "You already have {{count}}.",
+      "have_other": "You already have {{count}}.",
+      "other_one": "{{count}} is from another version of NIDO and isn't listed.",
+      "other_other": "{{count}} are from another version of NIDO and aren't listed.",
+      "noRoom": "They don't fit: {{needed}} free is needed while they are saved, and you have {{free}}. Tick fewer things.",
+      "get_one": "Receive {{count}} ({{size}})",
+      "get_other": "Receive {{count}} ({{size}})",
+      "again": "Search again",
+      "keepOpen": "Keep the two phones together and this screen open. At the end, NIDO checks each file before saving it.",
+      "pause": "Pause",
+      "cutTitle": "The connection was lost",
+      "cut": "Check that you are still on the other phone's Wi-Fi. What already arrived isn't lost.",
+      "go": "Continue",
+      "drop": "Stop and delete what arrived"
+    },
+    "errors": {
+      "unsupported": "This Android can't create the Wi-Fi. Connect both phones to the same one and tap \"We're already on the same Wi-Fi\".",
+      "permission": "Without that permission Android doesn't allow creating the Wi-Fi. You can also connect both phones to the same one and tap \"We're already on the same Wi-Fi\".",
+      "settings": "Android no longer asks for that permission. Turn it on in NIDO's settings and try again.",
+      "location-off": "Turn on the phone's location and try again. Up to Android 12 it is needed to create the Wi-Fi. NIDO doesn't check where you are.",
+      "busy": "The phone is already sharing its internet or using the Wi-Fi for something else. Turn that off and try again.",
+      "failed": "The Wi-Fi couldn't be created, or it turned off. Try again, or connect both phones to the same one.",
+      "no-wifi": "This phone isn't connected to any Wi-Fi.",
+      "not-found": "I can't find the other NIDO. Check that you are on its Wi-Fi and that its screen is still open.",
+      "bad-address": "That address isn't from a local network. Copy it as shown on the other phone."
+    },
+    "page": {
+      "title": "NIDO, hand to hand",
+      "intro": "NIDO is an assistant that works without internet. You are getting it from the phone next to you.",
+      "download": "Download NIDO {{version}} ({{size}})",
+      "noApp": "That phone can't give you the app. If you already have NIDO, go to step 3.",
+      "step1": "Download NIDO and open the file.",
+      "step2": "If Android asks, allow your browser to install apps. Install it only if you know the person giving it to you.",
+      "step3": "Open NIDO, still on this Wi-Fi, and tap \"{{button}}\".",
+      "trouble": "Some phones need internet to check who made an app. If yours doesn't let you install it, go online for a moment and open the file again."
+    },
+    "setup": "Receive from another NIDO"
+  },
+  "paper": {
+    "title": "Explain this paper",
+    "start": {
+      "title": "Got a paper you don't understand?",
+      "message": "Take a photo of it. NIDO tells you what it is, what they ask for, how much and by when.",
+      "camera": "Take a photo",
+      "files": "Choose photos or a PDF",
+      "points": {
+        "what": "Every fact shows the line of the paper it comes from, so you can check it.",
+        "when": "If there is a date, one tap sets the reminder.",
+        "private": "The photo is read on your phone and deleted. The paper isn't saved and never leaves it."
+      },
+      "tip": "It works best with the paper flat, well lit and whole in the photo. Handwriting can be misread."
+    },
+    "reading": {
+      "one": "Reading the paper…",
+      "pages": "Reading page {{page}} of {{total}}…",
+      "hint": "Everything happens on your phone. A page can take a few seconds."
+    },
+    "trouble": {
+      "noOcr": "This version of NIDO can't read the text in a photo on this phone.",
+      "password": "That PDF has a password. Open it with its password, save a copy without one and try the copy.",
+      "tooLong": "It's too long to read in one go. Try the pages that matter most to you.",
+      "unsupported": "NIDO reads photos and PDF files. That file is another type.",
+      "cameraDenied": "Without camera permission the photo can't be taken. You can also choose one you already have.",
+      "cameraBlocked": "The camera is blocked for NIDO. Allow it in Android's settings or choose a photo you already have.",
+      "noCamera": "No camera app was found. Choose a photo you already have.",
+      "failed": "It couldn't be read. Try another photo, with more light and the paper flat.",
+      "openSettings": "Open Android settings"
+    },
+    "poor": {
+      "title": "Hard to read",
+      "message": "NIDO found almost no letters in the photo and doesn't want to guess. Try again with more light, the paper flat and no shadows."
+    },
+    "partial": "This PDF has {{total}} scanned pages and NIDO read the first {{read}}. What follows doesn't include the rest.",
+    "looksLike": "It looks like {{what}}",
+    "fromPaper": "On the paper: “{{line}}”",
+    "seeLine": "Tap to see it in the text",
+    "serious": {
+      "title": "This paper may be important",
+      "message": "NIDO helps you understand it, but it isn't a lawyer and can misread a line. Check the dates on the paper and show it to someone who knows about this."
+    },
+    "kinds": {
+      "court": {
+        "name": "a court paper",
+        "what": "A court is telling you about a case or calling you in.",
+        "who": "Call the court that signs the paper and give your case number. A lawyer, or a free legal aid office, can read it with you."
+      },
+      "eviction": {
+        "name": "an eviction or rent notice",
+        "what": "Your landlord says you owe rent or have to leave the home.",
+        "who": "Ask a legal aid or housing office in your area. These notices often have short deadlines."
+      },
+      "immigration": {
+        "name": "an immigration paper",
+        "what": "An immigration office is writing about a case or an appointment.",
+        "who": "Ask an immigration lawyer or an accredited organization. In the United States, a “notario” is not a lawyer and can't give legal advice."
+      },
+      "tax": {
+        "name": "a tax paper",
+        "what": "A tax office is writing about a return, a payment or a refund.",
+        "who": "Ask the office that signs the paper. Look up its phone number on its official site, not only in the letter. A tax preparer can also read it."
+      },
+      "debt": {
+        "name": "a debt collection letter",
+        "what": "A company says you owe money.",
+        "who": "Before paying, you can ask in writing for the details of the debt and check that it's yours. A legal aid office or a consumer group can guide you."
+      },
+      "benefits": {
+        "name": "a letter about benefits",
+        "what": "An assistance program is writing about your application, your renewal or your benefits.",
+        "who": "Ask the office that handles your case, with your case number at hand."
+      },
+      "medical": {
+        "name": "a medical paper",
+        "what": "A clinic or hospital is writing about an appointment, a result or a bill.",
+        "who": "Call the clinic or hospital that signs it. If it's about your health, ask your doctor."
+      },
+      "insurance": {
+        "name": "an insurance paper",
+        "what": "An insurer explains what it pays, what it doesn't pay or what changes in your policy.",
+        "who": "Call the number on your insurance card, with your policy number at hand."
+      },
+      "school": {
+        "name": "a note from school",
+        "what": "The school is telling you about an activity, a meeting or something to sign.",
+        "who": "Ask the school office or whoever signs the note."
+      },
+      "bank": {
+        "name": "a paper from the bank",
+        "what": "A bank is writing about an account, a card or a charge.",
+        "who": "Call the number on the back of your card, not the one in a letter you weren't expecting."
+      },
+      "bill": {
+        "name": "a bill",
+        "what": "A company is asking you to pay for a service.",
+        "who": "Call the company that sent it, with your account number at hand. If you can't pay it all, ask about a payment plan."
+      },
+      "other": {
+        "name": "This is what I found on the paper",
+        "what": "It isn't clear what kind of paper this is, so I won't guess.",
+        "who": "Ask whoever signs the paper. If it asks for money or personal details and you weren't expecting it, show it to someone you trust first."
+      }
+    },
+    "means": {
+      "title": "What it says, in a few words",
+      "hint": "These texts are written and reviewed, not from the model. Tap one to see its line on the paper.",
+      "payee": {
+        "landlord": "your landlord",
+        "company": "the company that gives you the service",
+        "taxes": "the tax office",
+        "collector": "the company collecting the debt",
+        "court": "the court",
+        "clinic": "the clinic or hospital",
+        "insurer": "the insurance company",
+        "office": "the office that signed the paper",
+        "sender": "whoever signed the paper"
+      },
+      "refund": "It is about a refund: that money is for you.",
+      "notBill": "It says it is not a bill.",
+      "pay": "They are asking you to pay {{payee}} {{amount}}.",
+      "payOrLeave": "The paper asks you to pay or leave the home by the deadline.",
+      "leave": "They are asking you to leave the home.",
+      "evictionCase": "If you don't, your landlord can take your eviction to court.",
+      "goToCourt": "You have to appear in person on the day it says.",
+      "answerCourt": "You have to answer the court in writing.",
+      "sued": "You have been sued, or you may be sued.",
+      "withoutYou": "If you don't go or don't answer, they can decide the case without you and against you.",
+      "arrest": "If you don't appear, they can order your arrest.",
+      "fine": "If you don't go or don't answer, you may be fined.",
+      "removal": "It is a case to decide whether you have to leave the country.",
+      "removalWithoutYou": "If you don't go to the hearing, the judge can order your removal without you there.",
+      "shutoff": "If you don't pay, your service can be cut off.",
+      "lateFee": "If you pay late, they charge you more.",
+      "lateFeeAmount": "If you pay late, they charge you a {{amount}} fee.",
+      "collections": "They can pass your debt to a collection agency.",
+      "credit": "They can report it to the credit bureaus, and that can hurt your credit.",
+      "wages": "They can take part of your wages.",
+      "seize": "They can take money or property from you to collect the debt.",
+      "lien": "They can put a legal claim on your home or property because of the debt.",
+      "license": "Your license or registration can be suspended.",
+      "policyEnds": "Your insurance can be cancelled.",
+      "benefitsEnd": "Your benefits or coverage are ending, going down or being denied.",
+      "appeal": "If you disagree, you can ask for a review (an appeal). Check the deadline.",
+      "dispute": "If the debt isn't yours or the amount is wrong, you can say so in writing. Check the deadline.",
+      "sendPapers": "They are asking you to send documents or a form.",
+      "bring": "They are asking you to bring something. Check what on the paper.",
+      "tellBefore": "If you can't go, let them know beforehand."
+    },
+    "dates": {
+      "title": "By when",
+      "none": "I found no date on the paper.",
+      "due": "Deadline",
+      "appointment": "Appointment",
+      "issued": "Date of the paper",
+      "other": "Another date",
+      "or": "or",
+      "past": "This date has passed.",
+      "uncertain": "The paper doesn't make clear which number is the day and which is the month. Check before relying on it.",
+      "within_one": "Within {{count}} day",
+      "within_other": "Within {{count}} days",
+      "withinBusiness_one": "Within {{count}} business day",
+      "withinBusiness_other": "Within {{count}} business days",
+      "notCounted": "I can't work out the exact day from what the paper says. Ask when the count starts.",
+      "counted_one": "I worked it out: {{count}} day from the date of the paper. It may count from when you got it, so ask.",
+      "counted_other": "I worked it out: {{count}} days from the date of the paper. It may count from when you got it, so ask.",
+      "yearGuessed": "The paper doesn't give the year: this is the next time that day comes."
+    },
+    "amounts": {
+      "title": "How much",
+      "none": "I found no amount of money.",
+      "total": "Total",
+      "minimum": "Minimum payment",
+      "fee": "Late fee or interest",
+      "other": "Another amount"
+    },
+    "asks": {
+      "title": "What they ask for",
+      "none": "I found no sentence asking you to do something. Look at the full text to be sure.",
+      "copied": "These sentences are copied from the paper as they are.",
+      "copiedOther": "These sentences are copied from the paper as they are, in its language. To understand them in yours, use the button below.",
+      "copiedAbove": "These are sentences from the paper, copied as they are in its language. What matters is above, in yours."
+    },
+    "phone": {
+      "title": "Phone numbers",
+      "hint": "Opens the dialer with the number filled in",
+      "caution": "If you weren't expecting this paper, look up the number yourself before calling.",
+      "failed": "The phone app couldn't be opened."
+    },
+    "model": {
+      "title": "In plain words",
+      "intro": "The model on your phone can tell you in a few sentences, in your language. It takes a little while.",
+      "button": "Explain in plain words",
+      "again": "Try again",
+      "writing": "The model is reading the paper. It can take a minute or more.",
+      "stop": "Stop",
+      "busy": "The model is writing in the chat. Wait for it to finish.",
+      "noModel": "This needs a downloaded model. The rest of this screen doesn't.",
+      "failed": "The model couldn't explain it. What's above still holds.",
+      "nothing": "What the model wrote didn't match the paper, so I'm not showing it. Rely on what's above.",
+      "byModel": "Written by the model and compared with the paper by NIDO. Check it yourself too.",
+      "byModelOther": "Written by the model from a paper in another language. NIDO checked the numbers and dates, but not every sentence: it can be wrong.",
+      "dropped_one": "I removed {{count}} sentence that didn't match.",
+      "dropped_other": "I removed {{count}} sentences that didn't match.",
+      "cut": "The paper is long and it only read the beginning."
+    },
+    "who": {
+      "title": "Who to ask"
+    },
+    "text": {
+      "title": "The text of the paper",
+      "show": "See the full text",
+      "hide": "Hide",
+      "copy": "Copy the text",
+      "copied": "Text copied",
+      "copyFailed": "It couldn't be copied."
+    },
+    "reminder": {
+      "title": "When should I remind you?",
+      "button": "Remind me",
+      "buttonFor": "Remind me for {{day}}",
+      "sameDay": "That same day",
+      "hoursBefore": "Two hours before",
+      "dayBefore": "The day before",
+      "weekBefore": "A week before",
+      "textDue": "Deadline for {{what}}: {{day}}{{extra}}",
+      "textAppointment": "Appointment from {{what}}: {{day}}{{extra}}",
+      "saved": "Done: I'll remind you {{when}}",
+      "savedSilent": "Saved {{when}}. Without notification permission, you'll see it when you open NIDO.",
+      "failed": "The reminder couldn't be saved. Try again."
+    },
+    "more": {
+      "camera": "Another page",
+      "files": "Add a file",
+      "other": "Explain another paper"
+    },
+    "footer": "NIDO reads printed text and can make mistakes. Before you pay or sign, compare the figures with the paper. When you close this screen, the text is gone.",
+    "help": {
+      "title": "Official help",
+      "from": "Source: {{source}}, read on {{day}}",
+      "scamTitle": "Careful: this may be a scam",
+      "scam": "This paper asks for payment in a way that is very common in scams. Don't pay yet, and don't give your details. Look up the office's number on your own and ask if it's true.",
+      "cp14": "CP14 is the first notice that you owe taxes. They usually give 21 days; go by the date on your letter. If you can't pay it all, you can ask for a payment plan.",
+      "cp2000": "CP2000 is not a bill. The details on your return don't match what the IRS received, and they ask you to answer by the date it gives.",
+      "goToCourt": "The government's advice is not to give up before going to court: answer in writing and ask there for help.",
+      "hud": "A government-approved housing counselor can help you with rent and eviction.",
+      "legalAid": "On this site you can look for free legal help near you.",
+      "debtRights": "You have 30 days to dispute the debt in writing. Until they answer you, they must stop collecting the part you dispute.",
+      "irs": "If the letter looks odd, call the IRS at this number, the one on its official page.",
+      "taxAdvocate": "The Taxpayer Advocate helps for free when you can't sort it out with the IRS.",
+      "eoir": "The immigration court's automated line to check your hearing date. Have your A-number at hand.",
+      "moved": "If you change address, you have to tell the immigration court so that its letters reach you.",
+      "medicalBill": "Government help with medical bills you didn't expect or don't understand.",
+      "ssa": "Social Security. They answer Monday to Friday.",
+      "energy": "LIHEAP helps pay for electricity, gas and heating, depending on your income. Look for it on this site.",
+      "line211": "211 tells you what help there is near you for rent, utilities and food.",
+      "condusef": "CONDUSEF gives guidance on banks, insurance and debt collectors.",
+      "incibe": "017 is free and helps if you think it is an online or phone scam."
+    }
   }
 }
