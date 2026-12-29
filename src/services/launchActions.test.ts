@@ -11,7 +11,7 @@ const calls = vi.hoisted(() => [] as string[]);
 vi.mock("../inference/LlamaEngine", () => ({ llamaEngine: { unload: async () => void calls.push("modelo") } }));
 vi.mock("../rag/embed", () => ({ embeddingEngine: { unload: async () => Promise.reject(new Error("ya estaba fuera")) } }));
 
-import { parseLaunchAction, relaunchApp, takeLaunchAction } from "./launchActions";
+import { holdLaunchActions, parseLaunchAction, relaunchApp, takeLaunchAction } from "./launchActions";
 
 describe("parseLaunchAction", () => {
   it("acepta solo las acciones conocidas", () => {
@@ -32,6 +32,17 @@ describe("parseLaunchAction", () => {
     expect(parseLaunchAction({ action: "share" })).toBeNull();
     const long = "a".repeat(10_000);
     expect((parseLaunchAction({ action: "share", text: long }) as { text: string }).text).toHaveLength(4000);
+  });
+
+  it("con NIDO detrás no se recoge nada; con el chat de vuelta, sí", () => {
+    const got = { action: "new_chat" };
+    let asked = 0;
+    const from = { getPendingAction: () => (asked++, got) };
+    holdLaunchActions(true);
+    expect(takeLaunchAction(from)).toBeNull();
+    expect(asked).toBe(0);
+    holdLaunchActions(false);
+    expect(takeLaunchAction(from)).toEqual(got);
   });
 
   it("sin módulo nativo (tests, builds viejas) no lanza", () => {

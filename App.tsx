@@ -358,12 +358,6 @@ function AppContent() {
   // (números comprobados del país, llamar, práctica de RCP) se abre como capa
   // propia, igual que la biblioteca: no monta ChatScreen ni carga el modelo.
   const [emergencyOpen, setEmergencyOpen] = useState(false);
-  const emergencyOpenRef = useRef(false);
-  emergencyOpenRef.current = emergencyOpen;
-  // Estaba en Emergencia y el teléfono se desbloqueó: el chat sigue ahí, en su
-  // pestaña. La capa solo existe con el bloqueo o el asistente, así que se
-  // perdía de vista (y el lector de pantalla seguía sin poder leer el chat).
-  const [chatInEmergency, setChatInEmergency] = useState(false);
   // Al salir de las pantallas desbloqueadas (re-bloqueo, pérdida de
   // clave, error de arranque) la biblioteca se cierra de verdad, no
   // solo se deja de pintar: sin este reseteo, al desbloquear de nuevo
@@ -373,7 +367,8 @@ function AppContent() {
   // Con NIDO bloqueado las dos se pueden abrir después, desde Emergencia.
   useEffect(() => {
     if (screen !== "chat" && screen !== "required-setup") setLibraryOpen(null);
-    if (screen !== "required-setup") setEmergencyOpen(false);
+    // Al chat sí pasa: él la enseña en su pestaña (startOnEmergency).
+    if (screen !== "required-setup" && screen !== "chat") setEmergencyOpen(false);
   }, [screen]);
   const isLocked = screen === "locked" || screen === "vault-locked";
   useEffect(() => {
@@ -427,8 +422,6 @@ function AppContent() {
     if (screenRef.current !== "locked") return; // se volvió a bloquear mientras se miraba la carpeta
     holdLaunchActions(false);
     setUsbNote(note);
-    setChatInEmergency(modelsReady && emergencyOpenRef.current);
-    if (modelsReady) setEmergencyOpen(false);
     setScreen(note ? "usb-import" : modelsReady ? "chat" : "required-setup");
   };
 
@@ -969,8 +962,11 @@ function AppContent() {
       {screen === "chat" && !devPreview && (
         <View style={styles.container} importantForAccessibility={under}>
           <ChatScreen
-            startInEmergency={chatInEmergency}
             onRelaunchWizard={() => void afterWipe()}
+            // Quien tocó SOS con NIDO bloqueado sigue en Emergencia al
+            // desbloquear: antes esa capa se iba y quedaba el chat.
+            startOnEmergency={emergencyOpen}
+            onEmergencyShown={() => setEmergencyOpen(false)}
             onOpenLibrary={(target) => setLibraryOpen(target?.packId ? target : "all")}
           />
         </View>

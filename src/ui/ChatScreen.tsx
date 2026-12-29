@@ -110,7 +110,7 @@ import { SendGuard } from "./sendGuard";
 import { Toast } from "./Toast";
 import { ModelLoadErrorCard } from "./components/ModelLoadErrorCard";
 import { SourceReader } from "./components/SourceReader";
-import { onLaunchAction, registerShortcuts, takeLaunchAction } from "../services/launchActions";
+import { holdLaunchActions, onLaunchAction, registerShortcuts, takeLaunchAction } from "../services/launchActions";
 import { recordRouterSample, type StageDropReason } from "../services/routerStats";
 import { addMemoryPressureListener, getAvailableMemory } from "ram-monitor";
 
@@ -152,15 +152,17 @@ function recordToMessage(r: ChatMessageRecord): Message {
 
 export function ChatScreen({
   onRelaunchWizard,
+  startOnEmergency = false,
+  onEmergencyShown,
   onOpenLibrary,
-  startInEmergency = false,
 }: {
   onRelaunchWizard?: () => void;
+  /** Se tocó SOS con NIDO bloqueado: al abrirse, sigue en Emergencia. */
+  startOnEmergency?: boolean;
+  onEmergencyShown?: () => void;
   /** 0.1.86: abre el lector de guías (la capa vive en App). */
   /** Abre el lector de guías: entero, en una colección o en una guía. */
   onOpenLibrary?: (target?: GuideTarget) => void;
-  /** Se desbloqueó con Emergencia delante: se sigue en ella. */
-  startInEmergency?: boolean;
 }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -199,8 +201,8 @@ export function ChatScreen({
     setGenerating(value);
   };
   const [showPromptIdeas, setShowPromptIdeas] = useState(false);
-  /** Entraron con algo en la mano (un texto compartido, un atajo): las ideas de inicio lo taparían. */
-  const cameWithAction = useRef(startInEmergency);
+  /** Se entró por algo (compartir, el widget, SOS): eso va primero, sin las ideas encima. */
+  const cameWithRef = useRef(startOnEmergency);
   /**
    * Ya hay conversación elegida (nueva u otra del cajón). La última se reabre al
    * montar leyendo la base, y llegaba después: el «Chat nuevo» del icono o el
@@ -226,7 +228,7 @@ export function ChatScreen({
   // 0.1.55: barra inferior. Ajustes y NIDO siguen siendo showSettings /
   // showNido (sus efectos dependen de ellos); Emergencia y Biblioteca son
   // pestañas nuevas. La pestaña visible sale de effectiveTab, más abajo.
-  const [activeTab, setActiveTab] = useState<MainTab>(startInEmergency ? "emergency" : "chat");
+  const [activeTab, setActiveTab] = useState<MainTab>("chat");
   // Auditoría 0.1.55: «Mis documentos» del menú abre la Biblioteca en Mis documentos.
   const [librarySection, setLibrarySection] = useState<LibrarySection>("guides");
   // 0.1.46: botón de pánico (opt-in en Ajustes). Se relee al cerrar Ajustes.
@@ -622,7 +624,7 @@ export function ChatScreen({
       } catch {
         /* noop: si falla, arranca en chat vacío como antes */
       }
-      if (showIdeasOnStart({ onboarding, restoredMessages, hidden: (await getHidePromptIdeas()) || cameWithAction.current })) setShowPromptIdeas(true);
+      if (showIdeasOnStart({ onboarding, restoredMessages, hidden: await getHidePromptIdeas(), cameWithSomething: cameWithRef.current })) setShowPromptIdeas(true);
     })();
   }, [refreshSessions]);
 
@@ -1176,7 +1178,7 @@ export function ChatScreen({
   const applyLaunchAction = useCallback(async () => {
     const action = takeLaunchAction();
     if (!action) return;
-    cameWithAction.current = true;
+    cameWithRef.current = true;
     setShowPromptIdeas(false);
     if (action.action === "p2p") {
       setShowNido(true);
@@ -1191,6 +1193,15 @@ export function ChatScreen({
     if (action.action === "share") updateInput(action.text, "shared");
   }, [resetToNewChat]);
 
+  const showEmergencyFirst = useStable(() => {
+    if (!startOnEmergency) return;
+    selectTabRef.current?.("emergency");
+    onEmergencyShown?.();
+  });
+  useEffect(() => showEmergencyFirst(), [showEmergencyFirst]);
+
+  // Este chat ya es el de después del desbloqueo: lo que esperaba es suyo.
+  useEffect(() => holdLaunchActions(false), []);
   useEffect(() => {
     void applyLaunchAction();
     const off = onLaunchAction(() => void applyLaunchAction());
