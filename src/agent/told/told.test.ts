@@ -26,6 +26,9 @@ describe("lo que la persona cuenta, dicho a ella", () => {
     ["Mi esposo trabaja de noche y yo trabajo de día", "Tu esposo trabaja de noche y tú trabajas de día."],
     ["Anoche mi hijo no durmió y yo tampoco", "Anoche tu hijo no durmió y tú tampoco."],
     ["El sábado vienen mis suegros a mi casa", "El sábado vienen tus suegros a tu casa."],
+    ["Mi cuñado maneja y yo leo el mapa", "Tu cuñado maneja y tú lees el mapa."],
+    ["Mi vecino se peleó con mi hermano y yo los separé", "Tu vecino se peleó con tu hermano y tú los separaste."],
+    ["Tenía 100 dólares, gasté 35 en comida y 20 en gasolina", "Tenías 100 dólares, gastaste 35 en comida y 20 en gasolina."],
     ["Nací en Cuba pero vivo en Tucson", "Naciste en Cuba pero vives en Tucson."],
     ["Yo crié a mis dos sobrinos", "Criaste a tus dos sobrinos."],
     ["Tengo dos trabajos y casi no veo a mis hijos", "Tienes dos trabajos y casi no ves a tus hijos."],
@@ -54,6 +57,9 @@ describe("un mensaje con lo que ya dictó", () => {
   it.each([
     "Escribe un mensaje para mi tío: mi hijo dejó su gorra en su carro.",
     "Escribe un mensaje a mi amiga: su hermano me dijo que ella está enferma.",
+    "Escribe un mensaje para mi hijo: su abuela está en el hospital y quiere verlo.",
+    "Escribe un mensaje a la maestra de mi hijo: quiero saber cómo va él en matemáticas.",
+    "Escribe un mensaje a mi novia: la película empieza a las 8 y paso por ella a las 7.",
     "Escribe un mensaje de feliz cumpleaños para mi hermano.",
     "Escribe un mensaje formal para el director: mi hijo faltará el lunes.",
     "Escribe una nota para mí: comprar pan",
@@ -100,6 +106,8 @@ describe("quién a quién", () => {
     ["Le presté 100 pesos a mi prima. ¿Quién debe dinero a quién?", "Tu prima te debe 100 pesos."],
     ["Yo le enseñé a manejar a mi hija. ¿Quién enseñó a quién?", "Tú le enseñaste a manejar a tu hija."],
     ["Perdí las llaves de mi carro en casa de mi tía. Resume en una frase lo que te conté.", "Me contaste que perdiste las llaves de tu carro en casa de tu tía."],
+    ["Mi amigo Beto dice que yo ronco. Según Beto, ¿quién ronca?", "Tu amigo Beto dice que roncas."],
+    ["Llamé a mi hermana tres veces y no me contestó. ¿Quién no contestó?", "Llamaste a tu hermana tres veces y no te contestó."],
     ["Mi nieta me llama todos los domingos. ¿Quién llama a quién?", "Tu nieta te llama todos los domingos."],
     ["Mi hermano menor es más alto que yo. ¿Quién es más alto?", "Tu hermano menor es más alto que tú."],
     ["Dejé las llaves en el cajón de la cocina. ¿Dónde dejé las llaves?", "Dejaste las llaves en el cajón de la cocina."],
@@ -122,6 +130,25 @@ describe("quién a quién", () => {
   });
 });
 
+describe("cuentas contadas", () => {
+  it.each([
+    ["Tenía 100 dólares, gasté 35 en comida y 20 en gasolina. ¿Cuánto me queda?", "Te quedan 45 dólares: 100 − 35 − 20."],
+    ["Tenía una docena de huevos y usé cinco. ¿Cuántos quedan?", "Te quedan 7 huevos: 12 − 5."],
+    ["Tengo 20 dólares, me dieron 15 y gasté 8. ¿Cuánto tengo ahora?", "Te quedan 27 dólares: 20 + 15 − 8."],
+    ["Compré tres camisas a 12 dólares cada una. ¿Cuánto gasté?", "En total, 36 dólares: 3 × 12."],
+    ["Salí de mi casa a las 7 y tardé 40 minutos. ¿A qué hora llegué?", "A las 7:40."],
+    ["Mi bus sale a las 6:15 y tardo 20 minutos en llegar a la parada. ¿A qué hora salgo, a más tardar?", "Sal a las 5:55, como muy tarde."],
+    ["Me dormí a las 11 de la noche y desperté a las 6 de la mañana. ¿Cuántas horas dormí?", "Son 7 horas."],
+  ])("%s", (a, b) => expect(said(a)).toBe(b));
+  it.each([
+    "Tengo 3 hijos y 2 perros. ¿Cuántos tengo?",
+    "Tengo 5 manzanas y Ana tiene 3. ¿Cuántas me quedan?",
+    "Tenía 100 dólares y gasté la mitad. ¿Cuánto me queda?",
+    "Tengo 40 años y mi hijo 12. ¿Cuántos me quedan?",
+    "Tomo 2 pastillas cada 8 horas. ¿Cuántas me quedan?",
+  ])("sin una lectura segura, null: %s", (q) => expect(said(q)).toBeNull());
+});
+
 describe("pasar una frase a otro tiempo o persona", () => {
   it.each([
     ["Pasa esta frase al pasado: «Hoy voy al mercado y compro pan».", "Hoy fui al mercado y compré pan."],
@@ -135,6 +162,7 @@ describe("pasar una frase a otro tiempo o persona", () => {
     ["Pasa a futuro: «Compro una casa y la pinto»", "Compraré una casa y la pintaré."],
     ["Cambia esta frase a usted: «¿Puedes abrirme la puerta? Te espero afuera»", "¿Puede abrirme la puerta? Le espero afuera."],
     ["Pasa a usted: «Mándame tu dirección y dime si tienes tiempo»", "Mándeme su dirección y dígame si tiene tiempo."],
+    ["Pasa esta frase a tú: «Usted debe firmar aquí y llamar a su banco»", "Tú debes firmar aquí y llamar a tu banco."],
     ["Cambia a usted: «No te preocupes, yo voy contigo»", "No se preocupe, yo voy con usted."],
   ])("%s", (a, b) => expect(rewriteAnswer(a)).toBe(b));
   it.each(["Pasa al pasado: «Quiero que vengas»", "Pasa por mi casa: necesito verte", "Pon una alarma: a las 7"])("null: %s", (q) => expect(rewriteAnswer(q)).toBeNull());

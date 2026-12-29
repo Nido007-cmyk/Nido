@@ -53,7 +53,7 @@ function asked(t: string): string {
 }
 
 /** Queda un verbo que solo puede ser «yo». */
-const loose = (t: string): boolean => (t.match(/(?<!\p{L})\p{Ll}+(?!\p{L})/gu) ?? []).some((w) => w.length > 3 && w !== "como" && readVerb(w, "es").length > 0 && readVerb(w, "es").every((f) => f.person === 0));
+const loose = (t: string): boolean => (t.match(/(?<!\p{L})\p{Ll}+(?!\p{L})/gu) ?? []).some((w) => w.length > 2 && !/^(?:como|sal|ven|para|vino)$/u.test(w) && readVerb(w, "es").length > 0 && readVerb(w, "es").every((f) => f.person === 0));
 const PLURAL_TENSES = new Set(["pres", "pret", "impf", "fut", "cond"]);
 /** «Mi mamá quiere que vaya»: si no dice quién, es quien lo cuenta. */
 const WANTS_ES = /^((?:tus?\s+\p{L}+(?:\s+\p{Lu}\p{Ll}+)?|\p{Lu}\p{Ll}+)\s+(?:no\s+)?(?:quiere|quieren|quería|querían|necesita|necesitan|prefiere|prefieren|espera|esperan|insiste en|insisten en)\s+que\s+(?:no\s+|ya\s+no\s+)?)((?:(?:se|me|nos|lo|la|los|las|le|les)\s+){0,2})(\p{L}+)(?!\p{L})/iu;
@@ -65,7 +65,7 @@ const wanted = (t: string): string =>
 
 /** «mi hermana y yo compramos» → «tu hermana y tú compraron»; «nosotros llegamos» → «ustedes llegaron». */
 function together(s: string): string | null {
-  const m = /^(?:(nosotr[oa]s)|(mis?\s+\p{L}+(?:\s+\p{Lu}\p{Ll}+)?|\p{Lu}\p{Ll}+)\s+y\s+yo)\s+/iu.exec(s);
+  const m = /^(?:([Nn]osotr[oa]s)|([Mm]is?\s+\p{Ll}+(?:\s+\p{Lu}\p{Ll}+)?|\p{Lu}\p{Ll}+)\s+y\s+yo)\s+/u.exec(s);
   // «Ganamos el partido», «no fuimos con mi tía»: nosotros sin decirlo.
   const bare = m ? null : /^((?:(?:no|ya|ya no|nunca|siempre|también)\s+)?(?:(?:nos|se|lo|la|los|las|le|les)\s+){0,2})(\p{L}+)(?!\p{L})/iu.exec(s);
   // «Nos robaron el carro» también es de los dos.
@@ -105,7 +105,7 @@ function spanish(sentence: string): string | null {
   const plural = together(body);
   // «más joven que yo», «y yo tampoco», «nací en Cuba pero vivo en Tucson».
   const eased = body
-    .replace(/(?<!\p{L})(que|como|menos|y|e|pero|ni)\s+yo(?=$|[.,;]|\s+(?:no|sí|también|tampoco)(?:$|[.,;])|\s+(?:el|la|los|las|en|a|de|con|un|una)\s)/giu, "$1 tú")
+    .replace(/(?<!\p{L})(que|como|menos|y|e|pero|ni)\s+yo(?=$|[.,;]|\s+(?:no|sí|también|tampoco)(?:$|[.,;])|\s+(?:el\s+(?:\d|lunes|martes|miércoles|jueves|viernes|sábado|domingo)|en\s|a\s|de\s|con\s|un\s|una\s))/giu, "$1 tú")
     // «tenía 100, gasté 35»: la coma también empieza otra parte.
     .replace(/(?<=\p{L}|\d),\s+(?=(?:(?:no|ya|me|se|le|les|lo|la|los|las)\s+){0,3}(\p{L}+))/giu, (all, v: string) => (readVerb(v, "es").some((f) => f.person === 0 && PLURAL_TENSES.has(f.tense)) && !/^(?:como|nada|para|sobre|entre)$/iu.test(v) ? "\u0002 y " : all))
     .replace(/(?<=(?:\s(?:y|pero|donde|e)|,)\s+(?:ahora\s+|ya\s+|ya\s+no\s+|no\s+)?)vivo(?=\s+(?:en|con|sol[oa]|cerca|lejos)(?!\p{L}))/giu, "vives");

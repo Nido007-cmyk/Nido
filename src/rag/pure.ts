@@ -10,7 +10,7 @@
  * (which pull in expo-sqlite/llama.rn) so they're unit-testable under plain
  * Node/vitest without an RN runtime.
  */
-import { languageByWords, type TurnLang } from "../lang/turnLanguage";
+import { languageByLetters, languageByWords, type TurnLang } from "../lang/turnLanguage";
 import type { RetrievedChunk } from "./retrieve.types";
 import { foreignHintWords } from "./englishWords";
 // P2.3: pure context-budget manager (no native deps — safe for this module).
@@ -1607,7 +1607,9 @@ export function assembleChatMessages(
   budget?: { nCtx: number; reserveGeneration: number },
   // Adversaria H-07: ver el mismo parámetro en assemblePrompt — la lista
   // ajustada que entró en el prompt, para quien juzga después.
-  onFitted?: (fitted: RetrievedChunk[]) => void
+  onFitted?: (fitted: RetrievedChunk[]) => void,
+  /** Lo que hace falta viene en el mensaje (agent/told/ownWords.ts): sin las reglas de las fuentes. */
+  ownWords = false
 ): ChatMessage[] {
   const instruction =
     systemPrompt && systemPrompt.trim().length > 0
@@ -1641,7 +1643,7 @@ export function assembleChatMessages(
       role: "system",
       content:
         // 0.1.61 (velocidad): ver assemblePrompt; prefijo estable primero.
-        `${instruction} ${GROUNDING_INSTRUCTION}${contextInstruction}${noSourcesInstruction}${summarySection}`,
+        ownWords ? `${instruction}${summarySection}` : `${instruction} ${GROUNDING_INSTRUCTION}${contextInstruction}${noSourcesInstruction}${summarySection}`,
     };
   };
 
@@ -1789,7 +1791,7 @@ function absentSection(note: boolean | string): string {
  * lleva pegada la orden del idioma, lo último que lee el modelo. En inglés no cambia nada.
  */
 /** La lengua del turno: el juez de la búsqueda y, si calla, las palabras de la frase. */
-export const turnLanguage = (query: string): TurnLang | null => (detectLexicalLang(query) as TurnLang | null) ?? languageByWords(query);
+export const turnLanguage = (query: string): TurnLang | null => languageByLetters(query) ?? (detectLexicalLang(query) as TurnLang | null) ?? languageByWords(query);
 
 export function replyLanguageSection(userQuery: string): string {
   const lang = turnLanguage(userQuery);

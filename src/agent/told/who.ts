@@ -30,8 +30,9 @@ const wordsOf = (s: string): string[] => s.toLowerCase().normalize("NFC").match(
 export function splitTold(query: string): { told: string; ask: string } | null {
   const q = query.trim().replace(/\s+/g, " ");
   if (q.length > 500 || q.length < 12) return null;
-  const m = /^(.+?[.!;…»”"])\s*([¿]?[^.!?¿»”"]{4,140}[?.]?)$/su.exec(q) ?? /^(.{12,}?),?\s+((?:¿|(?<=,\s))(?:(?:de |a |con |para )?(?:quién(?:es)?|quien(?:es)?)|who(?:m|se)?|(?:de |para |com |a )?quem)\s[^.!?¿]{3,120}\??)$/isu.exec(q);
-  return m ? { told: m[1]!.trim(), ask: m[2]!.trim() } : null;
+  const m = /^(.+?[.!;…»”"])\s*([¿]?[^.!?¿»”"]{4,140}[?.]?)$/su.exec(q) ?? /^(.+[.!»]\s+(?:[Ss]egún|[Ee]ntonces|[Pp]ero|[Yy])(?:\s[^.,]{1,30})?,)\s*(¿[^.!?¿]{4,140}\?)$/su.exec(q) ?? /^(.{12,}?),?\s+((?:¿|(?<=,\s))(?:(?:de |a |con |para )?(?:quién(?:es)?|quien(?:es)?)|who(?:m|se)?|(?:de |para |com |a )?quem)\s[^.!?¿]{3,120}\??)$/isu.exec(q);
+  // «Beto dice que ronco. Según Beto, ¿quién ronca?»: eso ya es la pregunta.
+  return m ? { told: m[1]!.trim().replace(/(?<=[.!»]\s)(?:según|entonces|y|pero|para|de acuerdo con)(?:\s+[^.,]{1,30})?,$/iu, "").trim(), ask: m[2]!.trim() } : null;
 }
 
 const SUM_UP: Record<PersonLang, RegExp> = {
@@ -145,7 +146,9 @@ export function whoAnswer(query: string, lang: PersonLang): string | null {
   if (!verb) return null;
   // «¿Quién enseñó a quién?»: fue la persona, y se dice.
   const first = /^(?:(?:no|ya|le|les|lo|la|los|las|se|me|te)\s+)*(\p{L}+)/iu.exec(back)?.[1] ?? "";
-  const you = /^¿?qui[eé]n/iu.test(s.ask) && readVerb(first, "es").length > 0 && readVerb(first, "es").every((f) => f.person === 1);
+  const main = new Set(readVerb(first, "es").map((f) => f.inf));
+  const about = asked.some((x) => readVerb(x, "es").some((f) => main.has(f.inf)));
+  const you = about && /^¿?qui[eé]n/iu.test(s.ask) && readVerb(first, "es").length > 0 && readVerb(first, "es").every((f) => f.person === 1);
   return you ? `Tú ${low(back)}` : back;
 }
 

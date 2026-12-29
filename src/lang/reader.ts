@@ -47,7 +47,7 @@ const isFirst = (v: string): string | null => {
 };
 
 /** La frase dicha a quien la lee, de tú. null si no queda claro. */
-export function toReader(clause: string, usted: boolean, reply = false, before = ""): string | null {
+export function toReader(clause: string, usted: boolean, reply = false, before = "", someone = false): string | null {
   let t = clause.trim().replace(/[.\s]+$/, "");
   const own = t.replace(/(?<!\p{L})sus?\s+\p{L}+(?:\s+(?:y|e)\s+\p{L}+)?/giu, " · ");
   const theirs = /(?<!\p{L})(?:sus?|él|ella)(?!\p{L})/iu;
@@ -69,6 +69,7 @@ export function toReader(clause: string, usted: boolean, reply = false, before =
     return cap(`${attachEs(usted ? wish[3]!.toLowerCase() : conjugate(inf, "imper", 1, "es"), ...clitics)}${rest}, por favor`);
   }
   if (usted) {
+    if (someone && /(?<!\p{L})(?:él|ella)(?!\p{L})/iu.test(t)) return null;
     t = t.replace(/(?<!\p{L})(?:él|ella)(?!\p{L})/giu, "usted");
     return cap(t);
   }
@@ -88,7 +89,8 @@ function reader(text: string, reply = false, earlier = ""): string | null {
   const fetched = /(?<!\p{L})(?:pasar?|pas[eo]|ir|voy|vengo|venir|volver|vuelvo|mandar|iré|pasaré)\s+(?:mañana\s+|hoy\s+|luego\s+)?por\s+(?:él|ella)(?!\p{L})/iu.exec(t);
   if (fetched) {
     const before = `${earlier} ${t.slice(0, fetched.index)}`.replace(/(?<!\p{L})sus?(?!\p{L})/giu, "su");
-    if (!/(?<!\p{L})(?:mi|el|la|un|una|su)\s+\p{L}+/iu.test(before)) return null;
+    // «la película empieza a las 8 y paso por ella»: ¿por quién lee o por la película?
+    if (!/(?<!\p{L})(?:mi|su)\s+\p{L}+/iu.test(before)) return null;
     t = t.replace(/por\s+(él|ella)(?!\p{L})/iu, "por \u0001$1");
   }
   t = t.replace(/(?<!\p{L})con\s+(?:él|ella)(?!\p{L})/giu, "contigo").replace(/(?<!\p{L})(para|por|de|a|sin|en|contra|sobre|hacia)\s+(?:él|ella)(?!\p{L})/giu, "$1 ti");
@@ -129,6 +131,8 @@ function reader(text: string, reply = false, earlier = ""): string | null {
     return to ? `${head}${to}` : all;
   });
   t = t.replace(/(?<!\p{L})((?:quiero|puedo|voy a|debo|tengo que|quisiera|necesito|me gustaría)\s+(?:poder\s+|ir\s+a\s+)?(?:ver|visitar|llamar|invitar|ayudar|acompañar|recoger|buscar|felicitar|abrazar|esperar))l[oa](?!\p{L})/giu, "$1te");
+  // «quiere verlo», «vino a buscarla»: ¿a quien lee? Sin saberlo, no se manda así.
+  if (/(?<!\p{L})(?:ver|visitar|llamar|invitar|ayudar|acompañar|recoger|buscar|felicitar|abrazar|esperar|conocer|saludar|molestar)l[oa](?!\p{L})/iu.test(t)) return null;
   // «cuando pueda», «y que puede pasar mañana», «si tiene tiempo».
   t = t.replace(/(?<!\p{L})(cuando|si|en cuanto|apenas)(\s+(?:no\s+|ya\s+)?)(pued[ea]|quier[ea]|teng?a|tiene|llegu?[ea]|necesit[ea]|sal[eg]a?|venga|viene|vaya)(?!\p{L})(?!\s+(?:el|la|los|las|mi|un|una|al(?:guien|go))(?!\p{L}))/giu, (all, c: string, mid: string, v: string) => {
     const f = readVerb(v, "es").find((x) => x.person === 2);
@@ -152,7 +156,7 @@ export function contentToReader(ask: MessageAsk): string | null {
       const d = DOES.exec(c);
       if (d) said = `${d[1]!.replace(/(?<!\p{L})se\s/iu, "te ")}${thirdToSecond(d[2]!) ?? d[2]}${c.slice(d[0].length)}`;
     }
-    const r = toReader(said, formal, ask.reply, clauses.slice(0, i).join(" "));
+    const r = toReader(said, formal, ask.reply, clauses.slice(0, i).join(" "), SOMEONE.test(ask.content) || /(?<!\p{L})(?:de|del)\s+(?:mi\s|\p{Lu})/u.test(ask.to));
     if (!r) return null;
     const order = /, por favor$/.test(r);
     if (i > 0 && !order && !/, por favor$/.test(out[out.length - 1]!)) out[out.length - 1] += ` y ${r.charAt(0).toLowerCase()}${r.slice(1)}`;

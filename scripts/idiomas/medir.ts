@@ -13,6 +13,8 @@
  *            (MODELO=id del catálogo)
  *   modelo   el modelo solo, sin ayudas
  *   antes    la app sin lo de src/agent/told: los ejemplos y las conjugaciones
+ *   largo    la app con las instrucciones de siempre; aviso, las de siempre sin
+ *            «no hay fuentes»; app-sin-ej y aviso-sin-ej, sin los dos ejemplos
  *   sin-pista, al-lado   lo mismo que «app» con la frase como se escribió, o con lo
  *            contado al lado; solo las frases en que cambia algo
  * JUEGO=casos (chatCases.ts, con las que se trabaja), examen o examen2
@@ -20,6 +22,7 @@
  * scripts/idiomas/README.md guarda lo medido y lo que se probó y no sirvió.
  */
 import { fixPersons, forModel } from "../../src/agent/told";
+import { inOwnWords, shortInstructions } from "../../src/agent/told/ownWords";
 import { fixPaySlip } from "../../src/lang/relay";
 import { instantAnswer } from "../../src/agent/instant";
 import { extractContactAction } from "../../src/agent/loop/contactRouter";
@@ -34,8 +37,15 @@ type Msg = { role: string; content: string };
 const p = getPersonality("succinct");
 /** El id del catálogo del modelo que se mide: decide si lleva los ejemplos de las personas. */
 const MODEL_ID = process.env.MODELO;
-const prompt = (c: ChatCase, name: string): Msg[] =>
-  assembleChatMessages(name === "app" ? forModel(c.ask) : name === "al-lado" ? forModel(c.ask, "beside") : c.ask, [], p.systemPrompt, { turns: name !== "modelo" ? personExamples(c.ask, MODEL_ID) : [] }, p.styleReminder, true);
+/** Las instrucciones cortas (ownWords.ts) o las de siempre, según lo que se mide. */
+function prompt(c: ChatCase, name: string): Msg[] {
+  const asked = name === "modelo" || name === "antes" || name === "sin-pista" ? c.ask : forModel(c.ask, name === "al-lado" ? "beside" : "in-place");
+  const turns = name === "modelo" || /sin-ej/.test(name) ? [] : personExamples(c.ask, MODEL_ID);
+  const own = ["modelo", "antes", "largo"].includes(name) ? null : inOwnWords(c.ask, c.lang);
+  if (!own) return assembleChatMessages(asked, [], p.systemPrompt, { turns }, p.styleReminder, true);
+  if (/^aviso/.test(name)) return assembleChatMessages(asked, [], p.systemPrompt, { turns }, "Everything you need is in this message. Answer directly in 1 or 2 sentences and keep the names, amounts and dates. If you are asked for a message, write only the message.", false);
+  return assembleChatMessages(asked, [], shortInstructions(own), { turns }, undefined, false, undefined, undefined, true);
+}
 
 /** «Escríbele a mi hermana que…» abre el envío, con el texto a la vista: es lo que se juzga. */
 function toSend(q: string): string | undefined {
@@ -72,7 +82,7 @@ async function main(): Promise<void> {
   if (!url) throw new Error("falta la dirección del llama-server");
   const seeds = Number(seedsArg);
   for (const name of names.split(",")) {
-    if (!["app", "modelo", "sin-pista", "al-lado", "antes"].includes(name)) throw new Error(`variante desconocida: ${name}`);
+    if (!["app", "app-sin-ej", "aviso", "aviso-sin-ej", "largo", "modelo", "sin-pista", "al-lado", "antes"].includes(name)) throw new Error(`variante desconocida: ${name}`);
     const tally = new Map<string, [number, number]>();
     const add = (k: string, ok: boolean): void => {
       const t = tally.get(k) ?? [0, 0];
@@ -82,6 +92,8 @@ async function main(): Promise<void> {
       const hit = name === "modelo" ? null : instantAnswer(c.ask, { now: new Date(), uiLang: c.lang });
       const isTold = hit !== null && ["message", "told", "rewrite"].includes(hit.kind);
       const said = name === "modelo" || (name === "antes" && isTold) ? undefined : name === "antes" ? hit?.text : (toSend(c.ask) ?? hit?.text);
+      // Las que contesta la app sola son iguales en todas: se miden una vez, en «app».
+      if (said && process.env.SOLO_MODELO && name !== "antes") continue;
       if ((name === "sin-pista" || name === "al-lado") && (said || forModel(c.ask) === c.ask)) continue;
       for (let s = 1; s <= seeds; s++) {
         const raw = said ?? (await ask(url, prompt(c, name), s));

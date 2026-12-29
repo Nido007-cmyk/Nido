@@ -21,6 +21,7 @@ import { turnLanguage } from "../../rag/pure";
 import { composeMessage, tonedAsk } from "./message";
 import { composeOther } from "./messageOther";
 import { rewriteAnswer } from "./rewrite";
+import { sumAnswer } from "./sums";
 import { toldHint, whoAnswer } from "./who";
 
 export { fixPersons } from "./fix";
@@ -42,6 +43,8 @@ export function toldAnswer(query: string, uiLang: Lang): InstantHit | null {
     if (message && !extractContactAction(q) && !extractToolAction(q, new Date(), { peek: true })) return { kind: "message", lang, text: message };
     const said = rewriteAnswer(q);
     if (said) return { kind: "rewrite", lang, text: said };
+    const sum = sumAnswer(q);
+    if (sum) return { kind: "told", lang, text: sum };
   }
   const who = whoAnswer(q, lang);
   return who ? { kind: "told", lang, text: who } : null;

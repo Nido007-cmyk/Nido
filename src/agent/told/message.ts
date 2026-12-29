@@ -71,7 +71,7 @@ export function tonedAsk(query: string): string | null {
 const NAMED = /(?<!\p{L})(?:(?:el|la)\s+)?((?:(?:señora?|señorita|don|doña|doctora?|profesora?|maestr[oa])\s+)?\p{Lu}\p{Ll}+(?:\s+\p{Lu}\p{Ll}+)?)\s*$/u;
 const CALLED = /^(?:mi|la|el|al)\s+(mam[aá]|mami|pap[aá]|papi|herman[oa]|hermanit[oa]|prim[oa]|t[ií][oa]|abuel[oa]|abuelit[oa]|jef[ea]|maestr[oa]|profesora?|doctora?|amig[oa]|hij[oa]|compadre|comadre|suegr[oa]|cuñad[oa]|vecin[oa]|sobrin[oa]|niet[oa]|padrino|madrina)(?!\p{L})/iu;
 export function greeting(to: string): string {
-  if (MANY.test(to)) return "Hola a todos.";
+  if (MANY.test(to)) return /(?:grupo|familia|tod[oa]s|compañer|vecin|amig|client|alumn|padres de)/iu.test(to) ? "Hola a todos." : "Hola.";
   const name = NAMED.exec(to)?.[1];
   if (name && !/^(?:Mi|El|La)$/.test(name)) return `Hola, ${name}.`;
   const role = CALLED.exec(to)?.[1]?.toLowerCase();
