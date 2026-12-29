@@ -15,17 +15,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { m: qwen05, variante: ejemplos, temp: "0.7", semillas: 3, u: "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf", s: "6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653" }
-          - { m: qwen15, variante: ejemplos, temp: "0.7", semillas: 3, u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370" }
-          - { m: qwen15, variante: lengua-ejemplos, temp: "0.7", semillas: 3, u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370" }
-          - { m: qwen15, variante: app, temp: "0.3", semillas: 3, u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370" }
-          - { m: qwen3, variante: app, temp: "0.7", semillas: 3, u: "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/50968a4468ef4233ed78cd7c3de230dd1d61a56b/Qwen3-0.6B-Q4_K_M.gguf", s: "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a" }
-          - { m: lfm3br, variante: app, temp: "0.7", semillas: 3, u: "https://huggingface.co/bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF/resolve/e2a494a9adc4e91c90327f7004e8946dc8e0ed2c/fabriciocarraro_LFM3-1.7B-BR-Q4_K_M.gguf", s: "2e86af586d6b5a93eb243bcab697db062d586084c08d9cff2181eeef51b5f9a6" }
-          - { m: lfm3, variante: app, temp: "0.7", semillas: 3, u: "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf/LFM3-1.7B-Q4_K_M.gguf", s: "" }
-          - { m: gemma2, variante: app, temp: "0.7", semillas: 3, u: "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/6938c58e698502037401a5f19f6905f2fb2f7dee/gemma-4-E2B-it-Q4_0.gguf", s: "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52" }
-          - { m: gemma4, variante: app, temp: "0.7", semillas: 3, u: "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf", s: "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee" }
-          - { m: qwen7, variante: app, temp: "0.7", semillas: 1, u: "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/8911e8a47f92bac19d6f5c64a2e2095bd2f7d031/Qwen2.5-7B-Instruct-Q4_K_M.gguf", s: "65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423" }
-          - { m: lfm25, variante: app, temp: "0.7", semillas: 3, u: "https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF/resolve/49c14831707011e64d70b2ebd8462ba08d608434/LFM2.5-8B-A1B-Q4_K_M.gguf", s: "4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0" }
+          - { m: qwen15, variante: "ejemplos", temp: "0.7", semillas: 3, solo: "", u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370" }
+          - { m: qwen15, variante: "modelo", temp: "0.7", semillas: 3, solo: "-n-", u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370" }
+          - { m: qwen05, variante: "ejemplos", temp: "0.7", semillas: 3, solo: "", u: "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf", s: "6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653" }
+          - { m: qwen05, variante: "modelo", temp: "0.7", semillas: 3, solo: "-n-", u: "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf", s: "6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653" }
+          - { m: gemma2, variante: "modelo", temp: "0.7", semillas: 3, solo: "-n-", u: "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/6938c58e698502037401a5f19f6905f2fb2f7dee/gemma-4-E2B-it-Q4_0.gguf", s: "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
@@ -50,4 +44,5 @@ jobs:
           VARIANTE: ${{ matrix.variante }}
           TEMP_CHARLA: ${{ matrix.temp }}
           SEMILLAS: ${{ matrix.semillas }}
+          SOLO: ${{ matrix.solo }}
         run: npx tsx scripts/idiomas/medir.ts http://127.0.0.1:8080 "$VARIANTE" "$SEMILLAS"

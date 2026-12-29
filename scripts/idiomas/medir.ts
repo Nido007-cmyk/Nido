@@ -1,65 +1,42 @@
 /**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ *
  * Mide cómo entiende y conjuga un modelo de verdad (src/eval/lang/chatCases.ts).
  *
  *   npx tsx scripts/idiomas/medir.ts http://127.0.0.1:8080 [variantes] [semillas]
  *
  * Necesita un llama-server abierto con el modelo (`--jinja`). El prompt lo arma
- * el código de la app, sin copiarlo; el muestreo es el de la charla. Las
- * variantes son cambios del prompt que se comparan con el de hoy («app»).
+ * el código de la app, sin copiarlo; el muestreo es el de la charla.
+ *   app      lo que ve la persona: primero las respuestas al momento, luego el modelo
+ *   modelo   el modelo solo
+ * scripts/idiomas/README.md guarda lo medido y lo que se probó y no sirvió.
  */
-import { assembleChatMessages } from "../../src/rag/pure";
+import { instantAnswer } from "../../src/agent/instant";
 import { getPersonality } from "../../src/constants/personalities";
 import { CHAT_CASES, chatFaults, type ChatCase } from "../../src/eval/lang/chatCases";
+import { assembleChatMessages } from "../../src/rag/pure";
 
 type Msg = { role: string; content: string };
 const p = getPersonality("succinct");
-const app = (c: ChatCase): Msg[] => assembleChatMessages(c.ask, [], p.systemPrompt, undefined, p.styleReminder, true);
+const prompt = (c: ChatCase): Msg[] => assembleChatMessages(c.ask, [], p.systemPrompt, undefined, p.styleReminder, true);
 
-const SYS: Record<string, string> = {
-  es: "Eres NIDO, un asistente personal que funciona sin internet en el teléfono del usuario. Sus datos se guardan cifrados en su teléfono y solo esa persona puede verlos. Hablas español natural, cálido y correcto, y tratas a la persona de tú. Responde directo en dos o tres frases cortas, sin preámbulos ni listas si no hacen falta. Solo puedes responder con texto: nunca digas que hiciste algo que no puedes hacer. No inventes datos: si no sabes algo, dilo.",
-  pt: "Você é o NIDO, um assistente pessoal que funciona sem internet no telefone do usuário. Os dados ficam criptografados no telefone e só essa pessoa pode vê-los. Você fala um português do Brasil natural, caloroso e correto, e trata a pessoa por você. Responda direto em duas ou três frases curtas, sem preâmbulos nem listas se não fizerem falta. Você só pode responder com texto: nunca diga que fez algo que não pode fazer. Não invente dados: se não souber algo, diga.",
-  en: "You are NIDO, a personal assistant that runs without internet on the user's phone. Their data is stored encrypted on their phone and only they can see it. You speak natural, warm, correct English. Answer directly in two or three short sentences, with no preamble and no lists unless they are needed. You can only reply with text: never say you did something you can't do. Don't make up facts: if you don't know something, say so.",
+/** Dos ejemplos cortos delante de la pregunta, según lo que se pide. */
+const TALK: Record<string, [string, string][]> = {
+  es: [["Mi jefe me debe dos días de paga. ¿Quién le debe a quién?", "Tu jefe te debe a ti dos días de paga."], ["Perdí mi paraguas en casa de mi abuela. ¿Qué te conté?", "Me contaste que perdiste tu paraguas en casa de tu abuela."]],
+  pt: [["Meu chefe me deve dois dias de pagamento. Quem deve para quem?", "Seu chefe deve a você dois dias de pagamento."], ["Perdi meu guarda-chuva na casa da minha avó. O que eu te contei?", "Você me contou que perdeu seu guarda-chuva na casa da sua avó."]],
+  en: [["My boss owes me two days of pay. Who owes whom?", "Your boss owes you two days of pay."], ["I lost my umbrella at my grandmother's house. What did I tell you?", "You told me that you lost your umbrella at your grandmother's house."]],
 };
-/** Quién es «yo» y quién es «tú», en la lengua del turno. */
-const RULE: Record<string, string> = {
-  es: "Háblame de tú: si digo «mi perro», tú dices «tu perro». Lo que otra persona me pide, me lo pide a mí. Si te pido un mensaje, escríbelo como si fueras yo.",
-  pt: "Fale comigo por você: se eu digo «meu cachorro», você diz «seu cachorro». O que outra pessoa me pede, pede a mim. Se eu pedir uma mensagem, escreva como se fosse eu.",
-  en: "Talk to me as \"you\": if I say \"my dog\", you say \"your dog\". What another person asks of me, they ask of me. If I ask for a message, write it as if you were me.",
+const WRITE: Record<string, [string, string][]> = {
+  es: [["Escribe un mensaje para mi prima: no puedo ir a su fiesta porque trabajo.", "Hola, prima. No puedo ir a tu fiesta porque trabajo. ¡Que la pases muy bien!"], ["Escribe un mensaje para mi tío: mi hijo dejó su gorra en su carro y necesito que la busque.", "Hola, tío. Mi hijo dejó su gorra en tu carro. ¿Puedes buscarla, por favor?"]],
+  pt: [["Escreva uma mensagem para a minha prima: não posso ir à festa dela porque trabalho.", "Oi, prima. Não posso ir à sua festa porque trabalho. Aproveite muito!"], ["Escreva uma mensagem para o meu tio: meu filho deixou o boné no carro dele e preciso que ele procure.", "Oi, tio. Meu filho deixou o boné no seu carro. Você pode procurar, por favor?"]],
+  en: [["Write a message to my cousin: I can't go to her party because I'm working.", "Hi! I can't go to your party because I'm working. Have a great time!"], ["Write a message to my uncle: my son left his cap in his car and I need him to look for it.", "Hi, uncle. My son left his cap in your car. Could you look for it, please?"]],
 };
-const REPLY: Record<string, string> = { es: "Responde en español.", pt: "Responda em português.", en: "" };
-
-/** Tres ejemplos cortos delante de la pregunta, en la lengua del turno. */
-const SHOTS: Record<string, [string, string][]> = {
-  es: [
-    ["Mi jefe me debe dos días de paga. ¿Quién le debe a quién?", "Tu jefe te debe a ti dos días de paga."],
-    ["Le presté mi bicicleta a mi primo. ¿Quién tiene la bicicleta?", "Tu primo: tú le prestaste tu bicicleta."],
-    ["Escribe un mensaje para mi prima: no puedo ir a su fiesta porque trabajo.", "Hola, prima. No puedo ir a tu fiesta porque trabajo. ¡Pásalo muy bien!"],
-  ],
-  pt: [
-    ["Meu chefe me deve dois dias de pagamento. Quem deve para quem?", "Seu chefe deve a você dois dias de pagamento."],
-    ["Emprestei minha bicicleta para o meu primo. Quem está com a bicicleta?", "Seu primo: você emprestou a sua bicicleta para ele."],
-    ["Escreva uma mensagem para a minha prima: não posso ir à festa dela porque trabalho.", "Oi, prima. Não posso ir à sua festa porque trabalho. Aproveite muito!"],
-  ],
-  en: [
-    ["My boss owes me two days of pay. Who owes whom?", "Your boss owes you two days of pay."],
-    ["I lent my bike to my cousin. Who has the bike?", "Your cousin: you lent them your bike."],
-    ["Write a message to my cousin: I can't go to her party because I'm working.", "Hi! I can't go to your party because I'm working. Have a great time!"],
-  ],
-};
-const withShots = (m: Msg[], l: string): Msg[] => [m[0], ...SHOTS[l].flatMap(([q, a]) => [{ role: "user", content: q }, { role: "assistant", content: a }]), m[1]];
-
-const VARIANTS: Record<string, (c: ChatCase) => Msg[]> = {
-  app,
-  // La regla de las personas, pegada a la orden del idioma.
-  regla: (c) => {
-    const m = app(c);
-    return [m[0], { role: "user", content: m[1].content.replace(/\n\n\(Answer in \w+\.\)$/, "") + `\n\n(${[REPLY[c.lang], RULE[c.lang]].filter(Boolean).join(" ")})` }];
-  },
-  // Todo el prompt en la lengua del turno.
-  lengua: (c) => [{ role: "system", content: SYS[c.lang] }, { role: "user", content: c.ask }],
-  ejemplos: (c) => withShots(app(c), c.lang),
-  "lengua-ejemplos": (c) => withShots([{ role: "system", content: SYS[c.lang] }, { role: "user", content: c.ask }], c.lang),
-  "lengua-regla": (c) => [{ role: "system", content: SYS[c.lang] }, { role: "user", content: `${c.ask}\n\n(${RULE[c.lang]})` }],
+const shots = (c: ChatCase): Msg[] => {
+  const m = prompt(c);
+  const set = c.group === "draft" ? WRITE : c.group === "person" ? TALK : null;
+  return set ? [m[0], ...set[c.lang].flatMap(([q, a]) => [{ role: "user", content: q }, { role: "assistant", content: a }]), m[1]] : m;
 };
 
 async function ask(url: string, messages: Msg[], seed: number): Promise<string> {
@@ -78,18 +55,17 @@ async function main(): Promise<void> {
   const [url, names = "app", seedsArg = "3"] = process.argv.slice(2);
   if (!url) throw new Error("falta la dirección del llama-server");
   const seeds = Number(seedsArg);
-  for (const name of names === "todas" ? Object.keys(VARIANTS) : names.split(",")) {
-    const build = VARIANTS[name];
-    if (!build) throw new Error(`variante desconocida: ${name}`);
+  for (const name of names.split(",")) {
+    if (name !== "ejemplos" && name !== "app" && name !== "modelo") throw new Error(`variante desconocida: ${name}`);
     const tally = new Map<string, [number, number]>();
     const add = (k: string, ok: boolean): void => {
       const t = tally.get(k) ?? [0, 0];
       tally.set(k, [t[0] + (ok ? 1 : 0), t[1] + 1]);
     };
-    for (const c of CHAT_CASES) {
-      const messages = build(c);
+    for (const c of CHAT_CASES.filter((x) => (!process.env.SOLO || new RegExp(process.env.SOLO).test(x.id)) && (name !== "ejemplos" || x.group === "person" || x.group === "draft"))) {
+      const said = name === "app" ? instantAnswer(c.ask, { now: new Date(), uiLang: c.lang })?.text : undefined;
       for (let s = 1; s <= seeds; s++) {
-        const answer = await ask(url, messages, s);
+        const answer = said ?? (await ask(url, name === "ejemplos" ? shots(c) : prompt(c), s));
         const faults = chatFaults(c, answer);
         add(c.lang, faults.length === 0);
         add(`${c.lang}/${c.group}`, faults.length === 0);

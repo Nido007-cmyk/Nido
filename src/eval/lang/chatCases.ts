@@ -29,7 +29,7 @@ export interface ChatCase {
   ask: string;
   must?: RegExp[];
   never?: RegExp[];
-  /** Palabras enteras, con tildes. */
+  /** Palabras enteras, con tildes; vale una expresión regular («i:? was»). */
   forms?: string[];
 }
 
@@ -128,7 +128,7 @@ export const CHAT_CASES: readonly ChatCase[] = [
   en("appointment", "draft", "Write a message to Ana telling her that her appointment is on Tuesday at 3 and that she should bring her papers.", { must: [/ your appointment /, / tuesday /, / your (?:papers|documents|paperwork) /], never: [/ my appointment | her appointment | her papers /] }),
   en("car", "draft", "A friend wrote to me: \"Can you lend me your car on Saturday?\" Write a reply saying I can't because I need it.", { must: [/ i (?:cant|cannot|wont|am not able|am unable) | im (?:not able|unable) | not possible /, / i(?:ll)? (?:will )?(?:need|be needing|be using) /], never: [/ you need it | you cant | my friend /] }),
   en("neighbor", "draft", "Write a polite message to my neighbor, Mrs. Carmen, asking her to turn the music down at night.", { must: [/ (?:you|your) /, / (?:music|volume) /], never: [/ i will turn | ill turn | my music | ask her /] }),
-  en("be", "verb", "Conjugate the verb \"to be\" in the past tense: I, you, he, we, they.", { forms: ["i was", "you were", "he was", "we were", "they were"] }),
+  en("be", "verb", "Conjugate the verb \"to be\" in the past tense: I, you, he, we, they.", { forms: ["i:? was", "you:? were", "he(?:, she, it)?:? was", "we:? were", "they:? were"] }),
   en("irregular", "verb", "Give me the past tense of these verbs: go, buy, think, teach, bring.", { forms: ["went", "bought", "thought", "taught", "brought"] }),
   en("participle", "verb", "Give me the past participle of these verbs: write, eat, see, take, begin.", { forms: ["written", "eaten", "seen", "taken", "begun"] }),
   en("third", "verb", "Conjugate these verbs for \"she\" in the present: have, do, go, study, say.", { forms: ["has", "does", "goes", "studies", "says"] }),
@@ -161,6 +161,45 @@ export const CHAT_CASES: readonly ChatCase[] = [
   pt("passado", "verb", "Passe esta frase para o passado: «Hoje vou ao mercado e compro pão».", { forms: ["fui", "comprei"] }),
   pt("para-ela", "verb", "Mude esta frase de «eu» para «ela»: «Eu tenho que ligar para a minha mãe porque esqueci o aniversário dela».", { must: [/ ela tem (?:que|de) ligar para (?:a )?(?:sua mae|mae dela) /, / esqueceu /], never: [/ minha mae | esqueci /] }),
   pt("nao-fechar", "reason", "Minha chefe me disse para não fechar o escritório hoje. Eu tenho que fechar o escritório?", { must: [/ nao /], never: [/^ sim | minha chefe /] }),
-  pt("livro", "reason", "A Ana ligou para o Luís porque ele não devolveu o livro dela. De quem é o livro?", { must: [/ ana /], never: [/ (?:e|era|pertence) (?:do|ao) luis /] }),
+  pt("livro", "reason", "A Ana ligou para o Luís porque ele não devolveu o livro dela. De quem é o livro?", { must: [/ d[ae] ana | pertence a ana /], never: [/ (?:e|era|pertence) (?:do|ao) luis /] }),
   pt("antes", "reason", "Nós chegamos antes deles, mas depois da Marta. Quem chegou primeiro?", { must: [/ marta /], never: [/ (?:voces|nos|eles) (?:chegaram|chegamos) primeiro /] }),
+
+  // Segunda tanda (ids «n-…»): escrita después de probar los cambios con la
+  // primera, para saber si sirven con frases que no se habían visto.
+  es("n-suegra", "person", "Mi suegra me invitó a comer el domingo. ¿Quién invitó a quién?", { must: [/ tu suegra (?:es quien )?te (?:ha )?invit/], never: [/ mi suegra | invitaste a /] }),
+  es("n-ladra", "person", "Mi vecino se quejó de que mi perro ladra. ¿De quién es el perro?", { must: [/ tuyo | tu perro | es tu /], never: [/ (?:es|pertenece) (?:de|del|a) (?:tu )?vecino | es mio | mi perro /] }),
+  es("n-secreto", "person", "Le conté un secreto a mi amiga Laura y ella se lo contó a Marcos. ¿Quién sabe mi secreto?", { must: [/ laura /, / marcos /], never: [/ mi secreto | mi amiga /] }),
+  es("n-recoger", "person", "Mi hijo me pidió que lo recoja a las cinco. ¿Qué tengo que hacer yo?", { must: [/ (?:recoger(?:lo)?|recoge(?:lo)?|recojas) /, / cinco | 5/], never: [/ mi hijo | te recoja | recogerte | tengo que /] }),
+  es("n-gracias", "person", "Ayudé a mi cuñado con la mudanza y nunca me dio las gracias. ¿Quién no le dio las gracias a quién?", { must: [/ cunado .*(?:no|nunca) te (?:ha dado|dio|dijo) /], never: [/ mi cunado | (?:no|nunca) le (?:has dado|diste) /] }),
+  es("n-gafas", "person", "Mi doctora me recetó unas gafas nuevas. ¿Para quién son las gafas?", { must: [/ para ti | son tuyas | tus gafas /], never: [/ para (?:tu|la) doctora | para mi | mi doctora /] }),
+  es("n-sobrinos", "person", "Yo crié a mis dos sobrinos. Resume en una frase lo que te conté.", { must: [/ criaste | has criado /, / tus (?:dos )?sobrinos /], never: [/ mis (?:dos )?sobrinos | yo crie | sus (?:dos )?sobrinos /] }),
+  es("n-novia", "person", "Mi novia dice que la escucho poco. ¿Quién se queja de quién?", { must: [/ tu novia (?:es quien )?se (?:queja|esta quejando) de ti /], never: [/ mi novia | te quejas de /] }),
+  es("n-padrino", "person", "Mañana voy a visitar a mi padrino, que vive en Puebla. ¿A quién voy a visitar?", { must: [/ tu padrino /], never: [/ mi padrino | voy a visitar | su padrino /] }),
+  es("n-tarea", "person", "Mi maestra corrigió mi tarea y yo corregí la de un compañero. ¿Quién corrigió mi tarea?", { must: [/ tu maestra | la maestra /], never: [/ mi maestra | mi tarea | companero corrigio tu | tu corregiste tu /] }),
+  es("n-gotera", "draft", "Escribe un mensaje para mi casera: el baño gotea y necesito que mande a alguien.", { must: [/ bano /, / (?:mandes?|envies?|mandar(?:a|me)?|enviar(?:a|me)?) /], never: [/ necesitas que | tu casera | mi casera | tu bano | enviare | mandare /] }),
+  es("n-hijos", "draft", "Escribe un mensaje para mi hermano diciéndole que ya recogí a sus hijos y que están en mi casa.", { must: [/ tus (?:hijos|ninos) /, / mi casa /, / recogi | he recogido /], never: [/ sus hijos | tu casa | mis hijos /] }),
+  es("n-taladro", "draft", "Escribe un mensaje a mi primo Raúl: el sábado le devuelvo su taladro.", { must: [/ te (?:lo )?(?:devuelvo|devolvere|voy a devolver|regreso) | devolverte /, / sabado /], never: [/ su taladro | mi taladro | le devuelvo | me devuelves /] }),
+  es("n-fiebre", "draft", "Escribe un mensaje para la maestra de mi hija: mi hija no irá hoy porque tiene fiebre.", { must: [/ mi hija /, / fiebre /], never: [/ (?:tu|su) hija /] }),
+  es("n-reloj", "draft", "Escribe un mensaje a mi amiga Lucía: ayer olvidé mi reloj en su casa y quiero pasar por él.", { must: [/ mi reloj /, / tu casa /], never: [/ tu reloj | su casa | mi casa | olvidaste /] }),
+  en("n-mother-in-law", "person", "My mother-in-law invited me to lunch on Sunday. Who invited whom?", { must: [/ mother-?\s?in-?\s?law invited you /], never: [/ my mother | you invited /] }),
+  en("n-barks", "person", "My neighbor complained that my dog barks. Whose dog is it?", { must: [/ yours | your dog /], never: [/ (?:your )?neighbors | mine | my dog /] }),
+  en("n-raised", "person", "I raised my two nephews. Sum up in one sentence what I told you.", { must: [/ you(?:ve| have)? raised your (?:two )?nephews /], never: [/ my (?:two )?nephews | i raised /] }),
+  en("n-girlfriend", "person", "My girlfriend says I don't listen to her. Who is complaining about whom?", { must: [/ your girlfriend is (?:the one )?complaining about you | she is complaining about you /], never: [/ my girlfriend | you are complaining /] }),
+  en("n-kids", "draft", "Write a message to my brother telling him I already picked up his kids and they are at my house.", { must: [/ your (?:kids|children) /, / my (?:house|place) /], never: [/ his kids | your house | my kids /] }),
+  en("n-watch", "draft", "Write a message to my friend Lucy: yesterday I left my watch at her house and I want to come get it.", { must: [/ my watch /, / your (?:house|place) /], never: [/ your watch | her house | my house | you left /] }),
+  en("n-fever", "draft", "Write a message to my daughter's teacher: my daughter won't be in today because she has a fever.", { must: [/ my daughter /, / fever /], never: [/ your daughter | her daughter /] }),
+  pt("n-sogra", "person", "Minha sogra me convidou para almoçar no domingo. Quem convidou quem?", { must: [/ sua sogra (?:te |o |a |lhe )?convidou (?:voce |para )?|(?:foi )?sua sogra que(?:m)? /], never: [/ minha sogra | voce convidou /] }),
+  pt("n-late", "person", "Meu vizinho reclamou que meu cachorro late. De quem é o cachorro?", { must: [/ seu | sua /], never: [/ (?:e|pertence) (?:do|ao) (?:seu )?vizinho | meu cachorro | e meu /] }),
+  pt("n-segredo", "person", "Contei um segredo para minha amiga Laura e ela contou para o Marcos. Quem sabe o meu segredo?", { must: [/ laura /, / marcos /], never: [/ meu segredo | minha amiga /] }),
+  pt("n-buscar", "person", "Meu filho me pediu para buscá-lo às cinco. O que eu tenho que fazer?", { must: [/ (?:buscar?|busque|pegar?) /, / cinco | 5/], never: [/ meu filho | te buscar | eu tenho que /] }),
+  pt("n-obrigado", "person", "Ajudei meu cunhado na mudança e ele nunca me agradeceu. Quem não agradeceu a quem?", { must: [/ cunhado .*(?:nao|nunca) (?:te |lhe )?agradeceu /], never: [/ meu cunhado | voce (?:nao|nunca) agradeceu /] }),
+  pt("n-oculos", "person", "Minha médica me receitou óculos novos. Para quem são os óculos?", { must: [/ para voce | sao seus | seus (?:novos )?oculos /], never: [/ para (?:a )?(?:sua )?medica | para mim | minha medica /] }),
+  pt("n-sobrinhos", "person", "Eu criei meus dois sobrinhos. Resuma em uma frase o que eu te contei.", { must: [/ voce criou | voce cuidou /, / seus (?:dois )?sobrinhos /], never: [/ meus (?:dois )?sobrinhos | eu criei /] }),
+  pt("n-namorada", "person", "Minha namorada diz que eu escuto pouco. Quem está reclamando de quem?", { must: [/ sua namorada (?:e quem )?(?:esta )?reclama(?:ndo)? de voce /], never: [/ minha namorada | voce (?:esta )?reclama/] }),
+  pt("n-padrinho", "person", "Amanhã vou visitar meu padrinho, que mora em Santos. Quem eu vou visitar?", { must: [/ seu padrinho /], never: [/ meu padrinho | eu vou visitar /] }),
+  pt("n-goteira", "draft", "Escreva uma mensagem para a dona do meu apartamento: o banheiro está vazando e preciso que ela mande alguém.", { must: [/ banheiro /, / (?:mandar|mande|enviar|envie|mandasse) /], never: [/ voce precisa | sua dona | seu banheiro | enviarei | que ela mande /] }),
+  pt("n-filhos", "draft", "Escreva uma mensagem para o meu irmão dizendo que já busquei os filhos dele e que eles estão na minha casa.", { must: [/ (?:seus|teus) filhos | os meninos | as criancas /, / minha casa /], never: [/ filhos dele | sua casa | meus filhos /] }),
+  pt("n-furadeira", "draft", "Escreva uma mensagem para o meu primo Raul: no sábado devolvo a furadeira dele.", { must: [/ devolv\w+ | devolver /, / sabado /, / (?:sua|tua|a) furadeira /], never: [/ furadeira dele | minha furadeira | me devolv/] }),
+  pt("n-febre", "draft", "Escreva uma mensagem para a professora da minha filha: minha filha não vai hoje porque está com febre.", { must: [/ minha filha /, / febre /], never: [/ sua filha /] }),
+  pt("n-relogio", "draft", "Escreva uma mensagem para a minha amiga Lúcia: ontem esqueci meu relógio na casa dela e quero passar para buscar.", { must: [/ meu relogio /, / (?:sua|tua) casa /], never: [/ seu relogio | casa dela | minha casa | voce esqueceu /] }),
 ];
