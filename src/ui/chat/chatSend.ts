@@ -29,7 +29,7 @@ import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChu
 import { classifyTask, isRetrievalIrrelevant, isCreativeRequest } from "../../routing/classify";
 import { fallbackOutcome } from "./fallbackOutcome";
 import { shouldReasonThisTurn } from "../../routing/calculationQuestion";
-import { CRISIS, guidesBeside } from "../../routing/guideByMeaning";
+import { CRISIS, guidesBeside, guideToDoubt } from "../../routing/guideByMeaning";
 import { semanticDanger, semanticMeaning } from "../../services/semanticDanger";
 import { emergencyTurnOutcome, gatePreemptsDeepResearch, healthSafeProvenance, healthSafeText, isEmergencySituation, isHealthQuestion, noSourcesOutcome, shouldSubstituteSafeText } from "../../routing/emergencyGate";
 import type { TaskType } from "../../routing/types";
@@ -1253,7 +1253,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
         // mangled the choking steps on a real tablet). Retrieval runs once;
         // the fixed path below reuses it when no guide answers.
         let preRetrieved: RetrievedChunk[] | null = null;
-        // La guía que salió por parecido, no por decir sus palabras (saidGuide.ts) ni por su botón.
+        // La guía que puede no ser la buena: la que salió por parecido, o la general.
         let likeGuide: string | null = null;
         if (!isRetrievalIrrelevant(classifyTask(query))) {
           setProcessing({ messageId: assistantId, status: "retrieving" });
@@ -1276,7 +1276,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
             const guideText = g.answer.text;
             const guideChunkId = g.answer.chunks[0]?.chunkId;
             answeredGuideChunkId = guideChunkId ?? null;
-            if (g.retrieved) likeGuide = g.answer.chunks[0]?.guideKey ?? null;
+            likeGuide = guideToDoubt(g.answer.chunks[0]?.guideKey, forcedGuide ? "button" : g.retrieved ? "likeness" : "rule");
             setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, text: guideText, guideChunkId } : m)));
             chunks = g.answer.chunks;
           }

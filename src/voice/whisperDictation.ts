@@ -24,7 +24,9 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { MODEL_CATALOG, type CatalogModel } from "../models/manifest";
 import type { RamSnapshot } from "../inference/ramBudget";
+import { plainNumbers } from "../translate/numberWords";
 import { talkLang } from "../translate/talkLang";
+import type { TalkLang } from "../translate/translate";
 
 /**
  * Parakeet (NVIDIA) también escribe lo que se dice, y whisper.rn lo trae dentro:
@@ -32,6 +34,10 @@ import { talkLang } from "../translate/talkLang";
  * la grabación; Whisper calcula siempre treinta segundos, aunque se diga «sí».
  */
 export const isParakeet = (m: Pick<CatalogModel, "id">): boolean => m.id.startsWith("parakeet");
+
+/** Parakeet escribe los números con letras y, en inglés, «to day». Se dejan como los escribe cualquiera. */
+export const parakeetText = (text: string, lang: TalkLang): string =>
+  plainNumbers(lang === "en" ? text.replace(/\b(to) (day|night|morrow)\b/gi, "$1$2") : text, lang);
 
 /** Los modelos de dictado del catálogo, el más preciso primero. Con estar descargados, el dictado los toma. */
 export function whisperAssets(): CatalogModel[] {
@@ -75,8 +81,8 @@ export const WHISPER_BASE_MEMORY_BYTES = 388 * 1000 * 1000;
  */
 export const WHISPER_SMALL_MEMORY_BYTES = 610 * 1000 * 1000;
 
-/** La de Parakeet: medida el 2026-12-29 con frases de una charla, y un cuarto más. */
-export const PARAKEET_MEMORY_BYTES = 760 * 1000 * 1000;
+/** La de Parakeet v3 Q4_K: 543 MB de pico, medidos el 2026-12-29 con frases de personas de unos diez segundos, y un cuarto más. */
+export const PARAKEET_MEMORY_BYTES = 680 * 1000 * 1000;
 
 /** Margen que se deja libre por encima del umbral de memoria baja. */
 export const WHISPER_LIVE_MARGIN_BYTES = 128 * 1024 * 1024;
@@ -403,7 +409,8 @@ export async function transcribeWithWhisper(
         // No dice en qué lengua oyó: se sabe por lo que escribió. Si no se puede saber, decide quien llama.
         const spoken = opts.among && text ? talkLang(text, opts.among) : null;
         if (spoken) opts.onLanguage?.(spoken);
-        return text;
+        const wrote = spoken ?? (lang === "auto" ? null : lang);
+        return wrote === "es" || wrote === "en" || wrote === "pt" ? parakeetText(text, wrote) : text;
       }
       let result = await hear(opts.among ? "auto" : lang);
       if (opts.among && result && !opts.signal?.aborted) {

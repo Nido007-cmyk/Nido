@@ -37,6 +37,7 @@ import {
   whisperToUse,
   WHISPER_SMALL_MEMORY_BYTES,
   whisperFitsNow,
+  isParakeet,
   whisperLanguageFor,
   WHISPER_BEAM,
   WHISPER_MAX_TRANSCRIBE_MS,
@@ -44,7 +45,7 @@ import {
 } from "./whisperDictation";
 
 const MiB = 1024 * 1024;
-const [small, base] = whisperAssets();
+const [small, base] = whisperAssets().filter((m) => !isParakeet(m));
 
 beforeEach(() => {
   fs.deleted.length = 0;
@@ -285,6 +286,9 @@ describe("0.1.125 — transcribeWithWhisper", () => {
       await expect(hear()).resolves.toBe("No.");
       expect(said).toEqual(["en"]);
       expect(asked[0]).toEqual({ maxThreads: 4 });
+      // Escribe los números con letras, y «to day»: se ven y se traducen mejor en cifras.
+      text = "I need you to pay me to day, four hundred dollars.";
+      await expect(hear()).resolves.toBe("I need you to pay me today, 400 dollars.");
     });
     it("uno que falla no se guarda para la frase siguiente", async () => {
       const r = runtime(new Error("boom"));

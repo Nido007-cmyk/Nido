@@ -7,6 +7,7 @@
 // Tablet emulada, 2026-12-23: al reabrir el chat, una guía de primeros auxilios salía
 // toda seguida, sin sus títulos. De la guía solo se guarda de dónde es cada frase, y con eso basta.
 import { jest, describe, it, expect } from "@jest/globals";
+import { at } from "../../testing/at";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
@@ -65,6 +66,6 @@ describe("una guía, al reabrir el chat", () => {
     await render(<>{renderChatMessage({ id: "a", role: "assistant", text, guideChunkId: "pack:x:9", offeredGuides }, { ...ctx, setGuideReaderChunkId: jest.fn(), openEmergency: jest.fn() })}</>);
     const tree = JSON.stringify(screen.toJSON());
     expect(tree.split("chat-offered-guides")).toHaveLength(2);
-    expect(tree.indexOf("chat-offered-guides")).toBeLessThan(tree.indexOf("chatScreen.openFullGuide"));
+    expect(at(tree, "chat-offered-guides")).toBeLessThan(at(tree, "chatScreen.openFullGuide"));
   });
 });

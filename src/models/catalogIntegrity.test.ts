@@ -215,6 +215,8 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       // 0.1.125: whisper.cpp (ggerganov/whisper.cpp, licencia MIT en su ficha de Hugging Face).
       "whisper-base": "MIT",
       "whisper-small-q5": "MIT",
+      // Parakeet TDT 0.6B v3: CC-BY-4.0, con el nombre de quien lo hizo (ficha de NVIDIA).
+      "parakeet-tdt-0.6b-v3-q4_k": "CC-BY-4.0 (NVIDIA)",
       // Voz Kokoro: pesos Kokoro-82M (Apache-2.0) y sus voces.
       "kokoro-82m-fp16": "Apache-2.0",
       "kokoro-voice-es": "Apache-2.0",

@@ -85,6 +85,17 @@ export function meaningOf(vector: ArrayLike<number>, sha: string | null | undefi
 const GENERAL_GUIDE = "esencial-como-actuar-en-una-emergencia";
 
 /**
+ * La guía junto a la que hay que mirar el significado, o null. Las que salen por
+ * parecido, todas. La general, también cuando sale de una regla («se puso
+ * morado»): vale para cualquier cosa, y es ahí donde más falta hace decir cuál.
+ * La de un botón la eligió la persona: esa va sola.
+ */
+export function guideToDoubt(key: string | null | undefined, from: "button" | "rule" | "likeness"): string | null {
+  if (!key || from === "button") return null;
+  return from === "likeness" || key === GENERAL_GUIDE ? key : null;
+}
+
+/**
  * Las que se ofrecen debajo de una guía que salió por parecido, no por decir sus
  * palabras. Con la general, todas: «se puso morado comiendo» necesita la del
  * atragantamiento. Con otra, solo si el significado no la pone entre las suyas.

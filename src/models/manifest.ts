@@ -312,6 +312,8 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "ggml-org/gemma-4-E2B-it-GGUF",
     // 0.1.125: el modelo de voz a texto del dictado (whisper-base).
     "ggerganov/whisper.cpp",
+    // Parakeet v3 para el dictado, convertido por ggml-org.
+    "ggml-org/parakeet-GGUF",
     // 0.1.126: el modelo de fotos para aparatos pequeños y su proyector.
     "LiquidAI/LFM2-VL-450M-GGUF",
     // Voz Kokoro: las voces de lectura (una por idioma).
@@ -598,42 +600,21 @@ export const MODEL_CATALOG: CatalogModel[] = [
     required: false,
   },
   {
-    id: "parakeet-tdt-0.6b-v3-q4_0",
-    kind: "speech",
-    label: "Parakeet v3 (q4_0)",
-    filename: "models/ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
-    sizeBytes: 355615679,
-    sha256: "aa7fe2f5fb47d863ca23e8b1d490632d63a2599f515268b6d6bd656158dad45e",
-    sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
-    revision: "35156454d1a39de06863303dd209fd2bed6ee079",
-    license: "CC-BY-4.0 (NVIDIA)",
-    description: "Listens faster and makes fewer mistakes.",
-    required: false,
-  },
-  {
+    // Dictado con Parakeet TDT 0.6B v3 (NVIDIA, 25 lenguas de Europa, español,
+    // inglés y portugués entre ellas), en el formato que whisper.rn ya lee
+    // (ggml-org). Solo trabaja lo que dura la grabación, y Whisper calcula
+    // siempre treinta segundos. Medido el 2026-12-29 contra Whisper con las mismas
+    // grabaciones (docs/MODELS.md). Tamaño y sha256 del puntero LFS en esa revisión.
     id: "parakeet-tdt-0.6b-v3-q4_k",
     kind: "speech",
-    label: "Parakeet v3 (q4_k)",
+    label: "Parakeet v3 (NVIDIA)",
     filename: "models/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
     sizeBytes: 415611879,
     sha256: "8b205b8b39c6535e153de6fb11c51db46125d45c4f16ba496fe41a0fe71b885e",
     sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
     revision: "35156454d1a39de06863303dd209fd2bed6ee079",
     license: "CC-BY-4.0 (NVIDIA)",
-    description: "Listens faster and makes fewer mistakes.",
-    required: false,
-  },
-  {
-    id: "parakeet-tdt-0.6b-v3-q8_0",
-    kind: "speech",
-    label: "Parakeet v3 (q8_0)",
-    filename: "models/ggml-parakeet-tdt-0.6b-v3-q8_0.bin",
-    sizeBytes: 668757119,
-    sha256: "4d64e9e96c2792186d072fde0034df0ad670cf680a2f53069052ead827fd600e",
-    sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q8_0.bin",
-    revision: "35156454d1a39de06863303dd209fd2bed6ee079",
-    license: "CC-BY-4.0 (NVIDIA)",
-    description: "Listens faster and makes fewer mistakes.",
+    description: "Turns your voice into text in Spanish, English and Portuguese. In Spanish and Portuguese it makes fewer mistakes than the other two, and it takes less time. Works offline (~416 MB). By NVIDIA, CC BY 4.0 license.",
     required: false,
   },
   {
