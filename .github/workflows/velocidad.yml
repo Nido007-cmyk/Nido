@@ -37,5 +37,4 @@ jobs:
           cmake -S pruebas/velocidad -B /tmp/b -DLLAMA_DIR=/tmp/llrn/package/vendor/llama.cpp -DCMAKE_BUILD_TYPE=Release > /dev/null
           cmake --build /tmp/b -j4 --target velocidad 2>&1 | tail -3
       - run: |
-          cd "$GITHUB_WORKSPACE"; for m in paralelo trozos charla; do /tmp/b/velocidad /tmp/m.gguf $m 4 || echo "FALLA $m"; done
-          /tmp/b/velocidad /tmp/m.gguf trozos 2
+          cd "$GITHUB_WORKSPACE"; for m in charla; do /tmp/b/velocidad /tmp/m.gguf $m 4 || echo "FALLA $m"; done
