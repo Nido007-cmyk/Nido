@@ -30,11 +30,15 @@ def capturas():
     foto('capturas'); pestana('chat')
 def cajon(item, espera=3):
     pestana('chat')
-    if not toca(T('chatHeader.openDrawer'), espera=2): return False
-    for _ in range(4):
-        if toca(item, calla=True, espera=espera): return True
-        desliza(.7, .4, x=.3)
-    print('  (en el cajón no está: ' + item + ')'); return False
+    for _ in range(3):
+        if toca({'es': 'Historial de chats y atajos', 'en': 'Chat history and shortcuts', 'pt': 'Histórico de conversas e atalhos'}[LANG], calla=True, espera=1.6): break
+        atras(1); abre(1.5); pestana('chat')
+    for _ in range(9):
+        X = [x for x in busca(item) if 60 < x['b'][1] and x['b'][3] < H * .86 and x['b'][3] - x['b'][1] > 20]
+        if X: pulsa(*centro(X[-1]['b']), e=espera); return True
+        sh('input', 'swipe', str(int(W * .16)), str(int(H * .7)), str(int(W * .16)), str(int(H * .4)), '350'); time.sleep(.7)
+    print('  (no está en el cajón: ' + item + ')', textos(ancho=30)[-14:]); atras(1); return False
+
 def cartel(nombre, lineas, gira=.8):
     im = Image.new('RGB', (1700, 2200), (250, 248, 243)); d = ImageDraw.Draw(im); y = 170
     for l in lineas:
@@ -297,20 +301,22 @@ def baja(q, parte=False, veces=12, id=False):
         if N: return N[-1]
         desliza(.7, .42)
 def baja_toca(q, parte=False, espera=2):
-    x = baja(q, parte); x and pulsa(*centro(x['b']), e=espera); print('   toco', q[:40], bool(x)); return x
+    x = baja(q, parte, 5)
+    if not x: arriba(4); x = baja(q, parte)
+    x = x or None; x and pulsa(*centro(x['b']), e=espera); print('   toco', q[:40], bool(x)); return x
 def grupo(k):
     pestana('settings'); arriba(6); baja_toca(T({'backup': 'backup.screenTitle', 'appearance': 'modelSetupScreen.sections.language'}.get(k, 'settingsGroups.' + k)), espera=2)
 def respaldo():
     print('== respaldo y vuelta'); B = lambda k: T('backup.' + k)
     nuevo(); di(Q['nota'], n=3); si(calla=True)
-    grupo('backup'); recorre('respaldo', 3); arriba(2); baja_toca(B('createNow'), espera=8); foto('respaldo-creado'); ve(300, 20); revisa(dump(), 'respaldo')
+    grupo('backup'); recorre('respaldo', 3); arriba(2); (baja_toca(B('createButton'), espera=8) or baja_toca(B('createNow'), espera=8)); foto('respaldo-creado'); ve(300, 20); revisa(dump(), 'respaldo')
     toca(B('understood'), calla=True, espera=2) or toca(B('close'), calla=True, espera=2)
     baja_toca(B('saveToDownloads'), espera=5); foto('carpeta'); ve(80, 14)
     for q in ('Use this folder', 'USE THIS FOLDER', 'Usar esta carpeta', 'Allow', 'ALLOW', 'Permitir'): toca(q, calla=True, espera=3)
     foto('guardado'); ve(200, 14); toca('OK', calla=True) or toca(B('close'), calla=True); print(sh('find', '/sdcard', '-iname', '*nido*')[:600])
     nuevo(); di({'es': 'guarda una nota: despues del respaldo', 'en': 'take a note: after the backup', 'pt': 'anote: depois do backup'}[LANG], n=3); si(calla=True); di(Q['notas'], n=5)
     grupo('backup'); baja_toca(B('restoreButton'), espera=5); foto('elegir-archivo'); ve(100, 20)
-    X = [x for x in dump() if re.search(r'(?i)nido.*\.(json|nido|bak|zip)', x['t'])]; print('   archivos:', [x['t'] for x in X][:4])
+    X = [x for x in dump() if re.search(r'(?i)nido.*\.\w+$|backup|respaldo', x['t']) and x['b'][1] > H * .2]; print('   archivos:', [x['t'] for x in X][:4])
     if X: pulsa(*centro(X[0]['b']), e=5); foto('confirmar'); ve(400, 12); si(espera=12) if not toca(B('restoreConfirmButton'), espera=12) else None; foto('restaurado'); ve(300, 12); toca(B('restartNow'), calla=True, espera=12); abre(5); entra(); quita_avisos(); foto('tras-reinicio'); nuevo(); di(Q['notas'], n=6); foto('notas-de-vuelta')
 def varios():
     print('== sin conexión'); sh('cmd', 'connectivity', 'airplane-mode', 'enable'); time.sleep(3); nuevo(); di(Q['basico'][1], n=4); di(Q['libre'], 240, n=5); foto('avion'); sh('cmd', 'connectivity', 'airplane-mode', 'disable')
