@@ -12,6 +12,7 @@
  *   app      lo que ve la persona: las respuestas al momento y el modelo con sus ejemplos
  *            (MODELO=id del catálogo)
  *   modelo   el modelo solo, sin ayudas
+ *   antes    la app sin lo de src/agent/told: los ejemplos y las conjugaciones
  *   sin-pista, al-lado   lo mismo que «app» con la frase como se escribió, o con lo
  *            contado al lado; solo las frases en que cambia algo
  * JUEGO=casos (chatCases.ts, con las que se trabaja), examen o examen2
@@ -71,18 +72,20 @@ async function main(): Promise<void> {
   if (!url) throw new Error("falta la dirección del llama-server");
   const seeds = Number(seedsArg);
   for (const name of names.split(",")) {
-    if (!["app", "modelo", "sin-pista", "al-lado"].includes(name)) throw new Error(`variante desconocida: ${name}`);
+    if (!["app", "modelo", "sin-pista", "al-lado", "antes"].includes(name)) throw new Error(`variante desconocida: ${name}`);
     const tally = new Map<string, [number, number]>();
     const add = (k: string, ok: boolean): void => {
       const t = tally.get(k) ?? [0, 0];
       tally.set(k, [t[0] + (ok ? 1 : 0), t[1] + 1]);
     };
     for (const c of cases) {
-      const said = name !== "modelo" ? (toSend(c.ask) ?? instantAnswer(c.ask, { now: new Date(), uiLang: c.lang })?.text) : undefined;
+      const hit = name === "modelo" ? null : instantAnswer(c.ask, { now: new Date(), uiLang: c.lang });
+      const isTold = hit !== null && ["message", "told", "rewrite"].includes(hit.kind);
+      const said = name === "modelo" || (name === "antes" && isTold) ? undefined : name === "antes" ? hit?.text : (toSend(c.ask) ?? hit?.text);
       if ((name === "sin-pista" || name === "al-lado") && (said || forModel(c.ask) === c.ask)) continue;
       for (let s = 1; s <= seeds; s++) {
         const raw = said ?? (await ask(url, prompt(c, name), s));
-        const answer = said || name === "modelo" ? raw : fixPersons(fixPaySlip(raw), c.ask, c.lang);
+        const answer = said || name === "modelo" ? raw : name === "antes" ? fixPaySlip(raw) : fixPersons(fixPaySlip(raw), c.ask, c.lang);
         const faults = chatFaults(c, answer);
         add(c.lang, faults.length === 0);
         add(`${c.lang}/${c.group}`, faults.length === 0);
