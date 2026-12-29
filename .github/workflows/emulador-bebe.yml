@@ -1,0 +1,82 @@
+# Prueba de la propuesta 882 con la app corriendo en un aparato emulado.
+# Vive solo en esta rama: no se fusiona ni publica nada.
+name: Emulador bebe e infarto
+
+on:
+  push:
+    branches: [pruebas/bebe-e-infarto]
+    paths: ['.github/workflows/emulador-bebe.yml', 'pruebas/emulador/**']
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    env:
+      IMAGEN: system-images;android-35;google_apis;x86_64
+      APARATO: es
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          docker system prune -af > /dev/null || true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: platform-tools ndk;27.0.12077973
+      - run: npm ci
+      - run: npm run notices
+      - run: npx expo prebuild -p android --clean --non-interactive
+      - working-directory: android
+        run: |
+          set -o pipefail
+          G() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PrnllamaBuildFromSource=false --console=plain | tail -60; }
+          for i in 1 2 3 4 5 6; do G && exit 0; echo "intento $i sin suerte"; sleep 60; done; exit 1
+      - run: |
+          mkdir -p apks && cp android/app/build/outputs/apk/release/app-release.apk apks/
+          for l in es en pt; do cp src/i18n/locales/$l.json /tmp/i18n-$l.json; done
+          (cd android && ./gradlew --stop) || true
+      - name: Aceleración, sitio y herramientas
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/share/swift || true
+          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q imagemagick sqlite3 ffmpeg python3-pil pulseaudio espeak-ng fonts-dejavu > /dev/null
+          df -h / | tail -1; nproc; free -g | head -2
+      - name: Aparato
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; ADB="$ANDROID_HOME/platform-tools/adb"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          (yes || true) | "$SDK/sdkmanager" "emulator" "platform-tools" "$IMAGEN" > /dev/null
+          "$ANDROID_HOME/emulator/emulator" -version | head -1
+          pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=altavoz > /dev/null; pactl load-module module-null-sink sink_name=voz > /dev/null
+          pactl load-module module-remap-source master=voz.monitor source_name=micro > /dev/null; pactl set-default-sink altavoz; pactl set-default-source micro
+          for n in $(seq 1 1); do
+            echo no | "$SDK/avdmanager" create avd -n ap$n -k "$IMAGEN" --force
+            printf '%s\n' hw.lcd.width=720 hw.lcd.height=1560 hw.lcd.density=280 hw.ramSize=6144 hw.cpu.ncore=4 disk.dataPartition.size=12G hw.keyboard=yes hw.gps=yes hw.sensors.magnetic_field=yes >> "$ANDROID_AVD_HOME/ap$n.avd/config.ini"
+            nohup "$ANDROID_HOME/emulator/emulator" -avd ap$n -port $((5552+2*n)) -no-window -audio pa -allow-host-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -camera-back emulated -camera-front none > emulador$n.log 2>&1 &
+            sleep 5
+          done
+          for n in $(seq 1 1); do
+            timeout 1200 "$ADB" -s emulator-$((5552+2*n)) wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulador$n.log; exit 1; }
+          done
+      - name: Preguntar en la app
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 4800 python3 -u pruebas/emulador/bebe.py
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fotos
+          path: /tmp/fs
+          retention-days: 3
