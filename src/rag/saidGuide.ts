@@ -43,6 +43,22 @@ const one = (state: string): string => `${WHO} (?:(?!(?:no|not|nao|never|nunca|t
 const far = (state: string): string => `${WHO} (?:(?!(?:no|not|nao|never|nunca|t) )[a-z0-9]+ ){0,8}(?:${state})`;
 const BABY = / (?:bebes?|baby|recien nacid[oa]|newborn|recem nascid[oa]|infant) /;
 const CHILD = / (?:hij[oa]s?|nin[oa]s?|nen[ea]s?|bebes?|son|daughter|kid|child|toddler|baby|newborn|boy|girl|filh[oa]|crianca|menin[oa]) /;
+/**
+ * Un niño dicho por su edad: «my 8 month old», «mi peque de 8 meses», «tem 3 anos».
+ * No cuenta lo que lleva un dolor («hace 3 meses», «una herida de 2 semanas») ni un embarazo.
+ */
+const FEW = "(?:\\d{1,2}|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|one|two|three|four|five|six|seven|eight|nine|ten|eleven|um|uma|dois|duas|quatro|sete|oito|nove|dez|onze)";
+const YEARS = "(?:[1-9]|1[0-2]|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten|um|dois|quatro|sete|oito|nove|dez)";
+const LITTLE_ONE = "(?:peques?|pequen[oa]s?|pequenit[oa]s?|pequenin[oa]s?|niet[oa]s?|net[oa]s?|sobrin[oa]s?|sobrinh[oa]s?|chiquit[oa]s?|chiquitin[oa]s?|chamac[oa]s?|cri[oa]s?|gemel[oa]s?|gemeos?|al|la|el|una|uno|um|uma)";
+const LASTS = "(?! (?:con|com|de|que|sin|sem|en|em|ago|y medio con) )";
+const BABY_AGE = new RegExp(` (?:${FEW} (?:month|week|day)s? olds?|(?:${LITTLE_ONE} de|tiene|tem|cumplio|fez) ${FEW} (?:mes|meses|semanas?)${LASTS}) `);
+const CHILD_AGE = new RegExp(` (?:${YEARS} (?:year|yr)s? olds?|(?:${LITTLE_ONE} de|tiene|tem|cumplio|fez) ${YEARS} (?:anos?|anitos?|aninhos?)${LASTS}) `);
+const PREGNANT = / (?:embaraz[a-z]*|gravid[a-z]*|pregnan[a-z]*|gestacion|gestacao) /;
+/** «My dog is 3 years old», «mi coche tiene 3 años», «un año bisiesto»: esos años no son de un niño. */
+const THING = "(?:perr[oa]s?|perrit[oa]s?|gat[oa]s?|gatit[oa]s?|gatinh[oa]s?|mascotas?|cachorr[oa]s?|cachorrinh[oa]s?|cao|dogs?|pupp(?:y|ies)|cats?|kittens?|pets?|coche|carro|auto|camion|moto|bici|casa|telefono|celular|cars?|trucks?|bike|house|phone|laptop|computer|computadora|computador|estufa|horno|stove|oven|fogao|forno)";
+const THING_AGE = new RegExp(` (?:${THING} (?:is|s|tiene|tem|de|cumplio|fez) ${FEW} (?:years?|yrs?|months?|weeks?|days?|anos?|mes|meses|semanas?)(?: olds?)?|${FEW} (?:year|yr|month|week|day)s? old ${THING}|un ano bisiesto|um ano bissexto)(?= )`, "g");
+const isBaby = (t: string): boolean => BABY.test(t) || (BABY_AGE.test(t.replace(THING_AGE, "")) && !PREGNANT.test(t));
+const isChild = (t: string): boolean => CHILD.test(t) || CHILD_AGE.test(t.replace(THING_AGE, "")) || isBaby(t);
 
 /** El niño como sujeto, y cualquier medicina (CR-6). */
 const CHILD_WORD = "(?:hij[oa]s?|nin[oa]s?|nen[ea]s?|bebes?|niet[oa]s?|sobrin[oa]s?|son|daughter|kid|kids|child|toddler|baby|boy|girl|grandson|granddaughter|nephew|niece|filh[oa]s?|crianca|menin[oa]|net[oa]s?|sobrinh[oa]s?)";
@@ -160,7 +176,8 @@ const SAID: readonly Said[] = [
   { key: "esencial-alergia-grave-anafilaxia", leads: true, said: "(?:picadura|pico|abeja|avispa|alergi|hinch|cacahuate|mani|nueces|mariscos|camaron|bee|wasp|sting|stung|allerg|swell|swollen|peanut|shellfish|abelha|vespa|picou|picada|inchad|inchand|amendoim|camarao)[a-z]* .{0,50}(?:no (?:puede|puedo) respirar|cuesta respirar|falta (?:el |de )?ar|can(?:t| t|not) breathe|(?:trouble|difficulty) breathing|nao consegue respirar|dificuldade)|(?:picadura|pico|picou|sting|stung|bee|wasp|abeja|avispa|abelha|vespa) .{0,40}(?:hinch|swell|swollen|inch)[a-z]* .{0,16}(?:cara|labios|lengua|garganta|face|lips|tongue|throat|rosto|lingua)|(?:picadura|pico|picou|sting|stung|bee|wasp|abeja|avispa|abelha|vespa) .{0,40}(?:cara|labios|lengua|garganta|face|lips|tongue|throat|rosto|lingua) .{0,16}(?:hinch|swell|swollen|inch)" },
   { key: "esencial-dolor-de-pecho-infarto", leads: true, said: "(?:duelen?|dolor|doliendo|opresion|presion|aprieta|pain|pressure|tightness|dor|doi|doem|doendo|aperto|pressao) (?:[a-z]+ ){0,4}(?:pecho|chest|peito) |(?:pecho|chest|peito) (?:[a-z]+ ){0,5}(?:pain|pressure|tightness|tight|hurts?|hurting|aches?|aching|duelen?|aprieta|apretado|doi|doem|doendo|apertado) |" + far("infarto|ataque (?:al corazon|cardiaco)|heart attack"), not: "amamant|breastfe|lactan|dar (?:el )?pecho" },
   // La guía del infarto: «dolor que se extiende al brazo (sobre todo el izquierdo)… sudor frío, náuseas, mareo» (RN-9).
-  { key: "esencial-dolor-de-pecho-infarto", said: "(?:brazo izquierdo|left arm|braco esquerdo) .{0,50}(?:sud|suand|suor|sweat|nause|enjo|mare|dizz|tontur|falta de a|short(?:ness)? of breath)|(?:sud|suand|suor|sweat|nause|enjo|mare|dizz|tontur)[a-z]* .{0,50}(?:brazo izquierdo|left arm|braco esquerdo)" },
+  // Manda sobre la búsqueda («nauseous» traía la de la diarrea), y una herida o una vacuna en ese brazo siguen su camino.
+  { key: "esencial-dolor-de-pecho-infarto", leads: true, said: "(?:brazo izquierdo|left arm|braco esquerdo) .{0,50}(?:sud|suand|suor|sweat|nause|enjo|mare|dizz|tontur|falta de a|short(?:ness)? of breath)|(?:sud|suand|suor|sweat|nause|enjo|mare|dizz|tontur)[a-z]* .{0,50}(?:brazo izquierdo|left arm|braco esquerdo)", not: "golp|cai |cayo|caid|fell|fall|caiu|queda|cort|cut |quem|burn|queim|mord|bit |bitten|pic[ao]|sting|stung|vacun|vaccin|vacina|flu shot|inyec|inject|injec|fractur|romp|broke|quebr|sangr|bleed" },
   { key: "esencial-rayos", leads: true, said: "(?:struck|hit) by lightning|(?:cayo|alcanzo|pego|partio) (?:un |el )?rayo |raio (?:atingiu|caiu)|atingid[oa] por (?:um )?raio" },
   { key: "esencial-golpe-en-la-cabeza-y-columna", leads: true, said: "(?:cayo|cae|caer|caido|fell(?! (?:out|in love|asleep|behind|for))|fallen|caiu|cair) .{0,34}(?:no (?:se )?(?:puede|logra|pudo) (?:levantar|parar|mover)|(?:can t|cant|cannot|unable to|couldn t) (?:get up|stand|move)|nao (?:consegue|pode|conseguiu) (?:se )?(?:levantar|mexer))", not: "phone|telefon|celular|computa|laptop|screen|pantalla|file|archivo" },
   { key: "esencial-fracturas-y-esguinces", leads: true, said: `(?:cayo|cai|caido|fell|caiu) (?:[a-z]+ ){0,7}(?:${LIMB_ES}|${LIMB_EN}|${LIMB_PT}) `, not: "nariz|nose|cabeza|head|cabeca|raspon|scrape|arranh" },
@@ -246,7 +263,7 @@ export function guideForStatement(text: string, leads = false): string | null {
   const t = foldText((text ?? "").slice(0, MAX_CHARS + 1));
   const hit = ruleFor(t);
   if (!hit?.key || (leads && !hit.leads)) return null;
-  const key = (hit.baby && BABY.test(t) && hit.baby) || (hit.child && CHILD.test(t) && hit.child) || hit.key;
+  const key = (hit.baby && isBaby(t) && hit.baby) || (hit.child && isChild(t) && hit.child) || hit.key;
   return ABOUT.test(t) && key !== "ninos-deshidratacion" ? null : key;
 }
 
@@ -269,7 +286,7 @@ export function withoutGuide(text: string): "health" | "other" | null {
 const OTHER_EXTRA_WORDS = 2;
 
 /** ¿Habla de un niño o de un bebé? */
-export const namesChild = (text: string): boolean => CHILD.test(foldText(text));
+export const namesChild = (text: string): boolean => isChild(foldText(text));
 
 /*
  * La guía de primeros auxilios que acompaña al texto de crisis (auditoría del

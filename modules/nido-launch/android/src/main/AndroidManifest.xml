@@ -15,5 +15,25 @@
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
     </service>
+
+    <!-- El widget de la pantalla de inicio. -->
+    <receiver
+      android:name="expo.modules.nidolaunch.NidoWidget"
+      android:exported="false"
+      android:label="NIDO">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/nido_widget" />
+    </receiver>
+
+    <!-- «Hablar con NIDO» desde el widget. No exportada: quien entra por aquí
+         es NIDO, y ninguna otra app puede encenderle el micrófono. -->
+    <activity-alias
+      android:name="expo.modules.nidolaunch.VoiceEntry"
+      android:exported="false"
+      android:targetActivity="${applicationId}.MainActivity" />
   </application>
 </manifest>

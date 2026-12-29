@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="nido_widget_bg">#172019</color>
+  <color name="nido_widget_field">#1F2A23</color>
+  <color name="nido_widget_text">#EEF1EC</color>
+  <color name="nido_widget_ink">#7CC4A2</color>
+  <color name="nido_widget_sos">#D43B2D</color>
+</resources>
