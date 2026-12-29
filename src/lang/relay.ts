@@ -219,3 +219,11 @@ export function relayQuestion(text: string, to: string, lang: RelayLang, ask: st
   }
   return `${cap(yesNo ? body : `${ask.trim()} ${body}`)}?`;
 }
+
+/**
+ * El tropiezo que más hacen los modelos pequeños en español: «tu casero quiere
+ * que te pagues». Tú pagas, y quien cobra es él: «que le pagues». «Que te
+ * pagues un curso» sí es de uno mismo, y se queda.
+ */
+export const fixPaySlip = (text: string): string =>
+  text.replace(/(?<!\p{L})((?:quiere|pide|exige|solicita|espera|necesita|reclama|demanda|requiere|insiste en)n?\s+que\s+(?:tú\s+)?)te(?=\s+pagues(?!\p{L})(?!\s+(?:un|una|unos|unas)(?!\p{L})))/giu, "$1le");

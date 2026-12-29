@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { extractReminderAction } from "../agent/loop/actionRouter";
 import { extractContactAction } from "../agent/loop/contactRouter";
 import { extractToolAction } from "../agent/loop/toolRouter";
-import { relayQuestion, relayText } from "./relay";
+import { fixPaySlip, relayQuestion, relayText } from "./relay";
 
 describe("el recado, dicho a quien lo recibe", () => {
   it.each([
@@ -100,4 +100,14 @@ describe("de la frase entera al mensaje", () => {
     expect(extractReminderAction("lembra a minha mãe de tomar o remédio às 8")?.text).toBe("lembrar a minha mãe de tomar o remédio");
     expect(extractReminderAction("me lembre que tenho que ligar para minha filha amanhã às 9")?.text).toBe("ligar para minha filha");
   });
+});
+
+describe("«quiere que te pagues»", () => {
+  it.each([
+    ["Tu casero quiere que te pagues 900 dólares antes del viernes.", "Tu casero quiere que le pagues 900 dólares antes del viernes."],
+    ["La compañía pide que te pagues la factura.", "La compañía pide que le pagues la factura."],
+    ["Tu mamá quiere que te pagues un curso.", "Tu mamá quiere que te pagues un curso."],
+    ["Tu jefe quiere que te vayas temprano.", "Tu jefe quiere que te vayas temprano."],
+    ["Tu casero quiere que le pagues.", "Tu casero quiere que le pagues."],
+  ])("%s", (said, right) => expect(fixPaySlip(said)).toBe(right));
 });

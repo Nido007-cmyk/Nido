@@ -54,6 +54,10 @@ describe("verbos comprobados contra un diccionario morfológico (LanguageTool 6.
 });
 
 describe("quién hace la acción", () => {
+  it("reconoce todas las formas que sabe conjugar", () => {
+    for (const v of VERBS_ES) for (const t of ES) conjugateEs(v, t).forEach((f, i) => f && expect(readVerb(f, "es").some((x) => x.inf === v && x.person === i), `${v} ${f}`).toBe(true));
+    for (const v of VERBS_PT) for (const t of PT.slice(0, 8)) conjugatePt(v, t).forEach((f, i) => f && expect(readVerb(f, "pt").some((x) => x.inf === v && x.person === i), `${v} ${f}`).toBe(true));
+  });
   it.each([
     ["perdí", "perdiste"], ["fui", "fuiste"], ["estuve", "estuviste"], ["debo", "debes"], ["he", "has"], ["casé", "casaste"], ["vendí", "vendiste"], ["hago", "haces"],
   ])("%s → %s", (a, b) => expect(firstToSecond(a, "es")).toBe(b));
