@@ -22,6 +22,19 @@ const COMMON: Record<TurnLang, Set<string>> = {
   en: new Set("i i'm my mine me you your he she it we they him her his the a an and or but of to in on at for from with without is are was were am be do does did don't have has had what who whom whose how which when where why can could will would should hi hello thanks thank please not no yes this that these those there today tomorrow yesterday now tell make write help explain give show".split(" ")),
 };
 
+/**
+ * Las letras que solo tiene una lengua, antes que ninguna cuenta: a «¿Qué
+ * significa «me da igual»?» el juez de la búsqueda le daba portugués, y el
+ * modelo contestaba en portugués.
+ */
+export function languageByLetters(text: string): TurnLang | null {
+  const t = text.normalize("NFC").toLowerCase();
+  if (/[¿¡ñ]/u.test(t)) return "es";
+  if (/[ãõ]/u.test(t)) return "pt";
+  // «llegaré», «canción», «escríbele»: en portugués, «chegarei», «canção», «escreva».
+  return /(?:[aei]ré|[cs]ión|\p{L}{2}(?:íbe|áma|íde|íse|ánda)(?:le|les|me))(?!\p{L})/u.test(t) ? "es" : null;
+}
+
 export function languageByWords(text: string): TurnLang | null {
   const t = text.normalize("NFC").toLowerCase().replace(/’/g, "'");
   if (/[ãõ]|ç/u.test(t)) return "pt";
