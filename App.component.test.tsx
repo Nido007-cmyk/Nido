@@ -82,11 +82,12 @@ jest.mock("./src/ui/ChatScreen", () => {
     // App le pasa onOpenLibrary, como el ChatScreen real hace dentro
     // de Ajustes > Biblioteca (CorpusSettingsTab). Sin la prop, el
     // marcador es el de siempre y el botón no existe.
-    ChatScreen: ({ onOpenLibrary }: { onOpenLibrary?: () => void }) =>
+    ChatScreen: ({ onOpenLibrary, startOnEmergency }: { onOpenLibrary?: () => void; startOnEmergency?: boolean }) =>
       ReactLocal.createElement(
         ReactLocal.Fragment,
         null,
         ReactLocal.createElement(TextLocal, null, "CHAT-MARKER"),
+        startOnEmergency ? ReactLocal.createElement(TextLocal, null, "CHAT-EN-EMERGENCIA") : null,
         onOpenLibrary
           ? ReactLocal.createElement(
               PressableLocal,
@@ -490,6 +491,21 @@ describe("App · lector de guías sin modelo (integración)", () => {
     expectNoEngines();
   });
 
+  // Tablet emulada, 2026-12-29: con NIDO abierto detrás, una foto compartida llegaba
+  // al chat que estaba a punto de bloquearse, y se perdía con él.
+  it("lo que otra app comparte espera al chat de después del desbloqueo", async () => {
+    const launch = jest.requireActual("./src/services/launchActions") as typeof import("./src/services/launchActions");
+    const hold = jest.spyOn(launch, "holdLaunchActions");
+    mockState.modelsReady = true;
+    await renderApp();
+    await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 });
+    expect(hold).not.toHaveBeenCalled();
+    await act(async () => { fireAppState("background"); await Promise.resolve(); });
+    expect(hold).toHaveBeenLastCalledWith(true);
+    hold.mockRestore();
+    launch.holdLaunchActions(false);
+  });
+
   it("terminado el asistente, salir de NIDO y volver lleva al chat, no otra vez al asistente (tablet emulada, 0.1.157)", async () => {
     await renderAppToWizard();
     await fireEvent.press(screen.getByText("WIZARD-MARKER"));
@@ -795,6 +811,19 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
     expect(await screen.findByText("WIZARD-MARKER")).toBeTruthy();
     expect(handlers).toHaveLength(0);
     spy.mockRestore();
+  });
+
+  // Tablet emulada, 2026-12-29: el SOS del widget abría el chat. NIDO pasa por la
+  // pantalla de bloqueo aunque no pida nada, y la capa se iba al desbloquear.
+  it("si se desbloquea con Emergencia abierta, el chat empieza en Emergencia", async () => {
+    mockState.modelsReady = true;
+    let unlock = () => {};
+    mockState.ensureUnlockedImpl = () => new Promise<void>((done) => { unlock = done; });
+    await renderApp();
+    await fireEvent.press(await screen.findByTestId("lock-open-emergency", {}, { timeout: 8000 }));
+    expect(await screen.findByText(en.emergency.disclaimer)).toBeTruthy();
+    await act(async () => unlock());
+    expect(await screen.findByText("CHAT-EN-EMERGENCIA", { includeHiddenElements: true })).toBeTruthy();
   });
 
   it("con NIDO bloqueado, Emergencia se abre sin PIN: los números y las guías del catálogo, nunca lo importado", async () => {

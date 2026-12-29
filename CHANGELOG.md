@@ -48,6 +48,24 @@ All notable changes to NIDO are recorded here. Versions follow
 - Some phones need internet to check who made an app before installing it.
   The page says so; the models and guides don't need it.
 
+### NIDO at hand
+
+- **Share photos and PDFs with NIDO** from any app. NIDO asks what you
+  want: explain the paper, ask about the photo, or save it to your
+  documents. Until now only text could be shared.
+- **Select a text in any app and pick NIDO** in Android's menu, next to
+  Copy. It explains it in plain words, sums it up or translates it. The
+  text is written in the chat for you to review; nothing is sent on its
+  own.
+- **A widget for the home screen**: ask, talk, explain a paper and SOS.
+  SOS opens the emergency screen even if NIDO is locked. The widget shows
+  nothing of yours.
+- **NIDO as the phone's assistant**, if you choose it in Android: press
+  and hold the home or power button and it listens. NIDO doesn't see what
+  is on your screen.
+- The widget and the assistant are set up in Settings, under "NIDO at
+  hand".
+
 ## 0.1.160-alpha - 2026-12-24
 
 **NIDO answers in your language, closes less, and reads better on
