@@ -30,6 +30,12 @@ All notable changes to NIDO are recorded here. Versions follow
   certificate GitHub now uses, so NIDO never got past its first steps.
 - **Portuguese dates read right**: "na sexta-feira, 1º de janeiro", not "em
   sexta-feira, 1 de janeiro".
+- **A question is not taken for an order.** "What does the blue key open?",
+  "what time does the bank open?" or "how does water turn into ice?", asked in
+  Spanish or Portuguese, ended in "I couldn't tell which action to take". They
+  are now answered, with your documents in view.
+- **Explain this paper finds a deadline split over two lines** ("return it
+  before" / "January 8") and offers to remind you.
 
 ### Explain this paper
 
