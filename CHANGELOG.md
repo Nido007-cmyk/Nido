@@ -6,6 +6,26 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+### My people
+
+- **"I'm OK" to several contacts at once.** Choose who, add a note if you
+  like, see the whole message and send it. NIDO says what happened with
+  each one: on its way, waiting because their phone isn't nearby, or not
+  sent. It travels from NIDO to NIDO, so it doesn't reach someone far
+  away; for that there is a button that opens Messages with the text
+  written.
+- **Your card**: allergies, medicines, conditions and who to call. Fill
+  in only what you want. If you turn it on, the parts you choose show
+  under Emergency even with NIDO locked. It is off until you turn it on.
+- **Your family plan**: where to meet, who picks up whom and an
+  out-of-town contact.
+- **The go bag**: what you have ready and what expires, with a reminder
+  two weeks before.
+  It can start from the official list at ready.gov, with the water worked
+  out for how many you are and what a baby, children or pets need.
+- It is in the menu and under Emergency, in Spanish, English and
+  Portuguese. All of it is kept encrypted on the phone and goes in your
+  backup.
 ### Explain this paper
 
 - **A letter, a bill or a notice you don't understand: take a photo.**
@@ -47,6 +67,24 @@ All notable changes to NIDO are recorded here. Versions follow
   leave the screen the Wi-Fi turns off.
 - Some phones need internet to check who made an app before installing it.
   The page says so; the models and guides don't need it.
+
+### NIDO at hand
+
+- **Share photos and PDFs with NIDO** from any app. NIDO asks what you
+  want: explain the paper, ask about the photo, or save it to your
+  documents. Until now only text could be shared.
+- **Select a text in any app and pick NIDO** in Android's menu, next to
+  Copy. It explains it in plain words, sums it up or translates it. The
+  text is written in the chat for you to review; nothing is sent on its
+  own.
+- **A widget for the home screen**: ask, talk, explain a paper and SOS.
+  SOS opens the emergency screen even if NIDO is locked. The widget shows
+  nothing of yours.
+- **NIDO as the phone's assistant**, if you choose it in Android: press
+  and hold the home or power button and it listens. NIDO doesn't see what
+  is on your screen.
+- The widget and the assistant are set up in Settings, under "NIDO at
+  hand".
 
 ## 0.1.160-alpha - 2026-12-24
 
