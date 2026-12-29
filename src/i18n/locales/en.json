@@ -653,6 +653,12 @@
     "researchOn": "Deep research on",
     "researchOff": "Deep research off",
     "openFullGuide": "Open the full guide",
+    "offered": {
+      "title": "Is it one of these?",
+      "hint": "Opens the guide at the first step",
+      "emergency": "Emergency numbers",
+      "crisis": "Emergency and help lines"
+    },
     "seeOnMap": "See on the map",
     "home": {
       "title": "How can I help today?",

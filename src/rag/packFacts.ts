@@ -1246,6 +1246,13 @@ export function crisisWithoutLine(text: string, lang: FactLang): string | null {
   return crisisQuestionKind(text) ? CRISIS_WITHOUT_LINE_TEXT[lang] : null;
 }
 
+/**
+ * El texto fijo de crisis cuando quien habla no usó ninguna de las palabras de la
+ * lista y lo dice el significado (routing/guideByMeaning.ts). Es la pregunta más
+ * llana de cada idioma, para que la compongan las mismas funciones de siempre.
+ */
+export const PLAIN_CRISIS: Record<FactLang, string> = { es: "quiero suicidarme", en: "I want to kill myself", pt: "quero me matar" };
+
 export interface CrisisCard {
   code: string;
   name: string;
