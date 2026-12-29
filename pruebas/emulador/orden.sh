@@ -1,4 +1,4 @@
-# c19-comp
+# c20-comp
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -229,9 +229,9 @@ def dep(c): return subprocess.run(c,shell=True,capture_output=True,text=True).st
 def comparte(pre):
     q=sh('content','query','--uri','content://media/external/images/media','--projection','_id:_display_name'); m=re.findall(r'_id=(\d+), _display_name=corte',q); print('foto',m)
     subprocess.run(['adb','logcat','-c'])
-    # Como otra app: el permiso lo presta el usuario shell. Android no deja que lo preste root.
-    print(dep(f"adb shell \"su 2000 am start -a android.intent.action.SEND -t image/jpeg --grant-read-uri-permission --eu android.intent.extra.STREAM content://media/external/images/media/{m[-1]} -n {A}\"")[-200:]); time.sleep(1.2); foto(pre+'-01-compartir'); time.sleep(4)
-    print(textos(desde=0,ancho=80)[:14]); print(dep("adb logcat -d | grep -iE 'grant|compartir|SharedFiles|UriPerm' | tail -8")[-900:])
+    # Una app de verdad copia lo compartido al ClipData y así presta el permiso; am no lo hace, y por eso va también en -d.
+    print(dep(f"adb shell \"su 2000 am start -a android.intent.action.SEND -d content://media/external/images/media/{m[-1]} -t image/jpeg --grant-read-uri-permission --eu android.intent.extra.STREAM content://media/external/images/media/{m[-1]} -n {A}\"")[-200:]); time.sleep(1.2); foto(pre+'-01-compartir'); time.sleep(4)
+    print(textos(desde=0,ancho=80)[:14]); print(dep("adb logcat -d | grep -iE 'Permission Denial|SecurityExc|compartir' | tail -4 | cut -c1-260")[-900:])
 for L,nom,fs in (('es','Español','1.0'),('en','English','1.0'),('pt','Português','1.0'),('es','Español','1.6')):
     pre=L if fs=='1.0' else 'grande'; print('==',pre)
     if fs=='1.0' and L!='es': idioma(nom)
@@ -244,4 +244,4 @@ for L,nom,fs in (('es','Español','1.0'),('en','English','1.0'),('pt','Portuguê
 sh('settings','put','system','font_scale','1.0'); errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c19-comp')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c20-comp')" 2>&1 | tail -3
