@@ -1,4 +1,4 @@
-# c10-recibe
+# c11-recibe
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -197,13 +197,12 @@ o=json.loads(IND); print(o['version'],[(f['name'],f['size']) for f in o['files']
 print(baja(o['app']['name'],'/tmp/mm/'+o['app']['name'])); print(R("sha256sum /tmp/mm/*.apk; adb shell 'sha256sum $(pm path team.nido.app | cut -d: -f2)'",200))
 chicos=[f for f in o['files'] if f['size']<200e6]
 for f in chicos: print(f['name'],baja(f['name'],'/tmp/mm/'+f['name']))
-print(R('ls -la /tmp/mm | tail -20'))
 foto('61-enviado')
 
 vuelve()
 # Ahora este teléfono recibe: se le quitan dos cosas pequeñas y se las da un «otro NIDO» en la máquina.
 D=R("adb shell 'find /data/data/team.nido.app/files -size +200k -type f' | head -60"); print(D)
-quita=[f for f in sorted(chicos,key=lambda f:f['size'])][:3]
+quita=[f for f in chicos if f['name'].startswith('embedding')]
 sh('am','force-stop','team.nido.app')
 for f in quita:
     for r in D.split():
@@ -219,8 +218,8 @@ F=[x for x in dump() if x['cls']=='EditText']
 if F: pulsa(*centro(F[0]['b']),e=1.5)
 sh('input','text','10.0.2.2'); time.sleep(1); foto('64-direccion'); sh('input','keyevent','111'); time.sleep(1)
 toca('Buscar',True,espera=6); foto('65-lista'); print(textos(desde=0,hasta=1560)[:30])
-toca('Recibir ',True,espera=2); foto('66-recibiendo'); time.sleep(25); foto('67-listo'); print(textos(desde=0,hasta=1560)[:30])
+toca('Recibir ',True,espera=2); foto('66-recibiendo'); time.sleep(45); foto('67-listo'); print(textos(desde=0,hasta=1560)[:30])
 errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c10-recibe')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c11-recibe')" 2>&1 | tail -3
