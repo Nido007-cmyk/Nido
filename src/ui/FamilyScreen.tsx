@@ -15,7 +15,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatDay } from "../agent/loop/toolRouter";
 import { deleteReminder, saveReminderWithStatus } from "../agent/memory/memoryStore";
 import {
@@ -88,7 +87,6 @@ export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
   const kit = useKit();
   const { t, i18n } = useTranslation();
   const lang = displayLang(i18n.language);
-  const insets = useSafeAreaInsets();
   const [view, setView] = useState<View_>("home");
   const [family, setFamily] = useState<Family | null>(null);
   const [broken, setBroken] = useState(false);
@@ -189,10 +187,10 @@ export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
   };
 
   return (
-    <View style={[styles.flex, { backgroundColor: kit.c.bgPage, paddingTop: insets.top }]} testID="family-screen">
+    <View style={[styles.flex, { backgroundColor: kit.c.bgPage }]} testID="family-screen">
       <TopBar title={t(view === "home" ? "family.title" : `family.${view}.title`)} onBack={back} />
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
-        <ScrollView key={view} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space[8] }]} keyboardShouldPersistTaps="handled">
+        <ScrollView key={view} contentContainerStyle={[styles.content, { paddingBottom: space[8] }]} keyboardShouldPersistTaps="handled">
           {broken ? <Banner tone="danger" message={t("family.unreadable")} testID="family-broken" /> : family ? body(family) : null}
         </ScrollView>
       </KeyboardAvoidingView>
