@@ -67,6 +67,14 @@ const POINT: Record<TalkLang, RegExp> = {
 const ZERO: Record<TalkLang, string> = { es: "cero", en: "zero|oh", pt: "zero" };
 const AT: Record<TalkLang, string> = { es: "[Aa] las?", en: "[Aa]t", pt: "[ÀàAa]s" };
 
+const ORDINALS = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split(" ");
+/** «March fourteenth», «June twenty-first»: el día, en cifra, solo detrás de un mes («they may first call» no lo es). */
+const DAY = new RegExp(`\\b(january|february|march|april|(?<=\\b(?:on|by|until|before|after|since|and|for) )may|june|july|august|september|october|november|december) (?:(twenty|thirty|20|30)[ -])?(${ORDINALS.join("|")}|thirtieth)\\b`, "gi");
+const dayOf = (_: string, month: string, tens: string | undefined, nth: string): string => {
+  const n = nth.toLowerCase() === "thirtieth" ? 30 : ORDINALS.indexOf(nth.toLowerCase()) + 1;
+  return `${month} ${n + (!tens ? 0 : /^(?:30|thirty)$/i.test(tens) ? 30 : 20)}`;
+};
+
 /**
  * Lo que se dice en varias palabras y es una sola cifra: «dos punto cinco», «cero
  * uno cuatro ocho», «a las tres treinta». Hay oídos que lo escriben todo con letras.
@@ -79,6 +87,7 @@ function joinFigures(text: string, lang: TalkLang): string {
     before = out;
     out = out.replace(zero, "0");
   }
+  if (lang === "en") out = out.replace(DAY, dayOf).replace(/\b(1[1-9]) hundred(?:(?: and)? (\d{1,2}))?\b/gi, (_, c: string, r?: string) => String(Number(c) * 100 + Number(r ?? 0)));
   return out
     .replace(/(?<![\d.,:]|(?<!\d)\d )\d(?: \d){3,}(?!\d)/g, (m) => m.replace(/ /g, ""))
     .replace(POINT[lang], lang === "pt" ? "$1,$2" : "$1.$2")
