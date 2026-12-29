@@ -139,6 +139,9 @@ export const GLOSSARY: readonly Term[] = [
   term("horas extra|horas extras", "overtime", "horas extras"),
   term("reembolso", "refund", "reembolso"),
   term("factura|facturas", "=bill|invoice|the bill|my bill", "fatura|nota fiscal"),
+  // Días
+  term("pasado mañana", "the day after tomorrow|day after tomorrow", "depois de amanhã"),
+  term("anteayer|antier|antes de ayer", "the day before yesterday|day before yesterday", "anteontem|antes de ontem"),
   // Palabras que engañan
   term("oficina|oficinas", "office|offices", "escritório|escritórios"),
   term("taller mecánico|taller", "repair shop|auto shop", "oficina mecânica|oficina"),
