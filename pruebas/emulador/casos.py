@@ -299,7 +299,7 @@ def baja(q, parte=False, veces=12, id=False):
 def baja_toca(q, parte=False, espera=2):
     x = baja(q, parte); x and pulsa(*centro(x['b']), e=espera); print('   toco', q[:40], bool(x)); return x
 def grupo(k):
-    pestana('settings'); arriba(6); baja_toca(T('settingsGroups.' + k), espera=1.5)
+    pestana('settings'); arriba(6); baja_toca(T({'backup': 'backup.screenTitle', 'appearance': 'modelSetupScreen.sections.language'}.get(k, 'settingsGroups.' + k)), espera=2)
 def respaldo():
     print('== respaldo y vuelta'); B = lambda k: T('backup.' + k)
     nuevo(); di(Q['nota'], n=3); si(calla=True)
@@ -318,7 +318,7 @@ def varios():
     print('== cerrar a la fuerza y volver'); mata(); abre(); entra(); quita_avisos(); di(Q['basico'][0], n=4); foto('tras-cerrar')
     print('== letra al doble y oscuro'); sh('cmd', 'uimode', 'night', 'yes'); sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(4); abre(); entra(); quita_avisos()
     for t in ('chat', 'emergency', 'library', 'nido', 'settings'): pestana(t); arriba(2); foto('doble-' + t); revisa(dump(), 'doble-' + t)
-    for k in ('paper', 'talk', 'family', 'handoff', 'memory', 'map'):
+    for k in [k for k in ('paper', 'talk', 'family', 'handoff', 'memory', 'map') if k in I[LANG]['chatScreen']['drawerItems']]:
         if cajon(T('chatScreen.drawerItems.' + k)): foto('doble-' + k); revisa(dump(), 'doble-' + k); atras(); atras(.8) if not hay(T('tabs.library')) else None
     sh('settings', 'put', 'system', 'font_scale', '1.0'); sh('cmd', 'uimode', 'night', 'no'); time.sleep(3)
 def idioma(a='pt'):
