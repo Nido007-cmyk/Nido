@@ -82,8 +82,7 @@ describe("VEL-5 acto 3: la cuantización declarada por entrada (el dato de la op
       // opción de NPU ni declaran cuantización de pesos de texto.
       // La voz Kokoro (modelo ONNX y voces) no es GGUF ni pasa por la NPU.
       // 0.1.150: los packs de mapa (MBTiles) tampoco son GGUF.
-      // 2026-12-29: los complementos de la mascota (un JSON de imágenes) tampoco.
-      if (m.kind === "corpus" || m.kind === "speech" || m.kind === "projector" || m.kind === "tts" || m.kind === "voice" || m.kind === "map" || m.kind === "mascot") {
+      if (m.kind === "corpus" || m.kind === "speech" || m.kind === "projector" || m.kind === "tts" || m.kind === "voice" || m.kind === "map") {
         expect(m.quant, m.id).toBeUndefined();
       } else {
         expect(m.quant, m.id).toBeDefined();
