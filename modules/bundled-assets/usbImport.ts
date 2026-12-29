@@ -7,6 +7,8 @@
 import { requireOptionalNativeModule, type EventSubscription } from "expo-modules-core";
 
 interface UsbImportNative {
+  /** Dónde está la carpeta; null en un Android que no la tiene. Un build anterior no lo trae. */
+  uri?(): Promise<string | null>;
   list(): Promise<Array<{ name: string; size: number }>>;
   read(name: string): Promise<string | null>;
   write(name: string, text: string): Promise<boolean>;

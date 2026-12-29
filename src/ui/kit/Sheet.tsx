@@ -13,6 +13,7 @@ import React from "react";
 import { Modal, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "../components/Pressable";
 import { useTranslation } from "react-i18next";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { IconButton } from "./IconButton";
 import { radius, scrim, space, useKit } from "./theme";
 import { useReducedMotion } from "./useReducedMotion";
@@ -31,9 +32,12 @@ export function Sheet({ visible, title, onDismiss, children, testID }: SheetProp
   const { t } = useTranslation();
   const reduced = useReducedMotion();
   const keyboard = useKeyboardHeight();
+  // La hoja llega hasta el borde de abajo, y el alto del teclado no cuenta la
+  // barra de gestos: sin sumarla, tapaba la mitad del botón (tablet emulada).
+  const bar = React.useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   return (
     <Modal visible={visible} transparent animationType={reduced ? "none" : "slide"} onRequestClose={onDismiss} statusBarTranslucent>
-      <View style={[styles.root, { paddingBottom: keyboard }]} testID={testID ? `${testID}-root` : undefined}>
+      <View style={[styles.root, { paddingBottom: keyboard > 0 ? keyboard + bar : 0 }]} testID={testID ? `${testID}-root` : undefined}>
         <Pressable
           style={[StyleSheet.absoluteFill, { backgroundColor: scrim(kit.dark) }]}
           onPress={onDismiss}

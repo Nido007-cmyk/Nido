@@ -26,7 +26,7 @@ import kotlinx.coroutines.cancel
  * src/models/usbImport.ts, con el catálogo firmado.
  *
  * Nada de esto usa la red. Antes de Android 11 otra app con permiso de
- * almacenamiento podía escribir en esa carpeta: ahí está apagado.
+ * almacenamiento podía escribir en esa carpeta: ahí se usa una privada.
  */
 class UsbImportModule : Module() {
   private val context: Context
@@ -42,14 +42,25 @@ class UsbImportModule : Module() {
   private val folderExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "nido-usb-folder") }
   private val folderScope = CoroutineScope(SupervisorJob() + folderExecutor.asCoroutineDispatcher())
 
-  private fun folder(): File? =
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) null else context.getExternalFilesDir(null)?.let { File(it, "usb-import") }
+  /**
+   * Antes de Android 11 la carpeta es una privada de NIDO: la computadora no llega
+   * a ella (igual que antes), y sirve para lo que pasa otro teléfono
+   * (nido-p2p/HandoffModule.kt). java.nio.file existe desde Android 8.
+   */
+  private fun folder(): File? = when {
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> null
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.R -> File(context.filesDir, "usb-import")
+    else -> context.getExternalFilesDir(null)?.let { File(it, "usb-import") }
+  }
 
   private fun requireFolder(): File = folder() ?: throw IllegalStateException("no USB folder")
 
   override fun definition() = ModuleDefinition {
     Name("NidoUsbImport")
     Events("onBytes")
+
+    /** Dónde está, o null si este Android no la tiene. */
+    AsyncFunction("uri") { folder()?.let { android.net.Uri.fromFile(it).toString() } }.runOnQueue(folderScope)
 
     /** Los ficheros que hay, con su tamaño. Vacío si no hay carpeta. Sin enlaces (DN-4). */
     AsyncFunction("list") {

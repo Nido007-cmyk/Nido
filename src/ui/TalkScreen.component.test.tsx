@@ -39,7 +39,7 @@ jest.mock("./theme/ThemeContext", () => {
   const { daylightTheme } = jest.requireActual("./theme/colors") as typeof import("./theme/colors");
   return { useTheme: () => ({ themeId: "daylight", fontScale: "standard", colors: daylightTheme }) };
 });
-jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock("react-native-safe-area-context", () => ({ SafeAreaInsetsContext: jest.requireActual<typeof import("react")>("react").createContext(null), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 import { TalkScreen } from "./TalkScreen";
 
@@ -224,15 +224,16 @@ describe("conversar sin tocar", () => {
   };
   const start = () => act(async () => void fireEvent.press(screen.getByTestId("talk-converse")));
 
-  it("cada frase va a la otra persona según la lengua oída, y para si nadie habla dos veces", async () => {
+  it("cada frase va a la otra persona según la lengua oída, y si nadie habla un minuto para y lo dice", async () => {
     heard([["es", "Mi hermana llega al mediodía."], ["en", "I will wait for her here."]]);
     mockGenerate.mockResolvedValueOnce("My sister arrives at noon.").mockResolvedValueOnce("Mi hermana llega al mediodía.").mockResolvedValueOnce("La voy a esperar aquí.");
     await show();
     await start();
     expect(mockHear.mock.calls[0]![1]).toMatchObject({ among: ["es", "en"], keepOpen: true, handsFree: true });
     expect(mockSay.mock.calls.map((c) => [c[0], c[2]!.language])).toEqual([["My sister arrives at noon.", "en"], ["La voy a esperar aquí.", "es"]]);
-    expect(mockHear).toHaveBeenCalledTimes(4);
+    expect(mockHear).toHaveBeenCalledTimes(8);
     expect(screen.getByText("es:translate.converse")).toBeTruthy();
+    expect(screen.getAllByText("es:translate.hear.nobody").length).toBeGreaterThan(0);
   });
 
   it("no escucha mientras habla: el turno siguiente espera a que acabe la voz", async () => {

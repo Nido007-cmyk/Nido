@@ -95,6 +95,7 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       { id: "research", routes: ["knowledge", "knowledge"] },
       { id: "documents", routes: ["knowledge"] },
       { id: "scanned", routes: ["knowledge"] },
+      { id: "paper" },
       { id: "multilingual" },
       // L-1 (S-4, decisión 7): analyze_table se declara con su paso.
       { id: "linksFiles", tools: ["open_app", "read_picked_file", "analyze_table"], routes: ["tool:openLink", "tool:pickFile"] },
@@ -119,6 +120,10 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       // L-1 (S-4, decisión 16): compartir un pack con un
       // contacto. Sin tools: es función de superficie.
       { id: "packShare" },
+      // «NIDO de mano en mano»: pantalla propia, desde el menú y al instalar.
+      { id: "handoff" },
+      // «Los míos»: pantalla propia, desde el menú y desde Emergencia.
+      { id: "family" },
       { id: "outside" },
       { id: "talk" },
       { id: "voice" },

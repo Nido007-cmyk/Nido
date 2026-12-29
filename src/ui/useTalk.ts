@@ -52,8 +52,8 @@ export type HearProblem = { side: Side | "both"; key: string; settings?: boolean
 
 /** En una charla se contesta deprisa: algo menos que en el dictado, sin cortar a quien respira. */
 export const TALK_SILENCE_MS = 900;
-/** «Conversar» se para solo si nadie habla dos veces seguidas. */
-const QUIET_ROUNDS = 2;
+/** «Conversar» aguanta como un minuto de silencio, que en una consulta es normal, y lo dice al pararse. */
+const QUIET_ROUNDS = 6;
 /** Lo de antes que se le cuenta a quien traduce. */
 const REMEMBERED = 3;
 
@@ -342,6 +342,7 @@ export function useTalk({ langs, ensureModel }: { langs: Record<Side, TalkLang>;
         break;
       }
     }
+    if (alive.current && chatting.current && quiet >= QUIET_ROUNDS) setProblem({ side: "both", key: "nobody" });
     chatting.current = false;
     if (alive.current) setConversing(false);
   }, [busy, hear, add, endConversation]);

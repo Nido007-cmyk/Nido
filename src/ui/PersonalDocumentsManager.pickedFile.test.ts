@@ -18,7 +18,7 @@ const block = (start: string, end: string) => src.slice(src.indexOf(start), src.
 
 describe("documentos personales: copias del selector", () => {
   it("la importación normal las borra en su finally, salvo las guardadas para reintentar", () => {
-    const b = block("const handleImport = useCallback", "const handleImportAnyway");
+    const b = block("const importFiles = useCallback", "const handleImport = useCallback");
     expect(b).toMatch(/finally \{[\s\S]*if \(!keepForRetry\) void discardPickedFiles\(files\.map/);
     expect(b).toMatch(/keepForRetry = true;\s*setForceRetryById/);
   });

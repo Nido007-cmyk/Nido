@@ -73,6 +73,7 @@ Internet request at all.
 | Surface | Route | Trigger |
 |---|---|---|
 | NIDO-to-NIDO relay | Bluetooth RFCOMM (`NidoP2PManager.kt`) or Wi-Fi on the same subnet: TCP + mDNS (`NidoLanManager.kt`), which accepts connections only from private addresses on the local network | The person's pairing and messaging gestures. End-to-end encrypted; nothing transits the Internet |
+| NIDO hand to hand | A small HTTP server (`HandoffCore.kt`) on a Wi-Fi without internet that the phone itself creates (`HandoffModule.kt`), or on the Wi-Fi both phones share. It listens only on that local address and serves a fixed list by exact name: a page, the app and the installed catalog files | The person's tap on "Create the Wi-Fi", and off when the screen closes. The receiver connects only to private addresses, uses the name from the other phone's list and takes size and SHA-256 from its own signed catalog. Not encrypted inside that Wi-Fi: everything it carries is public |
 
 ## The visible log
 
