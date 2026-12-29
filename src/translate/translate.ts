@@ -142,15 +142,28 @@ export function translatorMessages(text: string, from: TalkLang, to: TalkLang): 
  */
 export type TranslatorStyle = "chat" | "translator";
 
-export function dedicatedMessages(text: string, to: TalkLang): TranslatorMessage[] {
+/** Lo que ayuda a traducir una frase y no es la frase. */
+export interface TranslatorHints {
+  /** Lo último que se habló, en la lengua de quien habla ahora: dice de quién y de qué se trata. */
+  before?: readonly { by: "me" | "you"; text: string }[];
+  /** Palabras del glosario que salen en lo dicho (glossary.ts). */
+  terms?: readonly { said: string; wanted: string }[];
+}
+
+export function dedicatedMessages(text: string, to: TalkLang, hints: TranslatorHints = {}): TranslatorMessage[] {
+  const before = hints.before ?? [];
+  const terms = hints.terms ?? [];
   return [
     {
       role: "user",
-      content:
+      content: [
         'Two people are talking face to face. "I" is the person speaking and "you" (usted, tú, você) is the person listening. ' +
-        'When "su", "seu" or "sua" could belong to anyone, it belongs to the person listening: "your".\n' +
-        `Based on the information above, translate the following text into ${NAME[to]}. ` +
-        `Do not translate the information above and do not add any explanation:\n${text}`,
+          'When "su", "seu" or "sua" could belong to anyone, it belongs to the person listening: "your".',
+        ...(before.length > 0 ? ["What was said just before:", ...before.map((x) => `${x.by === "me" ? "The person speaking" : "The person listening"}: ${x.text}`)] : []),
+        ...(terms.length > 0 ? ["Reference the following translations:", ...terms.map((x) => `${x.said} translates to ${x.wanted}`)] : []),
+        `Based on the information above, translate the following text into ${NAME[to]}. Do not translate the information above and do not add any explanation:`,
+        text,
+      ].join("\n"),
     },
   ];
 }
