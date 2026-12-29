@@ -19,48 +19,68 @@ PI = math.pi
 
 
 # ---------- sombreros ----------
+# Los tres asientan en la cabeza como los demás (el explorador apoya el ala hacia z 2.0): la cabeza
+# entra en la copa, y ninguno queda posado encima. La copa de cada uno, para el brote, sale de su forma.
+
+
+def _copa(punto, grados, giro, pivote=(0, 0.10, 2.0)):
+    """Dónde queda un punto del sombrero después de ladearlo, igual que hace W.ladea."""
+    from mathutils import Matrix
+    pv = Vector(pivote)
+    T = Matrix.Translation(pv) @ Matrix.Rotation(math.radians(giro), 4, "Y") @ Matrix.Rotation(math.radians(grados), 4, "X") @ Matrix.Translation(-pv)
+    return tuple(round(c, 3) for c in (T @ Vector(punto)))
+
+
+BOINA_LADO = (-8, 14)
 
 
 def boina(color="#b8504a"):
-    """Boina de fieltro, caída hacia un lado. Deja ver las cejas y el brote."""
+    """Boina de fieltro calada en la cabeza y caída hacia un lado. Deja ver las cejas."""
     m = R.tela("boina", color, bump=0.12, scale=11)
-    per = [(0.0, 2.600), (0.42, 2.590), (0.80, 2.535), (1.00, 2.440), (1.035, 2.375), (0.955, 2.310), (0.800, 2.265), (0.735, 2.230), (0.700, 2.215), (0.0, 2.250)]
-    parts = [W.torno("boina", per, m), W.cinta(R.tela("boina-r", P.shade(color, 0.82), bump=0.2), 0.735, 2.225, 0.705, 2.255, 0.016)]
-    rabito = P.yarn([Vector((0.02, 0.10, z)) for z in (2.585, 2.625, 2.655)], 0.026, m, plies=1, seg=12, step=0.01, taper=0.4)
-    return W.ladea([*parts, rabito], -9, 13), [(color, 0.020)]
+    per = [(0.0, 2.600), (0.50, 2.595), (0.88, 2.530), (1.10, 2.400), (1.150, 2.300), (1.085, 2.200), (0.965, 2.120), (0.920, 2.080), (0.905, 2.040), (0.0, 2.100)]
+    parts = [W.torno("boina", per, m), W.cinta(R.tela("boina-r", P.shade(color, 0.82), bump=0.2), 0.903, 2.035, 0.912, 2.088, 0.016)]
+    rabito = P.yarn([Vector((0.02, 0.10, z)) for z in (2.590, 2.630, 2.660)], 0.026, m, plies=1, seg=12, step=0.01, taper=0.4)
+    return W.ladea([*parts, rabito], *BOINA_LADO), [(color, 0.020)]
+
+
+CHISTERA_LADO = (-10, -7)
 
 
 def chistera(color="#3b3f4a", banda="#c7953f"):
-    """Sombrero de copa pequeño, que no tapa el brote."""
+    """Sombrero de copa encajado en la cabeza; el brote asoma por arriba."""
     m, b = R.tela("chistera", color, bump=0.08, scale=12), R.tela("chistera-b", banda, bump=0.10)
-    per = [(0.0, 2.600), (0.40, 2.600), (0.43, 2.585), (0.43, 2.300), (0.46, 2.285), (0.86, 2.270), (0.90, 2.255), (0.86, 2.240), (0.46, 2.245), (0.0, 2.250)]
-    parts = [W.torno("chistera", per, m), W.cinta(b, 0.432, 2.300, 0.432, 2.385, 0.018)]
-    return W.ladea(parts, -8, -9, pivote=(0, 0.10, 2.25)), []
+    per = [(0.0, 2.800), (0.80, 2.800), (0.862, 2.790), (0.875, 2.760), (0.860, 2.450), (0.848, 2.120), (0.862, 2.078), (1.10, 2.062), (1.235, 2.078), (1.262, 2.058), (1.222, 2.036), (1.05, 2.030), (0.86, 2.040), (0.0, 2.100)]
+    parts = [W.torno("chistera", per, m), W.cinta(b, 0.855, 2.095, 0.852, 2.205, 0.018)]
+    return W.ladea(parts, *CHISTERA_LADO), []
+
+
+CORONA_LADO = (-4, 4)
 
 
 def corona(petalo="#f3b8c6", otro="#f6e4a0", hoja="#7f9a5a"):
-    """Corona de flores alrededor de la cabeza: la copa queda al aire y el brote, en su sitio."""
+    """Corona de flores ceñida alrededor de la cabeza, por encima de la frente."""
     pet = [R.tela("corona-p1", petalo, bump=0.05), R.tela("corona-p2", otro, bump=0.05), R.tela("corona-p3", "#fbf6ec", bump=0.05)]
     centro, verde = R.tela("corona-c", "#e2a43c", bump=0.3, scale=24), R.tela("corona-h", hoja, bump=0.05)
     parts = []
-    n = 9
+    n = 10
+    r, z = 0.925, 2.020
+    # Un aro de rama que asienta en la cabeza: las flores van cosidas a él, no sueltas.
+    parts.append(M.torus("corona-aro", (0, 0, z - 0.015), r - 0.015, 0.022, verde, rot=(0, 0, 0)))
     for i in range(n):
         a = 2 * PI * i / n + 0.15
-        r, z = 0.66, 2.275
         c = Vector((r * math.cos(a), r * math.sin(a), z))
-        normal = Vector((math.cos(a), math.sin(a), 0.55)).normalized()
+        normal = Vector((math.cos(a), math.sin(a), 0.35)).normalized()
         mat = pet[i % 3]
+        u = normal.cross(Vector((0, 0, 1))).normalized()
+        v = normal.cross(u).normalized()
         for k in range(5):
             b = 2 * PI * k / 5 + i
-            # Los pétalos, en el plano que mira hacia fuera de la cabeza.
-            u = normal.cross(Vector((0, 0, 1))).normalized()
-            v = normal.cross(u).normalized()
-            p = c + (u * math.cos(b) + v * math.sin(b)) * 0.080 + normal * 0.01
-            parts.append(M.blob(f"corona-p{i}-{k}", p, (0.066, 0.066, 0.022), mat, wob=0.02, rot=normal.to_track_quat("Z", "Y").to_euler()))
-        parts.append(M.blob(f"corona-c{i}", c + normal * 0.03, (0.040, 0.040, 0.026), centro, wob=0, rot=normal.to_track_quat("Z", "Y").to_euler()))
+            p = c + (u * math.cos(b) + v * math.sin(b)) * 0.110 + normal * 0.035
+            parts.append(M.blob(f"corona-p{i}-{k}", p, (0.092, 0.092, 0.026), mat, wob=0.02, rot=normal.to_track_quat("Z", "Y").to_euler()))
+        parts.append(M.blob(f"corona-c{i}", c + normal * 0.060, (0.052, 0.052, 0.030), centro, wob=0, rot=normal.to_track_quat("Z", "Y").to_euler()))
         h = Vector((r * math.cos(a + PI / n), r * math.sin(a + PI / n), z - 0.02))
-        parts.append(M.blob(f"corona-h{i}", h, (0.075, 0.030, 0.014), verde, wob=0.01, rot=(0.4, 0, a + PI / 2)))
-    return W.ladea(parts, -10, 4, pivote=(0, 0.10, 2.25)), []
+        parts.append(M.blob(f"corona-h{i}", h, (0.100, 0.040, 0.016), verde, wob=0.01, rot=(0.4, 0, a + PI / 2)))
+    return W.ladea(parts, *CORONA_LADO), []
 
 
 # ---------- para la mano ----------
@@ -130,7 +150,7 @@ def paraguas():
 
 
 SOMBREROS = {"boina": boina, "chistera": chistera, "corona": corona}
-COPAS = {"boina": (0.10, 0.08, 2.56), "chistera": (-0.02, 0.06, 2.57), "corona": W.COPA["ninguno"]}
+COPAS = {"boina": _copa((0.0, 0.10, 2.58), *BOINA_LADO), "chistera": _copa((0.0, 0.10, 2.80), *CHISTERA_LADO), "corona": W.COPA["ninguno"]}
 EN_MANO = {
     "girasol": (girasol, dict(sube=0.02, delante=0.12, k=1.2)),
     "helado": (helado, dict(sube=0.08, delante=0.15, k=1.6)),
