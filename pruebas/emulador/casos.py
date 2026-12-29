@@ -48,8 +48,8 @@ def medios():
 def uri(nombre):
     m = re.search(r'_id=(\d+), _display_name=' + nombre, sh('content', 'query', '--uri', 'content://media/external/images/media', '--projection', '_id:_display_name'))
     return 'content://media/external/images/media/' + m[1] if m else None
-def manda(*a):
-    r = subprocess.run(['adb', 'shell', 'am start ' + ' '.join(a)], capture_output=True, text=True); time.sleep(3); entra(); return (r.stdout + r.stderr).strip().replace('\n', ' | ')[:300]
+def manda(*a, puerta=True):
+    r = subprocess.run(['adb', 'shell', 'am start ' + ' '.join(a)], capture_output=True, text=True); time.sleep(3); puerta and entra(); return (r.stdout + r.stderr).strip().replace('\n', ' | ')[:300]
 def comparte(nombre, tipo='image/jpeg'):
     u = uri(nombre)
     if not u: print('  (sin foto ' + nombre + ')'); return False
@@ -188,10 +188,10 @@ def amano():
     any(toca(q, calla=True, espera=3) for q in ('Add to home screen', 'Add automatically', 'Añadir a la pantalla de inicio', 'Agregar a pantalla principal', 'Adicionar à tela inicial', 'Add', 'ADD'))
     sh('input', 'keyevent', '3'); time.sleep(3); foto('inicio'); ve(80)
     for q in ('voice', 'paper', 'emergency', 'new_chat', 'p2p'):
-        print(q, manda(f'-n {A} --es nido_action {q}')[:80]); time.sleep(4); foto('puerta-' + q); ve(50); atras(1); abre(2)
+        print(q, manda(f'-n {A} --es nido_action {q}', puerta=q != 'emergency')[:80]); time.sleep(4); foto('puerta-' + q); ve(50); atras(1); abre(2)
     print(sh('cmd', 'role', 'add-role-holder', 'android.app.role.ASSISTANT', P)[-100:], 'asistente:', sh('cmd', 'role', 'get-role-holders', 'android.app.role.ASSISTANT'))
     sh('input', 'keyevent', '3'); time.sleep(2); sh('input', 'keyevent', '219'); time.sleep(6); foto('asistente'); ve(60)
-    tocaid('hands-free-end', calla=True); mata(); manda(f'-n {A} --es nido_action emergency'); time.sleep(9); foto('sos-en-frio'); ve(80); abre()
+    tocaid('hands-free-end', calla=True); mata(); manda(f'-n {A} --es nido_action emergency', puerta=False); time.sleep(9); foto('sos-en-frio'); ve(80); abre()
 def medida():
     print('== medida rápida'); cajon(T('chatScreen.drawerItems.telemetry')) ; foto('mediciones'); ve(); revisa(dump(), 'mediciones')
 
