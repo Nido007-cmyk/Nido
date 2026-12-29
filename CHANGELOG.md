@@ -77,6 +77,37 @@ All notable changes to NIDO are recorded here. Versions follow
 - It is in the menu and under Emergency, in Spanish, English and
   Portuguese. All of it is kept encrypted on the phone and goes in your
   backup.
+### Found by walking through the app on emulated phones
+
+- **What another app shares is not lost behind the lock.** With NIDO
+  already open, a shared file or a shortcut waits until you come back in.
+  "Ideas to ask" no longer covers it.
+- **"New chat" from the app icon opens a new chat.** With NIDO closed, it
+  could end up showing your last conversation.
+- **Emergency stays open when the phone unlocks.** If you opened it from
+  the lock screen, NIDO switched to the chat.
+- **NIDO messages reconnect on their own over Wi-Fi.** When a contact's
+  phone comes back, queued messages leave without tapping Connect. With
+  the chat open, "sent" now turns into "delivered". Someone you pair with
+  next to you is called right away, so the first message leaves too.
+- **The first tap works while you type.** In four screens it only closed
+  the keyboard.
+- **Appointments keep the time you typed.** "Schedule dentist Friday
+  10am", "agenda dentista viernes 16h" and "agende dentista sexta as 10"
+  were saved at 9:00.
+- **A question about the sky does not open a head injury guide.**
+- **"My moms name is Carmen" is remembered**, with any apostrophe or none.
+- **Android 7.0 can download the models.** That version does not know the
+  certificate GitHub now uses, so NIDO never got past its first steps.
+- **Portuguese dates read right**: "na sexta-feira, 1º de janeiro", not "em
+  sexta-feira, 1 de janeiro".
+- **A question is not taken for an order.** "What does the blue key open?",
+  "what time does the bank open?" or "how does water turn into ice?", asked in
+  Spanish or Portuguese, ended in "I couldn't tell which action to take". They
+  are now answered, with your documents in view.
+- **Explain this paper finds a deadline split over two lines** ("return it
+  before" / "January 8") and offers to remind you.
+
 ### Explain this paper
 
 - **A letter, a bill or a notice you don't understand: take a photo.**

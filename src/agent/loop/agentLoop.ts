@@ -60,7 +60,7 @@ import {
   type ToolAction,
   type ToolRouterDeps,
 } from "./toolRouter";
-import { classifyIntent } from "./intent";
+import { asksAbout, classifyIntent } from "./intent";
 import { matchCanned } from "./cannedResponses";
 import { recordInferenceEvent } from "../../inference/telemetry";
 import { isFactualQuestion } from "../../rag/grounding";
@@ -164,7 +164,8 @@ export function agentExitNeedsGroundingNet(
   if (result.toolUses.length > 0) return false;
   const routing = result.routing;
   if (!routing || routing.route !== "model") return false;
-  if (routing.fallback) return isFactualQuestion(query);
+  // Lo que pregunta por algo del mundo o de un documento nunca fue una orden.
+  if (routing.fallback) return isFactualQuestion(query) || asksAbout(query);
   if (memoryTurn) return false;
   return hasQuestionShape(query);
 }

@@ -206,3 +206,31 @@ describe("piezas", () => {
     expect(readPaper("Appointment January 12, 2027\nOffice hours 8:00 am to 5:00 pm", "en", new Date(2026, 11, 29)).dates[0]!.minutes).toBeNull();
   });
 });
+
+// Teléfono emulado, 2026-12-29: en una nota de la escuela, el papel cortaba la
+// línea justo antes de la fecha límite, y salía como «Fecha del papel» y sin
+// el botón de recordar.
+describe("una frase partida justo antes de la fecha", () => {
+  const roles = (text: string, lang: "es" | "en" | "pt" = "es") => read(text, lang).dates.map((d) => [d.role, d.days[0]?.d]);
+  it("«antes del» y, debajo, la fecha: es la fecha límite", () => {
+    const note = `ESCUELA PRIMARIA DEL SOL
+Tucson, 28 de diciembre de 2026
+Estimadas familias:
+El viernes 15 de enero habrá una excursión al museo.
+Cada niño debe llevar su almuerzo y $12.00 en efectivo.
+Por favor firme el permiso y devuélvalo antes del
+8 de enero.
+La salida es a las 8:30 a. m. y el regreso a las 2:00 p. m.
+Maestra R. Ortega, (520) 555-0133`;
+    expect(roles(note)).toEqual([["due", 8], ["issued", 28], ["other", 15]]);
+    expect(actionDates(read(note)).map((d) => d.days[0])).toEqual([day(2027, 1, 8)]);
+  });
+  it("también en inglés y portugués, y con la cita", () => {
+    expect(roles("SUNNY SCHOOL\nDecember 28, 2026\nPlease return the form before\nJanuary 8, 2027.", "en")).toContainEqual(["due", 8]);
+    expect(roles("ESCOLA DO SOL\n28 de dezembro de 2026\nDevolva a autorização até o dia\n8 de janeiro de 2027.", "pt")).toContainEqual(["due", 8]);
+    expect(roles("CLÍNICA\n28 de diciembre de 2026\nLe recordamos que tiene su cita el\n12 de enero de 2027.")).toContainEqual(["appointment", 12]);
+  });
+  it("una fecha sola bajo una frase acabada sigue siendo la del papel", () => {
+    expect(roles("CLÍNICA SANTA ROSA\nRecuerde que hay que pagar siempre antes del plazo.\n28 de diciembre de 2026\nHola")).toEqual([["issued", 28]]);
+  });
+});

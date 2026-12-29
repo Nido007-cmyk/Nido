@@ -25,6 +25,7 @@ import {
   reminderMissingText,
   reminderInvalidReason,
   extractWeeklyPlanAction,
+  INTERROGATIVE_START_RE,
 } from "./actionRouter";
 import { extractContactAction } from "./contactRouter";
 import { extractToolAction } from "./toolRouter";
@@ -127,13 +128,10 @@ const ACT_PATTERNS: RegExp[] = [
   /\bpon (una )?alarma/i,
   /av[ií]same/i,
   /guarda (una )?nota/i,
-  /anota/i,
   /toma (una )?nota/i,
   /lista (mis )?notas/i,
   /mu[eé]strame (mis )?notas/i,
   /lee la nota/i,
-  /abre (la app|el)?/i,
-  /\babrir\b/i,
   // R-06 (ronda física 0.1.68): los patrones de reloj y fecha casan SOLO la
   // pregunta desnuda («¿qué hora es?» ± coletillas corteses), anclada de
   // principio a fin. «¿A qué hora es la cita?» pregunta CUÁNDO es un evento,
@@ -165,10 +163,6 @@ const ACT_PATTERNS: RegExp[] = [
   // por un evento, no la hora del aparato.
   /^[¿¡]?\s*what time is it(?:\s+(?:right\s+)?now)?(?:[,\s]+please)?\s*[?!]?$/i,
   // Fase B: calculadora, conversiones, calendario, contactos, llamadas, archivos.
-  /\bcalcula\b/i,
-  /cu[áa]nto es/i,
-  /\bconvierte\b/i,
-  /\bagenda\b/i,
   /crea (un |una )?evento/i,
   /a[ñn]ade (un |una )?(evento|cita)/i,
   // TOOLS-AUDIT 2026-10-11: antes /qué tengo/ a secas mandaba "¿qué tengo
@@ -177,7 +171,6 @@ const ACT_PATTERNS: RegExp[] = [
   /qu[ée] tengo (?:hoy|ma[ñn]ana|pasado ma[ñn]ana|esta semana|este (?:fin|mes)|el (?:lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo|\d)|para (?:hoy|ma[ñn]ana|el)|agendado|pendiente|en (?:la|mi) agenda)/i,
   /cu[áa]ndo tengo/i,
   /mis (eventos|citas)/i,
-  /llama a\b/i,
   /ll[áa]mame/i,
   /m[áa]rcale/i,
   /env[íi]a(le)? (un )?(mensaje|sms)/i,
@@ -196,8 +189,6 @@ const ACT_PATTERNS: RegExp[] = [
   /el (tel[ée]fono|n[úu]mero) de (?!emergencias?\b|la polic[íi]a\b|los bomberos\b)/i,
   /lee (el |este |mi )?archivo/i,
   /analiza (el |este )?archivo/i,
-  /\bcalculate\b/i,
-  /\bconvert\b/i,
   /^\s*(please |can you |could you )?call\b/i,
   // Fase D: análisis de datos.
   /analiza (mis |los |estos )?datos/i,
@@ -221,7 +212,7 @@ const ACT_PATTERNS: RegExp[] = [
   /\bemparejar\b/i,
   /\bc[óo]digo qr\b/i,
   // Notas, recordatorios y alarmas.
-  /\b(qu[eé]|cu[aá]les) notas\b/i,
+  /\b(?:qu[eé]|cu[aá]les) notas(?:\s+(?:tengo|hay|tienes|guard\p{L}+|he|apunt\p{L}+|anot\p{L}+|son|de)(?![\p{L}])|\s*[?!.]*$)/iu,
   /\bapunta que\b/i,
   /\b(pon|ponme|crea|cr[eé]ame|agrega|programa)\b.{0,12}\b(recordatorio|alarma)\b/i,
   /\bdespi[eé]rtame\b/i,
@@ -252,7 +243,8 @@ const ACT_PATTERNS: RegExp[] = [
   /\bopen https?:/i,
   // R-06: ídem fecha en inglés — «what is the date of the concert» no casa.
   /^[¿¡]?\s*what(?:'s| is) (?:the date|today's date)(?:\s+today)?\s*[?!]?$/i,
-  /\bwhat(?:'s| is) \d/i,
+  // «what is 12*7», no «what is 5G» ni «what is 911 in Mexico».
+  /\bwhat(?:'s| is) \d[\d.,\s]*(?:[-+*/x×÷^%]|(?:times|plus|minus|divided|multiplied|over|percent|to the|squared|cubed)\b)/i,
   /\bpair(ing)? (with|code)\b/i,
   // Portugués.
   /\blembr[ae]-me\b/i,
@@ -262,9 +254,55 @@ const ACT_PATTERNS: RegExp[] = [
   /que horas s[aã]o(?:\s+agora)?(?:[,\s]+(?:por favor|faz favor))?\s*[?!]?$/i,
   /\b(envia|enviar|manda)\b.{0,30}\bmensagem\b/i,
   /\bguarda (uma )?nota\b/i,
+];
+
+/**
+ * Verbos que mandan («llama a Ana», «abre la cámara», «anota esto») pero
+ * que en una pregunta solo cuentan algo: «¿qué abre la llave azul?», «¿a
+ * qué hora abre el banco?», «¿cómo se convierte el agua en hielo?», «¿quién
+ * llama a la ambulancia?». Visto en el teléfono emulado (2026-12-29): esas
+ * preguntas entraban al loop de herramientas, donde no se ven los
+ * documentos, y salían con «No supe qué acción hacer». Aquí solo cuentan si
+ * la frase no pregunta (ver asksAbout).
+ */
+const ACT_UNLESS_ASKING: RegExp[] = [
+  /anota/i,
+  /\bcalcula\b/i,
+  /\bconvierte\b/i,
+  /\bagenda\b/i,
+  /llama a\b/i,
+  /\bcalculate\b/i,
+  /\bconvert\b/i,
+  /cu[áa]nto es/i,
   /\bquanto [eé]\s/i,
   /\bconverte\b/i,
+  // «Abre…» manda cuando va delante o lleva detrás algo que se abre en el
+  // teléfono. «Quiero abrir un restaurante» no es una orden.
+  /^[¿¡\s]*(?:(?:oye|ey|hola|nido|por favor|porfa|ei|y|e|entonces|ahora|agora)[,\s]+)*(?:me\s+)?(?:(?:puedes|podr[ií]as|pode|poderia|voc[eê] pode)\s+(?:me\s+)?abrir|abre(?:me)?|[aá]breme|abra(?:me)?)(?![\p{L}])/iu,
+  /\b(?:abre|abra|abrir)\s+(?:(?:el|la|los|las|un|una|mi|mis|o|a|os|as|um|uma|meu|minha|este|esta|ese|esa)\s+)?(?:app|apps|aplicaci[oó]n|aplicativo|enlace|link|p[aá]gina|web|archivo|arquivo|documento|mapa|c[aá]mara|c[aâ]mera|calendario|calend[aá]rio|ajustes|configura[cç][oõ]es|galer[ií]a|contactos|contatos|https?:)/i,
 ];
+
+/** Lo que hace de una pregunta una cuenta: una cifra o un número con letras. */
+const HAS_AMOUNT =
+  /\d|(?<![\p{L}])(?:mitad|metade|doble|dobro|triple|triplo|tercio|ter[cç]o|cuarto|quarto|ra[ií]z|por ?ciento|por ?cento|percent|half|double|square|cero|zero|d[oó]s|dois|duas|tr[eéê]s|cuatro|quatro|cinco|seis|siete|sete|ocho|oito|nueve|nove|diez|dez|once|onze|doce|doze|trece|treze|catorce|quince|quinze|veint\p{L}*|vinte|treinta|trinta|cuarenta|quarenta|cincuenta|cinquenta|sesenta|sessenta|setenta|ochenta|oitenta|noventa|cien(?:to)?|cem|cento|mil|two|three|four|five|six|seven|eight|nine|ten|twenty|hundred|thousand)(?![\p{L}])/iu;
+
+/** De la persona y de su teléfono: «¿qué agenda tengo hoy?» sí es para las herramientas. */
+const OWN_THINGS = /(?<![\p{L}])(?:mis?|tengo|my|i have|minhas?|meus?|tenho|nido)(?![\p{L}])/iu;
+
+/**
+ * La frase pregunta por algo del mundo o de un documento: empieza por una
+ * palabra de pregunta y no habla de cuentas ni de lo que la persona tiene en
+ * el teléfono.
+ */
+export function asksAbout(t: string): boolean {
+  const bare = t
+    .replace(/^[¿¡\s]+/, "")
+    .replace(/^(?:a|en|de|desde|hasta|por|para|con|em|at[eé]|o|at|in|on|e|y|and)\s+(?=qu[eé]|cu[aá]l|qui[eé]n|d[oó]nde|cu[aá]nt|qual|quem|onde|que|what|which)/i, "");
+  const asks =
+    INTERROGATIVE_START_RE.test(bare) ||
+    /^(?:cu[áa]nt[oa]s?|quant[oa]s?|es (?:malo|bueno|peligroso|seguro|normal|legal|necesario|cierto|verdad)|[ée] (?:ruim|bom|perigoso|seguro|normal|legal|necess[aá]rio|verdade))(?![\p{L}])/iu.test(bare);
+  return asks && !HAS_AMOUNT.test(bare) && !OWN_THINGS.test(bare);
+}
 
 /**
  * C5-2026-10-06: "recuérdame que [cláusula]" es petición de MEMORIA
@@ -333,6 +371,7 @@ export function classifyIntent(text: string, opts?: { fills?: boolean; peek?: bo
   // llamar» = acción, no memoria; «qué tengo el lunes» = agenda).
   if (extractTimerAction(t)) return "actuar";
   if (ACT_PATTERNS.some((re) => re.test(t))) return "actuar";
+  if (ACT_UNLESS_ASKING.some((re) => re.test(t)) && !asksAbout(t)) return "actuar";
   // Núcleo 3: veto quirúrgico en este único asiento — la pregunta
   // sobre un documento no entra por la puerta de memoria; el flujo
   // sigue y, sin extractor que la reclame, cae a conversar y a la
