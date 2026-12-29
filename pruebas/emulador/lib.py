@@ -164,7 +164,7 @@ def revisa(d, donde=''):
         if x['c'] and not x['t'].strip() and r - l > 8 and b - a > 8:
             dentro = [y['t'] for y in d if y['t'].strip() and y['b'][0] >= l and y['b'][1] >= a and y['b'][2] <= r and y['b'][3] <= b]
             if not dentro and (r - l) < W * .95: v.append(f"BOTÓN MUDO {x['cls']} {x['id']} {x['b']}")
-        if x['c'] and x['en'] and x['t'].strip() and a > 0 and b > a and b < H * .92 and ((b - a) < 40 * DP or (r - l) < 40 * DP): v.append(f"BOTÓN PEQUEÑO {round((r-l)/DP)}x{round((b-a)/DP)} dp: {x['t'][:50]}")
+        if x['c'] and x['en'] and x['cls'] not in ('EditText', 'Switch') and x['t'].strip() and a > 0 and b > a and b < H * .92 and ((b - a) < 40 * DP or (r - l) < 40 * DP): v.append(f"BOTÓN PEQUEÑO {round((r-l)/DP)}x{round((b-a)/DP)} dp: {x['t'][:50]}")
         if x['tx'].strip() and (l < -2 or r > W + 2) : v.append(f"FUERA DE LA PANTALLA: {x['t'][:60]} {x['b']}")
     for q in dict.fromkeys(v): print('  ⚠', donde, q)
 def recorre(nombre, maxi=9, ancho=240, fotos=True):

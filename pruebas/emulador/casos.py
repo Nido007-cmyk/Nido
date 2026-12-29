@@ -107,7 +107,7 @@ def traductor(frases=None, pares=1):
             toca(T('translate.names.' + {'es': 'en', 'en': 'es', 'pt': 'en'}[LANG]), espera=1.5); foto('lenguas'); tocaid('talk-lang-' + {'es': 'pt', 'en': 'pt', 'pt': 'es'}[LANG], espera=1.5); ve()
         for q in frases or FRASES[LANG]:
             if not tocaid('talk-type', espera=1.5): break
-            escribe(q, 'talk-draft'); sinteclado(); tocaid('talk-send', espera=1); t0 = time.time()
+            escribe(q, 'talk-draft'); tocaid('talk-send', espera=1, calla=True) or (foto('sin-enviar'), ve(80), sh('input', 'keyevent', '66'), tocaid('talk-send')); t0 = time.time()
             esperar(lambda: not hay('talk-stop', id=True), 240, 2); print(f'▶ {q}  [{time.time()-t0:.0f} s]\n    ', lee_traduccion())
         foto('traducido')
     tocaid('talk-all'); foto('historial'); ve(400); atras(1)
