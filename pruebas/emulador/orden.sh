@@ -1,4 +1,4 @@
-# mapas-d
+# mapas-e
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -194,11 +194,12 @@ vuelve(); cierra()
 for _ in range(3):
     if any('Chat'==x['t'] for x in dump()): break
     atras()
-# el chat, en Pinar del Río: tiene que proponer el mapa de Pinar, no el pequeño de Guane
-geo(22.417,-83.698); toca('Chat',calla=True); time.sleep(3); di('hospital mas cercano'); foto('chat-pinar')
-# teléfono con letra grande
-sh('wm','size','1080x2340'); sh('wm','density','420'); sh('settings','put','system','font_scale','1.5'); time.sleep(4); vuelve(); cierra(); time.sleep(2)
-geo(22.417,-83.698); mapa('es'); time.sleep(4); foto('tel-es-0'); print(todo()[:9]); desl(.75,.3); foto('tel-es-1')
+geo(22.417,-83.698); time.sleep(2); toca('Chat',calla=True); di('donde estoy'); time.sleep(3); geo(22.417,-83.698); di('hospital mas cercano'); foto('chat-pinar')
+for l in('en','pt'):
+    idioma(l); geo(22.417,-83.698); mapa(l); time.sleep(4); foto(f'tel-{l}-0'); print(todo()[:9]); 
+    C=[x for x in dump() if x['c'] and x['t'].startswith('Cuba,')]; print(C[:1])
+    if C: pulsa(*centro(C[0]['b']),e=2); foto(f'tel-{l}-1'); print(todo()[:12])
+    atras(); atras(.5) if not any('Chat'==x['t'] for x in dump()) else None
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mapas-d')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mapas-e')" 2>&1 | tail -3
