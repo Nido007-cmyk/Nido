@@ -65,6 +65,7 @@
       "embedding": "Embedding",
       "corpus": "Conhecimento",
       "speech": "Voz",
+      "translator": "Tradutor",
       "vision": "Visão",
       "projector": "Projetor",
       "tts": "Leitura",
