@@ -210,11 +210,25 @@ describe("primeros auxilios en inglés", () => {
   });
 });
 
+describe("las señales del infarto abren su guía, traiga lo que traiga la búsqueda", () => {
+  it.each([
+    "my left arm hurts and I feel nauseous",
+    "sweating a lot and my left arm hurts",
+    "pain in my left arm and I feel dizzy",
+  ])("«%s»", async (q) => {
+    const { answerFromGuide } = await import("./guideAnswerRun");
+    expect(guideTitleOf((await answerFromGuide(q, "en")).answer!.chunks[0].title)).toBe("Chest pain and heart attack");
+  });
+});
+
 describe("auditoría 2026-12-23 · un niño con una molestia sin guía, en los tres idiomas", () => {
   it.each([
     ["mi hijo tiene tos", "es", "AIEPI"],
     ["a minha filha está com tosse", "pt", "AIDPI"],
     ["my daughter has a rash", "en", "IMCI"],
+    ["mi peque de 8 meses tiene tos", "es", "AIEPI"],
+    ["my 8 month old has a cough", "en", "IMCI"],
+    ["minha pequena de dois meses está com tosse", "pt", "AIDPI"],
   ] as const)("«%s»: signos primero, la cita al final", async (q, lang, signs) => {
     const { answerFromGuide } = await import("./guideAnswerRun");
     const a = (await answerFromGuide(q, lang)).answer!;
