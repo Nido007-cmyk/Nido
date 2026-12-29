@@ -3480,6 +3480,7 @@
       "person": "Pode ter mudado de quem se fala: você, eu ou outra pessoa.",
       "whose": "«Seu» pode ser de você, dele ou dela. Diga «de você», «dele» ou «dela».",
       "numbers": "Os números não batem.",
+      "date": "O dia ou o mês não bate.",
       "negation": "Um “não” pode ter sumido ou aparecido.",
       "question": "Era uma pergunta e não parece, ou o contrário.",
       "language": "Não saiu no idioma certo.",

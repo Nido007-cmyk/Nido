@@ -3480,6 +3480,7 @@
       "person": "It may have changed who it is about: you, me or someone else.",
       "whose": "It isn't clear whose it is. Say whose: yours, his or hers.",
       "numbers": "The numbers don't match.",
+      "date": "The day or the month doesn't match.",
       "negation": "A “not” may have been lost or added.",
       "question": "It was a question and doesn't look like one, or the other way around.",
       "language": "It didn't come out in the right language.",

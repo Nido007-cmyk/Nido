@@ -3480,6 +3480,7 @@
       "person": "Puede haber cambiado de quién se habla: tú, yo u otra persona.",
       "whose": "«Su» puede ser de usted, de él o de ella. Di «de usted», «de él» o «de ella».",
       "numbers": "Los números no coinciden.",
+      "date": "El día o el mes no coincide.",
       "negation": "Un «no» puede haberse perdido o añadido.",
       "question": "Era una pregunta y no lo parece, o al revés.",
       "language": "No salió en el idioma que tocaba.",

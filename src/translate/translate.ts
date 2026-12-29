@@ -18,8 +18,10 @@ import { trimToCompleteSentences } from "../inference/completeSentences";
 import { detectTextLang } from "../rag/grounding";
 import { stripThinking } from "../services/thinking";
 import { cardinal } from "../voice/kokoro/numbers";
+import { datesDiffer } from "./calendar";
 import { plainTimes } from "./clockWords";
 import { termsIn } from "./glossary";
+import { plainNumbers } from "./numberWords";
 import { checkPersons } from "./persons";
 import { URGENT_PHRASES } from "./urgentPhrases";
 
@@ -27,7 +29,7 @@ export type TalkLang = "es" | "en" | "pt";
 export const TALK_LANGS: readonly TalkLang[] = ["es", "en", "pt"];
 
 /** Por qué una traducción puede estar mal. */
-export type Doubt = "person" | "whose" | "numbers" | "negation" | "question" | "language" | "length";
+export type Doubt = "person" | "whose" | "numbers" | "date" | "negation" | "question" | "language" | "length";
 
 export interface Translation {
   text: string;
@@ -65,6 +67,16 @@ const sameClock = (s: string): string =>
     .replace(/\b(1\d|2[0-3])\s?h(?:oras|rs|s)?\b/gi, (_a, h: string) => String(Number(h) % 12 || 12));
 const digits = (s: string): string[] => (s.match(/\d+/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
 
+/** «Media pastilla» no es una pastilla. Solo donde es una cantidad: «en medio de» o «middle» no lo son. */
+const HALF: Record<TalkLang, RegExp> = {
+  es: /(?<!en |por |al |clase |edad )\bmedi[ao]\b(?! (?:de|ambiente|hermano|hermana|noche|dia)\b)|\bmitad\b/,
+  en: /\b(?:half|halves)\b(?! (?:brother|sister)\b)/,
+  pt: /(?<!no |em |por |ao |classe )\bmei[ao]\b(?! (?:de|ambiente|irmao|irma|noite|dia)\b)|\bmetade\b/,
+};
+/** «Media hora» son 30 minutos, y «dos y media», 2.5 o 2:30. */
+const halves = (s: string, l: TalkLang): boolean => HALF[l].test(fold(s));
+const HALF_IN_FIGURES = /\b30\b|[.,:]30?\b|[.,]5\b|½/;
+
 /** ¿Está ese número en el texto, en cifra o en letra? */
 function says(n: string, text: string, runs: ReadonlySet<string>, lang: TalkLang): boolean {
   if (runs.has(n)) return true;
@@ -79,9 +91,11 @@ function says(n: string, text: string, runs: ReadonlySet<string>, lang: TalkLang
 
 export function doubtsOf(source: string, target: string, from: TalkLang, to: TalkLang): Doubt[] {
   const out: Doubt[] = [];
-  const src = new Set(digits(sameClock(source)));
-  const dst = new Set(digits(sameClock(target)));
-  if (![...src].every((n) => says(n, target, dst, to)) || ![...dst].every((n) => says(n, source, src, from))) out.push("numbers");
+  const src = new Set(digits(sameClock(plainNumbers(source, from))));
+  const dst = new Set(digits(sameClock(plainNumbers(target, to))));
+  const half = halves(source, from) !== halves(target, to) && !HALF_IN_FIGURES.test(source) && !HALF_IN_FIGURES.test(target);
+  if (half || ![...src].every((n) => says(n, target, dst, to)) || ![...dst].every((n) => says(n, source, src, from))) out.push("numbers");
+  if (datesDiffer(source, target, from, to)) out.push("date");
 
   const negates = (s: string, l: TalkLang) => NOT[l].test(fold(s).replace(/['’]/g, "").replace(TAG, ""));
   if (negates(source, from) !== negates(target, to)) out.push("negation");
@@ -249,8 +263,8 @@ export async function translateTalk(
   const said = text.trim().slice(0, MAX_TALK_CHARS);
   const written = writtenTranslation(said, from, to);
   if (written) return { text: written, by: "phrase", doubts: [] };
-  // Las horas dichas van en cifras: ahí es donde más se equivoca un modelo.
-  const plain = plainTimes(said, from);
+  // Las horas y los números dichos van en cifras: ahí es donde más se equivoca un modelo.
+  const plain = plainNumbers(plainTimes(said, from), from);
   const out = await ask(engine, plain, from, to, signal, style, { ...more, terms: termsIn(plain, from, to) });
   return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
 }
