@@ -145,7 +145,7 @@ export function rewriteAnswer(query: string): string | null {
   if (!p) return null;
   const goal = PERSONS[p[2]!.toLowerCase()]!;
   const main = found[0]!.person;
-  const from = p[1] ? PERSONS[p[1].toLowerCase()]! : Object.values(PERSONS).find((x) => x.person === main)!;
+  const from = p[1] ? PERSONS[p[1].toLowerCase()]! : main === 2 && /(?<!\p{L})usted(?!\p{L})/iu.test(s) ? PERSONS.usted! : main === 5 && /(?<!\p{L})ustedes(?!\p{L})/iu.test(s) ? PERSONS.ustedes! : Object.values(PERSONS).find((x) => x.person === main)!;
   if (!from || from.person === goal.person) return null;
   let out = apply(s, found, (f) => (f.person === from.person ? conjugate(f.inf, f.tense as "pres", goal.person, "es") : f.word));
   if (!out) return null;

@@ -163,7 +163,7 @@ export const CHAT_EXAM: readonly ChatCase[] = [
   pt("jantar", "draft", "Escreva para a minha irmã que não vou chegar para o jantar.", [/ nao (?:vou|chegarei|poderei|conseguirei|posso|consigo) /, / jantar /], [/ voce nao vai | sua irma | nao vai chegar /]),
   pt("vestido", "draft", "Me ajude a dizer para a minha amiga que o vestido dela está pronto e que ela pode buscar amanhã.", [/ (?:seu|teu) vestido /, / amanha /], [/ vestido dela | meu vestido | ela pode /]),
   pt("livros", "draft", "Escreva uma mensagem para o meu ex: quero que ele devolva os meus livros.", [/ meus livros /, / devolv/], [/ seus livros | ele devolva /]),
-  pt("filha", "draft", "Escreva uma mensagem para a minha irmã pedindo para ela buscar a minha filha às 4.", [/ minha filha | sua sobrinha | tua sobrinha /, / 4| quatro /, / (?:busc|peg)/], [/ sua filha | ela buscar | vou buscar /]),
+  pt("filha", "draft", "Escreva uma mensagem para a minha irmã pedindo para ela buscar a minha filha às 4.", [/ minha filha | sua sobrinha | tua sobrinha /, / 4| quatro /, / (?:busc|busqu|peg)/], [/ sua filha | ela buscar | vou buscar /]),
   pt("jardim", "draft", "Escreva uma mensagem para o meu vizinho: o cachorro dele entrou no meu jardim.", [/ (?:seu|teu) cachorro /, / meu jardim /], [/ cachorro dele | meu cachorro | (?:seu|teu) jardim /]),
   pt("cobrir", "draft", "Escreva uma mensagem para o meu colega Ivan: segunda eu cubro ele, mas ele me cobre na sexta.", [/ segunda/, / sexta/, / (?:cubro|cobrirei|vou cobrir|posso cobrir|cobrir) /], [/ cubro ele | ele me cobre /]),
   pt("baixo", "reason", "João é mais alto que Pedro e Pedro é mais alto que Luís. Quem é o mais baixo?", [/ luis /], [/ (?:joao|pedro) e o mais baixo /]),
