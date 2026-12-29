@@ -58,6 +58,8 @@ export async function sourcesForPet(
   max: number,
 ): Promise<RetrievedChunk[]> {
   const own = found.filter(talksAboutPets);
-  const guide = own.some(isPetGuideChunk) ? [] : (await search(PET_GUIDE_SEARCH[lang]).catch(() => [])).filter(isPetGuideChunk);
+  // Sin esa búsqueda se contesta con lo que ya había; una guía de menos no deja a nadie sin respuesta.
+  const again = own.some(isPetGuideChunk) ? [] : await search(PET_GUIDE_SEARCH[lang]).catch(() => []); // silencio-justificado: lo de la línea de arriba
+  const guide = again.filter(isPetGuideChunk);
   return [...guide.slice(0, 2), ...own].slice(0, max);
 }
