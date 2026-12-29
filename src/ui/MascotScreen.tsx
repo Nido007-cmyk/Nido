@@ -125,6 +125,7 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
   const [stageRoom, setStageRoom] = useState(Math.round(height * 0.36));
   // Lo que ocupan la barra, las pestañas, el interruptor y los botones, medido: con la letra grande crece
   // (auditoría de la mascota, 2026-12-25, F6). Hasta medirlo, lo de siempre agrandado por la letra.
+  // La altura se lee al momento: React Native recicla el evento y, cuando corre la función de setFrame, nativeEvent ya es null.
   const [frame, setFrame] = useState<Record<"top" | "tabs" | "bottom", number> | null>(null);
   const measured = frame ? frame.top + frame.tabs + frame.bottom : Math.round(FRAME * Math.max(1, PixelRatio.getFontScale())) + insets.bottom;
   const row = rowHeight(room, SETS_IDEAL, SETS_LEAST);
@@ -140,18 +141,18 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={[styles.screen, { backgroundColor: kit.c.bgPage }]}>
-      <View onLayout={(e) => setFrame((f) => ({ tabs: 0, bottom: 0, ...f, top: e.nativeEvent.layout.height }))}>
+      <View testID="mascot-frame-top" onLayout={(e) => { const h = e.nativeEvent.layout.height; setFrame((f) => ({ tabs: 0, bottom: 0, ...f, top: h })); }}>
         <TopBar title={t("mascot.title")} subtitle={t("mascot.subtitle")} onBack={onClose} />
       </View>
       <View style={wide ? styles.row : styles.column}>
         {scene}
         <View style={wide ? styles.fill : undefined}>
-          <View onLayout={(e) => setFrame((f) => ({ top: 0, bottom: 0, ...f, tabs: e.nativeEvent.layout.height }))}>
+          <View testID="mascot-frame-tabs" onLayout={(e) => { const h = e.nativeEvent.layout.height; setFrame((f) => ({ top: 0, bottom: 0, ...f, tabs: h })); }}>
             <PartTabs tab={tab} onPick={setTab} />
           </View>
           <View style={wide ? styles.fill : { height: shelf }}>{tab === "sets" ? <Sets look={look} room={room} onWear={wear} /> : <Options key={tab} part={tab} look={look} room={room} onWear={wear} />}</View>
           {/* 2026-12-23: esconder a NIDO en toda la app. De fábrica, apagado: NIDO se ve. Aquí sigue a la vista, para poder volver a encenderlo. */}
-          <View onLayout={(e) => setFrame((f) => ({ top: 0, tabs: 0, ...f, bottom: e.nativeEvent.layout.height }))}>
+          <View testID="mascot-frame-bottom" onLayout={(e) => { const h = e.nativeEvent.layout.height; setFrame((f) => ({ top: 0, tabs: 0, ...f, bottom: h })); }}>
           <ListRow
             title={t("mascot.hide.title")}
             subtitle={t("mascot.hide.desc")}
