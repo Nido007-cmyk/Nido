@@ -67,10 +67,10 @@ int main(int argc, char ** argv) {
       for (size_t k = base; k < pre.size();) { k = std::min(pre.size(), k + 32); adel += m.read({pre.begin(), pre.begin() + k}, false); } double esc = ms(q);
       auto x = m.tok(fill(t["full"], A)); q = clk::now(); int n = m.read(x, true); double d = ms(q); auto pa = m.prob(); std::string o = m.gen(100, &g); total++;
       // control: el mismo texto leído de una vez, y otra vez con otro tamaño de trozo (lo que ya pasa hoy al reutilizar memoria)
-      m.clear(); m.nb = 96; m.read(x, true); auto pc = m.prob(); std::string oc = m.gen(100, nullptr); m.nb = 128;
+      m.clear(); { auto y = m.tok(fill(t["pre"], A)); y.resize(std::min(y.size(), x.size() - 1) / 2 + 1); m.read(y, false); } m.read(x, true); auto pc = m.prob(); std::string oc = m.gen(100, nullptr); m.nb = 128;
       m.clear(); m.read(x, true); auto pf = m.prob(); std::string of = m.gen(100, nullptr); bool ig = o == of; iguales += ig; control += oc == of; klA += kl(pf, pa); klC += kl(pf, pc);
       printf("%s turno %d antes: %.0f tokens %.0f ms | después: %d tokens %.0f ms (mientras escribe: %d tokens %.0f ms) %s\n", name.c_str(), i + 1, antes[i][0], antes[i][1], n, d, adel, esc, ig ? "=" : "≠");
       printf("   HOY: %s\n   DESPUÉS: %s\n", A[i].substr(0, 330).c_str(), o.substr(0, 330).c_str()); i++; }
     printf("   escritura %.1f/s\n", 1000 / g); fflush(stdout); }
-  printf("respuestas idénticas a leerlo de una vez: por adelantado %d, cambiando solo el trozo %d, de %d. Diferencia media (KL): %.5f y %.5f\n", iguales, control, total, klA / total, klC / total);
+  printf("respuestas idénticas a leerlo de una vez: por adelantado %d, partido una sola vez, como ya hace hoy al seguir una charla %d, de %d. Diferencia media (KL): %.5f y %.5f\n", iguales, control, total, klA / total, klC / total);
 }
