@@ -50,6 +50,7 @@ import type { ContactMatch, ContactSearchResult } from "../loop/contactRouter";
 import { ensureRuntimePermission, filterContacts } from "./contactSearch";
 import { sanitizeUntrustedTitle } from "../policy/policyEngine";
 import { formatDay, formatTime, type RouterLang } from "../loop/toolRouter";
+import { singularOne } from "../instant/clock";
 import {
   approveAgentTask,
   getPendingAgentTask,
@@ -161,7 +162,7 @@ function fmtDialogWhen(iso: string): string {
   if (Number.isNaN(d.getTime())) return iso;
   const lang = confirmLang();
   const at = lang === "en" ? "at" : lang === "pt" ? "às" : "a las";
-  return `${formatDay(d, lang)} ${at} ${formatTime(d, lang)}`;
+  return singularOne(`${formatDay(d, lang)} ${at} ${formatTime(d, lang)}`);
 }
 
 function agentConfirmT(): ConfirmT {
@@ -231,9 +232,9 @@ const deviceTime: ToolHandler = async () => {
   const day = formatDay(now, lang);
   const year = now.getFullYear();
   return L(
-    `Ahora son las ${time} del ${day} de ${year} (hora del dispositivo).`,
+    singularOne(`Ahora son las ${time} del ${day} de ${year} (hora del dispositivo).`),
     `It is now ${time} on ${day}, ${year} (device time).`,
-    `Agora são ${time} de ${day} de ${year} (hora do dispositivo).`,
+    singularOne(`Agora são ${time} de ${day} de ${year} (hora do dispositivo).`),
   );
 };
 
@@ -257,7 +258,7 @@ const listNotesHandler: ToolHandler = async () => {
     L("Notas guardadas:", "Saved notes:", "Notas guardadas:") +
     "\n" +
     notes.map((n) => `- «${n.title}» (id ${n.id}, ${fmtDateTime(n.created_at)})`).join("\n") +
-    L("\nUsa read_note con el id para leer una completa.", "\nUse read_note with the id to read one in full.", "\nUsa read_note com o id para ler uma completa.")
+    L("\nUsa read_note con el id para leer una completa.", "\nUse read_note with the id to read one in full.", "\nUse read_note com o id para ler uma completa.")
   );
 };
 
@@ -974,7 +975,7 @@ const convertUnitsHandler: ToolHandler = async (args) => {
   const from = String(args.from ?? "").trim();
   const to = String(args.to ?? "").trim();
   if (!Number.isFinite(value)) return L("Error: el valor a convertir debe ser un número.", "Error: the value to convert must be a number.", "Erro: o valor a converter deve ser um número.");
-  if (!from || !to) return L("Error: indica la unidad de origen y la de destino.", "Error: give the source unit and the target unit.", "Erro: indica a unidade de origem e a de destino.");
+  if (!from || !to) return L("Error: indica la unidad de origen y la de destino.", "Error: give the source unit and the target unit.", "Erro: indique a unidade de origem e a de destino.");
   try {
     const r = convertUnits(value, from, to);
     // Dicho como lo diría una persona: «5 km son 3.11 millas», no
@@ -1361,7 +1362,7 @@ const useSkillHandler: ToolHandler = async (args) => {
   const name = String(args.name ?? "").trim();
   if (!name) {
     const available = listSkills().map((s) => s.name).join(", ");
-    return L(`Indica el nombre de la skill. Disponibles: ${available}.`, `Give the skill name. Available: ${available}.`, `Indica o nome da skill. Disponíveis: ${available}.`);
+    return L(`Indica el nombre de la skill. Disponibles: ${available}.`, `Give the skill name. Available: ${available}.`, `Indique o nome da skill. Disponíveis: ${available}.`);
   }
   const skill = loadSkill(name);
   if (!skill) {
@@ -1457,7 +1458,7 @@ const nidoSendMessageHandler: ToolHandler = async (args) => {
   // N2: la MISMA derivación canónica que el diálogo de confirmación
   // mostró al usuario. Lo aprobado === lo transmitido.
   const { to, text } = nidoSendMessagePayload(args);
-  if (!to) return L("Error: indica el nombre del contacto NIDO.", "Error: give the NIDO contact name.", "Erro: indica o nome do contato NIDO.");
+  if (!to) return L("Error: indica el nombre del contacto NIDO.", "Error: give the NIDO contact name.", "Erro: indique o nome do contato NIDO.");
   if (!text) return L("Error: el mensaje está vacío.", "Error: the message is empty.", "Erro: a mensagem está vazia.");
   try {
     const m = getNidoMessenger();
@@ -1529,7 +1530,7 @@ const nidoMyCodeHandler: ToolHandler = async () => {
     return L(
       `Tu código de emparejamiento NIDO (muéstralo como QR para que el otro teléfono lo escanee):\n${code}\nHuella para verificar en persona: ${fp}`,
       `Your NIDO pairing code (show it as a QR so the other phone can scan it):\n${code}\nFingerprint to verify in person: ${fp}`,
-      `Seu código de emparelhamento NIDO (mostre-o como QR para que o outro telefone o escaneie):\n${code}\nImpressão digital para verificar em pessoa: ${fp}`,
+      `Seu código de emparelhamento NIDO (mostre-o como QR para que o outro telefone o escaneie):\n${code}\nImpressão digital para verificar pessoalmente: ${fp}`,
     );
   } catch (e) {
     return `${L("No pude generar tu código: ", "I couldn't generate your code: ", "Não consegui gerar seu código: ")}${toolErrorSuffix(e)}`;
@@ -1586,7 +1587,7 @@ const nidoPairHandler: ToolHandler = async (args) => {
     const replacedNote =
       disambiguation === "replace"
         ? L(
-            " La identidad anterior quedó retirada en todas partes: murieron sus rutas, sesiones y mensajes pendientes; los mensajes antiguos siguen legibles.",
+            " La identidad anterior quedó retirada en todas partes: se perdieron sus rutas, sesiones y mensajes pendientes; los mensajes antiguos siguen legibles.",
             " The previous identity was retired everywhere: its routes, sessions and pending messages are gone; old messages stay readable.",
             " A identidade anterior foi retirada de todos os lugares: suas rotas, sessões e mensagens pendentes deixaram de existir; as mensagens antigas continuam legíveis.",
           )
