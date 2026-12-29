@@ -37,7 +37,7 @@ quien siga por aquí, que escriba otro.
 |---|---|---|
 | Qwen2.5 1.5B (el de serie) | 55 | 75 a 77 |
 | Qwen2.5 0.5B | 35 | 66 |
-| Gemma 4 E2B, 2.8 GB | | 84 |
+| Gemma 4 E2B, 2.8 GB | | 85 |
 | SmolLM3 3B, 1.9 GB (no está en el catálogo) | | 86 |
 | LFM3 1.7B BR, 1.1 GB | | 77 |
 | Qwen3.5 2B, 1.3 GB (no está en el catálogo) | | 75 |
@@ -48,7 +48,7 @@ reglas, que contestan 40 de las 99 y aciertan 38. La del 1.5B lleva también la
 nota de `ownWords.ts` solo en las preguntas; con ella en todo son 73, y sin ella, 75.
 Dónde ponerla se eligió después de ver este examen, así que la cifra limpia es
 75. Dos intentos por frase; menos de unos 8 puntos puede ser azar. En las 100 del segundo examen: SmolLM3, 79;
-Gemma 4, 88; LFM3 BR, 82; Qwen2.5 1.5B, de 55 a 80; Qwen3.5, 73; MiniCPM5, 73.
+Gemma 4, 82; LFM3 BR, 82; Qwen2.5 1.5B, de 55 a 80; Qwen3.5, 73; MiniCPM5, 73.
 
 Qué lo subió:
 
@@ -57,14 +57,17 @@ Qué lo subió:
 - Quitar «no encontré fuentes, di que no lo sabes» cuando la persona cuenta algo
   y pregunta por ello, y una nota breve en su lugar (`ownWords.ts`). En los
   mensajes por escribir la nota empeoraba el inglés y el portugués, y no va.
-  Solo con los Qwen2.5: a Gemma 4 le bajaba el español de 88 a 79 en el
-  segundo examen, y sin ella son sus cifras de arriba.
+  Solo con los Qwen2.5: a Gemma 4 no le ayuda (español, 83 y 79 con ella; 85 y
+  82 sin ella, que es como queda).
 
 Lo que se probó y no sirvió: unas instrucciones cortas, enteras en español. Con
 el 1.5B bajaban de 57 a 46 % en las frases que contesta el modelo.
 
 Con las 107 frases de trabajo, el 1.5B queda en 88 % en español, 88 en inglés y
 86 en portugués (antes de esta tanda, 58, 83 y 74).
+
+Gemma 4 E2B gana en español, no en los otros dos: en inglés acierta 81 y en
+portugués 79 (casos y primer examen, 50 y 58 frases); el 1.5B, 88 y 80.
 
 Qué sigue fallando: frases hechas («dejar plantado»), cuentas que las reglas no
 leen, deducciones («Nora es mayor que Iris…») y corregir una frase mal escrita.

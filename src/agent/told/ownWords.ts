@@ -48,9 +48,9 @@ export function inOwnWords(query: string, uiLang?: Lang): Lang | null {
 }
 
 /**
- * Los modelos a los que la nota les sirvió. A Gemma 4 E2B le quitó aciertos en
- * español (de 88 a 79 y 83 de cada 100), así que los demás siguen como estaban
- * hasta medirlos.
+ * Los modelos a los que la nota les sirvió. A Gemma 4 E2B no le ayudó (en
+ * español, 83 y 79 de cada 100 con ella; 85 y 82 sin ella), así que los demás
+ * siguen como estaban hasta medirlos.
  */
 const HELPED = /^qwen2\.5-(?:0\.5|1\.5)b-/i;
 export const takesOwnWordsNote = (modelId: string | undefined): boolean => modelId !== undefined && HELPED.test(modelId);
