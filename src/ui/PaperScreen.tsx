@@ -19,7 +19,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { useTranslation } from "react-i18next";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { reminderWhen } from "../agent/loop/toolRouter";
 import { saveReminderWithStatus } from "../agent/memory/memoryStore";
 import { llamaEngine } from "../inference/LlamaEngine";
@@ -77,7 +76,6 @@ export function PaperScreen({ onClose, ensureModel, modelBusy, initialFiles }: P
   const kit = useKit();
   const { t, i18n } = useTranslation();
   const lang = displayLang(i18n.language);
-  const insets = useSafeAreaInsets();
   const [pages, setPages] = useState<string[]>([]);
   const [working, setWorking] = useState<Working>(null);
   const [trouble, setTrouble] = useState<PaperSourceErrorCode | null>(null);
@@ -326,9 +324,9 @@ export function PaperScreen({ onClose, ensureModel, modelBusy, initialFiles }: P
 
   const choices = remind ? reminderChoices(remind.date, remind.day, new Date()) : [];
   return (
-    <View style={[styles.flex, { backgroundColor: kit.c.bgPage, paddingTop: insets.top }]} testID="paper-screen">
+    <View style={[styles.flex, { backgroundColor: kit.c.bgPage }]} testID="paper-screen">
       <TopBar title={t("paper.title")} onBack={onClose} />
-      <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space[8] }]}>
+      <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: space[8] }]}>
         {body}
       </ScrollView>
       <Sheet visible={remind !== null} title={t("paper.reminder.title")} onDismiss={() => setRemind(null)} testID="paper-remind">
