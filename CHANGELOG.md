@@ -6,6 +6,27 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+### Explain this paper
+
+- **A letter, a bill or a notice you don't understand: take a photo.**
+  NIDO reads it on the phone and tells you what it looks like, what they
+  ask for, how much and by when. Every date and amount shows the line of
+  the paper it comes from, so you can check it. It is in the "+" of the
+  chat and in the menu, in Spanish, English and Portuguese.
+- **It says when it isn't sure.** "03/04" can be March or April, so NIDO
+  shows both. "Within 30 days" is worked out from the date of the letter
+  and marked as worked out; if the letter has no date, or they are
+  business days, NIDO says it can't work out the day. A blurry photo is
+  not guessed at.
+- **One tap sets the reminder**, a week before, the day before or that
+  same day.
+- **None of that needs a model.** If you have one, a button asks it to
+  explain the paper in plain words and in your language. NIDO removes any
+  sentence with a number or a date that isn't on the paper, and marks the
+  rest as written by the model.
+- **The paper isn't kept.** The photo is deleted as soon as it is read and
+  the text goes when you close the screen.
+
 ## 0.1.160-alpha - 2026-12-24
 
 **NIDO answers in your language, closes less, and reads better on

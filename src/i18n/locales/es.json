@@ -119,6 +119,8 @@
       "title": "Más opciones",
       "photo": "Añadir una foto",
       "photoHint": "Pregunta sobre lo que se ve en ella.",
+      "paper": "Explicar un papel",
+      "paperHint": "Una carta, una factura, un aviso: qué es y qué piden.",
       "research": "Investigar a fondo",
       "researchHint": "Busca en más fuentes y tarda más.",
       "tone": "Tono de NIDO"
@@ -137,7 +139,8 @@
       "prompts": "Ideas para preguntar",
       "settings": "Ajustes",
       "telemetry": "Mediciones",
-      "map": "Mapa y brújula"
+      "map": "Mapa y brújula",
+      "paper": "Explícame un papel"
     },
     "hideReasoning": "Ocultar razonamiento",
     "indexingKnowledgeBase": "Indexando conocimiento nuevo para buscar sin internet…",
@@ -2242,6 +2245,19 @@
             "tip": "Si una página no se pudo leer, la importación te avisa con el nombre del archivo: nada queda en silencio. La lectura es de letra impresa: lo manuscrito, las fotos torcidas o borrosas y las tablas pueden salir mal. Si una cifra importa, compárala con el papel."
           },
           {
+            "id": "paper",
+            "title": "Explícame este papel",
+            "what": "Te llega una carta, una factura o un aviso que no entiendes. NIDO lee la foto en tu teléfono y te dice qué parece, qué te piden, cuánto y para cuándo.",
+            "steps": [
+              "En el chat, toca «+» y «$t(chatScreen.more.paper)». También está en el menú.",
+              "Hazle una foto o elige un PDF. Si tiene varias páginas, añádelas una a una.",
+              "Mira las fechas y las cantidades: cada una enseña la línea del papel de donde sale. Tócala para verla en el texto.",
+              "Toca «$t(paper.reminder.button)» en una fecha para que NIDO te avise a tiempo.",
+              "Si quieres un resumen en tu idioma, toca «$t(paper.model.button)». Lo escribe el modelo y va marcado como suyo."
+            ],
+            "tip": "No hace falta un modelo para las fechas, las cantidades ni los avisos. NIDO no es abogado ni médico: te ayuda a entender el papel y te dice a quién preguntar."
+          },
+          {
             "id": "multilingual",
             "title": "Búsqueda en español y portugués",
             "what": "Entiende preguntas en español y portugués y encuentra el artículo correcto aunque esté en inglés.",
@@ -3443,5 +3459,197 @@
     "source": "De dónde sale",
     "built": "Construido el",
     "failed": "No se pudo leer el paquete. Inténtalo de nuevo."
+  },
+  "paper": {
+    "title": "Explícame este papel",
+    "start": {
+      "title": "¿Te llegó un papel que no entiendes?",
+      "message": "Hazle una foto. NIDO te dice qué es, qué te piden, cuánto y para cuándo.",
+      "camera": "Hacer una foto",
+      "files": "Elegir fotos o un PDF",
+      "points": {
+        "what": "Cada dato lleva la línea del papel de donde sale, para que lo compruebes.",
+        "when": "Si hay una fecha, te pone el recordatorio con un toque.",
+        "private": "La foto se lee en tu teléfono y se borra. El papel no se guarda ni sale de aquí."
+      },
+      "tip": "Mejor con el papel plano, con luz y entero en la foto. La letra escrita a mano puede leerse mal."
+    },
+    "reading": {
+      "one": "Leyendo el papel…",
+      "pages": "Leyendo la página {{page}} de {{total}}…",
+      "hint": "Todo pasa en tu teléfono. Una página puede tardar unos segundos."
+    },
+    "trouble": {
+      "noOcr": "Esta versión de NIDO no puede leer el texto de una foto en este teléfono.",
+      "password": "Ese PDF tiene contraseña. Ábrelo con su contraseña, guarda una copia sin ella y prueba con la copia.",
+      "tooLong": "Es demasiado largo para leerlo de una vez. Prueba con las páginas que más te importan.",
+      "unsupported": "NIDO lee fotos y archivos PDF. Ese archivo es de otro tipo.",
+      "cameraDenied": "Sin permiso de cámara no se puede hacer la foto. También puedes elegir una que ya tengas.",
+      "cameraBlocked": "La cámara está bloqueada para NIDO. Dale permiso en los ajustes de Android o elige una foto que ya tengas.",
+      "noCamera": "No se encontró una aplicación de cámara. Elige una foto que ya tengas.",
+      "failed": "No se pudo leer. Prueba con otra foto, con más luz y el papel plano.",
+      "openSettings": "Abrir los ajustes"
+    },
+    "poor": {
+      "title": "No se lee bien",
+      "message": "NIDO apenas encontró letras en la foto y no quiere adivinar. Prueba otra vez con más luz, el papel plano y sin sombras."
+    },
+    "partial": "Este PDF tiene {{total}} páginas escaneadas y NIDO leyó las primeras {{read}}. Lo que sigue no cuenta con el resto.",
+    "looksLike": "Parece {{what}}",
+    "fromPaper": "En el papel: «{{line}}»",
+    "seeLine": "Toca para verlo en el texto",
+    "serious": {
+      "title": "Este papel puede ser importante",
+      "message": "NIDO te ayuda a entenderlo, pero no es abogado y puede leer mal una línea. Comprueba las fechas en el papel y enséñaselo a alguien que sepa del tema."
+    },
+    "kinds": {
+      "court": {
+        "name": "un papel de un juzgado",
+        "what": "Un juzgado te avisa de un caso o te cita.",
+        "who": "Llama al juzgado que firma el papel y di tu número de caso. Un abogado, o una oficina de ayuda legal gratuita, puede leerlo contigo."
+      },
+      "eviction": {
+        "name": "un aviso de desalojo o de renta",
+        "what": "Quien te alquila dice que debes renta o que tienes que dejar la vivienda.",
+        "who": "Pregunta en una oficina de ayuda legal o de vivienda de tu zona. Estos avisos suelen tener plazos cortos."
+      },
+      "immigration": {
+        "name": "un papel de inmigración",
+        "what": "Una oficina de inmigración escribe sobre un trámite o una cita.",
+        "who": "Pregunta a un abogado de inmigración o a una organización acreditada. En Estados Unidos, un «notario» no es un abogado y no puede dar consejo legal."
+      },
+      "tax": {
+        "name": "un papel de impuestos",
+        "what": "Una oficina de impuestos te escribe sobre una declaración, un pago o una devolución.",
+        "who": "Pregunta a la oficina que firma el papel. Busca su teléfono en su página oficial, no solo en la carta. Un preparador de impuestos también puede leerlo."
+      },
+      "debt": {
+        "name": "un cobro de deuda",
+        "what": "Una empresa dice que debes dinero.",
+        "who": "Antes de pagar, puedes pedir por escrito el detalle de la deuda y comprobar que es tuya. Una oficina de ayuda legal o una asociación de consumidores puede orientarte."
+      },
+      "benefits": {
+        "name": "una carta de ayudas o beneficios",
+        "what": "Un programa de ayuda te escribe sobre tu solicitud, tu renovación o tus beneficios.",
+        "who": "Pregunta en la oficina que lleva tu caso, con tu número de caso a mano."
+      },
+      "medical": {
+        "name": "un papel médico",
+        "what": "Una clínica o un hospital te escribe sobre una cita, un resultado o una cuenta.",
+        "who": "Llama a la clínica o al hospital que lo firma. Si es sobre tu salud, pregunta a tu médico."
+      },
+      "insurance": {
+        "name": "un papel de un seguro",
+        "what": "Una aseguradora explica qué paga, qué no paga o qué cambia en tu póliza.",
+        "who": "Llama al número que viene en tu tarjeta del seguro, con el número de póliza a mano."
+      },
+      "school": {
+        "name": "una nota de la escuela",
+        "what": "La escuela avisa de una actividad, una reunión o un papel por firmar.",
+        "who": "Pregunta en la oficina de la escuela o a quien firma la nota."
+      },
+      "bank": {
+        "name": "un papel del banco",
+        "what": "Un banco te escribe sobre una cuenta, una tarjeta o un cargo.",
+        "who": "Llama al número que viene detrás de tu tarjeta, no al de una carta que no esperabas."
+      },
+      "bill": {
+        "name": "una factura",
+        "what": "Una empresa te pide el pago de un servicio.",
+        "who": "Llama a la empresa que la envía, con tu número de cuenta a mano. Si no puedes pagar todo, pregunta si hay plazos."
+      },
+      "other": {
+        "name": "Esto es lo que encontré en el papel",
+        "what": "No está claro qué tipo de papel es, así que no lo adivino.",
+        "who": "Pregunta a quien firma el papel. Si te pide dinero o datos y no lo esperabas, enséñaselo antes a alguien de confianza."
+      }
+    },
+    "dates": {
+      "title": "Para cuándo",
+      "none": "No encontré ninguna fecha en el papel.",
+      "due": "Fecha límite",
+      "appointment": "Cita",
+      "issued": "Fecha del papel",
+      "other": "Otra fecha",
+      "or": "o",
+      "past": "Esta fecha ya pasó.",
+      "uncertain": "El papel no deja claro qué número es el día y cuál el mes. Compruébalo antes de fiarte.",
+      "within_one": "En {{count}} día",
+      "within_other": "En {{count}} días",
+      "withinBusiness_one": "En {{count}} día hábil",
+      "withinBusiness_other": "En {{count}} días hábiles",
+      "notCounted": "No puedo calcular el día exacto con lo que dice el papel. Pregunta desde cuándo cuenta.",
+      "counted_one": "Lo calculé yo: {{count}} día desde la fecha del papel. Puede contar desde que lo recibiste: pregúntalo.",
+      "counted_other": "Lo calculé yo: {{count}} días desde la fecha del papel. Puede contar desde que lo recibiste: pregúntalo.",
+      "yearGuessed": "El papel no dice el año: es la próxima vez que cae ese día."
+    },
+    "amounts": {
+      "title": "Cuánto",
+      "none": "No encontré ninguna cantidad de dinero.",
+      "total": "Total",
+      "minimum": "Pago mínimo",
+      "fee": "Recargo o interés",
+      "other": "Otra cantidad"
+    },
+    "asks": {
+      "title": "Qué te piden",
+      "none": "No encontré una frase que te pida hacer algo. Mira el texto entero para asegurarte.",
+      "copied": "Son frases del papel, copiadas tal cual.",
+      "copiedOther": "Son frases del papel, copiadas tal cual en su idioma. Para entenderlas en el tuyo, usa el botón de abajo."
+    },
+    "phone": {
+      "title": "Teléfonos",
+      "hint": "Abre el marcador con el número puesto",
+      "caution": "Si el papel no lo esperabas, busca el número por tu cuenta antes de llamar.",
+      "failed": "No se pudo abrir el teléfono."
+    },
+    "model": {
+      "title": "Con palabras sencillas",
+      "intro": "El modelo de tu teléfono puede contártelo en pocas frases y en tu idioma. Tarda un poco.",
+      "button": "Explicar con palabras sencillas",
+      "again": "Probar otra vez",
+      "writing": "El modelo está leyendo el papel. Puede tardar un minuto o más.",
+      "stop": "Parar",
+      "busy": "El modelo está escribiendo en el chat. Espera a que termine.",
+      "noModel": "Para esto hace falta un modelo descargado. Lo demás de esta pantalla no lo necesita.",
+      "failed": "El modelo no pudo explicarlo. Lo de arriba sigue valiendo.",
+      "nothing": "Lo que escribió el modelo no cuadraba con el papel, así que no te lo enseño. Fíate de lo de arriba.",
+      "byModel": "Lo escribió el modelo y NIDO lo comparó con el papel. Compruébalo tú también.",
+      "byModelOther": "Lo escribió el modelo a partir de un papel en otro idioma. NIDO comprobó los números y las fechas, pero no cada frase: puede equivocarse.",
+      "dropped_one": "Quité {{count}} frase que no cuadraba.",
+      "dropped_other": "Quité {{count}} frases que no cuadraban.",
+      "cut": "El papel es largo y solo leyó el principio."
+    },
+    "who": {
+      "title": "A quién preguntar"
+    },
+    "text": {
+      "title": "El texto del papel",
+      "show": "Ver el texto entero",
+      "hide": "Ocultar",
+      "copy": "Copiar el texto",
+      "copied": "Texto copiado",
+      "copyFailed": "No se pudo copiar."
+    },
+    "reminder": {
+      "title": "¿Cuándo te aviso?",
+      "button": "Recordármelo",
+      "buttonFor": "Recordármelo para el {{day}}",
+      "sameDay": "Ese mismo día",
+      "hoursBefore": "Dos horas antes",
+      "dayBefore": "El día antes",
+      "weekBefore": "Una semana antes",
+      "textDue": "Fecha límite de {{what}}: {{day}}{{extra}}",
+      "textAppointment": "Cita de {{what}}: {{day}}{{extra}}",
+      "saved": "Listo: te aviso {{when}}",
+      "savedSilent": "Guardado para {{when}}. Sin permiso de avisos, lo verás al abrir NIDO.",
+      "failed": "No se pudo guardar el recordatorio. Prueba otra vez."
+    },
+    "more": {
+      "camera": "Otra página",
+      "files": "Añadir archivo",
+      "other": "Explicar otro papel"
+    },
+    "footer": "NIDO lee letra impresa y puede equivocarse. Antes de pagar o firmar, compara las cifras con el papel. Al cerrar esta pantalla, el texto se borra."
   }
 }
