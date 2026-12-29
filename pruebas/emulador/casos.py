@@ -55,9 +55,18 @@ def uri(nombre):
 def manda(*a, puerta=True):
     r = subprocess.run(['adb', 'shell', 'am start ' + ' '.join(a)], capture_output=True, text=True); time.sleep(3); puerta and entra(); return (r.stdout + r.stderr).strip().replace('\n', ' | ')[:300]
 def comparte(nombre, tipo='image/jpeg'):
+    """Como lo haría una persona: la foto en Google Fotos, Compartir, NIDO. (adb no puede prestar el permiso de la foto.)"""
     u = uri(nombre)
     if not u: print('  (sin foto ' + nombre + ')'); return False
-    print('  ', manda(f'-a android.intent.action.SEND -t {tipo} --grant-read-uri-permission -d {u} --eu android.intent.extra.STREAM {u} -n {A}')); time.sleep(2); return True
+    sh('am', 'start', '-a', 'android.intent.action.VIEW', '-t', tipo, '-d', u); time.sleep(6)
+    for _ in range(3):
+        if toca('Share', calla=True, espera=5): break
+        if not any(toca(q, calla=True, espera=2.5) for q in ('Continue', 'Not now', 'Skip', 'Got it', 'Use without an account', 'Turn off', 'Allow', 'ALLOW', 'Photos', 'Just once', 'JUST ONCE')): sh('input', 'tap', str(W // 2), str(H // 2)); time.sleep(2)
+    for k in range(4):
+        X = [x for x in busca('NIDO') if x['b'][3] < H * .97 and 'nido' not in x['pk']]
+        if X: pulsa(*centro(X[0]['b']), e=5); break
+        toca('Share to', True, calla=True, espera=2) if k == 1 else None; desliza(.85, .4)
+    entra(); return True
 
 CARTAS = {
  'desalojo': ['#FIVE DAY NOTICE TO PAY OR QUIT', '', 'Date: December 27, 2026', 'To: Tenant, 114 E. Example St, Tucson AZ', '', 'You owe rent in the amount of $1,150.00 and late', 'charges of $75.00.', '', 'You must pay the total of $1,225.00 within 5 days of', 'the date of this notice or vacate the property.', '', 'If you do not pay or move out, the landlord may file', 'an eviction case in Justice Court.', '', 'Landlord: Desert Rentals LLC', 'Phone: (520) 555-0117'],
