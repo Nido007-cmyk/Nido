@@ -86,6 +86,17 @@ All notable changes to NIDO are recorded here. Versions follow
 - The widget and the assistant are set up in Settings, under "NIDO at
   hand".
 
+### Urgent help
+
+- **A child is recognized by age.** "My 8 month old has a cough" now
+  gets the danger signs for children first, like "my son has a cough".
+  A cough that has lasted 3 months, or being 8 months pregnant, is not
+  taken for a child.
+- **Heart attack signs open their guide first.** "My left arm hurts and
+  I feel nauseous" now always opens the chest pain and heart attack
+  guide, whatever the search brings.
+- **A dog or cat with a cough no longer opens a guide for people.**
+
 ### Maps
 
 - **The map that suits you best.** Where two maps overlap, NIDO now opens
@@ -93,7 +104,6 @@ All notable changes to NIDO are recorded here. Versions follow
   not left out in the neighboring map.
 - **Maps by country.** With maps for more than one country, the list shows
   one section per country, and yours is already open.
-
 
 ## 0.1.160-alpha - 2026-12-24
 
