@@ -57,7 +57,8 @@ def cartel(nombre, lineas, gira=.8):
     subprocess.run(['adb', 'push', f'/tmp/{nombre}.jpg', f'/sdcard/Pictures/{nombre}.jpg'], capture_output=True)
 def medios():
     if SDK >= 29: sh('content', 'call', '--uri', 'content://media', '--method', 'scan_volume', '--arg', 'external_primary')
-    else: sh('am', 'broadcast', '-a', 'android.intent.action.MEDIA_MOUNTED', '-d', 'file:///sdcard')
+    else:
+        for f in re.findall(r'\S+\.(?:jpg|png)', sh('ls', '/sdcard/Pictures/')): sh('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Pictures/' + f.split('/')[-1])
     time.sleep(3)
 def uri(nombre):
     for k in range(6):
@@ -383,7 +384,7 @@ IME = 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinI
 def corrector(si_):
     """Sin el teclado de Google, lo tecleado llega tal cual (con él, corrige «Bom» en «Bon»)."""
     print('   teclado:', sh('ime', 'enable' if si_ else 'disable', IME)[-80:].strip()); si_ and sh('ime', 'set', IME); time.sleep(1.5)
-def trae(run='52631607263'):
+def trae(run='52636088609'):
     """Baja la última construcción y la deja lista también para el primer arranque."""
     import lib
     f = '/tmp/u' + run + '/app-release.apk'
