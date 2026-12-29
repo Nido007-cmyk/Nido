@@ -62,7 +62,7 @@ describe("auditoría 0.1.55: navegación entre pestañas", () => {
   });
 
   it("«Compartir → NIDO» y el atajo de nuevo chat llevan al Chat", () => {
-    expect(body("const applyLaunchAction", "}, [resetToNewChat]);")).toContain('selectTabRef.current?.("chat")');
+    expect(body("const applyLaunchAction", "}, [resetToNewChat, setToast, t]);")).toContain('selectTabRef.current?.("chat")');
   });
 
   it("«Atrás» de Android cierra lo abierto y vuelve al Chat en vez de salir", () => {

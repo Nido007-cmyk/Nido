@@ -58,7 +58,7 @@ describe("las pantallas del sistema tienen una sola puerta", () => {
     const bad: string[] = [];
     for (const p of sources) {
       const s = code(p);
-      for (const m of s.matchAll(/Linking\.openSettings\(|Linking\.openURL\(\s*(?:`(?:tel|sms):|tel\b|c\.tel\b)|NidoGeo\.openLocationSettings\(|openExactAlarmSettings\(\)|openBatterySettings\(\)\) throw/g)) {
+      for (const m of s.matchAll(/Linking\.openSettings\(|Linking\.openURL\(\s*(?:`(?:tel|sms):|tel\b|c\.tel\b)|NidoGeo\.openLocationSettings\(|openExactAlarmSettings\(\)|openBatterySettings\(\)\) throw|\bn\.openAssistantSettings\(\)|\bpinWidget\?\.\(/g)) {
         const before = s.slice(Math.max(0, m.index - 160), m.index);
         if (!before.includes("openAndExpectReturn(")) bad.push(`${rel(p)}: ${m[0]}`);
       }
@@ -94,7 +94,8 @@ describe("las pantallas del sistema tienen una sola puerta", () => {
     //  NidoPhoneModule  turn.ts: cámara, ajustes y reloj (openAndExpectReturn). Abrir una aplicación
     //                   no espera la vuelta: quien se va a YouTube encuentra NIDO con llave al volver.
     //  AskNidoTile      abre NIDO desde los ajustes rápidos; no sale de NIDO
-    //  NidoLaunchModule reinicia NIDO tras borrar todo o restaurar (relaunchApp); no sale de NIDO
+    //  NidoLaunchModule reinicia NIDO tras borrar todo o restaurar (relaunchApp), que no sale de NIDO;
+    //                   y la pantalla de elegir asistente (chooseAssistant, openAndExpectReturn)
     //  NidoOcrModule    la cámara de «Explícame este papel» (capturePhoto)
     expect(found).toEqual({
       "NidoOcrModule.kt": 1,
@@ -106,7 +107,7 @@ describe("las pantallas del sistema tienen una sola puerta", () => {
       "ExactAlarmModule.kt": 1,
       "NidoPhoneModule.kt": 1,
       "AskNidoTileService.kt": 2,
-      "NidoLaunchModule.kt": 1,
+      "NidoLaunchModule.kt": 2,
     });
   });
 });
