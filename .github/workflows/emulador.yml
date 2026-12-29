@@ -7,7 +7,7 @@ name: Emulador
 
 on:
   push:
-    branches: [pruebas/emulador-extremo4]
+    branches: [pruebas/emulador-siete]
     paths: ['.github/workflows/emulador.yml']
 
 permissions:
@@ -23,10 +23,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nombre: es, api: 35, ancho: 720, alto: 1560, dens: 280, ram: 6144, cuantos: 1 }
-          - { nombre: en, api: 34, ancho: 720, alto: 1280, dens: 320, ram: 3584, cuantos: 1 }
-          - { nombre: siete, api: 24, ancho: 720, alto: 1280, dens: 280, ram: 4096, cuantos: 1, gpu: guest }
-          - { nombre: ocho, api: 26, ancho: 720, alto: 1280, dens: 280, ram: 4096, cuantos: 1 }
+          - { nombre: siete, api: 25, ancho: 720, alto: 1280, dens: 280, ram: 3072, cuantos: 1 }
+          - { nombre: cuatro, api: 24, ancho: 720, alto: 1280, dens: 280, ram: 3072, cuantos: 1, gpu: swiftshader }
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGEN: system-images;android-${{ matrix.api }};google_apis;x86_64
@@ -66,7 +64,7 @@ jobs:
         with:
           path: apks/apk-nueva
           name: apk-nueva
-          run-id: 52582934961
+          run-id: 52614326526
           github-token: ${{ github.token }}
       - name: Órdenes
         run: |
