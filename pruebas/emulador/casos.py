@@ -9,15 +9,16 @@ def ajuste(palabra, clave=None):
     c = caja()
     if c and escribe(palabra): sh('input', 'keyevent', '111'); time.sleep(2)
 def interruptor(titulo, quiero=True):
+    sinteclado(); time.sleep(.8)
     for _ in range(6):
-        N = [x for x in dump() if titulo.lower() in x['t'].lower() and x['b'][3] < H * .9]
+        N = [x for x in dump() if titulo.lower() in x['t'].lower() and x['b'][3] < H * .84]
         if N: break
         desliza(.7, .45)
     else: print('  (sin interruptor: ' + titulo + ')'); return None
     fila = N[0]['b']; S = [x for x in N if x['c']] or [x for x in dump() if x['cls'] == 'Switch' and x['b'][1] < fila[3] and x['b'][3] > fila[1]] or N
     antes = S[0]['ck']
     for i in range(3):
-        S = [x for x in busca(titulo, True) if x['c'] and x['b'][3] < H * .93]
+        S = [x for x in busca(titulo, True) if x['c'] and x['b'][3] < H * .86]
         if not S or S[0]['ck'] == quiero: break
         pulsa(*centro(S[0]['b']), e=2.5)
     print('   toques:', i, 'quedó:', S[0]['ck'] if S else '?', S[0]['b'] if S else '', 'teclado:', teclado()); return antes
