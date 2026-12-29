@@ -25,6 +25,7 @@
  */
 
 import { wordsToDigits } from "../instant/text";
+import { plainHour } from "./cuandoLlano";
 import { classifyPeelingCourtesy, isContentIntroducerTail, isPureCourtesy } from "./courtesy";
 import { mentionsTerm } from "./memoryEquiv";
 import { nextOccurrence } from "../memory/reminderRepeat";
@@ -1008,17 +1009,6 @@ const CAL_DAY_RANGE_RE = /(?<![\p{L}])(?:del?|from|dos?)\s+(\d{1,2})\s+(?:al?|to
 /** «de 3 a 5», «de 10:30 a 12», «from 3 to 5», «das 3 às 5», «de 3 a 5 de la tarde». */
 const CAL_TIME_RANGE_RE = /(?<![\p{L}])(?:de\s+(?:las\s+)?|from\s+|das\s+|entre\s+(?:las\s+)?|between\s+)(\d{1,2})(?::(\d{2}))?\s*(?:a\s+(?:las\s+)?|to\s+|-\s*|[àa]s\s+|y\s+(?:las\s+)?|and\s+|e\s+)(\d{1,2})(?::(\d{2}))?(?![\d:])(?!\s*(?:de|of|del)\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|janeiro|fevereiro|mar[çc]o|maio|junho|julho|setembro|outubro|novembro|dezembro)(?![\p{L}]))(?!\s*(?:personas|people|pessoas|invitados|guests|convidados|años|years|anos))/iu;
 
-/**
- * «agende dentista sexta as 10»: así se escribe deprisa. Sin el acento, la hora se
- * quedaba en el título («dentista as 10») y la cita se apuntaba a las 9. Solo si lo
- * que sigue es una hora: «as 10 pessoas» se queda como está.
- */
-function withPtMarks(text: string): string {
-  return text
-    .replace(/(?<![\p{L}])(segunda|ter[cç]a|quarta|quinta|sexta)\s+feira(?![\p{L}])/giu, "$1-feira")
-    .replace(/(?<![\p{L}])as\s+(?=\d{1,2}(?:[:h.]\d{2})?\s*(?:h(?:oras?|s|rs)?(?![\p{L}]))?\s*(?:$|[,;.!?]|(?:da|de|do|na|no|em|com|e|para|pra|am|pm|hoje|amanh[ãa]|segunda|ter[cç]a|quarta|quinta|sexta|s[áa]bado|domingo)(?![\p{L}])))/giu, "às ");
-}
-
 const CAL_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   // X-12: el evento en medio («put dinner with Ana on the calendar
   // saturday at 8»). Se une lo de antes y lo de después.
@@ -1030,14 +1020,14 @@ const CAL_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: new RegExp(`^${POLITE}(?:ag[eé]ndame|agenda(?!\\s+(?:um|uma)\\s)|crea(?: un)? evento|crea una cita|a[ñn]ade (?:un |una )?(?:evento|cita)|agrega (?:un |una )?(?:evento|cita)|pon en (?:mi |el )?calendario)(?: (?:al|en (?:mi|el)) calendario)?(?::)?\\s+(.+)$`, "is"), lang: "es" },
   // 0.1.35 (barrido de paridad): «agrega una reunión el lunes a las 9» y
   // «adiciona uma reunião segunda às 9» (el inglés ya casaba).
-  { re: new RegExp(`^${POLITE}(?:agrega|a[ñn]ade|pon|crea)\\s+(?:una?\\s+)?((?:reuni[oó]n|cita|llamada|junta)\\s+.+)$`, "is"), lang: "es" },
+  { re: new RegExp(`^${POLITE}(?:agr[eé]ga(?:me)?|a[ñn][aá]de(?:me)?|pon(?:me)?|crea(?:me)?|h[aá]zme)\\s+(?:una?\\s+)?((?:reuni[oó]n|cita|llamada|junta)\\s+.+)$`, "is"), lang: "es" },
   { re: new RegExp(`^${POLITE}(?:adiciona|adicione|cria|crie|coloca)\\s+(?:uma\\s+|um\\s+)?((?:reuni[aã]o|consulta|encontro|compromisso)\\s+.+)$`, "is"), lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:schedule|create an event|add (?:an? )?(?:event|appointment)(?: to my calendar)?|put on my calendar)(?::)?\\s+(.+)$`, "is"), lang: "en" },
   // 0.1.31: «add a meeting on monday at 9» / «marca reunião segunda às 9»
   // caían al conocimiento. El título conserva la palabra (meeting/reunião).
   // B15 (barrido «revisa todo», clase 1): «create» entra junto a «add» —
   // «create a meeting…» daba null mientras «create an event» sí vivía.
-  { re: new RegExp(`^${POLITE}(?:add|create)\\s+(?:a|an)\\s+((?:meeting|call|appointment|event)\\s+.+)$`, "is"), lang: "en" },
+  { re: new RegExp(`^${POLITE}(?:add|create)\\s+(?!.*\\slist(?:$|\\W))(?:an?\\s+)?((?:meeting|call|appointment|event|lunch|dinner|breakfast|brunch)\\s+.+)$`, "is"), lang: "en" },
   { re: new RegExp(`^${POLITE}(?:marca|marque|agenda)\\s+(?:uma\\s+|um\\s+)?((?:reuni[aã]o|consulta|encontro|compromisso)\\s+.+)$`, "is"), lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:agende|agenda(?=\\s+(?:um|uma)\\s)|marca um compromisso|marque um compromisso|cria um evento|crie um evento|adiciona um evento|adicione um evento)(?::)?\\s+(.+)$`, "is"), lang: "pt" },
 ];
@@ -1763,7 +1753,8 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     let rest = m[1]
       .trim()
       .replace(/\s+(?:(?:on|to|in)\s+(?:my|the)\s+(?:calendar|agenda|schedule)|en\s+(?:el|mi|la)\s+(?:calendario|agenda)|(?:no|na)\s+(?:meu\s+|minha\s+)?(?:calend[aá]rio|agenda))(?=\s)/i, "");
-    if (lang === "pt") rest = withPtMarks(rest);
+    // «friday 10am», «sexta 15h», «sexta as 10»: con la hora en el título, la cita quedaba a las 9.
+    rest = plainHour(rest, now);
     // «de 3 a 5», «from 3 to 5», «das 3 às 5»: el inicio es la primera
     // hora y el fin la segunda (antes el título era «reunión de 3 a» y la
     // hora, las 9 por defecto).
@@ -1804,6 +1795,8 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
       .replace(/^(?:una?|um|uma|an?|the|el|la|o|a)\s+(?:evento|event)\s+(?:con|de|with|com|para|for)?\s*/i, "")
       .replace(/^(?:para|for|pro|pra|de|con|with|com)\s+/i, "")
       .replace(/^(?:una?|um|uma|an?|the|el|la|los|las|o|a)\s+(?=\S{2,})/i, "")
+      // «schedule dentist for friday at 10» se titulaba «dentist for».
+      .replace(/\s+(?:for|on|at|para|pro|pra)$/i, "")
       .trim();
     // «añade una cita con el doctor»: el verbo consumió «una cita»; el
     // título la recupera («cita con el doctor»).
