@@ -19,6 +19,11 @@ const mockGenerate = jest.fn<(o: { signal: AbortSignal }) => Promise<string>>();
 const mockRoom = jest.fn(async () => false);
 jest.mock("../voice/VoiceInput", () => ({ startListening: (...a: Parameters<Hear>) => mockHear(...a), stopListening: jest.fn(async () => {}), cancelListening: () => mockCancel() }));
 jest.mock("../voice/tts", () => ({ speakAloud: (t: string, e?: () => void, o?: { language?: string }) => mockSay(t, e, o), stopSpeaking: () => mockHush() }));
+const mockInstalled = jest.fn<() => Promise<unknown>>();
+const mockOffered = jest.fn<() => unknown[]>();
+const mockLoad = jest.fn<() => Promise<boolean>>();
+const mockDrop = jest.fn(async () => {});
+jest.mock("../translate/translatorModel", () => ({ installedTranslator: () => mockInstalled(), translatorAssets: () => mockOffered(), loadTranslator: () => mockLoad(), dropTranslator: () => mockDrop() }));
 jest.mock("../translate/talkRoom", () => ({ makeRoomToListen: () => mockRoom() }));
 jest.mock("../inference/LlamaEngine", () => ({ llamaEngine: { isGenerating: () => false, hasEmbeddedChatTemplate: () => true, generate: (o: { signal: AbortSignal }) => mockGenerate(o) } }));
 jest.mock("../services/haptics", () => ({ impact: jest.fn(), ImpactFeedbackStyle: { Light: "l" } }));
@@ -46,6 +51,9 @@ const text = (id: string) => screen.getByTestId(id).props.children as string;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockInstalled.mockResolvedValue(null);
+  mockOffered.mockReturnValue([]);
+  mockLoad.mockResolvedValue(true);
   mockGenerate.mockResolvedValue("My sister arrives at noon.");
 });
 
@@ -156,5 +164,42 @@ describe("la mesa", () => {
     expect(signal!.aborted).toBe(true);
     expect(mockHush).toHaveBeenCalled();
     expect(mockCancel).toHaveBeenCalled();
+  });
+});
+
+describe("el modelo hecho para traducir", () => {
+  const model = { id: "tr", sizeBytes: 1_350_000_000, filename: "models/tr.gguf" };
+
+  it("si está descargado traduce él, sin tocar el del chat, y al salir deja su sitio", async () => {
+    mockInstalled.mockResolvedValue(model);
+    const ensureModel = jest.fn(async () => true);
+    await show({ ensureModel });
+    expect(screen.queryByTestId("talk-offer")).toBeNull();
+    await talk("near", "Mi hermana llega al mediodía.");
+    expect(ensureModel).not.toHaveBeenCalled();
+    const asked = mockGenerate.mock.calls[0]![0] as unknown as { messages: { role: string }[] };
+    expect(asked.messages.map((m) => m.role)).toEqual(["user"]);
+    await screen.unmount();
+    expect(mockDrop).toHaveBeenCalledTimes(1);
+  });
+
+  it("si no cabe, traduce el del chat y se dice", async () => {
+    mockInstalled.mockResolvedValue(model);
+    mockLoad.mockResolvedValue(false);
+    const ensureModel = jest.fn(async () => true);
+    await show({ ensureModel });
+    await talk("near", "Mi hermana llega al mediodía.");
+    expect(ensureModel).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("talk-no-room")).toBeTruthy();
+    expect(text("talk-main-far")).toBe("My sister arrives at noon.");
+  });
+
+  it("si falta y el catálogo lo tiene, se ofrece con su tamaño y un botón lleva a la descarga", async () => {
+    mockOffered.mockReturnValue([model]);
+    const onOpenTranslators = jest.fn();
+    await show({ onOpenTranslators });
+    expect(screen.getByTestId("talk-offer")).toBeTruthy();
+    await act(async () => void fireEvent.press(screen.getByText("es:translate.offerOpen")));
+    expect(onOpenTranslators).toHaveBeenCalledTimes(1);
   });
 });

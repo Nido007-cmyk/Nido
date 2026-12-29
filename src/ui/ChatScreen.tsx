@@ -25,6 +25,7 @@ import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
 import { SMALL_TRANSLATOR_BYTES } from "../translate/translate";
+import { isTranslatorFile } from "../translate/translatorModel";
 import { TalkScreen } from "./TalkScreen";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
@@ -861,7 +862,8 @@ export function ChatScreen({
     // M-06: refrescar la foto no bajaba los hilos de un modelo ya
     // cargado (se fijan al cargar). Solo se recarga para APRETAR: al
     // aflojar la presión, el modelo se queda como está.
-    if (llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap) return true;
+    // El modelo de traducir no sabe contestar: si sigue cargado, entra el del chat.
+    if (llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap && !isTranslatorFile(llamaEngine.getModelInfo()?.filename)) return true;
     if (!modelLoadingRef.current) {
       modelLoadingRef.current = (async () => {
         try {
@@ -1611,6 +1613,10 @@ export function ChatScreen({
     startHandsFree: useStable(() => handsFree.start()),
     endHandsFree: useStable(() => handsFree.end()),
     showNotice: useStable((text: string) => setToast(text)),
+    openTranslators: useStable(() => {
+      setSettingsSearch(t("modelSetupScreen.translatorTitle"));
+      selectTab("settings");
+    }),
     openVoiceSettings: useStable(() => {
       setSettingsSearch(t("modelSetupScreen.sections.voice"));
       selectTab("settings");
@@ -1725,6 +1731,10 @@ export function ChatScreen({
         onClose={() => setShowTalk(false)}
         ensureModel={ensureChatModel}
         smallModel={activeModel !== null && activeModel.sizeBytes < SMALL_TRANSLATOR_BYTES}
+        onOpenTranslators={() => {
+          setShowTalk(false);
+          composerActions.openTranslators();
+        }}
         onOpenVoiceSettings={() => {
           setShowTalk(false);
           composerActions.openVoiceSettings();

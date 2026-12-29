@@ -99,6 +99,7 @@
     "measuredBasis_other": "La mediana de las últimas {{count}} generaciones de este modelo en este aparato",
     "provenHere": "Probado en este aparato: respondió con {{ctx}} tokens de contexto",
     "speechReadyNote": "Listo: el dictado lo usa primero",
+    "translatorReadyNote": "Listo: lo usa el traductor cara a cara",
     "photoReadyNote": "Listo para fotos",
     "ttsReadyNote": "Listo: la lectura en voz alta lo usa con la voz de tu idioma",
     "voiceReadyNote": "Lista: la lectura en voz alta la usa con Kokoro"
@@ -688,6 +689,8 @@
     },
     "benchRunRange": "Pasada {{pp}}/{{tg}}: lee a {{speedPp}} tok/s ({{ppMin}}–{{ppMax}}) y genera a {{speedTg}} tok/s ({{tgMin}}–{{tgMax}})",
     "benchLoad": "Carga del modelo: {{s}} s",
+    "translatorTitle": "Traductor cara a cara",
+    "translatorDesc": "Un modelo hecho solo para traducir. Lo usa el traductor cara a cara y no contesta en el chat. Si no lo descargas, traduce el modelo del chat, que se equivoca más.",
     "photoTitle": "Preguntar sobre fotos",
     "photoDesc": "Para preguntar sobre una foto sin internet. En teléfonos pequeños: descarga LFM2-VL-450M y su parte de visión (unos 323 MB en total; responde en español e inglés). Si usas Gemma 4 E4B, descarga su parte de visión (unos 990 MB) y contestará él, en los tres idiomas."
   },
@@ -3528,6 +3531,9 @@
     "notSaved": "No se guarda: al cerrar el traductor se borra.",
     "nothingYet": "Todavía no se ha hablado nada.",
     "noTranslation": "Sin traducción",
+    "offer": "Hay un modelo hecho solo para traducir, y acierta mucho más que el del chat. Se descarga una vez ({{size}}) y después funciona sin internet.",
+    "offerOpen": "Ver la descarga",
+    "noRoom": "El modelo de traducir no cabe ahora en la memoria y está traduciendo el del chat. Para lo importante, usa las frases ya escritas.",
     "smallModel": "Tu modelo es de los más pequeños y se equivoca en muchas frases. Para lo importante, usa las frases ya escritas o elige un modelo más grande."
   }
 }

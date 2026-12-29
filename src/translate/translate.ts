@@ -135,6 +135,26 @@ export function translatorMessages(text: string, from: TalkLang, to: TalkLang): 
   ];
 }
 
+/**
+ * Quién traduce: el modelo del chat, que necesita que se le explique el oficio y
+ * ejemplos, o un modelo hecho para traducir, que trae el oficio aprendido y pide
+ * un único mensaje, sin instrucciones del sistema (así lo dice su ficha).
+ */
+export type TranslatorStyle = "chat" | "translator";
+
+export function dedicatedMessages(text: string, to: TalkLang): TranslatorMessage[] {
+  return [
+    {
+      role: "user",
+      content:
+        'Two people are talking face to face. "I" is the person speaking and "you" (usted, tú, você) is the person listening. ' +
+        'When "su", "seu" or "sua" could belong to anyone, it belongs to the person listening: "your".\n' +
+        `Based on the information above, translate the following text into ${NAME[to]}. ` +
+        `Do not translate the information above and do not add any explanation:\n${text}`,
+    },
+  ];
+}
+
 export interface TranslatorEngine {
   hasEmbeddedChatTemplate(): boolean;
   isGenerating(): boolean;
@@ -172,11 +192,11 @@ const clean = (raw: string): string =>
     .split(/\n{2,}/)[0]!
     .trim();
 
-async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: TalkLang, signal: AbortSignal): Promise<string> {
+async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: TalkLang, signal: AbortSignal, style: TranslatorStyle): Promise<string> {
   if (engine.isGenerating()) throw new TranslatorBusyError("The model is busy.");
-  const messages = translatorMessages(said, from, to);
+  const messages = style === "translator" ? dedicatedMessages(said, to) : translatorMessages(said, from, to);
   const raw = await engine.generate({
-    ...(engine.hasEmbeddedChatTemplate()
+    ...(style === "translator" || engine.hasEmbeddedChatTemplate()
       ? { messages }
       : { prompt: `${messages[0]!.content}\n\n${messages.slice(1).map((m) => `${m.role === "user" ? NAME[from] : NAME[to]}: ${m.content}`).join("\n")}\n${NAME[to]}:`, stop: ["\n"] }),
     nPredict: Math.min(320, 48 + Math.ceil(said.length * 0.8)),
@@ -191,13 +211,13 @@ async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: T
   return out;
 }
 
-export async function translateTalk(engine: TranslatorEngine, text: string, from: TalkLang, to: TalkLang, signal: AbortSignal): Promise<Translation> {
+export async function translateTalk(engine: TranslatorEngine, text: string, from: TalkLang, to: TalkLang, signal: AbortSignal, style: TranslatorStyle = "chat"): Promise<Translation> {
   const said = text.trim().slice(0, MAX_TALK_CHARS);
   const written = writtenTranslation(said, from, to);
   if (written) return { text: written, by: "phrase", doubts: [] };
   // Las horas dichas van en cifras: ahí es donde más se equivoca un modelo.
   const plain = plainTimes(said, from);
-  const out = await ask(engine, plain, from, to, signal);
+  const out = await ask(engine, plain, from, to, signal, style);
   return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
 }
 
@@ -209,6 +229,6 @@ export async function translateTalk(engine: TranslatorEngine, text: string, from
  * 37 de 229 frases buenas («ayúdame» vuelve como «necesito tu ayuda») y solo en
  * 3 de 11 malas.
  */
-export function translateBack(engine: TranslatorEngine, translated: string, from: TalkLang, to: TalkLang, signal: AbortSignal): Promise<string> {
-  return ask(engine, translated, to, from, signal);
+export function translateBack(engine: TranslatorEngine, translated: string, from: TalkLang, to: TalkLang, signal: AbortSignal, style: TranslatorStyle = "chat"): Promise<string> {
+  return ask(engine, translated, to, from, signal, style);
 }

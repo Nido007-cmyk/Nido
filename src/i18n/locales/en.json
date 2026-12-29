@@ -106,6 +106,7 @@
     "measuredBasis_other": "The median of this model's last {{count}} generations on this device",
     "provenHere": "Tested on this device: it answered with {{ctx}} tokens of context",
     "speechReadyNote": "Ready: dictation uses it first",
+    "translatorReadyNote": "Ready: the face-to-face translator uses it",
     "photoReadyNote": "Ready for photos",
     "ttsReadyNote": "Ready: read aloud uses it with the voice for your language",
     "voiceReadyNote": "Ready: read aloud uses it with Kokoro"
@@ -220,6 +221,8 @@
     },
     "benchRunRange": "Run {{pp}}/{{tg}}: reads at {{speedPp}} tok/s ({{ppMin}}–{{ppMax}}) and generates at {{speedTg}} tok/s ({{tgMin}}–{{tgMax}})",
     "benchLoad": "Model load: {{s}} s",
+    "translatorTitle": "Face-to-face translator",
+    "translatorDesc": "A model made only for translating. The face-to-face translator uses it, and it doesn't answer in the chat. If you don't download it, the chat model translates, and it makes more mistakes.",
     "photoTitle": "Ask about photos",
     "photoDesc": "To ask about a photo without internet. On small phones: download LFM2-VL-450M and its vision part (about 323 MB in total; it answers in Spanish and English). If you use Gemma 4 E4B, download its vision part (about 990 MB) and it will answer, in all three languages."
   },
@@ -3528,6 +3531,9 @@
     "notSaved": "It isn't saved: closing the translator deletes it.",
     "nothingYet": "Nothing has been said yet.",
     "noTranslation": "No translation",
+    "offer": "There is a model made only for translating, and it gets far more right than the chat one. You download it once ({{size}}) and then it works without internet.",
+    "offerOpen": "See the download",
+    "noRoom": "The translation model doesn't fit in memory right now, so the chat model is translating. For anything important, use the ready-made phrases.",
     "smallModel": "Your model is one of the smallest and gets many sentences wrong. For anything important, use the ready-made phrases or pick a larger model."
   }
 }
