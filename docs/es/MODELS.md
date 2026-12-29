@@ -222,6 +222,19 @@ base), o falla al grabar o al transcribir, el dictado sigue con el reconocedor d
 Android en el teléfono (decisión del dueño: Whisper primero, Android de respaldo); con
 dos fallos seguidos en la misma versión de la app, va directo a Android.
 
+**Traductor (Hy-MT3 1.8B)**: la entrada opcional del catálogo `hy-mt3-1.8b-q4km`
+(Tencent, Q4_K_M, ~1,35 GB, Apache-2.0) solo traduce, y solo la usan el traductor
+cara a cara y el botón «Traducir» de los mensajes NIDO. Sin ella traduce el modelo
+del chat, y la pantalla lo dice. Se eligió midiendo, con 516 frases en los seis
+sentidos entre español, inglés y portugués (`src/translate/talkCases.ts` y
+`safetyCases.ts`): sola acierta 479; Qwen2.5 1.5B, 370; el traductor de Firefox,
+442; NLLB 600M, 449; MADLAD-400 3B, 481. Con lo que añade NIDO (quién habla a
+quién, lo dicho justo antes, las horas y los números en cifras, un glosario corto,
+los días puestos con reglas y volver a pedir la frase cuando algo no cuadra) acierta
+499. En 180 frases nuevas, escritas después (`finalCases.ts`), acierta 169, y sola,
+157. El archivo Q8 pesa un 40 % más y no acierta más, así que no se ofrece. Si un
+«no», un número, un día o un lado no coinciden, la pantalla avisa a las dos personas.
+
 **Voz de lectura Kokoro**: las entradas opcionales del catálogo `kokoro-82m-fp16`
 (Kokoro-82M v1.0, el fichero ONNX fp16, ~177 MB, pesos Apache-2.0) y
 `kokoro-voice-es`, `kokoro-voice-en` y `kokoro-voice-pt` (una voz por idioma, de

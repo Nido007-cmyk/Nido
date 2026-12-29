@@ -246,6 +246,20 @@ transcription): dictation continues with the Android recognizer, the audio is
 deleted either way, and after two failures in a row in the same app version
 dictation goes straight to Android.
 
+**Translator (Hy-MT3 1.8B)**: the optional catalog entry `hy-mt3-1.8b-q4km`
+(Tencent, Q4_K_M, ~1.35 GB, Apache-2.0) only translates, and only the
+face-to-face translator and the "Translate" button in NIDO messages use it.
+Without it, the chat model translates and the screen says so. It was chosen by
+measuring, on 516 phrases in the six directions between Spanish, English and
+Portuguese (`src/translate/talkCases.ts` and `safetyCases.ts`): on its own it
+gets 479 right, Qwen2.5 1.5B gets 370, Firefox's translator 442, NLLB 600M 449,
+MADLAD-400 3B 481. With what NIDO adds (who speaks to whom, what was said just
+before, times and numbers in figures, a short glossary, days fixed by rule, and
+asking again when something doesn't match) it gets 499. On 180 new phrases
+written afterwards (`finalCases.ts`) it gets 169, and 157 on its own. The Q8 file
+is 40 % larger and gets no more right, so it isn't offered. When a "no", a
+number, a day or a side doesn't match, the screen warns the two people.
+
 **Kokoro reading voice**: the optional catalog entries `kokoro-82m-fp16`
 (Kokoro-82M v1.0, the fp16 ONNX file, ~177 MB, Apache-2.0 weights) and
 `kokoro-voice-es`, `kokoro-voice-en` and `kokoro-voice-pt` (one voice per
