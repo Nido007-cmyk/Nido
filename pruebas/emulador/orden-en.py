@@ -1,4 +1,7 @@
+# frases1 | tope=4200
 """La edad de un bebé y las señales de infarto, en la app corriendo y en los tres idiomas."""
+import subprocess, sys
+sys.path.insert(0, "pruebas/emulador")
 import lib
 from casos import *
 FR = {
@@ -11,9 +14,15 @@ CITA = {'es': 'NIDO no tiene una gu', 'en': 'NIDO has no guide', 'pt': 'O NIDO n
 INF = {'es': 'infarto', 'en': 'heart attack', 'pt': 'infarto'}
 SIGNOS = {'es': 'Signos de alarma', 'en': 'Warning signs', 'pt': 'Sinais de al'}
 mal = 0
-monta('es'); corrector(False); capturas()
-for l in ('es', 'en', 'pt'):
-    if l != 'es': idioma(l); lib.LANG = l
+subprocess.run('mkdir -p /tmp/t; cp pruebas/emulador/casos.py /tmp/t/', shell=True)
+if P in sh('pm', 'list', 'packages'): abre(4); entra(); quita_avisos()
+else: monta('en')
+corrector(False); capturas()
+for l in ('en', 'es', 'pt'):
+    if l != 'en':
+        idioma(l)
+        if not hay(T('tabs.chat', l)): print('  (el idioma no cambió)', l); ve(); mal += 1; continue
+        lib.LANG = l
     for i, (q, que) in enumerate(FR[l]):
         nuevo(); r = di(q, 420 if que == 'mascota' else 150, n=6, ancho=300); foto(f'{l}{i}-{que}'); t = norm(' '.join(r))
         nino = norm(NINO[l]) in t; inf = norm(INF[l]) in t; sig = norm(SIGNOS[l]) in t

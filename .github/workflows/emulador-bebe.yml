@@ -5,10 +5,11 @@ name: Emulador bebe e infarto
 on:
   push:
     branches: [pruebas/bebe-e-infarto]
-    paths: ['.github/workflows/emulador-bebe.yml', 'pruebas/emulador/**']
+    paths: ['.github/workflows/emulador-bebe.yml']
 
 permissions:
   contents: read
+  checks: write
 
 jobs:
   probar:
@@ -16,7 +17,8 @@ jobs:
     timeout-minutes: 200
     env:
       IMAGEN: system-images;android-35;google_apis;x86_64
-      APARATO: es
+      APARATO: en
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: |
@@ -73,10 +75,4 @@ jobs:
       - name: Preguntar en la app
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          timeout 4800 python3 -u pruebas/emulador/bebe.py
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: fotos
-          path: /tmp/fs
-          retention-days: 3
+          python3 -u pruebas/emulador/puente.py
