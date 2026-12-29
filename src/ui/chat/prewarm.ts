@@ -58,9 +58,10 @@ export class Prewarm {
     if (draft.trim().length < PREWARM_MIN_CHARS) return;
     this.timer = setTimeout(() => {
       this.timer = null;
-      if (this.job || !this.deps.allowed() || !this.deps.worth(draft)) return;
+      if (this.job || !this.deps.allowed()) return;
       const k = key(draft);
-      if (k === this.readyFor) return;
+      // Lo último, porque lee la frase entera: con todo ya listo no se vuelve a mirar en cada pausa.
+      if (k === this.readyFor || !this.deps.worth(draft)) return;
       void this.prepare(draft, k);
     }, PREWARM_PAUSE_MS);
   }
