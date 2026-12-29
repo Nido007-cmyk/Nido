@@ -64,6 +64,14 @@ beforeEach(() => {
 });
 
 describe("un papel", () => {
+  it("lo que llega compartido se lee al abrir, una vez, y su copia se borra", async () => {
+    mockRead.mockResolvedValueOnce({ text: LETTER });
+    await show({ initialFiles: [{ uri: "file:///c/compartido.jpg", name: "carta.jpg" }] });
+    await waitFor(() => expect(screen.getByTestId("paper-who")).toBeTruthy());
+    expect(mockRead).toHaveBeenCalledTimes(1);
+    expect(mockDiscard).toHaveBeenCalledWith("file:///c/compartido.jpg");
+  });
+
   it("la foto da lo que piden, cuánto y para cuándo, y se borra", async () => {
     await show();
     await shoot();

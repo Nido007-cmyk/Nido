@@ -1994,6 +1994,63 @@
     "shortcutNewChat": "Novo chat",
     "shortcutP2P": "Mensagens NIDO"
   },
+  "incoming": {
+    "filesTitle": "O que faço com isto?",
+    "textTitle": "O que faço com este texto?",
+    "oneFile": "Um arquivo compartilhado",
+    "manyFiles": "{{n}} arquivos compartilhados",
+    "someFailed": "Não foi possível abrir: {{n}}. Compartilhe de novo.",
+    "allFailed": "O outro app não deixou ler o que você compartilhou, ou não é uma foto nem um PDF. Tente compartilhar de novo.",
+    "files": {
+      "paper": {
+        "title": "Explicar este papel",
+        "hint": "O que é, o que pedem, quanto e para quando."
+      },
+      "photo": {
+        "title": "Perguntar sobre a foto",
+        "hint": "Ela vai para o chat e você escreve a pergunta."
+      },
+      "documents": {
+        "title": "Guardar nos meus documentos",
+        "hint": "O NIDO procura nele quando você perguntar. Fica criptografado no seu telefone."
+      }
+    },
+    "text": {
+      "explain": {
+        "title": "Explicar com palavras simples",
+        "prompt": "Explique com palavras simples este texto:"
+      },
+      "summarize": {
+        "title": "Resumir",
+        "prompt": "Resuma este texto em poucas frases:"
+      },
+      "translate": {
+        "title": "Traduzir para o português",
+        "prompt": "Traduza para o português este texto:"
+      },
+      "ask": {
+        "title": "Eu escrevo a pergunta"
+      }
+    },
+    "textNote": "Fica escrito no chat para você revisar. Nada é enviado sozinho."
+  },
+  "handy": {
+    "title": "NIDO à mão",
+    "words": "widget tela inicial assistente botão compartilhar atalho selecionar",
+    "widget": {
+      "title": "Pôr o widget na tela inicial",
+      "hint": "Perguntar, falar, explicar um papel e SOS, com um toque.",
+      "byHand": "Segure um espaço vazio da tela inicial, toque em Widgets e procure o NIDO."
+    },
+    "assistant": {
+      "title": "Usar o NIDO como assistente",
+      "hint": "Segure o botão de início ou o de ligar e o NIDO escuta você. O Android pede que você mesmo escolha.",
+      "on": "Ao chamar o assistente do telefone, o NIDO abre e escuta você.",
+      "yes": "Sim",
+      "failed": "Este telefone não abriu essa tela. Procure «assistente digital» nas configurações do Android."
+    },
+    "other": "Você também pode compartilhar uma foto, um PDF ou um texto com o NIDO a partir de qualquer app, ou selecionar um texto e escolher NIDO no menu que aparece. O NIDO não vê o que está na sua tela."
+  },
   "guide": {
     "title": "Aprenda a usar o NIDO",
     "subtitle": "Toque um exemplo e ele é escrito no chat, pronto para enviar. Nada é enviado sozinho.",
@@ -2366,7 +2423,9 @@
             "title": "NIDO de qualquer app",
             "what": "Use o NIDO sem abri-lo antes.",
             "steps": [
-              "Compartilhar → NIDO: selecione texto em qualquer app, toque em Compartilhar e escolha NIDO. Abre um chat novo com o texto escrito, sem enviar.",
+              "Compartilhar → NIDO: com um texto, abre um chat novo com ele escrito, sem enviar. Com fotos ou um PDF, o NIDO pergunta: explicar o papel, perguntar sobre a foto ou guardar nos seus documentos.",
+              "Selecione um texto em qualquer app e escolha NIDO no menu que aparece: ele explica, resume ou traduz, sempre depois de você revisar.",
+              "Nas Configurações, em “$t(handy.title)”, ponha o widget na sua tela inicial e escolha o NIDO como assistente do telefone.",
               "Mantenha pressionado o ícone do NIDO para ver Novo chat e Mensagens NIDO.",
               "Adicione o bloco “Perguntar ao NIDO” às suas configurações rápidas (editar configurações rápidas)."
             ]
