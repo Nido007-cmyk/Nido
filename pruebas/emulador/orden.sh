@@ -1,4 +1,4 @@
-# e2-charla3
+# e2-diag
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,16 +165,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-def sin_ideas():
-    # La hoja de ideas sale al abrir en frío sobre un chat vacío: se quita para siempre.
-    for _ in range(8):
-        d=[x['t'] for x in dump()]
-        if 'Ideas para preguntar' in d:
-            toca('No mostrar de nuevo',calla=True,espera=1); toca('Cerrar',calla=True,espera=1.5); return
-        time.sleep(1.5)
-sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(3); vuelve(); sin_ideas()
-for q in('Ahora no','Entendido'): toca(q,calla=True,espera=1)
+print('strace',os.popen('which strace; ls -la /tmp/st.txt; grep -c . /tmp/st.txt; grep -iE "pulse|libasound" /tmp/st.txt | head -20 | cut -c1-200').read())
 import base64, json, re, threading, socket, wave, struct
 R=lambda c,t=300: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
 def escucha():
@@ -219,54 +210,21 @@ for i,(l,t) in enumerate(CHARLA):
         subprocess.run(['python3','-m','piper','-m','/tmp/'+VOZ[l].split('/')[-1]+'.onnx','-f','/tmp/_v.wav'],input=t,capture_output=True,text=True,env={**os.environ,'PYTHONPATH':'/tmp/piper'})
         R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB -ar 44100 -ac 1 {w}')
     print(i,os.path.getsize(w) if os.path.exists(w) else 'SIN VOZ')
-MARCA='charla3'; N_TURNOS=6
-
-sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(2); vuelve()
+R('adb root; sleep 3; adb wait-for-device'); sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(2)
+def sin_ideas(): pass
+vuelve(); toca('Historial de chats y atajos',espera=2.5); toca('Traductor cara a cara',True,espera=3)
 print(R('adb shell ls -la /data/data/team.nido.app/files/models | cut -c20-120'))
-toca('Historial de chats y atajos',espera=2.5); toca('Traductor cara a cara',True,espera=3)
-A=Altavoz(); A.start(); time.sleep(1); R('adb logcat -c')
-# screenrecord para a los tres minutos: se graba en tramos seguidos.
-va=[]; fin_v=threading.Event()
-def graba():
-    k=0
-    while not fin_v.is_set():
-        va.append((time.time(),k)); R(f'adb shell screenrecord --bit-rate 3000000 --size 720x1560 --time-limit 170 /sdcard/v{k}.mp4',200); k+=1
-gv=threading.Thread(target=graba); gv.start(); vt=time.time(); time.sleep(2)
-mic=[]; assert toca('Conversar',espera=3)
-for i,(l,t) in enumerate(CHARLA[:N_TURNOS]):
-    time.sleep(1.2); A.fuerte=0; mic.append((time.time(),i)); habla(f'/tmp/g{i}.wav'); fin=time.time(); son=None
-    while time.time()-fin<100:
-        time.sleep(.1)
-        if A.fuerte>fin+.3:
-            son=son or time.time()
-            if time.time()-A.fuerte>1.5: break
-    print(f'{i} {l} «{t}»: del silencio a la voz {son and round(son-fin,1)} s; acaba a los {round(A.fuerte-fin,1) if A.fuerte else None} s',flush=True)
-    foto(f'c{i}-'+('turno' if son else 'mudo'))
-    if not son and i==0: print(textos(desde=0,hasta=1560)[:20]); break
-toca('Parar',calla=True,espera=2); foto('charla-final'); print(textos(desde=0,hasta=1560)[:30])
-fin_v.set(); R('adb shell pkill -2 screenrecord'); gv.join(); time.sleep(2)
-print(R("adb logcat -d | grep -E 'traductor|hisper|arakeet|ReactNativeJS' | cut -c1-230 | tail -60"))
-
-for t0,k in va: R(f'adb pull /sdcard/v{k}.mp4 /tmp/v{k}.mp4')
-t0=va[0][0]+.4; largo=int((A.t[-1][0]-t0)*44100) if A.t else 0
-pista=bytearray(2*max(largo,1)); pos=0
-for now,a in A.t:
-    p=max(int((now-t0)*44100)-len(a)//2,pos) if abs(int((now-t0)*44100)-len(a)//2-pos)>8820 else pos
-    if p>=0 and 2*p+len(a)<=len(pista): pista[2*p:2*p+len(a)]=a
-    pos=p+len(a)//2
-w=wave.open('/tmp/alt.wav','w'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes(bytes(pista)); w.close()
-ent=[]; f=''; 
-for j,(t,k) in enumerate(va): ent+=['-i',f'/tmp/v{k}.mp4']; f+=f'[{j}:v]fps=12,scale=480:-2,tpad=stop_mode=clone:stop_duration=600,trim=duration={(va[j+1][0]-t) if j+1<len(va) else 600},setpts=PTS-STARTPTS[v{j}];'
-n=len(va); ent+=['-i','/tmp/alt.wav']; f+=''.join(f'[v{j}]' for j in range(n))+f'concat=n={n}:v=1:a=0[v];'; et=f'[{n}:a]'
-for j,(t,i) in enumerate(mic): ent+=['-i',f'/tmp/g{i}.wav']; d=int(max(0,t-t0)*1000); f+=f'[{n+1+j}:a]adelay={d}|{d}[a{j}];'; et+=f'[a{j}]'
-f+=f'{et}amix=inputs={len(mic)+1}:normalize=0[o]'
-r=subprocess.run(['ffmpeg','-y','-v','error',*ent,'-filter_complex',f,'-map','[v]','-map','[o]','-t',str(round(time.time()*0+(mic[-1][0]-t0)+(A.fuerte-mic[-1][0] if A.fuerte>mic[-1][0] else 5)+3,1)),'-c:v','libx264','-crf','30','-preset','slow','-pix_fmt','yuv420p','-c:a','aac','-b:a','48k','-movflags','+faststart','/tmp/charla-lista.mp4'],capture_output=True,text=True); print(r.stderr[-600:])
-b=base64.b64encode(open('/tmp/charla-lista.mp4','rb').read()).decode(); N=60000; T=[b[k:k+N] for k in range(0,len(b),N)]; print('video',len(b)*3//4,'bytes en',len(T),'trozos')
-for k,x in enumerate(T):
-    c={"name":f"VIDEO{MARCA}#{k:03d}/{len(T)}","head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":"video","summary":"trozo","text":x}}
-    for _ in range(4):
-        if subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True).returncode==0: break
-        time.sleep(2)
+A=Altavoz(); A.start(); time.sleep(3); print('paquetes en reposo',len(A.t), sum(len(a) for _,a in A.t))
+toca('Conversar',espera=4)
+print(R('adb shell dumpsys media.audio_flinger | grep -iE "Input thread|Standby|Frames read" | head; pactl list short source-outputs; pactl list short sink-inputs'))
+try:
+    habla('/tmp/g0.wav'); print('inyectado bien')
+except Exception as e: print('inject',str(e)[:500])
+time.sleep(6); foto('d1'); print('paquetes',len(A.t),'max',max((max(abs(x) for x in struct.unpack(f'<{len(a)//2}h',a)) for _,a in A.t if a),default=None))
+print(R('grep -iE "audio|mic|inject" /tmp/em9.log | cut -c1-200 | tail -20'))
+toca('Parar',calla=True)
+# ¿Llega algo al micrófono? Se graba con una herramienta de Android.
+print(R('adb shell "which tinycap audiorecord screenrecord; ls /system/bin | grep -iE \'record|tinycap|audio\'"'))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla3')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-diag')" 2>&1 | tail -3
