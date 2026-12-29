@@ -6,7 +6,7 @@
 
 /** «Explícame este papel», pantalla: lo del papel sin modelo, el aviso con un toque y el modelo aparte. */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import React from "react";
 
 const mockRead = jest.fn<(f: { uri: string }) => Promise<{ text: string; partial?: { read: number; total: number } }>>();
@@ -90,6 +90,13 @@ describe("un papel", () => {
     expect(screen.queryByTestId("paper-text")).toBeNull();
     await fireEvent.press(screen.getByTestId("paper-amount"));
     expect(screen.getByTestId("paper-text")).toBeTruthy();
+  });
+
+  it("solo hay un total: la renta suelta se llama de otra manera", async () => {
+    await show();
+    await shoot("NOTICE TO PAY\nYou owe rent in the amount of $1,150.00\nYou must pay the total of $1,225.00 within 5 days");
+    expect(within(screen.getByTestId("paper-amount")).getByText("$1,225.00")).toBeTruthy();
+    expect(screen.getByText(/\$1,150\.00, paper\.amounts\.other/)).toBeTruthy();
   });
 
   it("un desalojo avisa antes de nada", async () => {
