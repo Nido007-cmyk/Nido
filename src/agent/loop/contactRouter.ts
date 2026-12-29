@@ -244,6 +244,8 @@ const SMS_PATTERNS: Array<{ lang: RouterLang; re: RegExp }> = [
 
 /** Lo que se dijo de la persona, dicho a la persona («que me llame» → «Llámame»). */
 function relay(whole: string, said: string | undefined, to: string | undefined, lang: RouterLang): string | null {
+  // «que diga que ya llegué»: el segundo «que» une, no se manda.
+  if (said && lang === "es" && /que\s+(?:diga|dice)\s*$/iu.test(whole.slice(0, whole.length - said.length))) said = said.replace(/^que\s+/iu, "");
   const text = cleanMessage(said);
   return text && said ? relayText(text, to ?? "", lang, jointBefore(whole, said)) : text;
 }
