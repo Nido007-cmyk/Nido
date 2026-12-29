@@ -220,6 +220,12 @@
     },
     "benchRunRange": "Run {{pp}}/{{tg}}: reads at {{speedPp}} tok/s ({{ppMin}}–{{ppMax}}) and generates at {{speedTg}} tok/s ({{tgMin}}–{{tgMax}})",
     "benchLoad": "Model load: {{s}} s",
+    "tuneDesc": "Every processor is different. NIDO can try three ways of sharing out the work and keep the one that answers soonest on this phone. It takes a couple of minutes.",
+    "tuneRun": "Find the fastest way",
+    "tuneRunning": "Trying {{step}} of {{total}}…",
+    "tunePressure": "The phone is holding back right now: it is hot, low on battery or saving power. Plug it in, let it cool down and try again.",
+    "tuneTrial": "With {{n}} cores: reads at {{read}} tok/s and writes at {{write}} tok/s",
+    "tuneBest": "{{n}} cores wins. From now on this model works that way.",
     "photoTitle": "Ask about photos",
     "photoDesc": "To ask about a photo without internet. On small phones: download LFM2-VL-450M and its vision part (about 323 MB in total; it answers in Spanish and English). If you use Gemma 4 E4B, download its vision part (about 990 MB) and it will answer, in all three languages."
   },

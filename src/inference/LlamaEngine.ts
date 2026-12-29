@@ -81,7 +81,8 @@ import {
   speculativeDecision,
   speculativeInitParams,
 } from "./speculative";
-import { getSpeculativeEnabled } from "../models/settings";
+import { getSpeculativeEnabled, getTunedThreads, setTunedThreads } from "../models/settings";
+import { pickThreads, threadCandidates, TUNE_BENCH, tuningKey, type ThreadTrial } from "./threadTuning";
 import LLAMA_RN_PACKAGE from "llama.rn/package.json";
 
 export interface ChatMessageInput {
@@ -1723,7 +1724,12 @@ export class LlamaEngine {
     // de ahorro, calor) puede bajar ese número con su tope; la foto
     // de presión la refresca la pantalla y aquí solo se consulta.
     const pressure = currentDevicePressure();
-    const baseThreads = opts?.nThreads ?? defaultThreadsForCores(readProcessorCount());
+    // 2026-12-29: si la persona midió cuál gana en su teléfono (tuneThreads), manda la medida.
+    const cores = readProcessorCount();
+    const baseThreads =
+      opts?.nThreads ??
+      (await getTunedThreads(tuningKey(modelFilename, cores)).catch(() => null)) ?? // silencio-justificado: sin leer la medida, la regla de siempre
+      defaultThreadsForCores(cores);
     const nThreads =
       opts?.nThreads !== undefined || pressure.threadCap === null
         ? baseThreads
@@ -2207,12 +2213,72 @@ export class LlamaEngine {
     });
   }
 
+  /**
+   * Prueba el modelo residente con pocos y con más hilos, se queda con lo que
+   * contesta antes en este teléfono y lo recuerda para ese modelo
+   * (threadTuning.ts). Los hilos se fijan al cargar, así que cada prueba vuelve
+   * a cargarlo. Pase lo que pase, el modelo acaba cargado como para el chat.
+   *
+   * null: no hay modelo. "pressure": con batería baja, ahorro o calor el teléfono
+   * va frenado y la medida no valdría.
+   */
+  async tuneThreads(onTrial?: (done: number, total: number) => void): Promise<{ best: number; trials: ThreadTrial[] } | "pressure" | null> {
+    const info = this.modelInfo;
+    if (!this.context || !info) return null;
+    refreshDevicePressure();
+    if (currentDevicePressure().threadCap !== null) return "pressure";
+    const cores = readProcessorCount();
+    const trials: ThreadTrial[] = [];
+    try {
+      const candidates = threadCandidates(cores);
+      for (const threads of candidates) {
+        onTrial?.(trials.length, candidates.length);
+        await this.load(info.filename, { nCtx: info.nCtx, nThreads: threads });
+        trials.push(await this.enqueue(() => this.runThreadTrial(threads)));
+      }
+      const best = pickThreads(trials);
+      if (best === null) throw new Error("tuneThreads: sin medidas");
+      await setTunedThreads(tuningKey(info.filename, cores), best);
+      return { best, trials };
+    } finally {
+      await this.load(info.filename).catch((e: unknown) => {
+        console.warn("[LlamaEngine] recarga tras medir hilos:", e instanceof Error ? e.message : String(e));
+      });
+    }
+  }
+
+  private async runThreadTrial(threads: number): Promise<ThreadTrial> {
+    const context = this.context as unknown as { bench?: (pp: number, tg: number, pl: number, nr: number) => Promise<RawBenchResult> } | null;
+    if (!context) throw new Error("LlamaEngine: model not loaded");
+    if (typeof context.bench !== "function") throw new BenchUnavailableError();
+    this.seen = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new BenchTimeoutError(BENCH_TIMEOUT_MS)), BENCH_TIMEOUT_MS);
+    });
+    try {
+      const read: number[] = [];
+      const write: number[] = [];
+      for (let i = 0; i < TUNE_BENCH.reps; i++) {
+        const r = await Promise.race([context.bench(TUNE_BENCH.pp, TUNE_BENCH.tg, 1, 1), late]);
+        read.push(r.speedPp);
+        write.push(r.speedTg);
+      }
+      // La mejor de las repeticiones: lo demás es el teléfono haciendo otra cosa.
+      return { threads, read: Math.max(...read), write: Math.max(...write) };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   private async runBenchMeasurement(timeoutMs: number): Promise<ModelBenchReport | null> {
     const context = this.context;
     const info = this.modelInfo;
     if (!context || !info) return null;
     const bench = (context as unknown as { bench?: unknown }).bench;
     if (typeof bench !== "function") throw new BenchUnavailableError();
+    // La medida vacía la memoria del contexto: ya no tiene leído nada.
+    this.seen = null;
     const startedAt = Date.now();
     const deadline = startedAt + timeoutMs;
     let peakRssBytes: number | null = null;
