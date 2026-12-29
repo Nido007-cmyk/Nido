@@ -132,3 +132,21 @@ describe("mensajes de ocasión y objetos con adjetivos: creativos", () => {
     expect(isCreativeRequest(q)).toBe(false);
   });
 });
+
+describe("«otro cuento» es tan creativo como «un cuento» (2026-12-29)", () => {
+  it("la segunda vez tampoco busca en las guías", () => {
+    for (const q of [
+      "Escribe otro cuento parecido pero con un final alegre", "Cuéntame otra historia", "Escríbeme otro poema más corto",
+      "Write another poem about the sea", "Tell me another story", "Escreva outro poema sobre o mar", "Me conta outra história",
+    ]) {
+      expect(isCreativeRequest(q), q).toBe(true);
+      expect(classifyTask(q), q).toBe("conversation");
+    }
+  });
+  it("lo que no es una creación sigue buscando", () => {
+    for (const q of [
+      "¿Puedo tomar otra pastilla si vomité la primera?", "¿Hay otro número de emergencias?", "Dime otra cosa sobre los volcanes",
+      "Is there another way to stop the bleeding?", "Existe outro remédio para a febre?", "Cuéntame otra vez cómo se trata una quemadura",
+    ]) expect(isCreativeRequest(q), q).toBe(false);
+  });
+});

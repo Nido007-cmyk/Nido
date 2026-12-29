@@ -194,7 +194,17 @@ const CREATIVE_RE = new RegExp(
  * de Chile» NO es creativa y sigue yendo a datos.
  */
 export function isCreativeRequest(query: string): boolean {
-  return CREATIVE_RE.test((query ?? "").trim());
+  return CREATIVE_RE.test(asFirst((query ?? "").trim()));
+}
+
+/**
+ * «Escribe otro cuento» pide lo mismo que «escribe un cuento». Sin esto, la
+ * segunda vez buscaba en las guías: leía más de mil símbolos de quemaduras y
+ * contestaba que no lo sabía (medido en el emulador, 2026-12-29).
+ */
+const ANOTHER: Record<string, string> = { otro: "un", otra: "una", another: "a", outro: "um", outra: "uma" };
+function asFirst(query: string): string {
+  return query.replace(/\b(?:un |una |um |uma )?(otr[oa]|another|outr[oa])(?=\s)/gi, (_m, w: string) => ANOTHER[w.toLowerCase()]!);
 }
 
 export function classifyTask(query: string): TaskType {
@@ -203,7 +213,7 @@ export function classifyTask(query: string): TaskType {
 
   if (isGreeting(trimmed)) return "greeting";
   if (isConversation(trimmed)) return "conversation";
-  if (CREATIVE_RE.test(trimmed)) return "conversation";
+  if (isCreativeRequest(trimmed)) return "conversation";
 
   for (const { type, test } of PATTERNS) {
     if (test.test(trimmed)) return type;
