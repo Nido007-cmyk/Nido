@@ -18,14 +18,14 @@ import { space, useKit } from "./kit/theme";
  * own notes don't have to go through Settings to get there. Settings keeps
  * its own path too, alongside the downloadable corpus packs.
  */
-export function KnowledgeBaseScreen({ onClose }: { onClose: () => void }) {
+export function KnowledgeBaseScreen({ onClose, incoming }: { onClose: () => void; incoming?: React.ComponentProps<typeof PersonalDocumentsManager>["incoming"] }) {
   const kit = useKit();
   const { t } = useTranslation();
   return (
     <View style={[styles.container, { backgroundColor: kit.c.bgPage }]}>
       <TopBar title={t("knowledgeBaseScreen.title")} onBack={onClose} />
       <ScrollView contentContainerStyle={styles.body}>
-        <PersonalDocumentsManager />
+        <PersonalDocumentsManager incoming={incoming} />
       </ScrollView>
     </View>
   );
