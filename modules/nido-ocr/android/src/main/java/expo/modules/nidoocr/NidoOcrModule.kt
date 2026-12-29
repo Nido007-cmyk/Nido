@@ -12,10 +12,14 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
+import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import com.googlecode.tesseract.android.TessBaseAPI
@@ -226,6 +230,7 @@ class NidoOcrModule : Module() {
 
   /** Decodes an image downscaled like Field Atlas does (Tesseract needs a software bitmap). */
   private fun decode(uri: String): Bitmap {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return decodeBeforePie(uri)
     val source = when {
       uri.startsWith("content://") -> ImageDecoder.createSource(context.contentResolver, Uri.parse(uri))
       uri.startsWith("file://") -> ImageDecoder.createSource(File(Uri.parse(uri).path ?: uri.removePrefix("file://")))
@@ -236,6 +241,33 @@ class NidoOcrModule : Module() {
       decoder.setTargetSize(w, h)
       decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
     }
+  }
+
+  /**
+   * The same before Android 9, which has no ImageDecoder: on Android 7 and 8
+   * no photo could be read. BitmapFactory doesn't turn the photo the way the
+   * camera marked it, so that is done here.
+   */
+  private fun decodeBeforePie(uri: String): Bitmap {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    openStream(uri).use { BitmapFactory.decodeStream(it, null, options) }
+    if (options.outWidth <= 0 || options.outHeight <= 0) throw java.io.IOException("Not an image")
+    val (w, h) = dimensions(options.outWidth, options.outHeight)
+    options.inSampleSize = NidoOcrCore.sampleSize(options.outWidth, options.outHeight, w, h)
+    options.inJustDecodeBounds = false
+    val read = openStream(uri).use { BitmapFactory.decodeStream(it, null, options) } ?: throw java.io.IOException("Not an image")
+    val (degrees, mirrored) = NidoOcrCore.orientation(
+      // A photo without marks, or with broken ones, is read as it comes.
+      runCatching { openStream(uri).use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0) } }.getOrDefault(0),
+    )
+    if (read.width == w && read.height == h && degrees == 0 && !mirrored) return read
+    val matrix = Matrix().apply {
+      postScale(w.toFloat() / read.width * (if (mirrored) -1 else 1), h.toFloat() / read.height)
+      postRotate(degrees.toFloat())
+    }
+    val upright = Bitmap.createBitmap(read, 0, 0, read.width, read.height, matrix, true)
+    if (upright !== read) read.recycle()
+    return upright
   }
 
   // ----------------------------------------------------------------

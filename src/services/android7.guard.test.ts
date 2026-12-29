@@ -31,4 +31,11 @@ describe("lo nativo que corre en Android 7 no usa java.nio.file", () => {
     expect(calls.length).toBeGreaterThan(3);
     expect(calls.every((a) => a === "requireFolder(" || a === "dir")).toBe(true);
   });
+
+  it("leer una foto no necesita ImageDecoder, que existe desde Android 9", () => {
+    const ocr = readFileSync("modules/nido-ocr/android/src/main/java/expo/modules/nidoocr/NidoOcrModule.kt", "utf8");
+    // Lo primero de decode() es irse por el otro camino en Android 7 y 8.
+    expect(ocr).toMatch(/fun decode\(uri: String\): Bitmap \{\s*if \(Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.P\) return decodeBeforePie\(uri\)/);
+    expect(ocr.slice(ocr.indexOf("fun decodeBeforePie"), ocr.indexOf("A PDF's scanned pages"))).not.toContain("ImageDecoder.");
+  });
 });

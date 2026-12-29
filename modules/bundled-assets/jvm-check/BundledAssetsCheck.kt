@@ -160,7 +160,7 @@ private fun privateFolderChecks(dir: File, data: ByteArray, sha: String) {
   core.write(folder, "import.json", "uno")
   core.write(folder, "import.json", "dos")
   check("Android 7: escribe, reemplaza y no deja temporal", core.read(folder, "import.json") == "dos" && core.list(folder) == listOf("import.json" to 3L))
-  check("Android 7: lo que no está es null", core.read(folder, "otro.json") == null)
+  check("Android 7: lo que no está es null", core.read(folder, "handoff.json") == null)
   check("Android 7: solo nombres, sin rutas", runCatching { core.write(folder, "../x", "a") }.isFailure && runCatching { core.remove(folder, "../x") }.isFailure)
   File(folder, "grande.json").writeBytes(ByteArray(FOLDER_MAX_TEXT.toInt()))
   check("Android 7: no lee un texto demasiado grande", core.read(folder, "grande.json") == null)
