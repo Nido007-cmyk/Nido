@@ -1,4 +1,4 @@
-# ideas-papel2
+# ideas-papel3
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -167,6 +167,17 @@ cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 for _ in range(3): atras(.8)
 vuelve(); time.sleep(2)
+for q in("No mostrar más",'Cerrar','Ahora no','Entendido'): toca(q,calla=True,espera=1)
+toca('Ajustes',espera=3)
+if escribe('capturas'): sh('input','keyevent','111'); time.sleep(1.5)
+F=[x for x in dump() if 'capturas de pantalla' in x['t'].lower()]
+print([(x['t'][:60],x['c'],x['ck'],x['b']) for x in F])
+S=[x for x in F if x['c']] or F
+if S and not S[0]['ck']:
+    pulsa(*centro(S[0]['b']),e=2); print([x['t'][:80] for x in dump() if x['c'] and x['t']][-6:]); si()
+print([(x['t'][:60],x['ck']) for x in dump() if 'capturas' in x['t'].lower()]); foto('cap')
+for _ in range(3): atras(.8)
+vuelve(); time.sleep(2)
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
 F='/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf'; FB='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
@@ -221,4 +232,4 @@ for i,n in enumerate(('desalojo','luz','cita')):
     if n!='cita': toca('Explicar otro papel',espera=2)
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ideas-papel2')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ideas-papel3')" 2>&1 | tail -3
