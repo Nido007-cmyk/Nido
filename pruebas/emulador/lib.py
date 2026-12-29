@@ -77,8 +77,9 @@ def app():
     m = re.search(r'mCurrentFocus=.*? (\S+?)\}', sh('dumpsys', 'window')); return m[1] if m else '?'
 def quita_avisos():
     for q in ('mascotIntro.dismiss',): pass
-    for l in ("No mostrar más", "Don't show again", "Não mostrar mais", 'Cerrar', 'Close', 'Fechar', 'Ahora no', 'Not now', 'Agora não', 'Entendido', 'Got it', 'Entendi'):
-        if toca(l, calla=True, espera=.8): break
+    for l in ("No mostrar más", "Don't show again", "Não mostrar mais", 'Cerrar', 'Close', 'Fechar', 'Ahora no', 'Not now', 'Agora não', 'Entendido', 'Got it', 'Entendi', 'No mostrar de nuevo'):
+        if toca(l, calla=True, espera=1): return True
+    return False
 def permisos():
     for q in ('POST_NOTIFICATIONS', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'RECORD_AUDIO', 'BLUETOOTH_CONNECT', 'BLUETOOTH_SCAN', 'BLUETOOTH_ADVERTISE', 'NEARBY_WIFI_DEVICES', 'READ_CONTACTS', 'READ_CALENDAR', 'WRITE_CALENDAR'):
         sh('pm', 'grant', P, 'android.permission.' + q)
@@ -98,7 +99,11 @@ def entra():
 def mata(): sh('am', 'force-stop', P); time.sleep(1)
 def pestana(k, espera=2):
     sinteclado()
-    N = [x for x in busca(T('tabs.' + k)) if x['b'][1] > H * .8]
+    for i in range(4):
+        N = [x for x in busca(T('tabs.' + k)) if x['b'][1] > H * .8]
+        if N: break
+        if not entra() and not quita_avisos(): atras(1)
+        if P not in app(): abre(2)
     if not N: print('  (sin pestaña ' + k + ')'); return False
     pulsa(*centro(N[-1]['b']), e=espera); return True
 def norm(s): return re.sub(r'[^a-z0-9]+', ' ', s.lower().translate(str.maketrans('áàâãéêíóôõúüñç', 'aaaaeeiooouunc'))).strip()
