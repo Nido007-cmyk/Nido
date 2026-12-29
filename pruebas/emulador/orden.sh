@@ -1,4 +1,4 @@
-# ideas-papel1
+# ideas-papel2
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,6 +165,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+for _ in range(3): atras(.8)
 vuelve(); time.sleep(2)
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
@@ -184,14 +185,20 @@ for q in("No mostrar más",'Cerrar','Ahora no','Entendido'): toca(q,calla=True,e
 print('chat:',todo(60)[:12]); foto('00-chat')
 toca('Historial de chats y atajos',espera=2.5); foto('01-menu'); toca('Explícame un papel',espera=3); foto('02-inicio'); print(todo(120))
 def baja(y1=1250,y2=450,e=1.4): sh('input','swipe','360',str(y1),'360',str(y2),'500'); time.sleep(e)
+def fichero(n):
+    N=[x for x in dump() if n in x['t'].lower() and not re.match(r'(?i)(preview|vista previa|previsual)',x['t'])]
+    if not N: return False
+    pulsa(*centro(N[0]['b']),e=2); return True
 def elige(n):
-    toca('Elegir fotos o un PDF',espera=4); d=dump()
-    if not busca(n,True,d=d): toca('Mostrar raíces',espera=1.5,calla=True); toca('Descargas',espera=3,calla=True); toca('Downloads',espera=3,calla=True)
-    if not toca(n,True,espera=2): foto('x-selector'); print('selector:',todo(60))
+    toca('Elegir fotos o un PDF',espera=4)
+    if not fichero(n):
+        for q in ('Mostrar raíces','Show roots'): toca(q,espera=1.5,calla=True)
+        for q in ('Descargas','Downloads'): toca(q,espera=3,calla=True)
+        if not fichero(n): foto('x-selector'); print('selector:',todo(60))
     for q in ('Seleccionar','SELECCIONAR','Abrir','ABRIR','Select'): 
         if toca(q,calla=True,espera=1): break
     t0=time.time()
-    while time.time()-t0<120:
+    while time.time()-t0<60:
         d=dump()
         if any(x['t'].startswith('Leyendo') for x in d): foto('03-leyendo') if time.time()-t0<3 else None; time.sleep(1); continue
         if any(x['t'].startswith(('Parece','No se lee','Esto es lo que')) for x in d): break
@@ -214,4 +221,4 @@ for i,n in enumerate(('desalojo','luz','cita')):
     if n!='cita': toca('Explicar otro papel',espera=2)
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ideas-papel1')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ideas-papel2')" 2>&1 | tail -3
