@@ -206,6 +206,16 @@ describe("NidoMessenger", () => {
     expect(outbox[0].status).toBe("queued");
   });
 
+  it("al contacto elegido de una lista le llega a él, aunque haya otro con el mismo nombre; si ya no está, no se envía", async () => {
+    const m = new NidoMessenger();
+    await m.ensureIdentity();
+    const peer = generateIdentity();
+    const beto = await m.pairWith(encodePairingPayload("Beto", peer.publicKey, generateSigningKeypair().publicKey));
+    expect((await m.sendChat(beto!, "estoy bien")).queued).toBe(true);
+    expect((await m.pendingOutbox()).at(-1)!.peerPk).toBe(beto!.pkHex);
+    await expect(m.sendChat({ ...beto!, pkHex: "0".repeat(64) }, "hola")).rejects.toThrow("Pair first");
+  });
+
   it("con loopback y handshake, el frame cifrado llega al peer", async () => {
     const tA = new LoopbackTransport();
     const tB = new LoopbackTransport();

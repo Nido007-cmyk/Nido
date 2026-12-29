@@ -1320,7 +1320,8 @@ export class NidoMessenger {
   }
 
   /**
-   * Envía un mensaje de chat a un contacto (por nombre).
+   * Envía un mensaje de chat a un contacto: por nombre, o el contacto mismo
+   * cuando la persona lo eligió de una lista (así dos «Ana» no son un problema).
    *
    * N6 §4.2 (P1, persist-first): la fila del outbox se persiste en estado
    * 'queued' ANTES de cualquier I/O de red. Un crash antes del envío deja
@@ -1328,14 +1329,17 @@ export class NidoMessenger {
    * Bluetooth local" (honesto: sin checkmark); 'delivered' solo llega vía
    * ACK validado (§4.5).
    */
-  async sendChat(contactName: string, text: string): Promise<{ id: string; queued: boolean }> {
+  async sendChat(to: string | P2PContact, text: string): Promise<{ id: string; queued: boolean }> {
     this.assertLive();
     await this.assertTermsAccepted();
     const clean = text.trim();
     if (!clean) throw new Error(p2pT("p2p.sendChatEmpty"));
     if (clean.length > 4000) throw new Error(p2pT("p2p.sendChatTooLong"));
     // M-4: resolución exacta por nombre; nunca se adivina el destinatario.
-    const resolution = await resolveContactByName(contactName);
+    const contactName = typeof to === "string" ? to : to.name;
+    const live = typeof to === "string" ? null : await findContactByPk(to.pkHex);
+    const resolution =
+      typeof to === "string" ? await resolveContactByName(to) : live ? { kind: "ok" as const, contact: live } : { kind: "not_found" as const };
     this.assertLive();
     if (resolution.kind === "not_found") {
       throw new Error(p2pT("p2p.sendChatContactNotFound", { name: contactName }));
