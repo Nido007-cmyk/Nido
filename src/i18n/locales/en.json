@@ -581,7 +581,8 @@
       "settings": "Settings",
       "telemetry": "Measurements",
       "about": "About NIDO",
-      "map": "Map and compass"
+      "map": "Map and compass",
+      "handoff": "Give NIDO to another phone"
     },
     "inputPlaceholder": "Ask anything…",
     "scrollToBottom": "Go to the end of the conversation",
@@ -1655,10 +1656,22 @@
     "title": "What the agent can do",
     "body": "Step-by-step skills NIDO can follow. Actions that change something always ask you first.",
     "builtIn": {
-      "analiza-datos": { "name": "Analyze data", "description": "Analyzes table files (CSV/TSV): statistics, filters and answers with exact figures." },
-      "planifica-mi-dia": { "name": "Plan my day", "description": "Builds the day's plan: combines your calendar, the current time and your notes into an hour-by-hour order." },
-      "planifica-mi-semana": { "name": "Plan my week", "description": "Builds the week's plan: spreads tasks and exercise over 7 days with no overlaps." },
-      "resume-archivo": { "name": "Summarize a file", "description": "Summarizes a file you pick: what it is about, key points and a suggested next step." }
+      "analiza-datos": {
+        "name": "Analyze data",
+        "description": "Analyzes table files (CSV/TSV): statistics, filters and answers with exact figures."
+      },
+      "planifica-mi-dia": {
+        "name": "Plan my day",
+        "description": "Builds the day's plan: combines your calendar, the current time and your notes into an hour-by-hour order."
+      },
+      "planifica-mi-semana": {
+        "name": "Plan my week",
+        "description": "Builds the week's plan: spreads tasks and exercise over 7 days with no overlaps."
+      },
+      "resume-archivo": {
+        "name": "Summarize a file",
+        "description": "Summarizes a file you pick: what it is about, key points and a suggested next step."
+      }
     }
   },
   "securityStatus": {
@@ -2327,6 +2340,17 @@
               "The transfer goes over Bluetooth or the same Wi-Fi network and can be cancelled. A map over Bluetooth can take an hour or more: keep NIDO open on both phones. If it is interrupted, it picks up where it left off."
             ],
             "tip": "Sharing uses no data: everything travels between the two phones."
+          },
+          {
+            "id": "handoff",
+            "title": "Give NIDO to another phone",
+            "what": "Give the app, the models and the guides to a phone next to yours, without internet.",
+            "steps": [
+              "Open \"$t(chatScreen.drawerItems.handoff)\" in the menu and tap \"$t(handoff.give.open)\".",
+              "The other phone joins the Wi-Fi yours creates and opens the page.",
+              "With NIDO installed there, tap \"$t(handoff.receive.title)\" and choose what to receive."
+            ],
+            "tip": "Your chats and documents are not passed on. Keep both screens open."
           },
           {
             "id": "outside",
@@ -3268,7 +3292,12 @@
     "failedTitle": "Couldn't finish",
     "noSpace": "There isn't enough room: {{size}} must be free. Delete something from the phone and try again.",
     "retry": "Try again",
-    "later": "Leave it for later"
+    "later": "Leave it for later",
+    "fromPhone": {
+      "title": "Receiving from the other phone",
+      "body": "NIDO checks each file before saving it. Keep this screen open.",
+      "doneBody": "NIDO has saved what you were given. You can leave that Wi-Fi: it won't ask for internet."
+    }
   },
   "mascot": {
     "title": "Your mascot",
@@ -3443,5 +3472,94 @@
     "source": "Where it comes from",
     "built": "Built on",
     "failed": "The pack couldn't be read. Try again."
+  },
+  "handoff": {
+    "title": "Hand to hand",
+    "intro": "Give NIDO to a phone next to yours, without internet: the app, the models and the guides.",
+    "nothingYours": "Only the app and public files are passed on. Your chats, documents, contacts and settings are not.",
+    "give": {
+      "title": "Give NIDO to another phone",
+      "short": "This phone creates a Wi-Fi just for this, and the other one downloads from it.",
+      "open": "Give NIDO",
+      "looking": "Checking what you can give",
+      "body": "Put the two phones together. This one creates a Wi-Fi without internet. The other one joins it and chooses what to take.",
+      "has": "What you can give",
+      "app": "The NIDO app {{version}} ({{size}})",
+      "noApp": "The app can't be passed on from this phone, because it was installed in parts. The models and guides can.",
+      "files_one": "{{count}} model or pack ({{size}})",
+      "files_other": "{{count}} models and packs ({{size}})",
+      "start": "Create the Wi-Fi",
+      "same": "We're already on the same Wi-Fi",
+      "permission": "Android will ask for permission to use nearby Wi-Fi devices or location. NIDO uses it only to create this network and doesn't check where you are.",
+      "settings": "Open settings",
+      "step1": "Connect the other phone to this Wi-Fi",
+      "step1Same": "Both on the same Wi-Fi",
+      "sameBody": "Check that the other phone is on the same Wi-Fi as this one.",
+      "byHand": "Point its camera here. If it can't read the code, look for this network in its Wi-Fi settings:",
+      "wifi": "Network: {{name}}\nPassword: {{password}}",
+      "wifiOpen": "Network: {{name}}\nNo password",
+      "step2": "Open this page on the other phone",
+      "byHandPage": "With the camera again, or typed in the browser:",
+      "step3": "Receive the models and guides",
+      "step3Body": "Once NIDO is installed there, tap \"Receive from another NIDO\" on the other phone, still on this Wi-Fi.",
+      "theApp": "NIDO",
+      "waiting": "Waiting for the other phone",
+      "sending": "Sending: {{name}}",
+      "sent": "Sent: {{name}}",
+      "keepOpen": "Keep this screen open. When you leave it, the Wi-Fi turns off.",
+      "stop": "Finish"
+    },
+    "receive": {
+      "title": "Receive from another NIDO",
+      "short": "Another phone with NIDO gives you models and guides without using your data.",
+      "open": "Receive",
+      "step1": "On the other phone",
+      "step1Body": "Open NIDO, the menu and \"{{menu}}\", and tap \"{{button}}\".",
+      "step2": "Join its Wi-Fi",
+      "step2Body": "Point the camera at the first code it shows. If Android says that network has no internet, choose to stay connected.",
+      "step3": "Find the other NIDO",
+      "look": "Search",
+      "address": "Address (if it isn't found)",
+      "addressHelp": "It is shown under the second code, for example 192.168.1.20.",
+      "looking": "Connecting",
+      "pick": "Choose what you want to receive. What suits this phone is already ticked.",
+      "nothing": "You already have everything that phone offers.",
+      "have_one": "You already have {{count}}.",
+      "have_other": "You already have {{count}}.",
+      "other_one": "{{count}} is from another version of NIDO and isn't listed.",
+      "other_other": "{{count}} are from another version of NIDO and aren't listed.",
+      "noRoom": "They don't fit: {{needed}} free is needed while they are saved, and you have {{free}}. Tick fewer things.",
+      "get_one": "Receive {{count}} ({{size}})",
+      "get_other": "Receive {{count}} ({{size}})",
+      "again": "Search again",
+      "keepOpen": "Keep the two phones together and this screen open. At the end, NIDO checks each file before saving it.",
+      "pause": "Pause",
+      "cutTitle": "The connection was lost",
+      "cut": "Check that you are still on the other phone's Wi-Fi. What already arrived isn't lost.",
+      "go": "Continue",
+      "drop": "Stop and delete what arrived"
+    },
+    "errors": {
+      "unsupported": "This Android can't create the Wi-Fi. Connect both phones to the same one and tap \"We're already on the same Wi-Fi\".",
+      "permission": "Without that permission Android doesn't allow creating the Wi-Fi. You can also connect both phones to the same one and tap \"We're already on the same Wi-Fi\".",
+      "settings": "Android no longer asks for that permission. Turn it on in NIDO's settings and try again.",
+      "location-off": "Turn on the phone's location and try again. Up to Android 12 it is needed to create the Wi-Fi. NIDO doesn't check where you are.",
+      "busy": "The phone is already sharing its internet or using the Wi-Fi for something else. Turn that off and try again.",
+      "failed": "The Wi-Fi couldn't be created, or it turned off. Try again, or connect both phones to the same one.",
+      "no-wifi": "This phone isn't connected to any Wi-Fi.",
+      "not-found": "I can't find the other NIDO. Check that you are on its Wi-Fi and that its screen is still open.",
+      "bad-address": "That address isn't from a local network. Copy it as shown on the other phone."
+    },
+    "page": {
+      "title": "NIDO, hand to hand",
+      "intro": "NIDO is an assistant that works without internet. You are getting it from the phone next to you.",
+      "download": "Download NIDO {{version}} ({{size}})",
+      "noApp": "That phone can't give you the app. If you already have NIDO, go to step 3.",
+      "step1": "Download NIDO and open the file.",
+      "step2": "If Android asks, allow your browser to install apps. Install it only if you know the person giving it to you.",
+      "step3": "Open NIDO, still on this Wi-Fi, and tap \"{{button}}\".",
+      "trouble": "Some phones need internet to check who made an app. If yours doesn't let you install it, go online for a moment and open the file again."
+    },
+    "setup": "Receive from another NIDO"
   }
 }
