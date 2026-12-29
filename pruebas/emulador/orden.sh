@@ -1,4 +1,4 @@
-# c26-u8
+# d1-u9
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -167,10 +167,10 @@ cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 _R=lambda c,t=400: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
 for _ in range(60):
-    if os.path.exists('/tmp/apk5/app-release.apk'): break
-    _R('mkdir -p /tmp/apk5; cd /tmp/apk5 && gh run download 52628479547 -R "$GITHUB_REPOSITORY" -n apk-x86_64'); time.sleep(20)
-print(_R('ls -la /tmp/apk5'))
-print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk5/app-release.apk')[-200:]); vuelve(); time.sleep(6)
+    if os.path.exists('/tmp/apk6/app-release.apk'): break
+    _R('mkdir -p /tmp/apk6; cd /tmp/apk6 && gh run download 52638569559 -R "$GITHUB_REPOSITORY" -n apk-x86_64'); time.sleep(20)
+print(_R('ls -la /tmp/apk6'))
+print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk6/app-release.apk')[-200:]); vuelve(); time.sleep(6)
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
 def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
 def sin_ideas():
@@ -233,9 +233,18 @@ def sentido(L,pre):
 
 
 
-
-D='/data/data/team.nido.app/files'
-print(_R(f"adb shell cat {D}/settings.json; echo; adb shell cat {D}/nido-proven-loads.json; echo; adb shell cat {D}/nido-crash-guard.json; echo; adb shell ls -la {D}/models; adb shell head -c 1500 {D}/nido-install-state.json"))
+def mira(L,q,pre):
+    nuevo(); di(q,tope=60,muestra=False); t0=time.time(); n=[]
+    while time.time()-t0<45 and not n: time.sleep(2); n=[x for x,_ in ids() if x.startswith('offered-')]
+    print(pre,round(time.time()-t0),n,flush=True); foto(pre+'-ofrece'); print(textos(desde=0,ancho=130)[4:16])
+    o=[x for x in n if 'emergency' not in x]
+    if o: tid(o[0],3); foto(pre+'-guia'); print(textos(desde=0,ancho=90)[:8]); atras(1.5)
+idioma('Español'); mira('es',T['es']['ask'],'es1'); mira('es','siento como si alguien se me sentara en el pecho','es2'); mira('es','se le fue la boca de lado a mi abuela','es3')
+sh('settings','put','system','font_scale','1.5'); time.sleep(4); sh('am','force-stop',P); vuelve(); time.sleep(20); mira('es',T['es']['ask'],'es-grande')
+sh('settings','put','system','font_scale','1.0'); time.sleep(3); sh('am','force-stop',P); vuelve(); time.sleep(15)
+idioma('English'); mira('en',T['en']['ask'],'en1'); mira('en','feels like someone is sitting on my chest','en2')
+idioma('Português'); mira('pt',T['pt']['ask'],'pt1'); mira('pt','parece que alguem esta sentado no meu peito','pt2')
+idioma('Español')
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c26-u8')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('d1-u9')" 2>&1 | tail -3
