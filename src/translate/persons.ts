@@ -31,12 +31,12 @@ const SURE: Record<TalkLang, Record<Person, RegExp>> = {
     3: any("he|him|his|hes|hell|she|her|hers|shes|shell|they|them|their|theyre|theyll|theyve"),
   },
   es: {
-    1: any("yo|me|mí|mi|mis|mío|mía|míos|mías|conmigo|nosotros|nosotras|nos|nuestr[oa]s?|soy|estoy|voy|doy|tengo|vengo|pongo|hago|digo|salgo|traigo|puedo|quiero|debo|necesito|quisiera|vivo|creo|siento|entiendo|veo|vuelvo|conozco|sé|pago|ayudo|espero|busco|pido|fui|tuve|hice|dije|pude|quise|vine|puse|\\p{L}{2,}(?:aré|eré|iré)|\\p{L}{2,}(?:amos|emos|imos)|dámelo|\\p{L}{2,}(?:rme|rnos|dme)".replace(/\\p\{L\}/g, "[a-zñáéíóúü]")),
+    1: any("yo|me|mí|mi|mis|mío|mía|míos|mías|conmigo|nosotros|nosotras|nos|nuestr[oa]s?|soy|estoy|voy|doy|tengo|vengo|pongo|hago|digo|salgo|traigo|puedo|quiero|debo|necesito|quisiera|vivo|creo|siento|entiendo|veo|vuelvo|conozco|sé|pago|ayudo|espero|busco|pido|fui|tuve|hice|dije|pude|quise|vine|puse|\\p{L}{2,}(?:aré|eré|iré)|(?!(?:mili|kilo|centi)?gramos |(?:últ|próx|máx|mín|pr|mism|legít)imos |extremos |ramos |tramos )\\p{L}{2,}(?:amos|emos|imos)|dámelo|\\p{L}{2,}(?:rme|rnos|dme)".replace(/\\p\{L\}/g, "[a-zñáéíóúü]")),
     2: any("tú|tu|tus|te|ti|tuy[oa]s?|contigo|usted|ustedes|vos|tienes|quieres|puedes|debes|eres|estás|vas|has|necesitas|[a-zñáéíóúü]{2,}(?:aste|iste)"),
     3: any("él|ella|ellos|ellas"),
   },
   pt: {
-    1: any("eu|me|mim|meus?|minhas?|comigo|nós|noss[oa]s?|conosco|a gente|sou|estou|tô|vou|dou|tenho|venho|ponho|faço|digo|saio|trago|posso|quero|devo|preciso|gostaria|moro|acho|sinto|entendo|vejo|volto|conheço|sei|pago|ajudo|espero|procuro|peço|fui|tive|fiz|disse a ele|pude|quis|vim|[a-zãõáéíóúâêôç]{2,}(?:arei|erei|irei|ei)|[a-zãõáéíóúâêôç]{2,}(?:amos|emos|imos|ámos)"),
+    1: any("eu|me|mim|meus?|minhas?|comigo|nós|noss[oa]s?|conosco|a gente|sou|estou|tô|vou|dou|tenho|venho|ponho|faço|digo|saio|trago|posso|quero|devo|preciso|gostaria|moro|acho|sinto|entendo|vejo|volto|conheço|sei|pago|ajudo|espero|procuro|peço|fui|tive|fiz|disse a ele|pude|quis|vim|[a-zãõáéíóúâêôç]{2,}(?:arei|erei|irei|ei)|(?!(?:últ|próx|máx|mín|pr|legít)imos |extremos |ramos )[a-zãõáéíóúâêôç]{2,}(?:amos|emos|imos|ámos)"),
     2: any("você|vocês|te|ti|teus?|tuas?|contigo|o senhor|a senhora|os senhores|as senhoras"),
     3: any("ele|ela|eles|elas|del[ea]s?|nel[ea]s?"),
   },
@@ -71,6 +71,15 @@ const SOMEONE: Record<TalkLang, RegExp> = {
   pt: / (?:meu|minha|um|uma|o|a|os|as|do|da|ao|à) (?:filh|irm|espos|marid|mulher|pai|mãe|avô|avó|ti[oa]s? |prim|sobrinh|crianç|menin|senhor|don[oa]|proprietári|chef|vizinh|amig|médic|enfermeir|polícia|paciente|bebê|namorad|advogad|juiz|cunhad|sogr|net|coleg|pessoa|homem)/,
 };
 
+/**
+ * «Lleva cinco minutos convulsionando»: el verbo solo ya habla de otra persona.
+ * Preguntando no vale, que «¿tiene fiebre?» casi siempre es a quien escucha.
+ */
+const LONE_VERB: Partial<Record<TalkLang, RegExp>> = {
+  es: / (?:es|está|tiene|lleva|va|puede|quiere|dice|sabe|necesita|viene|vino|fue|era|estaba|tenía|tuvo|ha|había|[a-zñáéíóúü]{2,}ó) /,
+  pt: / (?:é|está|tá|tem|vai|pode|quer|diz|sabe|precisa|vem|veio|foi|era|estava|tinha|teve|[a-zãõáéíóúâêôç]{2,}(?:ou|eu|iu)) /,
+};
+
 export interface PersonCheck {
   /** Una persona segura en un lado no cabe en el otro. */
   changed: boolean;
@@ -80,8 +89,9 @@ export interface PersonCheck {
 
 export function checkPersons(source: string, target: string, from: TalkLang, to: TalkLang): PersonCheck {
   const [s, t] = [spaced(source), spaced(target)];
+  const asked = source.includes("?");
   const sure = (x: string, l: TalkLang, p: Person) => SURE[l][p].test(x);
-  const may = (x: string, l: TalkLang, p: Person) => sure(x, l, p) || (MAYBE[l][p]?.test(x) ?? false);
+  const may = (x: string, l: TalkLang, p: Person) => sure(x, l, p) || (MAYBE[l][p]?.test(x) ?? false) || (p === 3 && !asked && (LONE_VERB[l]?.test(x) ?? false));
   let changed = false;
   for (const p of [1, 2, 3] as const) {
     if (sure(s, from, p) && !may(t, to, p) && !(p === 3 && SOMEONE[to].test(t))) changed = true;

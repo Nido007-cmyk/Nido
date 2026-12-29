@@ -42,7 +42,11 @@ import { DownloadFailure } from "./downloadErrors";
  * OpenStreetMap, formato "mbtiles-raster", src/maps/). No entra en el chat
  * ni en la búsqueda: solo lo abre la pantalla del mapa.
  */
-export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice" | "map";
+/**
+ * Traductor cara a cara: "translator" es un modelo hecho solo para traducir
+ * (src/translate/translatorModel.ts). No chatea ni entra en la búsqueda.
+ */
+export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice" | "map" | "translator";
 export type SetupTier = "standard" | "encyclopedia";
 
 /**
@@ -312,8 +316,6 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "LiquidAI/LFM2-VL-450M-GGUF",
     // Voz Kokoro: las voces de lectura (una por idioma).
     "onnx-community/Kokoro-82M-v1.0-ONNX",
-    // 2026-12-29: el LFM3 1.7B de Liquid AI, de su propio repositorio.
-    "LiquidAI/LFM3-1.7B-GGUF",
     // 0.1.159: el LFM3 para portugués de Brasil (GGUF de bartowski).
     "bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF",
   ],
@@ -941,40 +943,6 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // sobrestima la memoria: el lado seguro, como en LFM2.5.
     arch: { nLayer: 24, nKvHeads: 4, headDim: 128 },
     capabilities: { roles: [], usesChatTemplate: true },
-  },
-  // 2026-12-29: el LFM3 1.7B de Liquid AI en sus dieciséis idiomas (español,
-  // inglés y portugués entre ellos). Candidato a sustituir al Qwen2.5 1.5B en
-  // teléfonos modestos; NO es el de fábrica: lo será si gana en la medida del
-  // dueño en su tableta (Mediciones, Evaluación, «Rápida»). Tamaño y sha256
-  // leídos del puntero LFS de la revisión fijada. Sin firmar todavía: la casa
-  // abre el archivo, casa los bytes y firma.
-  //
-  // Licencia: LFM Open License v1.0, la misma del LFM2.5 y del LFM2-VL. Deja
-  // usarlo y repartirlo a quien ingrese menos de 10 millones de dólares al año.
-  {
-    id: "lfm3-1.7b-q4km",
-    kind: "llm",
-    label: "LFM3-1.7B (Q4_K_M)",
-    quant: "Q4_K_M",
-    filename: "models/lfm3-1.7b-q4km.gguf",
-    sizeBytes: 1099627808,
-    sha256: "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4",
-    sourceUrl:
-      "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf/LFM3-1.7B-Q4_K_M.gguf",
-    revision: "b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf",
-    license: "LFM Open License v1.0",
-    description:
-      "A newer model of the same size as the recommended one, for Spanish, English and Portuguese. Optional while we check it on phones (~1.1GB).",
-    required: false,
-    // Perfil de RAM (config.json): 24 capas, 4 cabezas KV y head_dim 128, pero
-    // solo doce son de atención y guardan KV; las demás son convoluciones.
-    // Se cuentan las doce enteras, aunque la mitad solo guarda una ventana:
-    // sigue siendo el lado seguro, y en 4 GB contar 24 le quitaría contexto.
-    arch: { nLayer: 12, nKvHeads: 4, headDim: 128 },
-    // Piensa por defecto: noThink manda enable_thinking=false y quita lo que
-    // se escape. Muestreo de su ficha (top_k 50); la temperatura la pone cada
-    // tarea, como en el Gemma 4.
-    capabilities: { roles: [], usesChatTemplate: true, noThink: true, sampling: { topK: 50 } },
   },
   {
     id: "gemma-4-e4b-it-q4_0",
