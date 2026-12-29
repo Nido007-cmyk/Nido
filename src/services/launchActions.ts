@@ -57,8 +57,21 @@ function native(): NativeLaunch | null {
   }
 }
 
+let held = false;
+
+/**
+ * Con NIDO abierto y otra app delante, el chat sigue montado hasta que se vuelve
+ * y sale el bloqueo. En ese hueco recogía lo que otra app acababa de compartir,
+ * y se iba con él: tras desbloquear no quedaba nada. App.tsx retiene la acción
+ * al bloquear y la suelta al entrar; mientras, espera en el módulo nativo.
+ */
+export function holdLaunchActions(on: boolean): void {
+  held = on;
+}
+
 /** Recoge (y borra) la acción pendiente, si la hay. Nunca lanza. */
 export function takeLaunchAction(): LaunchAction | null {
+  if (held) return null;
   try {
     return parseLaunchAction(native()?.getPendingAction());
   } catch {
