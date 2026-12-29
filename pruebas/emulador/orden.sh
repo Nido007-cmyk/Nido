@@ -1,4 +1,4 @@
-# e2-charla5
+# e2-charla6
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,6 +165,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
 _R=lambda c,t=400: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
 if not os.path.exists('/tmp/apk3/app-release.apk'): print(_R('mkdir -p /tmp/apk3; cd /tmp/apk3 && gh run download 52605388214 -R "$GITHUB_REPOSITORY" -n apk-x86_64; ls -la /tmp/apk3'))
 print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk3/app-release.apk')[-200:]); vuelve(); time.sleep(6)
@@ -227,7 +228,7 @@ MARCA='charla5'; N_TURNOS=6
 PK='ggml-parakeet-tdt-0.6b-v3-q4_0.bin'
 print(R(f'[ -f /tmp/{PK} ] || curl -fsSL --retry 5 -o /tmp/{PK} https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/{PK}; sha256sum /tmp/{PK}',600))
 R('adb root; sleep 3; adb wait-for-device'); sh('am','force-stop','team.nido.app'); M='/data/data/team.nido.app/files/models'
-print(R(f'adb push /tmp/{PK} /data/local/tmp/b.bin | tail -1; adb shell "cp /data/local/tmp/b.bin {M}/{PK}; chown --reference={M} {M}/{PK}; restorecon {M}/{PK} 2>/dev/null; rm -f {M}/whisper-*.bin /data/local/tmp/b.bin; ls {M}"',300))
+U=R(f'adb shell stat -c %U {M}'); print(U); print(R(f'adb push /tmp/{PK} /data/local/tmp/b.bin | tail -1; adb shell "cp /data/local/tmp/b.bin {M}/{PK}; chown {U}:{U} {M}/{PK}; restorecon {M}/{PK} 2>/dev/null; rm -f {M}/whisper-*.bin /data/local/tmp/b.bin; ls {M}"',300))
 sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(2); vuelve(); time.sleep(4)
 print(R('adb shell ls -la /data/data/team.nido.app/files/models | cut -c20-120'))
 toca('Historial de chats y atajos',espera=2.5); toca('Traductor cara a cara',True,espera=3)
@@ -297,4 +298,4 @@ for k,x in enumerate(T):
         time.sleep(2)
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla5')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla6')" 2>&1 | tail -3
