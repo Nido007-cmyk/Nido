@@ -47,8 +47,8 @@ function second(word: string, lang: Two, sure = false, after = ""): string | nul
 /** «se lo», «me la», «le», «no te»: lo que puede ir entre la negación y el verbo. */
 const ES_CLITICS = "(?:(?:se|me|te|nos|lo|la|los|las|le|les)\\s+){0,2}";
 const PT_CLITICS = "(?:(?:se|me|te|nos|o|a|os|as|lhe|lhes)\\s+){0,2}";
-const NEG_ES = "(?:(?:ya no|casi siempre|casi nunca|no|ya|también|tampoco|siempre|nunca|solo|sólo|antes|aún|todavía)\\s+)?";
-const NEG_PT = "(?:(?:já não|quase sempre|quase nunca|não|nao|já|também|sempre|nunca|só|antes|ainda)\\s+)?";
+const NEG_ES = "(?:(?:ya no|todavía no|aún no|casi no|también|casi siempre|casi nunca|no|ya|también|tampoco|siempre|nunca|solo|sólo|antes|aún|todavía)\\s+)?";
+const NEG_PT = "(?:(?:já não|ainda não|quase não|quase sempre|quase nunca|não|nao|já|também|sempre|nunca|só|antes|ainda)\\s+)?";
 const HEAD: Record<Two, RegExp> = {
   es: new RegExp(`^(${NEG_ES}${ES_CLITICS})(\\p{L}+)(?!\\p{L})`, "iu"),
   pt: new RegExp(`^(${NEG_PT}${PT_CLITICS})(\\p{L}+)(?!\\p{L})`, "iu"),
@@ -122,7 +122,7 @@ function portuguese(fact: string): string | null {
     const who = eu || !/^(?:e|ou|mas)$/iu.test(c) ? "você " : "";
     return to ? `${c}${gap}${who}${pre.replace(word("me"), "se")}${to}` : all;
   });
-  t = t.replace(word("minhas"), "suas").replace(word("minha"), "sua").replace(word("meus"), "seus").replace(word("meu"), "seu").replace(word("comigo"), "com você").replace(/(?<!\p{L})(para|de|por|sem)\s+mim(?!\p{L})/giu, "$1 você").replace(word("me"), "te");
+  t = t.replace(word("minhas"), "suas").replace(word("minha"), "sua").replace(word("meus"), "seus").replace(word("meu"), "seu").replace(word("comigo"), "com você").replace(/(?<!\p{L})(para|de|por|sem|em|a)\s+mim(?!\p{L})/giu, "$1 você").replace(word("me"), "te");
   if (PT_FIRST.test(t) || leftover(t, "pt")) return null;
   return cap(t);
 }

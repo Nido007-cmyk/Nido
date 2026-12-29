@@ -260,6 +260,8 @@ function titleFor(kind: string, l: Lang): string {
   if (/^(?:tip|discount|plusTax|whatPercent|percentChange|average|ruleOfThree|factorial|round|wage|calcWords|bmi|loan|interest|area|table|roman|spell|primes|gcd)/.test(kind)) return tr(l, "Cuentas", "Math", "Contas");
   if (/^(?:joke|fact|riddle|twister|poem|story|dice|coin|randomNumber|choose|about)/.test(kind)) return tr(l, "Un rato", "Just for fun", "Um momento");
   if (/^(?:sun|moon|clockChange|time)/.test(kind)) return tr(l, "Hora y cielo", "Time and sky", "Hora e céu");
+  if (kind === "message") return tr(l, "Mensaje", "Message", "Mensagem");
+  if (kind === "told" || kind === "rewrite") return tr(l, "Pregunta rápida", "Quick question", "Pergunta rápida");
   if (/^(?:capital|element|known|live|phrase|password)/.test(kind)) return tr(l, "Pregunta rápida", "Quick question", "Pergunta rápida");
   return tr(l, "Fechas", "Dates", "Datas");
 }

@@ -12,10 +12,14 @@
  *   app      lo que ve la persona: las respuestas al momento y el modelo con sus ejemplos
  *            (MODELO=id del catálogo)
  *   modelo   el modelo solo, sin ayudas
+ *   sin-pista, al-lado   lo mismo que «app» con la frase como se escribió, o con lo
+ *            contado al lado; solo las frases en que cambia algo
  * JUEGO=casos (chatCases.ts, con las que se trabaja) o examen (chatExam.ts, que
  * no se usa para ajustar); LENGUA=es, en o pt para medir solo una.
  * scripts/idiomas/README.md guarda lo medido y lo que se probó y no sirvió.
  */
+import { fixPersons, forModel } from "../../src/agent/told";
+import { fixPaySlip } from "../../src/lang/relay";
 import { instantAnswer } from "../../src/agent/instant";
 import { getPersonality } from "../../src/constants/personalities";
 import { CHAT_CASES, chatFaults, type ChatCase } from "../../src/eval/lang/chatCases";
@@ -27,8 +31,8 @@ type Msg = { role: string; content: string };
 const p = getPersonality("succinct");
 /** El id del catálogo del modelo que se mide: decide si lleva los ejemplos de las personas. */
 const MODEL_ID = process.env.MODELO;
-const prompt = (c: ChatCase, examples: boolean): Msg[] =>
-  assembleChatMessages(c.ask, [], p.systemPrompt, { turns: examples ? personExamples(c.ask, MODEL_ID) : [] }, p.styleReminder, true);
+const prompt = (c: ChatCase, name: string): Msg[] =>
+  assembleChatMessages(name === "app" ? forModel(c.ask) : name === "al-lado" ? forModel(c.ask, "beside") : c.ask, [], p.systemPrompt, { turns: name !== "modelo" ? personExamples(c.ask, MODEL_ID) : [] }, p.styleReminder, true);
 
 const SET: Record<string, readonly ChatCase[]> = { casos: CHAT_CASES, examen: CHAT_EXAM };
 const env = (k: string, or = ""): string => String(process.env[k] || or);
@@ -57,20 +61,22 @@ async function main(): Promise<void> {
   if (!url) throw new Error("falta la dirección del llama-server");
   const seeds = Number(seedsArg);
   for (const name of names.split(",")) {
-    if (name !== "app" && name !== "modelo") throw new Error(`variante desconocida: ${name}`);
+    if (!["app", "modelo", "sin-pista", "al-lado"].includes(name)) throw new Error(`variante desconocida: ${name}`);
     const tally = new Map<string, [number, number]>();
     const add = (k: string, ok: boolean): void => {
       const t = tally.get(k) ?? [0, 0];
       tally.set(k, [t[0] + (ok ? 1 : 0), t[1] + 1]);
     };
     for (const c of cases) {
-      const said = name === "app" ? instantAnswer(c.ask, { now: new Date(), uiLang: c.lang })?.text : undefined;
+      const said = name !== "modelo" ? instantAnswer(c.ask, { now: new Date(), uiLang: c.lang })?.text : undefined;
+      if ((name === "sin-pista" || name === "al-lado") && (said || forModel(c.ask) === c.ask)) continue;
       for (let s = 1; s <= seeds; s++) {
-        const answer = said ?? (await ask(url, prompt(c, name === "app"), s));
+        const raw = said ?? (await ask(url, prompt(c, name), s));
+        const answer = said || name === "modelo" ? raw : fixPersons(fixPaySlip(raw), c.ask, c.lang);
         const faults = chatFaults(c, answer);
         add(c.lang, faults.length === 0);
         add(`${c.lang}/${c.group}`, faults.length === 0);
-        console.log(`@R ${JSON.stringify({ v: name, id: c.id, s, ok: faults.length === 0, faults, answer })}`);
+        console.log(`@R ${JSON.stringify({ v: name, id: c.id, s, ok: faults.length === 0, faults, answer, ...(said ? { regla: true } : raw !== answer ? { raw } : {}) })}`);
       }
     }
     console.log(`@T ${name} ${[...tally].map(([k, [ok, n]]) => `${k}=${ok}/${n}`).join(" ")}`);
