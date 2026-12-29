@@ -199,6 +199,16 @@ const SUITES = [
     main: "expo.modules.bundledassets.BundledAssetsCheckKt",
     args: [],
   },
+  {
+    // «NIDO de mano en mano» (2026-12-29): lo que un teléfono le sirve a otro.
+    name: "check-handoff",
+    sources: [
+      "modules/nido-p2p/android/src/main/java/expo/modules/nidop2p/HandoffCore.kt",
+      "modules/nido-p2p/jvm-check/HandoffCheck.kt",
+    ],
+    main: "expo.modules.nidop2p.HandoffCheckKt",
+    args: [],
+  },
 ];
 
 let failed = false;
