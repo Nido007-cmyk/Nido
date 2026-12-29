@@ -435,7 +435,7 @@ function Receive({ onReceived }: { onReceived: () => void }) {
   return (
     <>
       <Step n={1} title={t("handoff.receive.step1")}>
-        <Text style={[kit.text("body"), text]}>{t("handoff.receive.step1Body", { menu: t("handoff.title"), button: t("handoff.give.open") })}</Text>
+        <Text style={[kit.text("body"), text]}>{t("handoff.receive.step1Body", { menu: t("chatScreen.drawerItems.handoff"), button: t("handoff.give.open") })}</Text>
       </Step>
       <Step n={2} title={t("handoff.receive.step2")}>
         <Text style={[kit.text("body"), text]}>{t("handoff.receive.step2Body")}</Text>
