@@ -154,7 +154,7 @@ const STR: Record<string, Record<MemoryQueryLang, string>> = {
   peopleCount: {
     es: "Tienes {{n}} {{rel}} {{kept}}: {{names}}.",
     en: "You have {{n}} {{rel}} saved: {{names}}.",
-    pt: "Você tem {{n}} {{rel}} guardados: {{names}}.",
+    pt: "Você tem {{n}} {{rel}} {{kept}}: {{names}}.",
   },
   // F-PC61 (serie de curas, tanda M): el resumen anuncia
   // el resto que no enseña (FPC55-61-CURA-PREP §2.7).
@@ -886,7 +886,8 @@ function birthdayAnswer(fact: string, who: string | null, lang: MemoryQueryLang)
       ? msg("birthday", lang, { who, day })
       : msg("yourBirthday", lang, { day });
   }
-  return factAnswer(fact, lang);
+  // Sin fecha no hay respuesta: se cita lo guardado, sin decirlo como si lo fuera.
+  return msg("factQuote", lang, { fact });
 }
 
 const STOPWORDS = new Set([
@@ -1378,6 +1379,8 @@ const COUNT_TOKEN_GROUPS: Record<string, number[]> = {
  *  participio en la respuesta es «guardadas». */
 const ES_FEM_COUNT_WORDS = new Set([
   "hijas", "hermanas", "nietas", "primas", "tias", "sobrinas", "personas",
+  // pt: «Você tem 2 irmãs guardadas» (fold quita las tildes).
+  "filhas", "irmas", "netas", "amigas", "sobrinhas", "pessoas",
 ]);
 
 export function isMemoryStyleQuery(userText: string): boolean {

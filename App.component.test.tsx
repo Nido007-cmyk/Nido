@@ -441,7 +441,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
       fiber = (fiber.return as { elementType?: unknown; return?: unknown } | null) ?? null;
     }
     expect(insideScroll).toBe(true);
-    const expectedSource = en.sourceReader.source.replace("{{source}}", "NIDO — Guía larga de prueba");
+    const expectedSource = en.sourceReader.source.replace("{{source}}", "NIDO · Guía larga de prueba");
     expect(screen.getByText(expectedSource)).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText(en.guideLibrary.back));
