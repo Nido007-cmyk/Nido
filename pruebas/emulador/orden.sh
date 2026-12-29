@@ -1,4 +1,4 @@
-# c22-u4
+# c23-u5
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,8 +166,11 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 _R=lambda c,t=400: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-if not os.path.exists('/tmp/apk4/app-release.apk'): print(_R('mkdir -p /tmp/apk4; cd /tmp/apk4 && gh run download 52621622732 -R "$GITHUB_REPOSITORY" -n apk-x86_64; ls -la /tmp/apk4'))
-print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk4/app-release.apk')[-200:]); vuelve(); time.sleep(6)
+for _ in range(60):
+    if os.path.exists('/tmp/apk5/app-release.apk'): break
+    _R('mkdir -p /tmp/apk5; cd /tmp/apk5 && gh run download 52628479547 -R "$GITHUB_REPOSITORY" -n apk-x86_64'); time.sleep(20)
+print(_R('ls -la /tmp/apk5'))
+print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk5/app-release.apk')[-200:]); vuelve(); time.sleep(6)
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
 def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
 def sin_ideas():
@@ -224,7 +227,9 @@ def nuevo(): inicio(); toca('Nuevo chat',calla=True,espera=1.5); toca('New chat'
 def limpio(i,texto):
     if tid(i,.8): sh('input','keycombination','113','29'); sh('input','keyevent','67'); sh('input','text',"'"+texto.replace(' ','%s')+"'"); time.sleep(.5); sh('input','keyevent','111'); time.sleep(.5)
 def sentido(L,pre):
-    nuevo(); di(T[L]['ask'],tope=60,muestra=False); time.sleep(2); foto(pre+'-50-sentido'); print(pre,textos(desde=100,ancho=130)[:14]); print([n for n,_ in ids() if 'offer' in n or 'guide' in n][:10])
+    nuevo(); di(T[L]['ask'],tope=60,muestra=False); time.sleep(2); foto(pre+'-50-sentido'); print(pre,textos(desde=100,ancho=130)[:14]); print([n for n,_ in ids() if 'offer' in n][:10])
+    o=[n for n,_ in ids() if n.startswith('offered-esencial') or n.startswith('offered-ninos')]
+    if o: tid(o[0],3); foto(pre+'-51-guia'); print(textos(desde=0,ancho=110)[:14]); atras(1.5)
 
 M='/data/data/team.nido.app/files/models'; print(_R(f'adb shell ls -la {M} | cut -c14-110'))
 if 'embedding-multilingual' not in _R(f'adb shell ls {M}'):
@@ -237,4 +242,4 @@ idioma('English'); sentido('en','en'); idioma('Português'); sentido('pt','pt');
 sh('settings','put','system','font_scale','1.6'); time.sleep(4); sh('am','force-stop',P); vuelve(); time.sleep(5); sentido('es','grande'); sh('settings','put','system','font_scale','1.0'); errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c22-u4')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 2700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c23-u5')" 2>&1 | tail -3
