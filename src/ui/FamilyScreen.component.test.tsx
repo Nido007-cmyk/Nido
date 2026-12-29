@@ -34,7 +34,7 @@ jest.mock("../notify/notifications", () => ({ scheduleReminderNotification: (...
 jest.mock("../agent/loop/toolRouter", () => ({ formatDay: (d: Date) => `${d.getDate()}/${d.getMonth() + 1}` }));
 jest.mock("../utils/systemDialogs", () => ({ openAndExpectReturn: async (f: () => unknown) => void (await f()) }));
 jest.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (k: string, v?: Record<string, unknown>) => (k === "family.kit.basics" ? ["Agua", "Linterna"] : v ? `${k} ${Object.values(v).join("|")}` : k), i18n: { language: "es" } }),
+  useTranslation: () => ({ t: (k: string, v?: Record<string, unknown>) => (v ? `${k} ${Object.values(v).join("|")}` : k), i18n: { language: "es" } }),
 }));
 jest.mock("./theme/ThemeContext", () => {
   const { daylightTheme } = jest.requireActual("./theme/colors") as typeof import("./theme/colors");
@@ -83,6 +83,22 @@ describe("«Estoy bien»", () => {
     expect(screen.getByText("family.safe.result.sent Ana")).toBeTruthy();
     expect(screen.getByText("family.safe.result.waiting Beto")).toBeTruthy();
     expect(mockStored.notify).toEqual(["a".repeat(64), "b".repeat(64)]);
+  });
+
+  it("con un solo contacto ya sale marcado: un toque y se envía", async () => {
+    mockContacts.mockResolvedValue([person("Ana", "a"), person("Bloqueado", "c", 5)]);
+    await go("safe");
+    await waitFor(() => expect(screen.getByText("family.safe.sendOne Ana")).toBeTruthy());
+    await press("safe-send");
+    expect(mockSend.mock.calls.map(([c]) => c.name)).toEqual(["Ana"]);
+  });
+
+  it("los de la última vez salen marcados si siguen en la lista, y sin nadie marcado el botón pide elegir", async () => {
+    mockStored = { ...emptyFamily(), notify: ["b".repeat(64), "d".repeat(64)] };
+    await go("safe");
+    await waitFor(() => expect(screen.getByText("family.safe.sendOne Beto")).toBeTruthy());
+    await press("safe-to-bbbbbbbb");
+    expect(screen.getByText("family.safe.pickSomeone")).toBeTruthy();
   });
 
   it("«Necesito ayuda» recuerda que esto no llama a emergencias", async () => {
@@ -147,7 +163,11 @@ describe("la mochila", () => {
     await press("item-delete");
     expect(mockCancel).toHaveBeenCalledWith("r1");
     expect(mockStored.kit).toEqual([]);
+    await type("kit-people", "4");
+    await press("kit-pets");
     await press("kit-basics");
-    expect(mockStored.kit.map((k) => k.name)).toEqual(["Agua", "Linterna"]);
+    expect(mockStored.kit[0]).toMatchObject({ name: "family.kit.list.water", amount: "family.kit.amounts.litres 46|3" });
+    expect(mockStored.kit.some((k) => k.name.endsWith("petFood"))).toBe(true);
+    expect(mockStored.kit.some((k) => k.name.endsWith("diapers"))).toBe(false);
   });
 });

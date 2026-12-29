@@ -102,6 +102,8 @@ All notable changes to NIDO are recorded here. Versions follow
   out-of-town contact.
 - **The go bag**: what you have ready and what expires, with a reminder
   two weeks before.
+  It can start from the official list at ready.gov, with the water worked
+  out for how many you are and what a baby, children or pets need.
 - It is in the menu and under Emergency, in Spanish, English and
   Portuguese. All of it is kept encrypted on the phone and goes in your
   backup.

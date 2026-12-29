@@ -40,6 +40,7 @@ import {
   type SafeState,
 } from "../family/family";
 import { loadFamily, saveFamily } from "../family/familyStore";
+import { KIT_DAYS, KIT_SOURCE, MAX_PEOPLE, starterKit, type Household } from "../family/starterKit";
 import { sendToMany, type SafeResult } from "../family/safeNotice";
 import { cancelReminderNotification, scheduleReminderNotification } from "../notify/notifications";
 import type { P2PContact } from "../p2p/store";
@@ -153,10 +154,15 @@ export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
             family={f}
             lang={lang}
             onOpen={(k) => { setItem(k); setView("item"); }}
-            onBasics={() => {
-              const have = new Set(f.kit.map((k) => k.name.toLowerCase()));
-              const names = (t("family.kit.basics", { returnObjects: true }) as unknown as string[]).filter((n) => !have.has(n.toLowerCase()));
-              void save({ ...f, kit: [...f.kit, ...names.map((name, i) => ({ id: `k${Date.now()}-${i}`, name, amount: "", expires: "", reminderId: null }))] });
+            onStart={(home) => {
+              const lines = starterKit(home).map(({ item: x, amount }, i) => ({
+                id: `k${Date.now()}-${i}`,
+                name: t(`family.kit.list.${x}`),
+                amount: amount ? t(`family.kit.amounts.${amount.unit}`, { n: amount.n, days: KIT_DAYS }) : "",
+                expires: "",
+                reminderId: null,
+              }));
+              void save({ ...f, kit: lines });
             }}
           />
         );
@@ -251,7 +257,13 @@ function Safe({ family, contacts, lang, onRemember, onOpenNido, onTrouble }: { f
   const { t } = useTranslation();
   const [state, setState] = useState<SafeState>("ok");
   const [note, setNote] = useState("");
-  const [chosen, setChosen] = useState<Set<string>>(() => new Set(family.notify));
+  // Los de la última vez que siguen en la lista. Con un solo contacto no hay a quién elegir: ya sale marcado.
+  const [picked, setPicked] = useState<Set<string> | null>(null);
+  const chosen = useMemo(() => {
+    if (picked) return picked;
+    const all = (contacts ?? []).map((c) => c.pkHex);
+    return new Set(all.length === 1 ? all : family.notify.filter((pk) => all.includes(pk)));
+  }, [picked, contacts, family.notify]);
   const [sending, setSending] = useState(false);
   const [results, setResults] = useState<SafeResult[] | null>(null);
   const text = safeMessage(state, note, lang);
@@ -309,12 +321,10 @@ function Safe({ family, contacts, lang, onRemember, onOpenNido, onTrouble }: { f
               disabled={sending}
               onChange={(on) => {
                 setResults(null);
-                setChosen((prev) => {
-                  const next = new Set(prev);
-                  if (on) next.add(c.pkHex);
-                  else next.delete(c.pkHex);
-                  return next;
-                });
+                const next = new Set(chosen);
+                if (on) next.add(c.pkHex);
+                else next.delete(c.pkHex);
+                setPicked(next);
               }}
               testID={`safe-to-${c.pkHex.slice(0, 8)}`}
             />
@@ -334,7 +344,7 @@ function Safe({ family, contacts, lang, onRemember, onOpenNido, onTrouble }: { f
           </View>
         </Card>
       ) : (
-        <Button label={to.length === 1 ? t("family.safe.sendOne", { name: to[0].name }) : t("family.safe.send", { n: to.length })} icon="send" onPress={() => void send()} disabled={to.length === 0} loading={sending} fullWidth testID="safe-send" />
+        <Button label={to.length === 0 ? t("family.safe.pickSomeone") : to.length === 1 ? t("family.safe.sendOne", { name: to[0].name }) : t("family.safe.send", { n: to.length })} icon="send" onPress={() => void send()} disabled={to.length === 0} loading={sending} fullWidth testID="safe-send" />
       )}
       {sms ? (
         <>
@@ -425,7 +435,7 @@ function PlanForm({ family, onSave }: { family: Family; onSave: (plan: Family["p
 
 // ---------------------------------------------------------------- mochila
 
-function Kit({ family, lang, onOpen, onBasics }: { family: Family; lang: DisplayLang; onOpen: (k: KitItem | null) => void; onBasics: () => void }) {
+function Kit({ family, lang, onOpen, onStart }: { family: Family; lang: DisplayLang; onOpen: (k: KitItem | null) => void; onStart: (h: Household) => void }) {
   const kit = useKit();
   const { t } = useTranslation();
   const now = new Date();
@@ -459,7 +469,27 @@ function Kit({ family, lang, onOpen, onBasics }: { family: Family; lang: Display
         </View>
       ) : null}
       {items.length < MAX_KIT_ITEMS ? <Button label={t("family.kit.add")} icon="add" onPress={() => onOpen(null)} fullWidth testID="kit-add" /> : <Banner tone="info" message={t("family.kit.full", { n: MAX_KIT_ITEMS })} />}
-      {items.length === 0 ? <Button label={t("family.kit.addBasics")} variant="secondary" onPress={onBasics} fullWidth testID="kit-basics" /> : null}
+      {items.length === 0 ? <Starter lang={lang} onStart={onStart} /> : null}
+    </>
+  );
+}
+
+/** Cuántos sois y quién va: con eso la lista sale con sus cantidades. */
+function Starter({ lang, onStart }: { lang: DisplayLang; onStart: (h: Household) => void }) {
+  const kit = useKit();
+  const { t } = useTranslation();
+  const [home, setHome] = useState<Omit<Household, "people">>({ baby: false, children: false, pets: false });
+  const [people, setPeople] = useState("2");
+  const n = Math.min(MAX_PEOPLE, Number(people) || 0);
+  return (
+    <>
+      <SectionHeader title={t("family.kit.starter")} />
+      <TextField label={t("family.kit.people")} value={people} onChangeText={(v) => setPeople(v.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={2} testID="kit-people" />
+      {(["baby", "children", "pets"] as const).map((k) => (
+        <Checkbox key={k} label={t(`family.kit.${k}`)} checked={home[k]} onChange={(on) => setHome((h) => ({ ...h, [k]: on }))} testID={`kit-${k}`} />
+      ))}
+      <Button label={t("family.kit.addBasics")} variant="secondary" disabled={n < 1} onPress={() => onStart({ ...home, people: n })} fullWidth testID="kit-basics" />
+      <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("family.kit.source", { page: KIT_SOURCE.page, day: longDay(KIT_SOURCE.read, lang), days: KIT_DAYS })}</Text>
     </>
   );
 }
