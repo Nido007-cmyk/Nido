@@ -90,6 +90,11 @@ def abre(espera=3):
             if q in T_: toca(q, espera=2.5); return
         if T('tabs.library') in T_ or T('tabs.chat') in T_: return
         time.sleep(1)
+def entra():
+    """Pasa la puerta de «tu teléfono no tiene bloqueo», si está."""
+    for q in ('Abrir NIDO', 'Open NIDO', 'Abrir o NIDO'):
+        if toca(q, calla=True, espera=2.5): return True
+    return False
 def mata(): sh('am', 'force-stop', P); time.sleep(1)
 def pestana(k, espera=2):
     sinteclado()

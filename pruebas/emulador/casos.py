@@ -45,11 +45,11 @@ def uri(nombre):
     m = re.search(r'_id=(\d+), _display_name=' + nombre, sh('content', 'query', '--uri', 'content://media/external/images/media', '--projection', '_id:_display_name'))
     return 'content://media/external/images/media/' + m[1] if m else None
 def manda(*a):
-    r = subprocess.run(['adb', 'shell', 'am start ' + ' '.join(a)], capture_output=True, text=True); return (r.stdout + r.stderr).strip().replace('\n', ' | ')[:300]
+    r = subprocess.run(['adb', 'shell', 'am start ' + ' '.join(a)], capture_output=True, text=True); time.sleep(3); entra(); return (r.stdout + r.stderr).strip().replace('\n', ' | ')[:300]
 def comparte(nombre, tipo='image/jpeg'):
     u = uri(nombre)
     if not u: print('  (sin foto ' + nombre + ')'); return False
-    manda(f'-a android.intent.action.SEND -t {tipo} --grant-read-uri-permission --eu android.intent.extra.STREAM {u} -n {A}'); time.sleep(5); return True
+    manda(f'-a android.intent.action.SEND -t {tipo} --grant-read-uri-permission --eu android.intent.extra.STREAM {u} -n {A}'); time.sleep(2); return True
 
 CARTAS = {
  'desalojo': ['#FIVE DAY NOTICE TO PAY OR QUIT', '', 'Date: December 27, 2026', 'To: Tenant, 114 E. Example St, Tucson AZ', '', 'You owe rent in the amount of $1,150.00 and late', 'charges of $75.00.', '', 'You must pay the total of $1,225.00 within 5 days of', 'the date of this notice or vacate the property.', '', 'If you do not pay or move out, the landlord may file', 'an eviction case in Justice Court.', '', 'Landlord: Desert Rentals LLC', 'Phone: (520) 555-0117'],
