@@ -954,6 +954,7 @@ export class NidoMessenger {
       this.assertLive();
       if (!contact) throw new Error("No se pudo guardar el contacto.");
       await applyPairingCapabilities(payload);
+      this.transport.contactsChanged?.();
       return contact;
     }
     // UNIT B (R2): mismo nombre normalizado + pk distinta y VIVA →
@@ -1062,6 +1063,7 @@ export class NidoMessenger {
     this.assertLive();
     if (!contact) throw new Error("No se pudo guardar el contacto.");
     await applyPairingCapabilities(payload);
+    this.transport.contactsChanged?.();
     // FIX 2026-10-09: si esta identidad estaba revocada, el re-emparejamiento
     // explícito (ceremonia QR con confirmación) la rehabilita. Sin esto, revocar
     // y volver a emparejar el mismo dispositivo lo dejaba invisible para siempre:
