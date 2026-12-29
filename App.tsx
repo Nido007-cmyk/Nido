@@ -44,7 +44,7 @@ import { ensureBundledPacks } from "./src/services/packsInUse";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
 import { wipeInterrupted, recoverInterruptedWipe } from "./src/services/appReset";
-import { relaunchApp } from "./src/services/launchActions";
+import { onLaunchAction, relaunchApp, takeEmergencyLaunch } from "./src/services/launchActions";
 import { initScreenCapture } from "./src/security/screenCapture";
 import { sweepOrphanedCollectionExports } from "./src/services/documentImporter";
 import { getDatabaseKeyHex, KeyLossError } from "./src/privacy/keyManager";
@@ -385,6 +385,23 @@ function AppContent() {
     });
     return () => sub.remove();
   }, [emergencyOpen]);
+  // SOS del widget: con NIDO bloqueado o sin modelo, la emergencia se abre igual
+  // que con su botón. Con el chat delante, la abre el chat en su pestaña.
+  useEffect(() => {
+    if (!isLocked && screen !== "required-setup") return;
+    const look = () => {
+      if (takeEmergencyLaunch()) setEmergencyOpen(true);
+    };
+    look();
+    const off = onLaunchAction(look);
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") look();
+    });
+    return () => {
+      off();
+      sub.remove();
+    };
+  }, [isLocked, screen]);
   const { t } = useTranslation();
   const kit = useKit();
   useDialogStyle();
