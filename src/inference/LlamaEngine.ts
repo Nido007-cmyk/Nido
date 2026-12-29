@@ -903,7 +903,7 @@ export class LlamaEngine {
   /**
    * Lee por adelantado lo que irá delante de la próxima pregunta, para que al
    * enviarla solo quede por leer la pregunta (primePlan.ts). No escribe nada y
-   * no cambia lo que se contesta: el turno manda su texto entero igual, y el
+   * no cambia lo que se pregunta: el turno manda su texto entero igual, y el
    * motor sigue desde donde coincide.
    *
    * Va a trozos y cede: con una generación pedida, el modelo descargado o la

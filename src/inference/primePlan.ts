@@ -11,8 +11,11 @@
  * delante de la pregunta (en la Tab A9+: 18,4 de 18,8 segundos). Ese texto no
  * depende de lo que se esté escribiendo, así que se puede leer mientras tanto
  * (LlamaEngine.primeTurn). El motor compara símbolo a símbolo lo que ya leyó
- * con lo que llega y sigue desde donde dejan de coincidir: lo adelantado nunca
- * cambia la respuesta, solo ahorra volver a leerlo.
+ * con lo que llega y sigue desde donde dejan de coincidir: el turno manda su
+ * texto entero, igual que siempre, y solo se ahorra volver a leerlo. (Partir la
+ * lectura cambia el redondeo, como ya pasa al seguir una conversación, y alguna
+ * palabra puede salir distinta; los aciertos no bajan, está medido en
+ * docs/perf/MIENTRAS_ESCRIBES_2026-12-29.md.)
  *
  * Se lee a trozos cortos porque quien envía no puede esperar: entre trozo y
  * trozo el motor queda libre. El tamaño se ajusta a lo que tarda cada aparato.
