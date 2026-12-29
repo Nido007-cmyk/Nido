@@ -212,7 +212,11 @@ def monta(idioma=None, apk='nueva'):
         B = [x for x in X if re.match(r'(?i)(empezar a chatear|start chatting|come[cç]ar a conversar|empezar descarga|start download|come[cç]ar (o )?download|iniciar|continuar|continue|siguiente|next|pr[oó]ximo|avan[cç]ar|empezar|start|come[cç]ar|reintentar|retry|tentar)', x['t'])]
         sig = [x['t'] for x in B]
         if sig != esperado: print('   asistente:', sig, round(time.time() - t0), 's'); esperado = sig; foto('asistente'); revisa(d, 'asistente')
-        if B: pulsa(*centro(B[-1]['b']), e=2.5)
+        pie = min([x['b'][1] for x in d if x['t'] in ('Emergencia', 'Emergency', 'Emergência') and x['b'][1] > H * .6] or [H])
+        if any(re.search('Escuchar la guía|Listen to the guide|Ouvir o guia', x['t']) for x in d): atras(1); continue
+        C = [x for x in B if centro(x['b'])[1] < pie - 4]
+        if C: pulsa(*centro(C[-1]['b']), e=2.5)
+        elif B: desliza(.6, .4); time.sleep(1)
         else:
             if not any('%' in x['t'] for x in d): desliza()
             time.sleep(4)
