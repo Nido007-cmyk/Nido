@@ -1,9 +1,10 @@
-# salud | tope=300
+# siete-cero | tope=3300
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-siete:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
 import casos, lib
-for c in (['adb', 'devices', '-l'], ['adb', 'shell', 'uptime; df /data | tail -1; getprop sys.boot_completed; pm list packages nido; ps | grep -E "dex|nido|system_server"'], ['adb', 'shell', 'cat /proc/meminfo | head -4']):
-    try: r = subprocess.run(c, capture_output=True, text=True, timeout=60); print(r.stdout[-900:], r.stderr[-300:])
-    except Exception as e: print(e)
-print(subprocess.run('ps aux | grep -E "adb|qemu" | cut -c1-160; free -m; nproc', shell=True, capture_output=True, text=True).stdout)
+subprocess.run('pkill -f "adb install"', shell=True)
+apk = trae(); t0 = time.time()
+r = subprocess.run(['adb', 'push', apk, '/data/local/tmp/n.apk'], capture_output=True, text=True, timeout=400); print('push', round(time.time() - t0), 's', (r.stdout + r.stderr)[-200:])
+r = subprocess.run(['adb', 'shell', 'pm install -r -g /data/local/tmp/n.apk'], capture_output=True, text=True, timeout=900); print('install', round(time.time() - t0), 's', (r.stdout + r.stderr)[-300:]); sh('rm', '/data/local/tmp/n.apk')
+t0 = time.time(); print('lista:', lista(), round(time.time() - t0), 's'); corrector(False); capturas(); foto('listo'); ve(); arreglos(); pantallas()
