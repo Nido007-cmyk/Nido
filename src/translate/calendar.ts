@@ -95,3 +95,81 @@ export function datesDiffer(source: string, target: string, from: TalkLang, to: 
   const b = datesIn(target, to);
   return [...a.must].some((d) => !b.may.has(d)) || [...b.must].some((d) => !a.may.has(d));
 }
+
+// ------------------------------------------------------------ arreglar el día
+
+/** Cómo se escribe cada día y cada mes, en el orden de DAYS y MONTHS. */
+const WRITE: Record<TalkLang, { days: readonly string[]; months: readonly string[] }> = {
+  es: { days: "lunes martes miércoles jueves viernes sábado domingo".split(" "), months: "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ") },
+  en: { days: "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split(" "), months: "January February March April May June July August September October November December".split(" ") },
+  pt: { days: "segunda-feira terça-feira quarta-feira quinta-feira sexta-feira sábado domingo".split(" "), months: "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" ") },
+};
+
+type Named = { id: string; at: number; word: string };
+
+/** Los días (o los meses) que se nombran, en su sitio y en orden. «Segunda» a secas solo cuenta con otro día al lado. */
+function named(text: string, lang: TalkLang, ids: readonly string[]): Named[] {
+  const out: Named[] = [];
+  let left = text;
+  for (const [re, id] of RULES[lang].filter((r) => ids.includes(r[1]) && r[2] === "sure")) {
+    re.lastIndex = 0;
+    left = left.replace(re, (word: string, ...rest: unknown[]) => {
+      out.push({ id, at: rest.find((x): x is number => typeof x === "number")!, word });
+      return "·".repeat(word.length);
+    });
+  }
+  if (lang === "pt" && ids === DAYS && out.length > 0) {
+    // «Às segundas, quartas e sextas-feiras»: los de una lista van sin «-feira» menos el último.
+    for (const [re, id] of RULES.pt.filter((r) => ids.includes(r[1]) && r[2] === "maybe")) {
+      re.lastIndex = 0;
+      for (const m of left.matchAll(re)) if (/^\s*(?:,|e\s|ou\s|a\s|à\s)/iu.test(left.slice(m.index + m[0].length))) out.push({ id, at: m.index, word: m[0] });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+/**
+ * Un día de la semana y un mes tienen una sola traducción: no hay nada que
+ * elegir. Si el modelo escribe otro («segunda-feira», «martes»), se pone el que
+ * es. Solo si se ve cuál va con cuál: los mismos nombrados, y ninguno cambiado
+ * de sitio. Si no, se queda como está y sale la duda.
+ */
+export function repairDates(source: string, target: string, from: TalkLang, to: TalkLang): string {
+  let out = target.normalize("NFC");
+  for (const [ids, key] of [[DAYS, "days"], [MONTHS, "months"]] as const) {
+    let said = named(source.normalize("NFC"), from, ids);
+    const wrote = named(out, to, ids);
+    // «Às segundas, quartas e sextas», sin ningún «-feira»: si al otro lado hay tantos días, son días.
+    if (from === "pt" && ids === DAYS && said.length === 0 && wrote.length > 1) said = looseDays(source);
+    if (said.length === 0 || said.length !== wrote.length) continue;
+    const wanted = new Set(said.map((x) => x.id));
+    if (!wrote.every((x, i) => x.id === said[i]!.id || !wanted.has(x.id))) continue;
+    for (let i = wrote.length - 1; i >= 0; i--) {
+      const w = wrote[i]!;
+      const k = ids.indexOf(said[i]!.id);
+      if (w.id === said[i]!.id) continue;
+      // En portugués «a segunda-feira» y «o sábado» llevan otro artículo: no se cambia uno por otro.
+      if (to === "pt" && ids === DAYS && k >= 5 !== DAYS.indexOf(w.id) >= 5) continue;
+      out = out.slice(0, w.at) + like(w.word, WRITE[to][key][k]!, to, ids === DAYS) + out.slice(w.at + w.word.length);
+    }
+  }
+  return out;
+}
+
+function looseDays(source: string): Named[] {
+  const out: Named[] = [];
+  for (const [re, id] of RULES.pt.filter((r) => DAYS.includes(r[1]))) {
+    re.lastIndex = 0;
+    for (const m of source.normalize("NFC").matchAll(re)) if (!out.some((x) => x.at === m.index)) out.push({ id, at: m.index, word: m[0] });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+/** El plural, la mayúscula y el «-feira» de la palabra que se quita. */
+function like(old: string, word: string, lang: TalkLang, day: boolean): string {
+  let w = word;
+  if (lang === "pt" && day && /-/.test(w) && !/feira/i.test(old)) w = w.split("-")[0]!;
+  if (day && /s$/i.test(old) && lang !== "es") w = w.split("-").map((x) => `${x}s`).join("-");
+  if (day && lang === "es" && /(?:sábado|domingo)$/i.test(w) && /(?:sábado|domingo)s$/i.test(old)) w += "s";
+  return old[0] === old[0]!.toUpperCase() && old[0] !== old[0]!.toLowerCase() ? w[0]!.toUpperCase() + w.slice(1) : w;
+}

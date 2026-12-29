@@ -2722,6 +2722,7 @@
     "kit": {
       "title": "La mochila",
       "hint": "Qué llevan y qué caduca.",
+      "countOne": "1 cosa",
       "count": "{{n}} cosas",
       "attention": "Caducado: {{old}} · Caduca pronto: {{soon}}",
       "intro": "Apunta lo que tienen preparado. Con una fecha, NIDO te avisa antes de que caduque.",
@@ -2769,6 +2770,7 @@
       },
       "state": {
         "expired": "Caducó el {{day}}",
+        "tomorrow": "Caduca mañana",
         "today": "Caduca hoy",
         "soon": "Quedan {{n}} días, hasta el {{day}}",
         "good": "Bueno hasta el {{day}}",
@@ -2777,6 +2779,7 @@
       "deleted": "Quitado de la lista",
       "reminderText": "Revisa la mochila: {{name}} caduca el {{day}}",
       "savedRings": "Guardado. Te aviso el {{day}}.",
+      "savedNoReminder": "Guardado, pero el recordatorio no se pudo poner. Prueba otra vez.",
       "savedSilent": "Guardado, con un recordatorio para el {{day}}. Las notificaciones de NIDO están apagadas, así que no sonará."
     },
     "item": {
@@ -4124,7 +4127,8 @@
       "title": "Puede estar mal traducido",
       "person": "Puede haber cambiado de quién se habla: tú, yo u otra persona.",
       "whose": "«Su» puede ser de usted, de él o de ella. Di «de usted», «de él» o «de ella».",
-      "numbers": "Los números no coinciden.",
+      "numbers": "Los números o la hora no coinciden.",
+      "side": "Puede haber cambiado la izquierda por la derecha.",
       "date": "El día o el mes no coincide.",
       "negation": "Un «no» puede haberse perdido o añadido.",
       "question": "Era una pregunta y no lo parece, o al revés.",
