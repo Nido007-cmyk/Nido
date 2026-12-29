@@ -13,6 +13,8 @@
  *
  *  - un número o una fecha que no está en el papel tumba la frase;
  *  - «puede ignorarlo» o «no hace falta pagar» no se dice si el papel no lo dice;
+ *  - una frase que se equivoca de persona («quiere que te pagues», «me debes»)
+ *    tumba el resumen entero: el modelo no entendió quién paga a quién;
  *  - si el papel está en el idioma de la respuesta, además cada frase tiene que
  *    apoyarse en él (el mismo juez de las respuestas del chat). En otro idioma
  *    eso no se puede comprobar, y la pantalla lo avisa.
@@ -84,10 +86,32 @@ const fold = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[\
 const RELAX =
   /\b(?:(?:puede[sn]?|pode[mr]?|can|may) (?:\w+ )?(?:ignor\w+|tirar\w*|desech\w+|throw|discard|jogar)|no (?:hace falta|es necesario|tienes que|tiene que|necesitas?|debes?|debe)|nao (?:precisa|e necessario|tem que|deve)|(?:do not|don't|dont) (?:need|have) to|no need to|not necessary|no te preocupes|no se preocupe|nao se preocupe|don't worry|do not worry)\b/;
 
+/**
+ * El resumen le habla a quien lee («tú»), de quien escribió el papel («él»).
+ * Un «yo» o un «mi» fuera de sitio, o pagarse a uno mismo, dice que el modelo
+ * cambió quién hace qué. Con las frases ya sin tildes.
+ */
+const WRONG_PERSON: Record<PaperLang, RegExp> = {
+  es: /\b(?:yo|me|mi|mis|conmigo|nosotros|nuestr[oa]s?)\b|\b(?:que |para que )?te (?:pagu?es?|paguen|debes)\b|\bte (?:va a |tiene que |debe )pagar\b|\bpagarte\b/,
+  en: /\b(?:i|me|my|mine|we|us|our)\b|\b(?:pay|pays|owe|owes) you\b/,
+  pt: /\b(?:eu|me|meus?|minhas?|comigo|nos|nossos?|nossas?)\b|\bpag\w+ (?:para |a )?voce\b|\bte pag\w+\b/,
+};
+/** En un reembolso sí le pagan a quien lee. */
+const MONEY_FOR_READER = /\b(?:refund|reembols\w+|devolver\w*|devolucion|restituicao|credit balance|saldo a (?:su |tu |seu )?favor)\b/;
+
+export function wrongPerson(text: string, lang: PaperLang, paperText: string): boolean {
+  const s = fold(text).replace(/["«“][^"»”]*["»”]/g, " ");
+  const m = WRONG_PERSON[lang].exec(s);
+  if (!m) return false;
+  return !(/pag|pay|owe|deb/.test(m[0]) && MONEY_FOR_READER.test(fold(paperText)));
+}
+
 /** Revisa lo que escribió el modelo contra el papel. */
 export function checkExplanation(raw: string, paperText: string, reading: PaperReading, lang: PaperLang, now: Date): PaperExplanation {
   const answer = stripThinking(raw).replace(/\*\*|^#+\s*/gm, "").trim();
   if (!answer) return { text: "", dropped: 0, unverified: reading.lang !== lang };
+
+  if (wrongPerson(answer, lang, paperText)) return { text: "", dropped: paperSentences([answer]).length, unverified: reading.lang !== lang };
 
   const known = new Set(numbersIn(paperText));
   const days = new Set<string>();

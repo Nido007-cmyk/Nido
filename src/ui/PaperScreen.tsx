@@ -18,11 +18,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { reminderWhen } from "../agent/loop/toolRouter";
 import { saveReminderWithStatus } from "../agent/memory/memoryStore";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { scheduleReminderNotification } from "../notify/notifications";
+import { getEmergencyRegion } from "../models/settings";
+import { officialHelp, scamLine } from "../papers/officialHelp";
+import { knownClauses, type Clause } from "../papers/knownClauses";
 import { explainPaper, PaperBusyError, type PaperExplanation } from "../papers/explainPaper";
 import { dayLabel, reminderChoices, timeLabel, type ReminderChoice } from "../papers/paperReminders";
 import { discardPaperFile, MAX_PAPER_PAGES, PaperSourceError, photographPaper, readPaperFile, type PaperFile, type PaperSourceErrorCode } from "../papers/paperSource";
@@ -80,6 +84,15 @@ export function PaperScreen({ onClose, ensureModel, modelBusy, initialFiles }: P
   const [working, setWorking] = useState<Working>(null);
   const [trouble, setTrouble] = useState<PaperSourceErrorCode | null>(null);
   const [partial, setPartial] = useState<{ read: number; total: number } | null>(null);
+  /** El país elegido en Emergencia, o el del teléfono: decide a quién preguntar. */
+  const [country, setCountry] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    getEmergencyRegion().then((c) => live && setCountry(c), () => undefined); // silencio-justificado: sin país se enseña el consejo general, que vale en todas partes
+    return () => {
+      live = false;
+    };
+  }, []);
   const [explained, setExplained] = useState<Explained>({ state: "idle" });
   const [fullText, setFullText] = useState(false);
   const [marked, setMarked] = useState<number | null>(null);
@@ -290,11 +303,17 @@ export function PaperScreen({ onClose, ensureModel, modelBusy, initialFiles }: P
       {partial ? <Banner tone="warning" message={t("paper.partial", { read: partial.read, total: partial.total })} /> : null}
       <Summary reading={reading} lang={lang} onLine={showLine} onRemind={(date, day) => setRemind({ date, day })} onCall={call} />
 
-      <SectionHeader title={t("paper.model.title")} />
-      <ModelPart explained={explained} busy={modelBusy} onExplain={() => void explain()} onStop={() => abort.current?.abort()} />
+      {/* Con lo importante ya dicho en texto revisado, el modelo sobra: solo se ofrece para un papel que NIDO no conoce. */}
+      {knownClauses(reading).length === 0 ? (
+        <>
+          <SectionHeader title={t("paper.model.title")} />
+          <ModelPart explained={explained} busy={modelBusy} onExplain={() => void explain()} onStop={() => abort.current?.abort()} />
+        </>
+      ) : null}
 
       <SectionHeader title={t("paper.who.title")} />
       <Text style={[kit.text("body"), { color: kit.c.textPrimary }]} testID="paper-who">{t(`paper.kinds.${reading.kind}.who`)}</Text>
+      <Help reading={reading} country={country} lang={lang} onCall={call} />
 
       <View onLayout={(e) => { textAt.current = e.nativeEvent.layout.y; }}>
         <SectionHeader title={t("paper.text.title")} />
@@ -378,6 +397,13 @@ function Start({ onCamera, onFiles, banner }: { onCamera: () => void; onFiles: (
   );
 }
 
+/** El texto fijo de lo que dice el papel, con su importe y a quién se paga. */
+function clauseText(t: TFunction, c: Clause): string {
+  if (c.id === "pay") return t("paper.means.pay", { amount: c.amount, payee: t(`paper.means.payee.${c.payee}`) });
+  if (c.id === "lateFee" && c.amount) return t("paper.means.lateFeeAmount", { amount: c.amount });
+  return t(`paper.means.${c.id}`);
+}
+
 /** Lo que NIDO sacó del papel sin modelo: lo primero que se ve. */
 function Summary({ reading, lang, onLine, onRemind, onCall }: {
   reading: PaperReading;
@@ -391,6 +417,8 @@ function Summary({ reading, lang, onLine, onRemind, onCall }: {
   const now = new Date();
   const amount = mainAmount(reading);
   // Con un total elegido, otro no puede llamarse igual: la persona no sabría cuál pagar.
+  const clauses = knownClauses(reading);
+  const scam = scamLine(reading);
   const otherAmounts = reading.amounts.filter((a) => a !== amount);
   const known = reading.kind !== "other";
   const line = (n: number) => t("paper.fromPaper", { line: reading.lines[n] ?? "" });
@@ -412,6 +440,23 @@ function Summary({ reading, lang, onLine, onRemind, onCall }: {
         </View>
       </Card>
       {SERIOUS.has(reading.kind) ? <Banner tone="warning" title={t("paper.serious.title")} message={t("paper.serious.message")} testID="paper-serious" /> : null}
+
+      {scam !== null ? <Banner tone="danger" title={t("paper.help.scamTitle")} message={t("paper.help.scam")} action={{ label: t("paper.seeLine"), onPress: () => onLine(scam) }} testID="paper-scam" /> : null}
+
+      {clauses.length > 0 ? (
+        <>
+          <SectionHeader title={t("paper.means.title")} />
+          <Card style={styles.list} testID="paper-means">
+            {clauses.map((c) => (
+              <Pressable key={c.id} accessibilityRole="button" accessibilityHint={t("paper.seeLine")} onPress={() => onLine(c.line)} style={styles.meaning} testID={`paper-means-${c.id}`}>
+                <NidoIcon name={c.grave ? "warning" : "check"} size={20} color={c.grave ? kit.c.warningIcon : kit.c.accentText} />
+                <Text style={[kit.text("bodyLg"), styles.flexText, { color: kit.c.textPrimary }]}>{clauseText(t, c)}</Text>
+              </Pressable>
+            ))}
+          </Card>
+          <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("paper.means.hint")}</Text>
+        </>
+      ) : null}
 
       <SectionHeader title={t("paper.dates.title")} />
       {reading.dates.length === 0 ? <Text style={[kit.text("body"), { color: kit.c.textSecondary }]}>{t("paper.dates.none")}</Text> : null}
@@ -451,7 +496,7 @@ function Summary({ reading, lang, onLine, onRemind, onCall }: {
               </Pressable>
             ))}
           </Card>
-          <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t(reading.lang === lang ? "paper.asks.copied" : "paper.asks.copiedOther")}</Text>
+          <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t(reading.lang === lang ? "paper.asks.copied" : clauses.length > 0 ? "paper.asks.copiedAbove" : "paper.asks.copiedOther")}</Text>
         </>
       )}
 
@@ -502,6 +547,29 @@ function DateCard({ date, now, lang, source, onLine, onRemind }: { date: PaperDa
         <Button key={`${d.m}-${d.d}`} label={uncertain ? t("paper.reminder.buttonFor", { day: dayLabel(d, lang) }) : t("paper.reminder.button")} icon="bell" variant="secondary" onPress={() => onRemind(d)} style={styles.remind} />
       ))}
     </Card>
+  );
+}
+
+/** La ayuda oficial del país para este papel: qué es, su teléfono y de qué página sale. */
+function Help({ reading, country, lang, onCall }: { reading: PaperReading; country: string | null; lang: DisplayLang; onCall: (phone: string) => void }) {
+  const kit = useKit();
+  const { t } = useTranslation();
+  const help = officialHelp(reading, country);
+  if (help.length === 0) return null;
+  return (
+    <>
+      <SectionHeader title={t("paper.help.title")} />
+      {help.map((h) => {
+        const [y, m, d] = h.read.split("-").map(Number) as [number, number, number];
+        return (
+          <Card key={h.id} testID={`paper-help-${h.id}`}>
+            <Text style={[kit.text("body"), { color: kit.c.textPrimary }]}>{t(`paper.help.${h.id}`)}</Text>
+            <Text style={[kit.text("caption"), styles.source, { color: kit.c.textSecondary }]}>{t("paper.help.from", { source: h.source, day: dayLabel({ y, m, d }, lang) })}</Text>
+            {h.phone ? <Button label={h.phone} icon="phone" variant="secondary" accessibilityHint={t("paper.phone.hint")} onPress={() => onCall(h.phone!)} style={styles.remind} /> : null}
+          </Card>
+        );
+      })}
+    </>
   );
 }
 
@@ -575,6 +643,7 @@ const styles = StyleSheet.create({
   source: { marginTop: space[2] },
   list: { padding: 0 },
   quotes: { gap: space[3] },
+  meaning: { flexDirection: "row", gap: space[3], alignItems: "flex-start", paddingVertical: space[2] },
   quote: { flexDirection: "row", gap: space[3], minHeight: TOUCH, alignItems: "stretch" },
   quoteBar: { width: 3, borderRadius: radius.pill },
   remind: { marginTop: space[3], alignSelf: "flex-start" },

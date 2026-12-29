@@ -103,9 +103,9 @@ export function paperLines(text: string): string[] {
 // --------------------------------------------------------------- idioma
 
 const LANG_WORDS: Record<PaperLang, ReadonlySet<string>> = {
-  es: new Set("el la los las de del que en por para su usted con una este esta fecha pago debe si no antes carta cuenta".split(" ")),
-  en: new Set("the of to and in for your you is are this that date payment must if not before letter account with from".split(" ")),
-  pt: new Set("o a os as de do da dos das que em por para seu sua voce com uma este esta data pagamento deve se nao antes conta ate".split(" ")),
+  es: new Set("el la los las de del que en por para su usted con una este esta fecha pago debe si no antes carta cuenta al se por sus hasta saldo importe aviso factura favor llame cita".split(" ")),
+  en: new Set("the of to and in for your you is are this that date payment must if not before letter account with from please pay by about ask balance due amount statement notice call our we have will be".split(" ")),
+  pt: new Set("o a os as de do da dos das que em por para seu sua voce com uma este esta data pagamento deve se nao antes conta ate ao pelo pela vencimento valor fatura favor ligue consulta emissao".split(" ")),
 };
 
 export function paperLang(lines: readonly string[], fallback: PaperLang): PaperLang {
@@ -143,7 +143,10 @@ const MONTH = Object.keys(MONTHS).sort((a, b) => b.length - a.length).join("|");
 /** «January 15, 2027», «Jan. 15th». */
 const MONTH_DAY = new RegExp(`(?<![\\p{L}\\d])(${MONTH})\\.? (\\d{1,2})(?:st|nd|rd|th)?(?!\\d)(?:,? (\\d{4})(?!\\d))?`, "gu");
 /** «15 de enero de 2027», «15 enero 2027», «1º de março», «15-Jan-2027». */
-const DAY_MONTH = new RegExp(`(?<![\\p{L}\\d])(\\d{1,2})(?:º|o|ro|er)?(?: de |[ -])(${MONTH})\\.?(?![\\p{L}])(?:(?:,? de |,? del |[ ,-]+)(\\d{4})(?!\\d))?`, "gu");
+const DAY_MONTH = new RegExp(`(?<![\\p{L}\\d])(\\d{1,2})(?:º|o|ro|er|st|nd|rd|th)?(?: de | of |[ -])(${MONTH})\\.?(?![\\p{L}])(?:(?:,? de |,? del |[ ,-]+)(\\d{4})(?!\\d))?`, "gu");
+/** «el lunes 11», «Monday the 11th»: ni mes ni año, pero el día de la semana lo aclara. */
+const WEEK: readonly string[] = ["domingo|sunday", "lunes|monday|segunda(?:-feira)?", "martes|tuesday|terca(?:-feira)?", "miercoles|wednesday|quarta(?:-feira)?", "jueves|thursday|quinta(?:-feira)?", "viernes|friday|sexta(?:-feira)?", "sabado|saturday"];
+const WEEKDAY_DAY = new RegExp(`(?<![\\p{L}\\d])(${WEEK.join("|")}),? (?:the |dia )?(\\d{1,2})(?:st|nd|rd|th)?(?![\\p{L}\\d:.,/-]*\\d)(?! ?(?:a\\.?m|p\\.?m|h\\b|horas))`, "gu");
 const ISO = /(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/g;
 const NUMERIC = /(?<![\d/.-])(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?![\d/-])/g;
 
@@ -155,6 +158,8 @@ interface RawDate {
   day?: CalendarDay;
   noYear?: boolean;
   y?: number;
+  /** Solo el día del mes y el de la semana (0, domingo). */
+  week?: { d: number; dow: number };
 }
 
 export function realDay(y: number, m: number, d: number): CalendarDay | null {
@@ -197,6 +202,11 @@ function rawDates(line: string): RawDate[] {
     if (m[1] === "may" && !m[3] && /\byou $|\bwe $|\bit $/.test(s.slice(0, m.index))) continue;
     named(m, m[1]!, Number(m[2]), m[3]);
   }
+  for (const m of s.matchAll(WEEKDAY_DAY)) {
+    const d = Number(m[2]);
+    const dow = WEEK.findIndex((w) => new RegExp(`^(?:${w})$`).test(m[1]!));
+    if (d >= 1 && d <= 31) add({ at: m.index!, end: m.index! + m[0].length, week: { d, dow } });
+  }
   return out.sort((x, y) => x.at - y.at);
 }
 
@@ -217,9 +227,36 @@ function numericOrder(all: readonly RawDate[]): "mdy" | "dmy" | null {
 const TIME =
   /(?<![\d:$])(\d{1,2})(?:[:.h](\d{2}))?\s?(a\.? ?m\.?|p\.? ?m\.?)(?![\p{L}])|(?<![\d:$.,/])([01]?\d|2[0-3])(?::|h)([0-5]\d)(?![\d:])/iu;
 
+/** «a las 6:30 de la tarde», «às 7 da noite», «at 6 in the evening»: sin a. m. ni p. m. */
+const DAYPART =
+  /(?<![\d:$.,/])(\d{1,2})(?:[:.h](\d{2}))?(?: ?(?:h|hs|hrs|horas))? (?:de la|del|da|do|in the|at) (madrugada|manana|manha|morning|mediodia|meio-dia|tarde|afternoon|noche|noite|evening|night)\b/;
+/** «às 14 horas», «a las 9 h». */
+const HOURS = /\b(?:a las?|as|at) (\d{1,2}) ?(?:h|hs|hrs|horas)\b/;
+const NOON = /\b(?:(?:at|12|by) noon|al mediodia|ao meio-dia)\b/;
+
+function dayPartTime(line: string): number | null {
+  const s = fold(line);
+  const m = DAYPART.exec(s);
+  if (m) {
+    const h = Number(m[1]);
+    const min = Number(m[2] ?? 0);
+    if (h > 23 || min > 59) return null;
+    if (h > 12) return h * 60 + min;
+    const part = m[3]!;
+    // «Las 12 de la noche» y «las 2 de la noche» no dicen de qué día: no se elige.
+    if (/^(?:noche|noite|evening|night)$/.test(part)) return h >= 5 && h <= 11 ? (h + 12) * 60 + min : null;
+    if (/^(?:tarde|afternoon|mediodia|meio-dia)$/.test(part)) return ((h % 12) + 12) * 60 + min;
+    return h === 12 ? null : h * 60 + min;
+  }
+  const exact = HOURS.exec(s);
+  if (exact && Number(exact[1]) <= 23) return Number(exact[1]) * 60;
+  return NOON.test(s) ? 720 : null;
+}
+
 export function timeIn(line: string): number | null {
+  if (DAYPART.test(fold(line))) return dayPartTime(line);
   const m = TIME.exec(line);
-  if (!m) return null;
+  if (!m) return dayPartTime(line);
   if (m[3]) {
     const h = Number(m[1]);
     if (h < 1 || h > 12) return null;
@@ -266,8 +303,12 @@ const DATE_CUES = [
   ["appointment", APPOINTMENT],
 ] as const satisfies readonly (readonly [DateCue, RegExp])[];
 
+/** El plazo contado: «within 30 days», «dentro de dos (2) semanas», «You have 20 calendar days to…». */
 const WITHIN =
-  /\b(?:within|in the next|dentro de|en (?:un plazo de|los (?:proximos|siguientes))|en (?:el )?plazo de|no prazo de|em ate|nos proximos|dentro do prazo de)(?: (?:the|los|las|os|next|proximos|siguientes))*(?: \p{L}+)? ?\(?(\d{1,3})\)? (?:(calendar|business|working|dias|days|day|dia)\b)(?: (days|habiles|laborables|uteis|naturales|corridos))?/u;
+  /\b(?:within|in the next|dentro de|en (?:un plazo de|los (?:proximos|siguientes))|en (?:el )?plazo de|no prazo de|em ate|nos proximos|dentro do prazo de)(?: (?:the|los|las|os|next|proximos|siguientes))*(?: \p{L}+)? ?\(?(\d{1,3})\)? (calendar|business|working|dias|days|day|dia|weeks?|semanas?)\b(?: (days|habiles|laborables|uteis|naturales|corridos))?/u;
+/** Sin «dentro de», hace falta que diga para qué: «20 días de vacaciones» no es un plazo. */
+const HAVE =
+  /\b(?:you (?:will |now )?have|(?:usted )?(?:tiene|tendra|cuenta con|dispone de)|(?:voce )?(?:tem|tera|dispoe de))(?: (?:un plazo de|um prazo de|only|solo|apenas|until|up to|hasta|ate))?(?: \p{L}+)? ?\(?(\d{1,3})\)? (calendar|business|working|dias|days|day|dia|weeks?|semanas?)\b(?: (days|habiles|laborables|uteis|naturales|corridos))? (?:to|from|after|para|desde|a partir|contad[oa]s|apos)\b/u;
 
 export function addDays(c: CalendarDay, n: number): CalendarDay {
   const t = new Date(Date.UTC(c.y, c.m - 1, c.d + n));
@@ -278,7 +319,7 @@ const num = (c: CalendarDay): number => c.y * 10000 + c.m * 100 + c.d;
 function readDates(lines: readonly string[], lang: PaperLang, today: CalendarDay): PaperDate[] {
   const raw = lines.map((l) => rawDates(l));
   const order = numericOrder(raw.flat());
-  const out: (PaperDate & { cue: DateCue | null })[] = [];
+  const out: (PaperDate & { cue: DateCue | null; week?: RawDate["week"] })[] = [];
 
   lines.forEach((line, i) => {
     const s = fold(line);
@@ -296,7 +337,7 @@ function readDates(lines: readonly string[], lang: PaperLang, today: CalendarDay
       if (!cue && i < Math.max(8, lines.length * 0.25) && s.replace(/[^\p{L}\d]/gu, "").length - (r.end - r.at) < 4) cue = "issued";
       // «…el 12 de enero a las» y, en la línea de abajo, «10:30 a. m.».
       const cutHere = i + 1 < lines.length && raw[i + 1]!.length === 0 && /^[,.]?\s*(?:a las?|as|at)?$/.test(fold(s.slice(r.end)).trim());
-      const time = timeIn(line) ?? (cutHere && /^\d/.test(lines[i + 1]!.trim()) && TIME.exec(lines[i + 1]!.trim())?.index === 0 ? timeIn(lines[i + 1]!) : null);
+      const time = timeIn(line) ?? (cutHere && /^\d/.test(lines[i + 1]!.trim()) && (TIME.exec(lines[i + 1]!.trim())?.index === 0 || DAYPART.exec(fold(lines[i + 1]!.trim()))?.index === 0) ? timeIn(lines[i + 1]!) : null);
       if (!cue && time !== null) cue = "appointment";
       let days: CalendarDay[] = [];
       if (r.pair) {
@@ -312,13 +353,21 @@ function readDates(lines: readonly string[], lang: PaperLang, today: CalendarDay
       } else if (r.day) {
         days = [r.day];
       }
-      out.push({ role: cue === null || cue === "birth" ? "other" : cue, cue, days, minutes: time, yearGuessed: r.noYear, line: i });
+      out.push({ role: cue === null || cue === "birth" ? "other" : cue, cue, days, minutes: time, yearGuessed: r.noYear || r.week !== undefined, week: r.week, line: i });
     });
   });
 
   const issued = out.find((d) => d.cue === "issued" && d.days.length === 1 && !d.yearGuessed)?.days[0] ?? null;
   for (const d of out) {
     if (!d.yearGuessed) continue;
+    if (d.week) {
+      // «El lunes 11»: el primer día 11 que cae en lunes, desde la fecha de la carta (o desde hace una semana). Más allá de cuatro meses no se adivina.
+      const { d: dom, dow } = d.week;
+      const start = issued ?? addDays(today, -7);
+      const hit = Array.from({ length: 120 }, (_, n) => addDays(start, n)).find((c) => c.d === dom && new Date(Date.UTC(c.y, c.m - 1, c.d)).getUTCDay() === dow);
+      d.days = hit ? [hit] : [];
+      continue;
+    }
     const md = d.days[0]!;
     // Sin año: la primera vez que cae a partir de la fecha de la carta (o de hace dos meses).
     const from = issued ?? addDays(today, -60);
@@ -330,9 +379,9 @@ function readDates(lines: readonly string[], lang: PaperLang, today: CalendarDay
     // El plazo puede partirse entre dos líneas.
     const s = fold(line);
     const joined = `${s} ${fold(lines[i + 1] ?? "")}`;
-    const m = WITHIN.exec(joined);
+    const m = WITHIN.exec(joined) ?? HAVE.exec(joined);
     if (!m || m.index >= s.length) return;
-    const n = Number(m[1]);
+    const n = Number(m[1]) * (/^(?:week|semana)/.test(m[2]!) ? 7 : 1);
     if (n < 1 || n > 365) return;
     const business = /business|working|habiles|laborables|uteis/.test(m[0]);
     const base = !business && issued ? addDays(issued, n) : null;
@@ -348,7 +397,7 @@ function readDates(lines: readonly string[], lang: PaperLang, today: CalendarDay
       seen.add(key);
       return true;
     })
-    .map(({ cue: _cue, ...d }) => d);
+    .map(({ cue: _cue, week: _week, ...d }) => d);
 }
 
 // --------------------------------------------------------------- importes
@@ -357,10 +406,11 @@ const MONEY =
   /(?:US\$|R\$|MX\$|\$|€|£)\s?(\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d{2})?)(?![\d])|(?<![\d.,/-])(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d{2})?)\s?(?:€|USD|MXN|EUR|BRL|d[oó]lares|dollars|pesos|euros|reais)(?![\p{L}])/giu;
 
 const TOTAL =
-  /\b(?:total (?:amount )?(?:due|owed|balance)|(?:total )?amount (?:due|owed|you owe|payable)|balance due|total balance|new balance|current balance|please pay|pay this amount|you owe|past due(?: amount)?|total a pagar|importe (?:total|a pagar)|monto (?:total|a pagar|adeudado)|saldo (?:total|actual|a pagar|pendiente|vencido)|cantidad (?:a pagar|adeudada)|debe pagar|valor (?:total|a pagar)|total)\b/;
-const STRONG_TOTAL = /\b(?:total|amount (?:due|payable)|balance due|new balance|(?:please )?pay this amount|importe a pagar|monto a pagar|cantidad a pagar|valor a pagar|saldo a pagar)\b/;
+  /\b(?:total (?:amount )?(?:due|owed|balance)|(?:total )?amount (?:due|owed|you owe|payable)|balance due|total balance|new balance|current balance|please pay|pay this amount|you owe|past due(?: amount)?|total a pagar|importe (?:total|a pagar)|monto (?:total|a pagar|adeudado)|saldo (?:total|actual|a pagar|pendiente|vencido)|cantidad (?:a pagar|adeudada)|debe pagar|(?:patient|outstanding|remaining) balance|pago para no generar intereses|valor (?:total|a pagar)|total)\b/;
+const STRONG_TOTAL = /\b(?:total|pago para no generar intereses|amount (?:due|payable)|balance due|new balance|(?:please )?pay this amount|importe a pagar|monto a pagar|cantidad a pagar|valor a pagar|saldo a pagar)\b/;
 const MINIMUM = /\b(?:minimum(?: payment)?(?: due)?|pago minimo|minimo a pagar|pagamento minimo|valor minimo)\b/;
-const FEE = /\b(?:late (?:fees?|charges?)|penalty|fees?|interest|recargo|cargo por|multa|intereses|mora|comision|taxas?|juros)\b/;
+/** «Pago para no generar intereses» es lo que hay que pagar, no el interés. */
+const FEE = /\b(?:late (?:fees?|charges?)|penalty|fees?|(?<!\b(?:avoid|without|no) )interest|recargo|cargo por|multa|(?<!\b(?:no generar|evitar|sin) )intereses|mora|comision|taxas?|(?<!\b(?:evitar|sem) (?:os )?)juros)\b/;
 const AMOUNT_CUES = [
   ["minimum", MINIMUM],
   ["fee", FEE],
@@ -411,13 +461,17 @@ const MONEY_TEST = new RegExp(MONEY.source, "iu");
 
 const PHONE = /(?<![\d$.,/-])(?:\+?\d{1,3}[ .-]?)?(?:\(\d{2,3}\)|\d{3})[ .-]?\d{3,5}[ .-]\d{4}(?![\d-])/g;
 
+/** Con su rótulo valen también los de nueve cifras y los de grupos de dos: «Teléfono 900 555 123». */
+const LABELED_PHONE = /\b(?:tel(?:efonos?|efones?)?|phone|llame al|ligue para|call|whatsapp|celular)\b[ .:]{0,3}(\+?\d(?:[ .()-]?\d){7,12})(?!\d)/g;
+
 function readPhones(lines: readonly string[]): PaperPhone[] {
   const out: PaperPhone[] = [];
   const seen = new Set<string>();
   lines.forEach((line, i) => {
     // El número de fax o de cuenta no es para llamar.
     const s = fold(line);
-    for (const m of line.matchAll(PHONE)) {
+    const labeled = [...s.matchAll(LABELED_PHONE)].map((m) => ({ 0: line.slice(m.index! + m[0].length - m[1]!.length, m.index! + m[0].length), index: m.index! + m[0].length - m[1]!.length }));
+    for (const m of [...line.matchAll(PHONE), ...(s.length === line.length ? labeled : [])]) {
       const before = s.slice(Math.max(0, m.index! - 24), m.index!);
       if (/\b(?:fax|account|acct|cuenta|conta|case|caso|ssn|id)\b[^\p{L}\d]*(?:no|num|number|numero)?[^\p{L}\d]*$/u.test(before)) continue;
       const digits = m[0].replace(/\D/g, "");
@@ -434,7 +488,7 @@ function readPhones(lines: readonly string[]): PaperPhone[] {
 /** Señales con su peso. Hacen falta 3 puntos: una palabra suelta no basta. */
 const KINDS: readonly (readonly [Exclude<PaperKind, "other">, readonly (readonly [RegExp, number])[]])[] = [
   ["court", [
-    [/\b(?:summons|subpoena|citatorio|citacion judicial|intimacao|mandado)\b/, 3],
+    [/\b(?:summons|subpoena|jury service|citatorio|cedula de notificacion|citacion judicial|intimacao|mandado)\b/, 3],
     [/\b(?:superior|district|municipal|justice|circuit|county) court\b|\bjuzgado\b|\btribunal\b|\bvara (?:civel|criminal|de familia)\b/, 2],
     [/\b(?:plaintiff|defendant|petitioner|respondent|demandante|demandad[ao]|autor|reu)\b/, 2],
     [/\b(?:hearing|court date|judge|audiencia|juez|juiz)\b/, 1],
@@ -451,11 +505,13 @@ const KINDS: readonly (readonly [Exclude<PaperKind, "other">, readonly (readonly
     [/\b(?:visa|green card|permanent resident|residen(?:te|cia) permanente|asylum|asilo|naturali[sz]ation|naturalizacion|alien (?:number|registration))\b/, 2],
   ]],
   ["tax", [
-    [/\b(?:irs|internal revenue|department of revenue|hacienda|agencia tributaria|sat|receita federal)\b/, 3],
-    [/\b(?:tax (?:return|year|due|refund)|taxes|impuestos?|imposto de renda|declaracion de (?:la )?renta)\b/, 2],
+    [/\b(?:irs|internal revenue|department of revenue|hacienda|agencia tributaria|sat|receita federal|iptu|ipva)\b/, 3],
+    [/\b(?:tax (?:return|year|due|refund)|taxes|impuestos?|imposto de renda|property tax(?:es)?|iptu|ipva|impuesto predial|predial|declaracion de (?:la )?renta)\b/, 2],
   ]],
   ["debt", [
-    [/\b(?:debt collect\w+|collection agency|attempt to collect a debt|agencia de cobranza|cobranza|cobro de (?:una )?deuda)\b/, 3],
+    [/\b(?:debt collect\w+|attempt to collect a debt|cobranza extrajudicial|cobro de (?:una )?deuda)\b/, 3],
+    // Un hospital o una luz que amenaza con pasar la cuenta a cobros sigue siendo una factura.
+    [/\b(?:collection agency|agencia de cobranza|cobranza)\b/, 2],
     [/\b(?:creditor|acreedor|credor|past due|delinquent|deuda|divida|morosidad)\b/, 1],
   ]],
   ["benefits", [
@@ -511,7 +567,7 @@ function readKind(lines: readonly string[]): { kind: PaperKind; line: number | n
 // --------------------------------------------------------------- qué piden
 
 const ASK =
-  /\b(?:you must|you need to|you are required|you should|you have to|please (?!note|see page|keep)|must be (?:returned|received|paid|signed|submitted)|failure to|if you do not|if you don't|call (?:us|the)|return (?:this|the)|sign and|bring (?:this|your|a)|debe(?:ra)?(?:n)? |tiene que|es necesario|es obligatorio|favor de|por favor|si no (?:paga|responde|asiste|se presenta|recibimos|devuelve)|llame(?: al| a)|devuelva|envie|firme|traiga|pague|deve(?:ra)? |e necessario|se nao|ligue|assine|devolva|traga)\b/;
+  /\b(?:you must|you need to|you (?:are )?hereby|you (?:will )?have \(?\d+|you are summoned|(?:usted )?tiene \(?\d+\)? (?:dias|semanas)|voce tem \(?\d+|you are required|you should|you have to|please (?!note|see page|keep)|must be (?:returned|received|paid|signed|submitted)|failure to|if you do not|if you don't|call (?:us|the)|return (?:this|the)|sign and|bring (?:this|your|a)|debe(?:ra)?(?:n)? |tiene que|es necesario|es obligatorio|favor de|por favor|si no (?:paga|responde|asiste|se presenta|recibimos|devuelve)|llame(?: al| a)|devuelva|entregue|presentese|comparezca|acuda|envie|firme|traiga|pague|deve(?:ra)? |e necessario|se nao|ligue|assine|devolva|entregue|compareca|traga)\b/;
 
 /** Las frases del papel, con la línea en que empieza cada una. Una línea corta y suelta es una frase entera. */
 export function paperSentences(lines: readonly string[]): { text: string; line: number }[] {
