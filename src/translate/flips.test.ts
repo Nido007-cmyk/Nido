@@ -106,6 +106,26 @@ describe("un «no» no se pierde ni aparece sin aviso", () => {
   });
 });
 
+describe("la izquierda y la derecha", () => {
+  it("cambiadas, se avisa; bien, o cuando «derecho» y «right» dicen otra cosa, no", () => {
+    const left = row("Doble a la izquierda.", "Turn left.", "Vire à esquerda.");
+    const right = row("Doble a la derecha.", "Turn right.", "Vire à direita.");
+    for (const [from, to] of WAYS) {
+      expect(doubtsOf(left[from], left[to], from, to)).toEqual([]);
+      expect(doubtsOf(right[from], right[to], from, to)).toEqual([]);
+      expect(doubtsOf(left[from], right[to], from, to)).toContain("side");
+      expect(doubtsOf(right[from], left[to], from, to)).toContain("side");
+    }
+    expect(doubtsOf("Tengo derecho a un intérprete.", "I have the right to an interpreter.", "es", "en")).toEqual([]);
+    expect(doubtsOf("Siga derecho dos calles.", "Go straight for two blocks.", "es", "en")).not.toContain("side");
+    expect(doubtsOf("She left yesterday.", "Ella se fue ayer.", "en", "es")).not.toContain("side");
+  });
+  it("«no puedo no ir» no es «no puedo ir»", () => {
+    expect(negationChanged("No puedo no ir.", "I can't go.", "es", "en")).toBe(true);
+    expect(negationChanged("No puedo no ir.", "I can't not go.", "es", "en")).toBe(false);
+  });
+});
+
 describe("las horas", () => {
   it("la tarde no se vuelve mañana sin aviso", () => {
     const at3 = row("Venga a las 3 de la tarde.", "Come at 3 PM.", "Venha às 3 da tarde.");

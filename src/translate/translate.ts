@@ -29,7 +29,7 @@ export type TalkLang = "es" | "en" | "pt";
 export const TALK_LANGS: readonly TalkLang[] = ["es", "en", "pt"];
 
 /** Por qué una traducción puede estar mal. */
-export type Doubt = "person" | "whose" | "numbers" | "date" | "negation" | "question" | "language" | "length";
+export type Doubt = "person" | "whose" | "numbers" | "date" | "side" | "negation" | "question" | "language" | "length";
 
 export interface Translation {
   text: string;
@@ -63,12 +63,15 @@ const TAG = /,?\s*(?:¿\s*no|¿\s*verdad|no e|nao e|right|isnt it|ok)\s*\?*\s*$/
  */
 const ANSWER = /(^|[.,;:!?¡¿«»"“”(\n-]\s*)(?:(?:no|nao|nope)\s*[,.;!]?\s*)*(?:no|nao|nope)\s*(?=[,.;:!?»"”)]|$)/g;
 
+/** El «no» de cada lengua a secas: dos en la misma parte son dos («no puedo no ir»), y «no vino nadie», uno. */
+const PLAIN_NOT: Record<TalkLang, RegExp> = { es: /\bno\b/g, en: /\b(?:not|cannot|cant|dont|doesnt|didnt|isnt|arent|wasnt|werent|wont|wouldnt|shouldnt|couldnt|havent|hasnt|hadnt)\b/g, pt: /\bnao\b/g };
+
 /** Cuántas cosas niega. En español y portugués, «no vino nadie» niega una sola. */
 function negations(text: string, l: TalkLang): { answers: boolean; denies: number } {
   const s = fold(text).replace(/['’]/g, "").replace(TAG, "");
   const rest = s.replace(ANSWER, "$1 · ");
   const all = new RegExp(NOT[l].source, "g");
-  const denies = rest.split(/[.,;:!?·]|\b(?:y|and|e|pero|but|mas)\b/).filter((part) => part.match(all)).length;
+  const denies = rest.split(/[.,;:!?·]|\b(?:y|and|e|pero|but|mas)\b/).reduce((n, part) => n + (part.match(all) ? Math.max(1, part.match(PLAIN_NOT[l])?.length ?? 0) : 0), 0);
   return { answers: rest !== s, denies };
 }
 
@@ -90,6 +93,17 @@ const sameClock = (s: string): string =>
     .replace(/\b([01]?\d|2[0-3])(?::|h)([0-5]\d)\b/gi, (_a, h: string, m: string) => `${Number(h) % 12 || 12}${m === "00" ? "" : ` ${m}`}`)
     .replace(/\b(1\d|2[0-3])\s?h(?:oras|rs|s)?\b/gi, (_a, h: string) => String(Number(h) % 12 || 12));
 const digits = (s: string): string[] => (s.match(/\d+/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
+
+const LEFT: Record<TalkLang, RegExp> = { es: /\bizquierd[ao]s?\b/, en: /\bleft\b/, pt: /\besquerd[ao]s?\b/ };
+/** «Derecho» y «right» también dicen otras cosas: solo cuentan si al otro lado sale «izquierda» y no «derecha». */
+const RIGHT: Record<TalkLang, RegExp> = { es: /\bderech[ao]s?\b/, en: /\bright\b/, pt: /\bdireit[ao]s?\b/ };
+/** ¿Se cambió la izquierda por la derecha? */
+function sideChanged(source: string, target: string, from: TalkLang, to: TalkLang): boolean {
+  const [a, b] = [fold(source), fold(target)];
+  const only = (s: string, l: TalkLang) => (LEFT[l].test(s) === RIGHT[l].test(s) ? null : LEFT[l].test(s) ? "left" : "right");
+  const [x, y] = [only(a, from), only(b, to)];
+  return x !== null && y !== null && x !== y;
+}
 
 const CLOCK = "(?<![\\p{L}\\p{N}:.,])(1[0-2]|0?[1-9])(?:[:h][0-5]\\d)?";
 /** «Las 3 de la tarde» y «3:00 AM»: la misma cifra y doce horas de diferencia. */
@@ -146,6 +160,7 @@ export function doubtsOf(source: string, target: string, from: TalkLang, to: Tal
   if (half || halfOfDayChanged(source, target, from, to) || ![...src].every((n) => says(n, target, dst, to)) || ![...dst].every((n) => says(n, source, src, from))) out.push("numbers");
   if (datesDiffer(source, target, from, to)) out.push("date");
 
+  if (sideChanged(source, target, from, to)) out.push("side");
   if (negationChanged(source, target, from, to)) out.push("negation");
 
   if (asks(source) !== asks(target)) out.push("question");
@@ -270,7 +285,7 @@ export const SMALL_TRANSLATOR_BYTES = 700_000_000;
 export const MAX_AGAIN = 3;
 
 /** Lo que cambia lo que se hace: el sí por el no, cuánto, cuándo, o que no salga en la lengua. */
-const SERIOUS: ReadonlySet<Doubt> = new Set<Doubt>(["negation", "numbers", "date", "language"]);
+const SERIOUS: ReadonlySet<Doubt> = new Set<Doubt>(["negation", "numbers", "date", "side", "language"]);
 
 /** Lo que cabe en un turno de palabra. */
 export const MAX_TALK_CHARS = 600;
