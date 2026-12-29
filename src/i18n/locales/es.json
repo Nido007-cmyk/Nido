@@ -3488,7 +3488,7 @@
       "cameraBlocked": "La cámara está bloqueada para NIDO. Dale permiso en los ajustes de Android o elige una foto que ya tengas.",
       "noCamera": "No se encontró una aplicación de cámara. Elige una foto que ya tengas.",
       "failed": "No se pudo leer. Prueba con otra foto, con más luz y el papel plano.",
-      "openSettings": "Abrir los ajustes"
+      "openSettings": "Abrir los ajustes de Android"
     },
     "poor": {
       "title": "No se lee bien",
