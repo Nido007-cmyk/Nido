@@ -65,10 +65,12 @@ export function HandyCard() {
         divider={false}
         testID="handy-assistant"
       />
-      {trouble ? <Banner tone="warning" message={t(trouble === "widget" ? "handy.widget.byHand" : "handy.assistant.failed")} testID="handy-trouble" /> : null}
-      <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("handy.other")}</Text>
+      <View style={styles.notes}>
+        {trouble ? <Banner tone="warning" message={t(trouble === "widget" ? "handy.widget.byHand" : "handy.assistant.failed")} testID="handy-trouble" /> : null}
+        <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("handy.other")}</Text>
+      </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({ box: { gap: space[2] } });
+const styles = StyleSheet.create({ box: { gap: space[2] }, notes: { gap: space[2], paddingHorizontal: space[4], paddingBottom: space[3] } });
