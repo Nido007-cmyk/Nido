@@ -7,7 +7,7 @@ def ajuste(palabra, clave=None):
     """Va a Ajustes, busca y deja a la vista."""
     pestana('settings'); arriba(2)
     c = caja()
-    if c and escribe(palabra): sinteclado(); time.sleep(1.5)
+    if c and escribe(palabra): sh('input', 'keyevent', '111'); time.sleep(2)
 def interruptor(titulo, quiero=True):
     for _ in range(6):
         N = [x for x in dump() if titulo.lower() in x['t'].lower() and x['b'][3] < H * .9]
@@ -15,8 +15,12 @@ def interruptor(titulo, quiero=True):
         desliza(.7, .45)
     else: print('  (sin interruptor: ' + titulo + ')'); return None
     fila = N[0]['b']; S = [x for x in N if x['c']] or [x for x in dump() if x['cls'] == 'Switch' and x['b'][1] < fila[3] and x['b'][3] > fila[1]] or N
-    if S[0]['ck'] != quiero: pulsa(*centro(S[0]['b']), e=2)
-    return S[0]['ck']
+    antes = S[0]['ck']
+    for i in range(3):
+        S = [x for x in busca(titulo, True) if x['c'] and x['b'][3] < H * .93]
+        if not S or S[0]['ck'] == quiero: break
+        pulsa(*centro(S[0]['b']), e=2.5)
+    print('   toques:', i, 'quedó:', S[0]['ck'] if S else '?', S[0]['b'] if S else '', 'teclado:', teclado()); return antes
 def capturas():
     """La app no deja hacer capturas mientras no se permita: se permite para poder verla."""
     ajuste(norm(T('settings.screenCaptureTitle')).split()[1]); print('capturas antes:', interruptor(T('settings.screenCaptureTitle')))
@@ -192,7 +196,7 @@ def medida():
     print('== medida rápida'); cajon(T('chatScreen.drawerItems.telemetry')) ; foto('mediciones'); ve(); revisa(dump(), 'mediciones')
 
 # ------------------------------------------------------------------ los recorridos de siempre
-SI = re.compile(r'(?i)^(s[ií]\b|sim\b|yes\b|borrar|delete|apagar|olvidar|forget|esquecer|eliminar|excluir|confirm\w*|aceptar|accept|aceitar|permitir( una vez)?$|allow( once)?$|crear|create|criar|abrir|open|llamar|call|ligar|enviar|send|guardar|save|salvar|continuar|continue|entiendo|i understand|entendo|ok$)')
+SI = re.compile(r'(?i)^(s[ií]\b|sim\b|yes\b|borrar|delete|apagar|olvidar|forget|esquecer|eliminar|excluir|confirm\w*|aceptar|accept|aceitar|permitir( una vez)?$|allow( once)?$|crear|create|criar|abrir|open|llamar|call|ligar|enviar|send|guardar|save|salvar|continuar|continue|entiendo|i understand|entendo|ok$|emparejar|pair\b|emparelhar|coinciden|they match|coincidem)')
 def si(espera=2.2, calla=False):
     """Toca el botón afirmativo del diálogo que haya a la vista."""
     B = [x for x in dump() if x['c'] and x['en'] and SI.match(x['t'].strip()) and H * .2 < x['b'][1] < H * .93 and x['b'][3] - x['b'][1] < 90 * DP]

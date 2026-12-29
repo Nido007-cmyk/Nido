@@ -30,3 +30,11 @@ def empareja(cod):
     if c['tx']: sh('input', 'keycombination', '113', '29'); sh('input', 'keyevent', '67')
     for k in range(0, len(cod), 80): sh('input', 'text', "'" + cod[k:k + 80] + "'")
     time.sleep(1); print('   pegado igual:', (caja() or {}).get('tx') == cod); sinteclado(); toca(T('nido.pairButton'), espera=5); foto('emparejar'); ve(260, 20)
+def manda_mensaje(s):
+    c = caja(); 
+    if not c: print('  (sin caja de mensaje)', textos(ancho=60)[:8]); return
+    escribe(s); d = dump(); B = [x for x in d if x['c'] and x['t'] in (T('nido.sendMessage'),)]
+    pulsa(*centro(B[-1]['b']), e=2) if B else print('  (sin enviar)')
+def conversa(nombre='NIDO'):
+    toca(T('nido.tabChats'), espera=2); X = [x for x in dump() if x['c'] and nombre.lower() in x['t'].lower() and x['b'][1] > H * .15 and x['b'][3] < H * .9]
+    print('   chats:', [(x['t'][:60], x['b']) for x in X]); X and pulsa(*centro(X[0]['b']), e=2)
