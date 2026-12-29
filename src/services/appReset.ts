@@ -17,7 +17,7 @@ import { resetDatabase, KNOWLEDGE_DB_NAME, LEGACY_KNOWLEDGE_DB_NAME } from "../r
 import { clearMemoryDb, resetMemoryKeyCache, MEMORY_DB_NAME } from "../agent/memory/memoryStore";
 import { resetDownloadState, cancelAllDownloads } from "./downloadManager";
 import { clearSettings, customPromptStillStored } from "../models/settings";
-import { clearOpenCard, OPEN_CARD_KEY, openCardStillStored } from "../family/familyStore";
+import { clearOpenCard, OPEN_CARD_KEY, openCardStillStored } from "../family/openCard";
 import { installStatePath } from "../models/installState";
 import { beginP2PDataReset, completeP2PDataReset } from "./nidoMessenger";
 import { beginWipeGate, endWipeGate } from "../security/secureDatabase";

@@ -12,7 +12,7 @@ import React, { useEffect, useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { OpenCard } from "../../family/family";
-import { loadOpenCard } from "../../family/familyStore";
+import { loadOpenCard } from "../../family/openCard";
 import { openAndExpectReturn } from "../../utils/systemDialogs";
 import { NidoIcon } from "../components/icons/NidoIcon";
 import { Banner } from "../kit/Banner";

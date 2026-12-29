@@ -27,7 +27,8 @@ vi.mock("../privacy/keyManager", () => ({
 }));
 
 import { emptyFamily } from "./family";
-import { clearOpenCard, loadFamily, loadOpenCard, OPEN_CARD_KEY, openCardStillStored, saveFamily } from "./familyStore";
+import { loadFamily, saveFamily } from "./familyStore";
+import { clearOpenCard, loadOpenCard, OPEN_CARD_KEY, openCardStillStored } from "./openCard";
 
 const withCard = (over: object) => ({ ...emptyFamily(), card: { ...emptyFamily().card, name: "Ana", allergies: "Penicilina", conditions: "Asma", ...over } });
 
