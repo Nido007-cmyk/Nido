@@ -26,6 +26,9 @@ All notable changes to NIDO are recorded here. Versions follow
   were saved at 9:00.
 - **A question about the sky does not open a head injury guide.**
 - **"My moms name is Carmen" is remembered**, with any apostrophe or none.
+- **Android 7.0 can download the models.** That version does not know the
+  certificate GitHub now uses, so NIDO never got past its first steps.
+
 ### Hand to hand
 
 - **Give NIDO to a phone next to yours, without internet.** Your phone
