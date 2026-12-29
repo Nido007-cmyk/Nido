@@ -1,4 +1,4 @@
-# e2-charla6
+# e2-charla7
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -202,14 +202,22 @@ class Altavoz(threading.Thread):
                 a=p.audio; now=time.time(); s.t.append((now,a)); m=max((abs(x) for x in struct.unpack(f'<{len(a)//2}h',a[:len(a)//2*2])[::16]),default=0)
                 if m>500: s.fuerte=now
         except Exception as e: print('altavoz',str(e)[:200])
-def habla(f):
-    """Una voz al micrófono, en tiempo real."""
-    w=wave.open(f); d=w.readframes(w.getnframes()); n=44100*2//50
+def micro(tope=60):
+    """Espera a que la app abra el micrófono."""
+    t0=time.time()
+    while time.time()-t0<tope:
+        if 'RUNNING' in R('adb shell cat /proc/asound/card0/pcm0c/sub*/status'): return time.time()-t0
+        time.sleep(.15)
+    return None
+def habla(f,antes=.9,despues=2.2):
+    """Una voz al micrófono, en tiempo real y sin huecos: silencio, la voz y silencio. Dice cuándo empezó y acabó la voz."""
+    w=wave.open(f); v=w.readframes(w.getnframes()); Z=lambda s: bytes(2*int(44100*s)); d=Z(antes)+v+Z(despues); n=44100*2//50; ini=time.time()
     def trozos():
-        t0=time.time()
         for k in range(0,len(d),n):
-            yield pb.AudioPacket(format=FMT,timestamp=int(time.time()*1e6),audio=d[k:k+n]); time.sleep(max(0,t0+(k//n+1)*.02-time.time()-.1))
-    emu.injectAudio(trozos())
+            yield pb.AudioPacket(format=FMT,timestamp=int(time.time()*1e6),audio=d[k:k+n]); time.sleep(max(0,ini+(k//n+1)*.02-time.time()-.1))
+    try: emu.injectAudio(trozos())
+    except Exception as e: print('inject',str(e)[:200])
+    return ini+antes, ini+antes+len(v)/88200
 P='https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e'
 if not os.path.exists('/tmp/piper'): print(R('python3 -m pip install -q --target /tmp/piper piper-tts==1.9.2')[-300:])
 VOZ={'es':'es/es_MX/claude/high/es_MX-claude-high','en':'en/en_US/ljspeech/medium/en_US-ljspeech-medium'}
@@ -223,7 +231,7 @@ for i,(l,t) in enumerate(CHARLA):
         subprocess.run(['python3','-m','piper','-m','/tmp/'+VOZ[l].split('/')[-1]+'.onnx','-f','/tmp/_v.wav'],input=t,capture_output=True,text=True,env={**os.environ,'PYTHONPATH':'/tmp/piper'})
         R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB -ar 44100 -ac 1 {w}')
     print(i,os.path.getsize(w) if os.path.exists(w) else 'SIN VOZ')
-MARCA='charla5'; N_TURNOS=6
+MARCA='charla7'; N_TURNOS=6
 
 PK='ggml-parakeet-tdt-0.6b-v3-q4_0.bin'
 print(R(f'[ -f /tmp/{PK} ] || curl -fsSL --retry 5 -o /tmp/{PK} https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/{PK}; sha256sum /tmp/{PK}',600))
@@ -256,17 +264,17 @@ def graba():
     while not fin_v.is_set():
         va.append((time.time(),k)); R(f'adb shell screenrecord --bit-rate 3000000 --size 720x1560 --time-limit 170 /sdcard/v{k}.mp4',200); k+=1
 gv=threading.Thread(target=graba); gv.start(); vt=time.time(); time.sleep(2)
-mic=[]; assert toca('Conversar',espera=3)
+mic=[]; assert toca('Conversar',espera=0)
 for i,(l,t) in enumerate(CHARLA[:N_TURNOS]):
-    time.sleep(1.2); A.fuerte=0; son=None
+    son=None
     for otra in range(3):
-        mic.append((time.time(),i)); habla(f'/tmp/g{i}.wav'); fin=time.time(); time.sleep(2.2)
-        E=[x['t'] for x in dump()] if otra==0 and i==0 else ['Escribiendo']
-        if any('Escribiendo' in q or 'Traduc' in q for q in E): break
-        print('  no la oyó',E[-3:])
-    while time.time()-fin<170:
+        print('micro',micro()); a0,fin=habla(f'/tmp/g{i}.wav'); mic.append((a0,i)); time.sleep(.6)
+        if 'RUNNING' not in R('adb shell cat /proc/asound/card0/pcm0c/sub*/status'): break
+        print('  no la oyó'); mic.pop() if otra<2 else None
+    t0=time.time()
+    while time.time()-t0<170:
         time.sleep(.1)
-        if A.fuerte>fin+.3:
+        if A.fuerte>fin+1:
             son=son or time.time()
             if time.time()-A.fuerte>1.5: break
     print(f'{i} {l} «{t}»: del silencio a la voz {son and round(son-fin,1)} s; acaba a los {round(A.fuerte-fin,1) if A.fuerte else None} s',flush=True)
@@ -298,4 +306,4 @@ for k,x in enumerate(T):
         time.sleep(2)
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla6')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla7')" 2>&1 | tail -3
