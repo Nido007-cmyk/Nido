@@ -4,7 +4,7 @@ import base64, glob, json, os, re, subprocess, time
 from PIL import Image
 
 REPO, SHA, AP = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"], os.environ["APARATO"]
-RAMA, D = "pruebas/emulador-extremo3", "pruebas/emulador/"
+RAMA, D = "pruebas/emulador-extremo4", "pruebas/emulador/"
 
 
 def sh(*a, **k):

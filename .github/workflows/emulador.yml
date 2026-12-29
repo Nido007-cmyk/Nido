@@ -7,7 +7,7 @@ name: Emulador
 
 on:
   push:
-    branches: [pruebas/emulador-extremo3]
+    branches: [pruebas/emulador-extremo4]
     paths: ['.github/workflows/emulador.yml']
 
 permissions:
@@ -16,58 +16,17 @@ permissions:
   actions: read
 
 jobs:
-  compilar:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { nombre: nueva, ref: ed7c0a675e37e227fa52801babb858299ac32582 }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ matrix.ref }}
-      - run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL" || true
-          docker system prune -af > /dev/null || true
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 24
-          cache: npm
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
-        with:
-          packages: platform-tools ndk;27.0.12077973
-      - run: npm ci
-      - run: npm run notices
-      - run: npx expo prebuild -p android --clean --non-interactive
-      - working-directory: android
-        run: |
-          set -o pipefail
-          G() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PrnllamaBuildFromSource=false --console=plain | tail -60; }
-          for i in 1 2 3 4 5 6; do G && exit 0; echo "intento $i sin suerte"; sleep 60; done; exit 1
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: apk-${{ matrix.nombre }}
-          path: android/app/build/outputs/apk/release/app-release.apk
-          retention-days: 2
-          compression-level: 0
-
   aparato:
-    needs: compilar
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { nombre: pareja, api: 35, ancho: 720, alto: 1560, dens: 280, ram: 3584, cuantos: 2 }
-          - { nombre: fono, api: 33, ancho: 720, alto: 1280, dens: 320, ram: 4096, cuantos: 1 }
+          - { nombre: es, api: 35, ancho: 720, alto: 1560, dens: 280, ram: 6144, cuantos: 1 }
+          - { nombre: en, api: 34, ancho: 720, alto: 1280, dens: 320, ram: 3584, cuantos: 1 }
+          - { nombre: siete, api: 24, ancho: 720, alto: 1280, dens: 280, ram: 4096, cuantos: 1, gpu: guest }
+          - { nombre: ocho, api: 26, ancho: 720, alto: 1280, dens: 280, ram: 4096, cuantos: 1 }
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGEN: system-images;android-${{ matrix.api }};google_apis;x86_64
@@ -105,7 +64,10 @@ jobs:
           done
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          path: apks
+          path: apks/apk-nueva
+          name: apk-nueva
+          run-id: 52582934961
+          github-token: ${{ github.token }}
       - name: Órdenes
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
