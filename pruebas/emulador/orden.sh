@@ -1,4 +1,4 @@
-# c23-u5
+# c24-u6
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -231,15 +231,22 @@ def sentido(L,pre):
     o=[n for n,_ in ids() if n.startswith('offered-esencial') or n.startswith('offered-ninos')]
     if o: tid(o[0],3); foto(pre+'-51-guia'); print(textos(desde=0,ancho=110)[:14]); atras(1.5)
 
-M='/data/data/team.nido.app/files/models'; print(_R(f'adb shell ls -la {M} | cut -c14-110'))
-if 'embedding-multilingual' not in _R(f'adb shell ls {M}'):
-    print(_R('curl -fsSL --retry 5 -o /tmp/em.gguf "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf"; sha256sum /tmp/em.gguf; ls -la /tmp/em.gguf')); o=_R(f'adb shell stat -c %U {M}')
-    sh('am','force-stop','team.nido.app'); print(_R(f'adb push /tmp/em.gguf /data/local/tmp/e.bin | tail -1; adb shell "cp /data/local/tmp/e.bin {M}/embedding-multilingual.gguf; chown {o}:{o} {M}/embedding-multilingual.gguf; restorecon {M}/embedding-multilingual.gguf; rm /data/local/tmp/e.bin; ls {M}"')); vuelve(); time.sleep(12)
 
-subprocess.run(['adb','logcat','-c'])
-idioma('Español'); sentido('es','es'); print(_R("adb logcat -d | grep -iE 'embed|semantic|buscador' | tail -12 | cut -c1-220"))
-idioma('English'); sentido('en','en'); idioma('Português'); sentido('pt','pt'); idioma('Español')
-sh('settings','put','system','font_scale','1.6'); time.sleep(4); sh('am','force-stop',P); vuelve(); time.sleep(5); sentido('es','grande'); sh('settings','put','system','font_scale','1.0'); errores()
+idioma('Español'); subprocess.run(['adb','logcat','-c'])
+nuevo(); di(T['es']['ask'],tope=60,muestra=False); t0=time.time()
+for k in range(8):
+    n=[n for n,_ in ids() if 'offer' in n]; print(round(time.time()-t0),n,flush=True)
+    if n: break
+    time.sleep(8)
+foto('a1'); print(textos(desde=0,ancho=130)[:16])
+print(_R("adb logcat -d | grep -E 'ReactNativeJS|RNLlama|llama' | tail -30 | cut -c1-230"))
+nuevo(); di('siento como si alguien se me sentara en el pecho',tope=90,muestra=False); t0=time.time()
+for k in range(8):
+    n=[n for n,_ in ids() if 'offer' in n]; print(round(time.time()-t0),n,flush=True)
+    if n: break
+    time.sleep(8)
+foto('a2'); print(textos(desde=0,ancho=130)[:16])
+print(_R("adb logcat -d | grep -E 'ReactNativeJS|RNLlama|llama' | tail -30 | cut -c1-230")); print(_R("adb shell cat /proc/meminfo | head -3"))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 2700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c23-u5')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c24-u6')" 2>&1 | tail -3
