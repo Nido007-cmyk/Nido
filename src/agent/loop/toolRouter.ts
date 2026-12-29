@@ -2898,11 +2898,17 @@ function isNewCommand(text: string, now: Date): boolean {
   );
 }
 
+/** Las opciones de «¿cuál?». Si dos se llaman igual van numeradas: con «•» no habría cómo decir cuál. */
+export function choiceLines(labels: readonly string[]): string {
+  const twins = new Set(labels.map((l) => norm(l))).size < labels.length;
+  return labels.map((l, i) => `${twins ? `${i + 1}.` : "•"} ${l}`).join("\n");
+}
+
 /** El texto de la pregunta «¿cuál?», para repetirla tal cual se hizo. */
 export function choiceQuestionText(pending: PendingChoice): string {
   const key =
     pending.action === "reminderDelete" ? "reminderWhich" : pending.action === "numberReading" ? "numberWhich" : "noteWhich";
-  return `${routerMessage(key, pending.lang)}\n${pending.candidates.map((c) => `• ${c.label}`).join("\n")}`;
+  return `${routerMessage(key, pending.lang)}\n${choiceLines(pending.candidates.map((c) => c.label))}`;
 }
 
 /**
@@ -3187,7 +3193,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
         if (!chosen) {
           if (matches.length === 0) return say(routerMessage("noteNotFound", lang, { q: action.query }));
           stashChoice(deps, "noteRead", matches.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-          return say(`${routerMessage("noteWhich", lang)}\n${matches.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
+          return say(`${routerMessage("noteWhich", lang)}\n${choiceLines(matches.slice(0, CHOICE_LIST_CAP).map((n) => n.title))}`);
         }
         const out = await run("read_note", { id: chosen.id });
         return out.ok ? say(out.text) : failure(out);
@@ -3261,7 +3267,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
           if (!chosen) {
             if (matches.length === 0) return say(routerMessage("noteNotFound", lang, { q: action.target.query }));
             stashChoice(deps, "noteDelete", matches.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-            return say(`${routerMessage("noteWhich", lang)}\n${matches.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
+            return say(`${routerMessage("noteWhich", lang)}\n${choiceLines(matches.slice(0, CHOICE_LIST_CAP).map((n) => n.title))}`);
           }
           return deleteSet([{ id: chosen.id, label: chosen.title }], "delete_note", "title",
             (label) => routerMessage("noteDeleted", lang, { title: label }), () => "");
@@ -3269,7 +3275,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
         if (notes.length === 0) return say(routerMessage("noNotes", lang));
         if (action.target.type === "ask" && notes.length > 1) {
           stashChoice(deps, "noteDelete", notes.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-          return say(`${routerMessage("deleteWhichNote", lang)}\n${notes.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
+          return say(`${routerMessage("deleteWhichNote", lang)}\n${choiceLines(notes.slice(0, CHOICE_LIST_CAP).map((n) => n.title))}`);
         }
         return deleteSet(notes.map((n) => ({ id: n.id, label: n.title })), "delete_note", "title",
           (label) => routerMessage("noteDeleted", lang, { title: label }),
