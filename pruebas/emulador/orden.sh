@@ -1,4 +1,4 @@
-# c8-mano9
+# c9-recibe
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,56 +165,57 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-def sin_ideas():
-    # La hoja de ideas sale al abrir en frío sobre un chat vacío: se quita para siempre.
-    for _ in range(8):
-        d=[x['t'] for x in dump()]
-        if 'Ideas para preguntar' in d:
-            toca('No mostrar de nuevo',calla=True,espera=1); toca('Cerrar',calla=True,espera=1.5); return
-        time.sleep(1.5)
-sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(3); vuelve(); sin_ideas()
-for q in('Ahora no','Entendido'): toca(q,calla=True,espera=1)
-def todo(ancho=170): return textos(desde=0,hasta=1560,ancho=ancho)
-def baja(y1=1250,y2=450,e=1.4): sh('input','swipe','360',str(y1),'360',str(y2),'500'); time.sleep(e)
-toca('Chat',calla=True,espera=2)
-toca('Historial de chats y atajos',espera=2)
-for _ in range(5):
-    F=[x for x in dump() if x['t']=='Pasar NIDO a otro teléfono' and x['b'][3]<1365 and x['b'][0]<300]
-    if F: pulsa(*centro(F[0]['b']),e=3); break
-    sh('input','swipe','200','1150','200','500','400'); time.sleep(1)
-foto('50-mano'); print(todo())
-toca('Pasar NIDO',espera=5); foto('51-dar'); print(todo())
-toca('Crear la Wi-Fi',espera=4); foto('52-permiso'); print(todo(80))
-for q in('Allow','Permitir','While using the app','Mientras la app está en uso'):
-    if toca(q,calla=True,espera=8): print('permiso',q); break
-foto('53-wifi'); print(todo())
-import json
-U=[x['t'] for x in dump() if x['t'].startswith('http://')]
-if not U:
-    toca('Ya estamos en la misma Wi-Fi',espera=5); foto('54-misma'); print(todo()); U=[x['t'] for x in dump() if x['t'].startswith('http://')]
-baja(); foto('55-abajo'); print('url',U)
-if U:
-    host=U[0].split('/')[2]
-    # curl no viene en todas las imágenes: se intenta y, si no, con nc de toybox
-    print('página',sh('curl','-s','-H','Accept-Language: es','http://'+host+'/')[:900])
-    idx=sh('curl','-s','http://'+host+'/nido-index'); print('índice',idx[:400])
-    print('app',sh('sh','-c',f"'curl -s -o /data/local/tmp/n.apk -w \"%{{http_code}} %{{size_download}} %{{speed_download}}\" http://{host}/$(curl -s http://{host}/nido-index | sed \"s/.*name...\\(NIDO[^\\\"]*apk\\).*/\\1/\")'",t=200))
-    print('fuera de la lista',sh('curl','-s','-o','/dev/null','-w','%{http_code}','http://'+host+'/databases/nido.db'))
-    foto('56-enviado'); print(todo(80))
-    sh('am','start','-a','android.intent.action.VIEW','-d','http://'+host+'/'); time.sleep(8); foto('57-navegador'); print(todo(120)); vuelve(); time.sleep(3)
-toca('Terminar',calla=True,espera=2); atras(1.5)
-# Recibir: el «otro teléfono» es esta máquina, que en la tablet es 10.0.2.2.
-import http.server,threading
-idx=json.dumps({'nido':1,'version':'9','app':None,'files':[{'name':'whisper-small-q5_1.bin','size':190085487},{'name':'raro.gguf','size':5}]}).encode()
-class H(http.server.BaseHTTPRequestHandler):
-    def do_GET(s):
-        if s.path=='/nido-index': s.send_response(200); s.send_header('Content-Length',str(len(idx))); s.end_headers(); s.wfile.write(idx)
-        else: s.send_response(404); s.send_header('Content-Length','0'); s.end_headers()
-    def log_message(s,*a): print('pide',s.path)
-sv=http.server.ThreadingHTTPServer(('0.0.0.0',8765),H); threading.Thread(target=sv.serve_forever,daemon=True).start()
-toca('Recibir',espera=3); foto('58-recibir'); print(todo())
-toca('Buscar',espera=6); foto('59-encontrado'); print(todo())
+# «NIDO de mano en mano»: la página que ve el otro teléfono, y recibir de verdad desde otra dirección.
+subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
+import json, http.server, threading
+R=lambda c,t=120: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+def menu(q):
+    vuelve(); toca('Historial de chats y atajos',espera=2.5)
+    for _ in range(5):
+        F=[x for x in dump() if x['t']==q and x['b'][3]<1365 and x['b'][0]<300]
+        if F: pulsa(*centro(F[0]['b']),e=3); return
+        sh('input','swipe','200','1150','200','500','400'); time.sleep(1)
+    print('sin',q)
+sh('am','force-stop','com.android.chrome')
+menu('Pasar NIDO a otro teléfono'); toca('Pasar NIDO',calla=True,espera=2); toca('Ya estamos en la misma Wi-Fi',espera=3); toca('Continuar',calla=True,espera=2); print(textos(desde=0,hasta=1560)[:12])
+R('adb forward tcp:9765 tcp:8765'); os.makedirs('/tmp/mm',exist_ok=True)
+print(R('curl -s -D- -o /tmp/mm/index.html http://127.0.0.1:9765/ | head -8; wc -c /tmp/mm/index.html; head -c 1500 /tmp/mm/index.html'))
+nav=R('which google-chrome chromium chromium-browser | head -1')
+for l,al in (('es','es-US'),('en','en-US'),('pt','pt-BR')):
+    R(f"curl -s -H 'Accept-Language: {al}' -o /tmp/mm/p-{l}.html http://127.0.0.1:9765/")
+    R(f"{nav} --headless=new --no-sandbox --hide-scrollbars --force-device-scale-factor=2 --window-size=500,900 --screenshot=/tmp/mm/p-{l}.png file:///tmp/mm/p-{l}.html",60)
+    R(f"python3 -c \"from PIL import Image; Image.open('/tmp/mm/p-{l}.png').convert('RGB').save('/tmp/fs/60-pagina-{l}.webp',quality=80)\"")
+print(nav,R('ls -la /tmp/mm /tmp/fs | tail -12'))
+IND=R("curl -s http://127.0.0.1:9765/nido-index.json || true") if False else R('curl -s http://127.0.0.1:9765/nido-index')
+o=json.loads(IND); print(o['version'],[(f['name'],f['size']) for f in o['files']])
+# La app entera, bajada como la bajaría el otro teléfono, es la misma que está instalada.
+print(R(f"curl -s -o /tmp/mm/{o['app']['name']} http://127.0.0.1:9765/{o['app']['name']}; sha256sum /tmp/mm/*.apk; adb shell 'sha256sum $(pm path team.nido.app | cut -d: -f2)'",200))
+chicos=[f for f in o['files'] if f['size']<200e6]
+for f in chicos: R(f"cd /tmp/mm && curl -s -O http://127.0.0.1:9765/{f['name']}",200)
+print(R('ls -la /tmp/mm | tail -20'))
+foto('61-enviado')
+
+vuelve()
+# Ahora este teléfono recibe: se le quitan dos cosas pequeñas y se las da un «otro NIDO» en la máquina.
+D=R("adb shell 'find /data/data/team.nido.app/files -size +200k -type f' | head -60"); print(D)
+quita=[f for f in sorted(chicos,key=lambda f:f['size'])][:3]
+sh('am','force-stop','team.nido.app')
+for f in quita:
+    for r in D.split():
+        if r.endswith(f['name']): print('quito',r); R(f"adb shell rm -f '{r}'")
+os.chdir('/tmp/mm')
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(s,*a): print('GET',s.path,s.headers.get('Range'),flush=True)
+s=http.server.ThreadingHTTPServer(('0.0.0.0',8765),H); threading.Thread(target=s.serve_forever,daemon=True).start()
+json.dump(o,open('nido-index','w'))
+menu('Pasar NIDO a otro teléfono'); foto('62-elige')
+toca('Recibir',calla=True,espera=2.5) or toca('Recibir de otro NIDO',espera=2.5); foto('63-recibir'); print(textos(desde=0,hasta=1560)[:20])
+F=[x for x in dump() if x['cls']=='EditText']
+if F: pulsa(*centro(F[0]['b']),e=1.5)
+sh('input','text','10.0.2.2'); time.sleep(1); foto('64-direccion'); sh('input','keyevent','111'); time.sleep(1)
+toca('Buscar',True,espera=6); foto('65-lista'); print(textos(desde=0,hasta=1560)[:30])
+toca('Recibir ',True,espera=2); foto('66-recibiendo'); time.sleep(25); foto('67-listo'); print(textos(desde=0,hasta=1560)[:30])
 errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c8-mano9')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c9-recibe')" 2>&1 | tail -3
