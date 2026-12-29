@@ -39,6 +39,14 @@ All notable changes to NIDO are recorded here. Versions follow
 - **Two notes with the same name are numbered**, so you can say which one.
 - **"What's my favorite color?" without having told it** says so. It used to
   recite the encyclopedia article on color.
+- **Leaving your card, plan or go bag without saving asks first.** What you
+  had just written was lost.
+- **An English phone can start with what a Spanish or Portuguese NIDO gave
+  it, hand to hand.** It did not tick the search model and went back to asking
+  for a download, right where there is no internet.
+- **"Explain in two sentences why the sky is blue" is answered at once.** With
+  the length asked for up front, NIDO searched for "sentences" too and quoted
+  the asthma guide.
 
 ### My people
 

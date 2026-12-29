@@ -196,7 +196,7 @@ describe("pieza 2 · cableado en ChatScreen (la consulta precede al despacho)", 
   });
 
   it("la consulta va tras el intento de guía y antes de despachar a la ruta fija o a la adaptativa", () => {
-    const guideIdx = source.indexOf("await answerFromGuide(query, uiLang, retrievalQuery)");
+    const guideIdx = source.indexOf("await answerFromGuide(topic, uiLang, retrievalQuery)");
     const consultIdx = source.indexOf("emergencyTurnOutcome({");
     const adaptiveIdx = source.indexOf("} else if (adaptiveRoutingEnabled) {");
     const fixedIdx = source.indexOf("const fixedPlain = await runFixedModelChat();");

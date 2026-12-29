@@ -296,11 +296,18 @@ export function instantAnswer(raw: string, ctx: InstantCtx): InstantHit | null {
   if (hit) return { ...hit, text: singularOne(hit.text) };
   // «Why is the sky blue? Answer in two sentences.»: la coletilla de largo
   // tapaba la respuesta escrita. Se busca sin ella y se respeta lo pedido.
+  // Lo mismo con el verbo delante: «explícame por qué el cielo es azul».
   const ask = splitLengthAsk(raw);
-  if (!ask) return null;
-  const bare = find(ask.rest, ctx);
-  return bare && { ...bare, text: firstSentences(singularOne(bare.text), ask.sentences) };
+  const why = (ask?.rest ?? raw ?? "").replace(EXPLAIN_WHY, "");
+  if (why === raw) return null;
+  const bare = find(why, ctx) ?? (ask && find(ask.rest, ctx));
+  if (!bare) return null;
+  const text = singularOne(bare.text);
+  return { ...bare, text: ask ? firstSentences(text, ask.sentences) : text };
 }
+
+const EXPLAIN_WHY =
+  /^[¿¡\s]*(?:(?:por favor|please)[,\s]+)?(?:expl[ií]ca(?:me)?|dime|cu[eé]ntame|explain(?: to me)?|tell me|(?:me )?(?:explica|explique|diz|diga))\s+(?=(?:por\s?qu[eéê]|why)(?![\p{L}]))/iu;
 
 function find(raw: string, ctx: InstantCtx): InstantHit | null {
   const text = (raw ?? "").trim();

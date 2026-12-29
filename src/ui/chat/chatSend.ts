@@ -47,6 +47,7 @@ import { asksSomething, isCareQuestion, isGenericMemoryQuestionShape, memoryFull
 import { allergyWarning, careContextBlock, careContextFacts } from "../../agent/loop/careMemory";
 import { beginUserTurn, choiceTurnKind, resetConversationState } from "../../agent/loop/toolRouter";
 import { answersOpenQuestion, directTurn } from "../../agent/instant/turn";
+import { withoutSentenceCount } from "../../agent/instant/lengthAsk";
 import { planSend } from "../../agent/input/sendPlan";
 import { gateActionClaims } from "../../agent/loop/actionClaims";
 import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsGroundingNet } from "../../agent/loop/agentLoop";
@@ -1125,7 +1126,10 @@ export async function runChatSend(override: { text: string; draft: string; segme
       // seguimiento fino («¿En qué sala?») hereda los términos de la
       // pregunta anterior. La pregunta original sigue siendo la que se
       // enseña y la que responde el modelo; solo cambia la búsqueda.
-      const retrievalQuery = contextualizeQuery(query, history);
+      // Sin el «en dos frases»: buscarlo traía la guía del asma («hablar
+      // frases enteras») a quien preguntaba por el cielo.
+      const topic = withoutSentenceCount(query);
+      const retrievalQuery = contextualizeQuery(topic, history);
 
       let firstToken = true;
       let firstTokenTime = 0;
@@ -1283,7 +1287,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
           if (!forcedGuide) await background.free();
           const g = forcedGuide
             ? { answer: forcedGuide, retrieved: null }
-            : await answerFromGuide(query, uiLang, retrievalQuery);
+            : await answerFromGuide(topic, uiLang, retrievalQuery);
           preRetrieved = g.retrieved;
           if (g.answer) {
             guideAnswered = true;
