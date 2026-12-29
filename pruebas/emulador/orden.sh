@@ -1,4 +1,4 @@
-# mapas-prep
+# mapas-b
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,39 +165,24 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-TAM=[int(v) for v in re.findall(r'(\d+)x(\d+)',sh('wm','size'))[-1]]; print('pantalla',TAM)
-def desl(a=.7,b=.3,e=1.3): sh('input','swipe',str(TAM[0]//2),str(int(TAM[1]*a)),str(TAM[0]//2),str(int(TAM[1]*b)),'400'); time.sleep(e)
-def todo(ancho=110): return textos(desde=0,hasta=TAM[1],ancho=ancho)
-subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-sh('settings','put','global','heads_up_notifications_enabled','0')
-for q in('POST_NOTIFICATIONS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION'): sh('pm','grant','team.nido.app','android.permission.'+q)
+TAM=[1200,1920]
+def desl(a=.7,b=.3,e=1.3): sh('input','swipe','600',str(int(TAM[1]*a)),'600',str(int(TAM[1]*b)),'500'); time.sleep(e)
+def todo(ancho=90): return textos(desde=0,hasta=TAM[1],ancho=ancho)
+vuelve(); toca('Ajustes',espera=3); print(todo(60))
+if escribe('capturas'): sh('input','keyevent','111'); time.sleep(1.5)
+F=[]
+for _ in range(9):
+    F=[x for x in dump() if 'capturas de pantalla' in x['t'].lower() and x['b'][3]<1650]
+    if F: break
+    desl(.6,.35)
+print([(x['t'][:60],x['c'],x['ck'],x['b']) for x in F]); S=[x for x in F if x['c']] or F
+if S and not S[0]['ck']: pulsa(*centro(S[0]['b']),e=2); print([x['t'][:80] for x in dump() if x['c'] and x['t']][-6:]); print('sí:',si())
+toca('Chat',espera=2); foto('chat')
 subprocess.run(['adb','emu','geo','fix','-79.96','22.40'])
-sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
-for q in('Allow','Permitir','Open NIDO','Abrir NIDO','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
-time.sleep(2); print(todo())
-for _ in range(6):
-    if toca('Español',True,calla=True,espera=2.5): break
-    desl()
-for _ in range(6):
-    if toca('Continuar',calla=True,espera=2.5): break
-    desl()
-foto('p1'); print(todo()); desl(); B=[x for x in dump() if x['c'] and re.search('(?i)descarga|download',x['t'])]; print([x['t'] for x in B])
-if B: pulsa(*centro(B[-1]['b']),e=5)
-t0=time.time()
-while time.time()-t0<900:
-    if any(re.match('(?i)(empezar a chatear|start chatting|empezar a usar)',x['t']) for x in dump()): break
-    time.sleep(5)
-print('listo a los',round(time.time()-t0),'s'); foto('p2'); print(todo())
-for q in ('Empezar a chatear','Siguiente','Siguiente','Siguiente','Empezar'): toca(q,calla=True,espera=3)
-for _ in range(3): atras(.8)
-vuelve(); time.sleep(2)
-for q in('No mostrar más','Cerrar','Ahora no','Entendido'): toca(q,calla=True,espera=1)
-foto('p3'); print(todo()); print([x['t'] for x in dump() if x['c'] and x['t']][:20])
-for q in('Abrir menú','Menú','Abrir el menú'):
-    if toca(q,calla=True,espera=2): break
-print(todo()); toca('Mapa y brújula',espera=4); foto('mapa1'); print(todo())
-toca('Permitir ubicación',True,calla=True,espera=3); subprocess.run(['adb','emu','geo','fix','-79.96','22.40']); time.sleep(6); foto('mapa2'); print(todo())
-for i in range(4): desl(); foto(f'mapa2-{i}'); print(todo())
+toca('Historial de chats y atajos',espera=2.5); print(todo(50)); toca('Mapa y brújula',espera=5); subprocess.run(['adb','emu','geo','fix','-79.96','22.40']); time.sleep(5); foto('m0'); print(todo())
+for i in range(3): desl(); foto(f'm{i+1}'); print(todo())
+arriba(5); C=[x for x in dump() if x['c'] and x['t'].startswith('Cuba,')]; print(C)
+if C: pulsa(*centro(C[0]['b']),e=2); foto('cerrado'); print(todo())
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mapas-prep')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mapas-b')" 2>&1 | tail -3
