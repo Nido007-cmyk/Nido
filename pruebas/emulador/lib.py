@@ -203,14 +203,14 @@ def monta(idioma=None, apk='nueva'):
     foto('primer-arranque'); ve()
     for _ in range(5):
         if idioma == 'en' and hay('Continue'): break
-        X = [x for x in busca(N) if x['b'][3] < H * .72]
+        X = [x for x in busca(N) if x['b'][1] < x['b'][3] < H * .72]
         if X: pulsa(*centro(X[0]['b']), e=2); break
-        desliza(.6, .4)
+        desliza(.42, .2, ms=700)
     fin = esperado = None; t0 = time.time(); tapado = False
     while time.time() - t0 < 1150:
         d = dump(); X = [x for x in d if x['c'] and x['en'] and x['t']]
         if any(x['t'] == T('tabs.library', idioma) for x in d): break
-        B = [x for x in X if re.match(r'(?i)(empezar a chatear|start chatting|come[cç]ar a conversar|empezar descarga|start download|come[cç]ar (o )?download|iniciar|continuar|continue|siguiente|next|pr[oó]ximo|avan[cç]ar|empezar|start|come[cç]ar|reintentar|retry|tentar)', x['t'])]
+        B = [x for x in X if x['b'][3] > x['b'][1] and re.match(r'(?i)(empezar a chatear|start chatting|come[cç]ar a conversar|empezar descarga|start download|come[cç]ar (o )?download|iniciar|continuar|continue|siguiente|next|pr[oó]ximo|avan[cç]ar|empezar|start|come[cç]ar|reintentar|retry|tentar)', x['t'])]
         sig = [x['t'] for x in B]
         if sig != esperado: print('   asistente:', sig, round(time.time() - t0), 's'); esperado = sig; foto('asistente'); revisa(d, 'asistente')
         pie = min([x['b'][1] for x in d if x['t'] in ('Emergencia', 'Emergency', 'Emergência') and x['b'][1] > H * .6] or [H])
@@ -221,6 +221,6 @@ def monta(idioma=None, apk='nueva'):
         if C: pulsa(*centro(C[-1]['b']), e=2.5)
         elif B: desliza(.6, .4); time.sleep(1); tapado = False
         else:
-            if not any('%' in x['t'] for x in d): desliza(.55, .25)
+            if not any('%' in x['t'] for x in d): desliza(.42, .2, ms=700)
             time.sleep(4)
     print('listo a los', round(time.time() - t0), 's'); foto('llegada'); ve()
