@@ -2532,6 +2532,7 @@
       "openNido": "Abrir NIDO",
       "reach": "Vai criptografado de NIDO a NIDO, sem internet. Chega se o telefone da pessoa está perto ou no mesmo Wi-Fi. Se não, espera e sai quando estiver, ou por um amigo dos dois se você ativou isso.",
       "send": "Enviar para {{n}}",
+      "pickSomeone": "Escolha quem avisar",
       "sendOne": "Enviar para {{name}}",
       "failed": "Não foi possível enviar. Abra o NIDO uma vez, aceite as condições e tente de novo.",
       "result": {

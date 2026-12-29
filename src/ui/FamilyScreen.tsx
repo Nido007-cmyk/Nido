@@ -257,7 +257,13 @@ function Safe({ family, contacts, lang, onRemember, onOpenNido, onTrouble }: { f
   const { t } = useTranslation();
   const [state, setState] = useState<SafeState>("ok");
   const [note, setNote] = useState("");
-  const [chosen, setChosen] = useState<Set<string>>(() => new Set(family.notify));
+  // Los de la última vez que siguen en la lista. Con un solo contacto no hay a quién elegir: ya sale marcado.
+  const [picked, setPicked] = useState<Set<string> | null>(null);
+  const chosen = useMemo(() => {
+    if (picked) return picked;
+    const all = (contacts ?? []).map((c) => c.pkHex);
+    return new Set(all.length === 1 ? all : family.notify.filter((pk) => all.includes(pk)));
+  }, [picked, contacts, family.notify]);
   const [sending, setSending] = useState(false);
   const [results, setResults] = useState<SafeResult[] | null>(null);
   const text = safeMessage(state, note, lang);
@@ -315,12 +321,10 @@ function Safe({ family, contacts, lang, onRemember, onOpenNido, onTrouble }: { f
               disabled={sending}
               onChange={(on) => {
                 setResults(null);
-                setChosen((prev) => {
-                  const next = new Set(prev);
-                  if (on) next.add(c.pkHex);
-                  else next.delete(c.pkHex);
-                  return next;
-                });
+                const next = new Set(chosen);
+                if (on) next.add(c.pkHex);
+                else next.delete(c.pkHex);
+                setPicked(next);
               }}
               testID={`safe-to-${c.pkHex.slice(0, 8)}`}
             />
@@ -340,7 +344,7 @@ function Safe({ family, contacts, lang, onRemember, onOpenNido, onTrouble }: { f
           </View>
         </Card>
       ) : (
-        <Button label={to.length === 1 ? t("family.safe.sendOne", { name: to[0].name }) : t("family.safe.send", { n: to.length })} icon="send" onPress={() => void send()} disabled={to.length === 0} loading={sending} fullWidth testID="safe-send" />
+        <Button label={to.length === 0 ? t("family.safe.pickSomeone") : to.length === 1 ? t("family.safe.sendOne", { name: to[0].name }) : t("family.safe.send", { n: to.length })} icon="send" onPress={() => void send()} disabled={to.length === 0} loading={sending} fullWidth testID="safe-send" />
       )}
       {sms ? (
         <>

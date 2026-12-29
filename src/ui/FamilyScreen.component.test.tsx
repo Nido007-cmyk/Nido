@@ -85,6 +85,22 @@ describe("«Estoy bien»", () => {
     expect(mockStored.notify).toEqual(["a".repeat(64), "b".repeat(64)]);
   });
 
+  it("con un solo contacto ya sale marcado: un toque y se envía", async () => {
+    mockContacts.mockResolvedValue([person("Ana", "a"), person("Bloqueado", "c", 5)]);
+    await go("safe");
+    await waitFor(() => expect(screen.getByText("family.safe.sendOne Ana")).toBeTruthy());
+    await press("safe-send");
+    expect(mockSend.mock.calls.map(([c]) => c.name)).toEqual(["Ana"]);
+  });
+
+  it("los de la última vez salen marcados si siguen en la lista, y sin nadie marcado el botón pide elegir", async () => {
+    mockStored = { ...emptyFamily(), notify: ["b".repeat(64), "d".repeat(64)] };
+    await go("safe");
+    await waitFor(() => expect(screen.getByText("family.safe.sendOne Beto")).toBeTruthy());
+    await press("safe-to-bbbbbbbb");
+    expect(screen.getByText("family.safe.pickSomeone")).toBeTruthy();
+  });
+
   it("«Necesito ayuda» recuerda que esto no llama a emergencias", async () => {
     await go("safe");
     await press("safe-help");

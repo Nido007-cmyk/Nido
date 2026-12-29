@@ -2532,6 +2532,7 @@
       "openNido": "Open NIDO",
       "reach": "It goes encrypted from NIDO to NIDO, without internet. It arrives if their phone is nearby or on the same Wi-Fi. If not, it waits and leaves when it is, or through a friend of both if you have that turned on.",
       "send": "Send to {{n}}",
+      "pickSomeone": "Choose who to tell",
       "sendOne": "Send to {{name}}",
       "failed": "Couldn't send. Open NIDO once, accept its terms and try again.",
       "result": {
