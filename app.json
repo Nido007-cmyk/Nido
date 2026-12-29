@@ -28,7 +28,9 @@
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR",
-        "android.permission.READ_CONTACTS"
+        "android.permission.READ_CONTACTS",
+        "android.permission.CHANGE_WIFI_STATE",
+        "android.permission.NEARBY_WIFI_DEVICES"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#1E5B45",

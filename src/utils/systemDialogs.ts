@@ -48,6 +48,21 @@ export function pickFolder(): Promise<{ granted: true; directoryUri: string } | 
   });
 }
 
+/**
+ * La cámara del teléfono: hace una foto y la deja en `outputUri` (content://).
+ * false: la persona volvió sin foto. El permiso de cámara se pide antes, con
+ * askPermissions: como NIDO lo declara (guía de RCP), Android no abre la
+ * cámara sin él.
+ */
+export function capturePhoto(outputUri: string): Promise<boolean> {
+  return withPermissionRequest(async () => {
+    const { requireOptionalNativeModule } = await import("expo-modules-core");
+    const camera = requireOptionalNativeModule<{ takePhoto?: (uri: string) => Promise<boolean> }>("NidoOcr");
+    if (!camera?.takePhoto) throw Object.assign(new Error("This build has no camera entry."), { code: "NO_CAMERA" });
+    return camera.takePhoto(outputUri);
+  });
+}
+
 /** ¿Tiene este teléfono la hoja de compartir? */
 export async function canShareFiles(): Promise<boolean> {
   const Sharing = await import("expo-sharing");
