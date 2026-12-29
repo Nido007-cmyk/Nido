@@ -26,6 +26,20 @@ All notable changes to NIDO are recorded here. Versions follow
   were saved at 9:00.
 - **A question about the sky does not open a head injury guide.**
 - **"My moms name is Carmen" is remembered**, with any apostrophe or none.
+### Hand to hand
+
+- **Give NIDO to a phone next to yours, without internet.** Your phone
+  creates a Wi-Fi just for this. The other one points its camera, opens a
+  page and downloads the app; with NIDO installed, it chooses which models
+  and guides to take. It is in the menu, and in the first steps of a new
+  NIDO as "Receive from another NIDO".
+- **Every file is checked** against the signed catalog of the phone that
+  receives it, as with a download. If the connection drops, it goes on from
+  where it was.
+- **Nothing of yours is passed on**: only the app and public files. When you
+  leave the screen the Wi-Fi turns off.
+- Some phones need internet to check who made an app before installing it.
+  The page says so; the models and guides don't need it.
 
 ## 0.1.160-alpha - 2026-12-24
 
