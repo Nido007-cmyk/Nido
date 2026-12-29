@@ -11,6 +11,10 @@ All notable changes to NIDO are recorded here. Versions follow
 - **What another app shares is not lost behind the lock.** With NIDO
   already open, a shared file or a shortcut waits until you come back in.
   "Ideas to ask" no longer covers it.
+- **"New chat" from the app icon opens a new chat.** With NIDO closed, it
+  could end up showing your last conversation.
+- **Emergency stays open when the phone unlocks.** If you opened it from
+  the lock screen, NIDO switched to the chat.
 - **NIDO messages reconnect on their own over Wi-Fi.** When a contact's
   phone comes back, queued messages leave without tapping Connect. With
   the chat open, "sent" now turns into "delivered".
