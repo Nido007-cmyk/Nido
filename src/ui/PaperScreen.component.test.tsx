@@ -28,6 +28,7 @@ jest.mock("../papers/paperSource", () => {
 });
 jest.mock("../utils/systemDialogs", () => ({ pickFiles: () => mockPick(), openAndExpectReturn: async (f: () => unknown) => void f() }));
 jest.mock("../agent/memory/memoryStore", () => ({ saveReminderWithStatus: (r: { text: string; dueAt: string }) => mockSave(r) }));
+jest.mock("../models/settings", () => ({ getEmergencyRegion: async () => "US" }));
 jest.mock("../notify/notifications", () => ({ scheduleReminderNotification: (...a: unknown[]) => mockRing(...a) }));
 jest.mock("../inference/LlamaEngine", () => ({ llamaEngine: { isGenerating: () => false, hasEmbeddedChatTemplate: () => true, generate: (o: { signal: AbortSignal }) => mockGenerate(o) } }));
 jest.mock("../agent/loop/toolRouter", () => ({ reminderWhen: () => " pronto", formatDay: (d: Date) => `${d.getDate()}/${d.getMonth() + 1}` }));
@@ -98,6 +99,21 @@ describe("un papel", () => {
     await shoot(EVICTION);
     expect(screen.getByTestId("paper-serious")).toBeTruthy();
     expect(screen.getByText("paper.kinds.eviction.who")).toBeTruthy();
+  });
+
+  it("la ayuda oficial del país sale con su teléfono y su fuente", async () => {
+    await show();
+    await shoot(EVICTION);
+    await waitFor(() => expect(screen.getByTestId("paper-help-hud")).toBeTruthy());
+    expect(screen.getByText("1-800-569-4287")).toBeTruthy();
+    expect(screen.getAllByText(/paper\.help\.from consumerfinance\.gov/).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("paper-scam")).toBeNull();
+  });
+
+  it("un papel «oficial» que pide tarjetas de regalo avisa de estafa", async () => {
+    await show();
+    await shoot("INTERNAL REVENUE SERVICE\nFINAL NOTICE\nYou owe taxes. A warrant will be issued today.\nPay $2,400 with gift cards to avoid arrest.");
+    expect(screen.getByTestId("paper-scam")).toBeTruthy();
   });
 
   it("otra página se suma; otro papel empieza de cero", async () => {

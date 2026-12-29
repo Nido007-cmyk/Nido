@@ -3589,6 +3589,7 @@
       "sued": "Te han demandado, o pueden demandarte.",
       "withoutYou": "Si no vas o no contestas, pueden decidir el caso sin ti y en tu contra.",
       "arrest": "Si no te presentas, pueden ordenar que te detengan.",
+      "fine": "Si no vas o no contestas, te pueden poner una multa.",
       "removal": "Es un caso para decidir si tienes que irte del país.",
       "removalWithoutYou": "Si no vas a la audiencia, el juez puede ordenar tu expulsión sin que estés allí.",
       "shutoff": "Si no pagas, te pueden cortar el servicio.",
@@ -3695,6 +3696,28 @@
       "files": "Añadir archivo",
       "other": "Explicar otro papel"
     },
-    "footer": "NIDO lee letra impresa y puede equivocarse. Antes de pagar o firmar, compara las cifras con el papel. Al cerrar esta pantalla, el texto se borra."
+    "footer": "NIDO lee letra impresa y puede equivocarse. Antes de pagar o firmar, compara las cifras con el papel. Al cerrar esta pantalla, el texto se borra.",
+    "help": {
+      "title": "Ayuda oficial",
+      "from": "Fuente: {{source}}, leída el {{day}}",
+      "scamTitle": "Cuidado: puede ser una estafa",
+      "scam": "Este papel pide pagar de una forma que ninguna oficina del gobierno usa: tarjetas de regalo, transferencias, criptomonedas o una app de pago. No pagues ni des tus datos. Busca el número de la oficina por tu cuenta y pregunta. Lo dice la FTC (consumer.ftc.gov).",
+      "cp14": "CP14 es el primer aviso de que debes impuestos. Suelen dar 21 días; cuenta la fecha que diga tu carta. Si no puedes pagar todo, puedes pedir un plan de pagos.",
+      "cp2000": "CP2000 no es una factura. Los datos de tu declaración no coinciden con los que recibió el IRS, y piden que contestes antes de la fecha que dice.",
+      "goToCourt": "El gobierno aconseja no rendirse antes de ir al juzgado: contesta por escrito y pregunta allí por ayuda.",
+      "hud": "Un consejero de vivienda aprobado por el gobierno puede ayudarte con la renta y el desalojo.",
+      "legalAid": "En esta página puedes buscar ayuda legal gratuita cerca de ti.",
+      "debtRights": "Tienes 30 días para discutir la deuda por escrito. Hasta que te contesten, tienen que parar el cobro de lo que discutes.",
+      "irs": "Si la carta te parece rara, llama al IRS a este número, el de su página oficial.",
+      "taxAdvocate": "El Defensor del Contribuyente ayuda gratis cuando no puedes arreglarlo con el IRS.",
+      "eoir": "Línea automática del tribunal de inmigración para comprobar la fecha de tu audiencia. Ten a mano tu número A.",
+      "moved": "Si cambias de dirección, tienes que avisar al tribunal de inmigración para que te lleguen sus cartas.",
+      "medicalBill": "Ayuda del gobierno con facturas médicas que no esperabas o no entiendes.",
+      "ssa": "Seguro Social. Atienden de lunes a viernes.",
+      "energy": "LIHEAP ayuda a pagar la luz, el gas y la calefacción, según tus ingresos. Búscalo en esta página.",
+      "line211": "El 211 te dice qué ayudas hay cerca de ti para renta, servicios y comida.",
+      "condusef": "CONDUSEF orienta sobre bancos, seguros y despachos de cobranza.",
+      "incibe": "El 017 es gratuito y ayuda si crees que es un fraude por internet o por teléfono."
+    }
   }
 }

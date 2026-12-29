@@ -434,7 +434,7 @@ function readPhones(lines: readonly string[]): PaperPhone[] {
 /** Señales con su peso. Hacen falta 3 puntos: una palabra suelta no basta. */
 const KINDS: readonly (readonly [Exclude<PaperKind, "other">, readonly (readonly [RegExp, number])[]])[] = [
   ["court", [
-    [/\b(?:summons|subpoena|citatorio|citacion judicial|intimacao|mandado)\b/, 3],
+    [/\b(?:summons|subpoena|jury service|citatorio|cedula de notificacion|citacion judicial|intimacao|mandado)\b/, 3],
     [/\b(?:superior|district|municipal|justice|circuit|county) court\b|\bjuzgado\b|\btribunal\b|\bvara (?:civel|criminal|de familia)\b/, 2],
     [/\b(?:plaintiff|defendant|petitioner|respondent|demandante|demandad[ao]|autor|reu)\b/, 2],
     [/\b(?:hearing|court date|judge|audiencia|juez|juiz)\b/, 1],
