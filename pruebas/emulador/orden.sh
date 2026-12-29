@@ -1,4 +1,4 @@
-# e2-charla4
+# e2-charla5
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,6 +165,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+_R=lambda c,t=400: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+if not os.path.exists('/tmp/apk3/app-release.apk'): print(_R('mkdir -p /tmp/apk3; cd /tmp/apk3 && gh run download 52605388214 -R "$GITHUB_REPOSITORY" -n apk-x86_64; ls -la /tmp/apk3'))
+print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk3/app-release.apk')[-200:]); vuelve(); time.sleep(6)
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
 def sin_ideas():
     # La hoja de ideas sale al abrir en frío sobre un chat vacío: se quita para siempre.
@@ -219,15 +222,32 @@ for i,(l,t) in enumerate(CHARLA):
         subprocess.run(['python3','-m','piper','-m','/tmp/'+VOZ[l].split('/')[-1]+'.onnx','-f','/tmp/_v.wav'],input=t,capture_output=True,text=True,env={**os.environ,'PYTHONPATH':'/tmp/piper'})
         R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB -ar 44100 -ac 1 {w}')
     print(i,os.path.getsize(w) if os.path.exists(w) else 'SIN VOZ')
-MARCA='charla4'; N_TURNOS=6
+MARCA='charla5'; N_TURNOS=6
 
-print(R('adb root; sleep 3; adb wait-for-device; [ -f /tmp/base.bin ] || curl -fsSL --retry 5 -o /tmp/base.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin; sha256sum /tmp/base.bin; adb push /tmp/base.bin /data/local/tmp/b.bin'))
-sh('am','force-stop','team.nido.app'); M='/data/data/team.nido.app/files/models'
-print(R(f'adb shell "U=\$(stat -c %u:%g {M}); cp /data/local/tmp/b.bin {M}/whisper-base.bin; chown \$U {M}/whisper-base.bin; restorecon {M}/whisper-base.bin; rm -f {M}/whisper-small-q5_1.bin; ls {M}"'))
+PK='ggml-parakeet-tdt-0.6b-v3-q4_0.bin'
+print(R(f'[ -f /tmp/{PK} ] || curl -fsSL --retry 5 -o /tmp/{PK} https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/{PK}; sha256sum /tmp/{PK}',600))
+R('adb root; sleep 3; adb wait-for-device'); sh('am','force-stop','team.nido.app'); M='/data/data/team.nido.app/files/models'
+print(R(f'adb push /tmp/{PK} /data/local/tmp/b.bin | tail -1; adb shell "cp /data/local/tmp/b.bin {M}/{PK}; chown --reference={M} {M}/{PK}; restorecon {M}/{PK} 2>/dev/null; rm -f {M}/whisper-*.bin /data/local/tmp/b.bin; ls {M}"',300))
 sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(2); vuelve(); time.sleep(4)
 print(R('adb shell ls -la /data/data/team.nido.app/files/models | cut -c20-120'))
 toca('Historial de chats y atajos',espera=2.5); toca('Traductor cara a cara',True,espera=3)
 A=Altavoz(); A.start(); time.sleep(1); R('adb logcat -c')
+caja=lambda: next((x for x in dump() if x['cls']=='EditText'),None)
+def dilo(n,lado,texto,pre):
+    B=[x for x in dump() if x['t']=='Escribir en vez de hablar' or 'instead' in x['t'].lower() or 'vez de falar' in x['t'].lower()]
+    if not B: print('  sin botón de escribir',[x['t'] for x in dump() if x['c']]); return
+    pulsa(*centro(sorted(B,key=lambda x:x['b'][1])[lado]['b']),e=2)
+    c=caja()
+    if not c: print('  sin caja'); return
+    pulsa(*centro(c['b']),e=.6); sh('input','text',"'"+texto.replace(' ','%s').replace("'","")+"'"); time.sleep(1); foto(pre+'-escribe')
+    t0=time.time()
+    if not (toca('Traducir',calla=True,espera=1) or toca('Translate',calla=True,espera=1)): print('  sin Traducir',todo(60))
+    while time.time()-t0<120:
+        T=[x['t'] for x in dump()]
+        if T and not any(x.startswith(('Traduciendo','Translating')) for x in T): break
+        time.sleep(1)
+    print(n,round(time.time()-t0),'s:',todo(200)); foto(pre)
+dilo('es→en',-1,'Buenas tardes, gracias por esperar','31')
 # screenrecord para a los tres minutos: se graba en tramos seguidos.
 va=[]; fin_v=threading.Event()
 def graba():
@@ -237,7 +257,12 @@ def graba():
 gv=threading.Thread(target=graba); gv.start(); vt=time.time(); time.sleep(2)
 mic=[]; assert toca('Conversar',espera=3)
 for i,(l,t) in enumerate(CHARLA[:N_TURNOS]):
-    time.sleep(1.2); A.fuerte=0; mic.append((time.time(),i)); habla(f'/tmp/g{i}.wav'); fin=time.time(); son=None
+    time.sleep(1.2); A.fuerte=0; son=None
+    for otra in range(3):
+        mic.append((time.time(),i)); habla(f'/tmp/g{i}.wav'); fin=time.time(); time.sleep(2.2)
+        E=[x['t'] for x in dump()] if otra==0 and i==0 else ['Escribiendo']
+        if any('Escribiendo' in q or 'Traduc' in q for q in E): break
+        print('  no la oyó',E[-3:])
     while time.time()-fin<170:
         time.sleep(.1)
         if A.fuerte>fin+.3:
@@ -272,4 +297,4 @@ for k,x in enumerate(T):
         time.sleep(2)
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla4')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla5')" 2>&1 | tail -3
