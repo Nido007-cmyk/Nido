@@ -136,6 +136,26 @@ All notable changes to NIDO are recorded here. Versions follow
   is on your screen.
 - The widget and the assistant are set up in Settings, under "NIDO at
   hand".
+### Found by walking through the app on emulated phones
+
+- **What another app shares is not lost behind the lock.** With NIDO
+  already open, a shared file or a shortcut waits until you come back in.
+  "Ideas to ask" no longer covers it.
+- **"New chat" from the app icon opens a new chat.** With NIDO closed, it
+  could end up showing your last conversation.
+- **Emergency stays open when the phone unlocks.** If you opened it from
+  the lock screen, NIDO switched to the chat.
+- **NIDO messages reconnect on their own over Wi-Fi.** When a contact's
+  phone comes back, queued messages leave without tapping Connect. With
+  the chat open, "sent" now turns into "delivered". Someone you pair with
+  next to you is called right away, so the first message leaves too.
+- **The first tap works while you type.** In four screens it only closed
+  the keyboard.
+- **Appointments keep the time you typed.** "Schedule dentist Friday
+  10am", "agenda dentista viernes 16h" and "agende dentista sexta as 10"
+  were saved at 9:00.
+- **A question about the sky does not open a head injury guide.**
+- **"My moms name is Carmen" is remembered**, with any apostrophe or none.
 
 ## 0.1.160-alpha - 2026-12-24
 

@@ -68,7 +68,7 @@ import type { Place } from "../maps/places";
 import { useSecureScreen } from "./useSecureScreen";
 import { useKeyboardHeight } from "./useKeyboardHeight";
 import { useReadingGutter } from "./useReadingGutter";
-import { fmtTime, LISTENER_WAIT_MS, LISTENER_MAX_WAIT_MS, LAN_DISCOVERY_WAIT_MS, OUT_STATUS_ICON } from "./nido/nidoScreenModel";
+import { fmtTime, LISTENER_WAIT_MS, LISTENER_MAX_WAIT_MS, LAN_DISCOVERY_WAIT_MS, OUT_STATUS_ICON, withNearby } from "./nido/nidoScreenModel";
 import type { NidoNotice, NoticeSetter, OutStatus, Tab } from "./nido/nidoScreenModel";
 import { kitColors } from "./kit/colors";
 import { getStyles } from "./NidoScreen.styles";
@@ -368,12 +368,14 @@ export function NidoScreen({
       // re-asentaba el estado entero en cada vuelta — array nuevo a
       // setMessages y relayFlags reparseando las banderas — aunque
       // la página no hubiera cambiado: la conversación se repintaba
-      // sin parar. Si los ids leídos son los de la página asentada
-      // (mismo peer, misma longitud, mismo orden), no hay nada que
+      // sin parar. Si lo leído es lo de la página asentada
+      // (mismo peer, mismos mensajes, estados y orden), no hay nada que
       // pintar y se sale sin tocar el estado; si difieren, se
       // asienta la ref y se sigue el camino de siempre.
       const settled = settledConvRef.current;
-      const pageIds = conv.map((m) => m.id);
+      // El estado va en la huella: solo con el id, «enviado» no pasaba a
+      // «entregado» (ni «en cola» a «fallido») con la conversación abierta.
+      const pageIds = conv.map((m) => `${m.id}|${m.status}|${m.expiresAt ?? ""}`);
       if (
         settled !== null &&
         settled.pkHex === pkHex &&
@@ -578,7 +580,7 @@ export function NidoScreen({
                 reconnectManager.notifyPeerFound(p.pkHex, contact.name);
               }
             } else {
-              setNearby((prev) => (prev.includes(p.alias) ? prev : [...prev, p.alias]));
+              setNearby((prev) => withNearby(prev, p.alias));
             }
           },
           onPeerLost: (pkHex) => {
@@ -708,6 +710,13 @@ export function NidoScreen({
   // Los frames entrantes refrescan la conversación vía polling (ver efecto
   // de arriba): el messenger persiste cada frame al recibirlo.
 
+  // «Enviado · esperando confirmación» y «en cola» dejan de ser verdad en
+  // cuanto el último mensaje llega: el aviso se retira solo.
+  const lastOutDelivered = [...messages].reverse().find((m) => m.dir === "out")?.status === "delivered";
+  useEffect(() => {
+    if (lastOutDelivered) setNoticeState((n) => (n?.icon === "clock" ? null : n));
+  }, [lastOutDelivered, notice]);
+
   const handleSend = useCallback(async () => {
     const text = draft.trim();
     if (!text || !peer) return;
@@ -722,8 +731,8 @@ export function NidoScreen({
     try {
       const res = await mRef.current.sendChat(peer.name, text);
       setDraft("");
-      setNotice(res.queued ? t("nido.queuedNotice") : t("nido.sentNotice"), "clock");
       await loadConversation(peer.pkHex);
+      setNotice(res.queued ? t("nido.queuedNotice") : t("nido.sentNotice"), "clock");
     } catch (e) {
       setNotice(p2pErr(e));
     } finally {
@@ -1141,6 +1150,12 @@ export function NidoScreen({
     },
     [connecting, loadContacts, nearby, t],
   );
+  // Un contacto al alcance desmiente el aviso de antes: falló el Bluetooth y
+  // entró por la Wi-Fi, y «No se pudo conectar» se quedaba con los dos conectados.
+  useEffect(() => {
+    if (online.size > 0) setLinkError(null);
+  }, [online]);
+
   // AUTO-RECONNECT 2026-10-08: registrar el conector vigente en el manager.
   // Sin cleanup al desmontar: los reintentos sobreviven a la navegación.
   useEffect(() => {

@@ -440,6 +440,7 @@ function AppContent() {
   const enterApp = async () => {
     const note = await usbWaiting();
     if (screenRef.current !== "locked") return; // se volvió a bloquear mientras se miraba la carpeta
+    holdLaunchActions(false);
     setUsbNote(note);
     setScreen(note ? "usb-import" : modelsReady ? "chat" : "required-setup");
   };
@@ -819,6 +820,7 @@ function AppContent() {
           return void lookForUsb();
         }
         lockNow();
+        holdLaunchActions(true);
         dismissAlerts();
         if (screenRef.current === "chat" || screenRef.current === "required-setup" || screenRef.current === "usb-import") {
           setScreen("locked");

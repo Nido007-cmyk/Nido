@@ -83,6 +83,28 @@ function minutesTo(amount: string, hour: string, lead: string): string {
   return `${lead} ${before}:${p2(60 - min)}`;
 }
 
+const PT_FEIRA = "(?:segunda|ter[çc]a|quarta|quinta|sexta)-feira";
+const CLOCK_12 = "(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm|[ap]\\.\\s?m\\.?))";
+/** «15h», «15 hs», «15 horas»: sin lo que cuenta detrás («24 horas de ayuno» no es una hora). */
+const CLOCK_24 = "([01]?\\d|2[0-3])\\s*(?:h|hs|hrs|horas)(?!\\s+(?:de|del|do|da)\\s+(?!la\\s+|manh|tarde|noite|madrugada|\\p{L}+(?:ar|er|ir)(?!\\p{L})))";
+/** Lo que puede venir detrás de una hora en portugués: «as 5 maçãs» no es una. */
+const PT_AFTER_HOUR = "(?=\\s*(?:$|[.,;!?]|(?:d[aeo]|n[ao]|em|com|para|pr[ao]|que|hoje|amanh[ãa]|segunda|ter[cç]a|quarta|quinta|sexta|s[áa]bado|domingo)(?!\\p{L})|\\p{L}+(?:ar|er|ir)(?!\\p{L})))";
+const PT_HOUR_WORD = "(?:uma|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)";
+const dotless = (clock: string): string => clock.replace(/\.\s?/g, "");
+/**
+ * La hora como se escribe deprisa: pegada al día («viernes 10am», «sexta 15h») o sin
+ * el acento («sexta as dez»). El calendario no la leía y apuntaba la cita a las 9.
+ */
+const HOUR_RULES: Rule[] = [
+  [re("(segunda|ter[çc]a|quarta|quinta|sexta)\\s+feira"), (_n, m) => `${m[1]}-feira`],
+  [re(`(ma[ñn]ana|hoy|${any("es")}|\\d{1,2}\\s+de\\s+(?:${MONTHS.es.join("|")}))\\s+${CLOCK_12}`), (_n, m) => `${m[1]} a las ${dotless(m[2]!)}`],
+  [re(`(tomorrow|today|tonight|${any("en")}|(?:${MONTHS.en.join("|")}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?)\\s+${CLOCK_12}`), (_n, m) => `${m[1]} at ${dotless(m[2]!)}`],
+  [re(`(ma[ñn]ana|hoy|${any("es")}|\\d{1,2}\\s+de\\s+(?:${MONTHS.es.join("|")}))\\s+${CLOCK_24}`), (_n, m) => `${m[1]} a las ${m[2]}:00`],
+  [re(`(amanh[ãa]|hoje|${PT_FEIRA}|${any("pt")}|\\d{1,2}\\s+de\\s+(?:${MONTHS.pt.join("|")}))\\s+${CLOCK_24}`), (_n, m) => `${m[1]} às ${m[2]}:00`],
+  [re(`[àa]s\\s+(${PT_HOUR_WORD}|\\d{1,2})\\s+e\\s+(vinte\\s+e\\s+cinco|quinze|dez|vinte|cinco)${PT_AFTER_HOUR}`), (_n, m) => `às ${toHour(m[1]!)}:${p2(/cinco$/i.test(m[2]!) && /^vinte/i.test(m[2]!) ? 25 : MIN_ES[m[2]!.toLowerCase()]!)}`],
+  [re(`(?<!para\\s+)as\\s+(${PT_HOUR_WORD}(?:\\s+e\\s+meia)?|\\d{1,2}(?::\\d{2}|\\s*h(?:oras?|s)?)?)${PT_AFTER_HOUR}`), (_n, m) => `às ${m[1]}`],
+];
+
 /** RE-1: el plural del día ya dice que se repite. */
 const PLURAL_DAY_RULES: Rule[] = [
   [re(`${NOT_EXCEPT}(?<!todos\\s+)${NOT_AFTER_LIST("es")}los\\s+(${any("es")})s?${NOT_LIST_ES}(?!\\s+\\d)`), (_n, m) => `cada ${m[1]}`],
@@ -149,9 +171,7 @@ const RULES: Rule[] = [
   [re("(a\\s+las|[àa]s)\\s+(\\d{1,2})\\s+[ye]\\s+\\2(?!\\s*(?::|h\\b|am|pm))"), (_n, m) => `${m[1]} ${m[2]} am ${/a\s/i.test(m[1]!) ? "y" : "e"} ${m[1]} ${m[2]} pm`],
   // «A las 8 y 20» son las 8:20: se guardaba a las 8:00 con «y 20» en el título.
   [re("(a\\s+las?|[àa]s?)\\s+(\\d{1,2})\\s+[ye]\\s+([0-5]\\d|5|cinco|diez|dez|veinte|vinte|veinticinco)(?:\\s+minutos)?(?!\\s*(?::|h\\b))"), (_n, m) => `${m[1]} ${m[2]}:${/^\d/.test(m[3]!) ? p2(Number(m[3])) : p2(MIN_ES[m[3]!.toLowerCase()] ?? 0)}`],
-  // «Dentista viernes 10am»: la hora pegada al día, sin «a las».
-  [re(`(ma[ñn]ana|hoy|${any("es")})\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))`), (_n, m) => `${m[1]} a las ${m[2]}`],
-  [re(`(tomorrow|today|${any("en")})\\s+(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))`), (_n, m) => `${m[1]} at ${m[2]}`],
+  ...HOUR_RULES,
   [re("(en|dentro\\s+de)\\s+(?:una\\s+)?hora\\s+y\\s+media"), (_n, m) => `${m[1]} 90 minutos`],
   [re("in\\s+(?:an\\s+hour\\s+and\\s+a\\s+half|one\\s+and\\s+a\\s+half\\s+hours)"), () => "in 90 minutes"],
   [re("(?:em|daqui\\s+a)\\s+(?:uma\\s+)?hora\\s+e\\s+meia"), () => "em 90 minutos"],
@@ -193,6 +213,17 @@ const ONE_DAY_RE =
 const NAMED_DATE_RE = new RegExp(`${L}(?:${any("es")}|${any("en")}|${any("pt")}|\\d{1,2}\\s+de\\s+\\p{L}{4,}|(?:${MONTHS.en.join("|")})\\s+\\d)`, "iu");
 const QUOTED_RE = /[«"“][^»"”]*[»"”]/u;
 
+/** Solo la hora, para el calendario: el resto del «cuándo» ya lo lee él. */
+export function plainHour(text: string, now: Date = new Date()): string {
+  return text.length > 600 || QUOTED_RE.test(text) ? text : HOUR_RULES.reduce((out, rule) => applyRule(rule, out, now), text);
+}
+
+function applyRule([rule, to]: Rule, text: string, now: Date): string {
+  const m = rule.exec(text);
+  const by = m ? to(now, m) : "";
+  return m && by ? `${text.slice(0, m.index)}${by}${text.slice(m.index + m[0].length)}` : text;
+}
+
 /** La misma petición con el cuándo dicho de la forma que el lector conoce. */
 export function plainWhen(text: string, now: Date = new Date()): string {
   if (!text || text.length > 600 || !ASKS_RE.test(text)) return text;
@@ -205,12 +236,6 @@ export function plainWhen(text: string, now: Date = new Date()): string {
     ...RULES,
     ...(oneDay || NAMED_DATE_RE.test(text) ? [] : LOOSE_DATE_RULES),
   ];
-  for (const [rule, to] of rules) {
-    const m = rule.exec(out);
-    if (!m) continue;
-    const by = to(now, m);
-    if (!by) continue;
-    out = `${out.slice(0, m.index)}${by}${out.slice(m.index + m[0].length)}`;
-  }
+  for (const rule of rules) out = applyRule(rule, out, now);
   return out;
 }

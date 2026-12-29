@@ -214,6 +214,12 @@ export function ChatScreen({
   const [showPromptIdeas, setShowPromptIdeas] = useState(false);
   /** Se entró por algo (compartir, el widget, SOS): eso va primero, sin las ideas encima. */
   const cameWithRef = useRef(startOnEmergency);
+  /**
+   * Ya hay conversación elegida (nueva u otra del cajón). La última se reabre al
+   * montar leyendo la base, y llegaba después: el «Chat nuevo» del icono o el
+   * texto de otra app acababan en la charla de antes.
+   */
+  const chatChosen = useRef(false);
   // 0.1.14: guía de usuario y onboarding de primera vez.
   const [showGuide, setShowGuide] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -628,9 +634,9 @@ export function ChatScreen({
       let restoredMessages = 0;
       try {
         const ss = await listSessions();
-        if (ss.length > 0) {
-          const latest = ss[0];
-          const page = await getMessagesPage(latest.id);
+        const latest = ss[0];
+        const page = latest && !chatChosen.current ? await getMessagesPage(latest.id) : null;
+        if (page && !chatChosen.current) {
           restoredMessages = page.messages.length;
           chatScroll.opened();
           setMessages(page.messages.map(recordToMessage));
@@ -1171,6 +1177,7 @@ export function ChatScreen({
   }, []);
 
   const resetToNewChat = useCallback(async () => {
+    chatChosen.current = true;
     await stopAndAwaitGeneration();
     background.drop();
     if (messagesRef.current.length > 0) setListKey((n) => n + 1);
@@ -1291,6 +1298,7 @@ export function ChatScreen({
   }, [t]);
 
   const selectSession = useCallback(async (id: string) => {
+    chatChosen.current = true;
     await stopAndAwaitGeneration();
     background.drop();
     const page = await getMessagesPage(id);
@@ -1760,7 +1768,8 @@ export function ChatScreen({
   const withTabs = (node: React.ReactNode) => (
     <View style={styles.flex}>
       <View style={styles.flex}>{node}</View>
-      <BottomTabBar active={effectiveTab} onSelect={openTab} />
+      {/* La conversación ya deja libre el alto del teclado: con la barra debajo, la caja flotaba un hueco por encima. */}
+      {(keyboardHeight === 0 || effectiveTab !== "nido") && <BottomTabBar active={effectiveTab} onSelect={openTab} />}
     </View>
   );
 

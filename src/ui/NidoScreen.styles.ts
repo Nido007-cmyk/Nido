@@ -68,7 +68,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: calmSpacing.tight,
     backgroundColor: colors.bg.terminal,
   },
-  linkStatus: { ...typography.ui.caption, color: colors.text.secondary },
+  linkStatus: { ...typography.ui.caption, color: colors.text.secondary, flexShrink: 1 },
   noticeRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -377,6 +377,8 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
   },
+  // Ocupa lo que deja el botón: sin esto medía lo que su texto y dejaba media fila vacía.
+  composerInput: { flex: 1, maxHeight: 140 },
   sendBtn: {
     backgroundColor: k.buttonPrimaryBg,
     borderRadius: calmRadii.pill,
