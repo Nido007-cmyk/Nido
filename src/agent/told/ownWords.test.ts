@@ -10,8 +10,6 @@ import { inOwnWords, OWN_WORDS_NOTE } from "./ownWords";
 describe("lo que hace falta ya está en su mensaje", () => {
   it.each([
     ["Dejé a mis hijos con mi suegra. ¿Dónde están mis hijos?", "es"],
-    ["Escribe un mensaje de cumpleaños para mi papá, que cumple 70.", "es"],
-    ["Corrige esta frase: «Haiga lo que haiga, nosotros vinistes temprano».", "es"],
     ["Tenía una docena de huevos y usé cinco. ¿Cuántos quedan?", "es"],
     ["My aunt gave me her car. Whose car is it now?", "en"],
     ["Minha tia me deu o carro dela. De quem é o carro agora?", "pt"],
@@ -28,6 +26,8 @@ describe("lo que hace falta ya está en su mensaje", () => {
     "Compré un pollo ayer. ¿Debo tirarlo?",
     "Pon una alarma a las 7",
     "Resume la historia de Cuba",
+    "Escribe un mensaje de cumpleaños para mi papá, que cumple 70.",
+    "Corrige esta frase: «Haiga lo que haiga, nosotros vinistes temprano».",
     "My dog ate chocolate. What should I do?",
   ])("no: %s", (q) => expect(inOwnWords(q, "es")).toBeNull());
 

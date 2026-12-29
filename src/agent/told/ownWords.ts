@@ -10,11 +10,12 @@
  * «Dejé a mis hijos con mi suegra. ¿Dónde están?» recibía «no tengo acceso a
  * esa información». Lo pedían las instrucciones: sin fuentes, di que no lo
  * sabes. Eso protege de inventar un dato, y aquí el dato lo acaba de dar la
- * persona. Lo mismo al escribirle un mensaje o corregirle una frase.
+ * persona.
  *
- * Para esos turnos hay una nota breve en su lugar. Un consejo («¿qué hago?»,
- * «¿qué le doy?») o un dato del mundo no son de aquí, y siguen con las de
- * siempre; quien llama deja fuera lo de salud.
+ * Para esos turnos hay una nota breve en su lugar. Los mensajes por escribir y
+ * las frases por corregir salen mejor con las de siempre. Tampoco son de aquí un
+ * consejo («¿qué hago?», «¿qué le doy?») ni un dato del mundo; quien llama deja
+ * fuera lo de salud.
  */
 import { ASKS_WRITING } from "../../rag/personExamples";
 import { turnLanguage } from "../../rag/pure";
@@ -28,15 +29,6 @@ const ADVICE: Record<Lang, RegExp> = {
   en: /(?<!\p{L})(?:what (?:should|can|do) i (?:do|take|give|say)|how (?:do|can|should) i|should i|is (?:it|this|that) (?:normal|safe|legal|bad|good|ok|dangerous)|recommend)(?!\p{L})/iu,
   pt: /(?<!\p{L})(?:o que (?:eu )?(?:faço|posso|devo|tomo|dou)|como (?:eu )?(?:posso|faço|devo)|devo|deveria|é (?:normal|perigoso|legal|ruim|bom|grave)|recomenda)(?!\p{L})/iu,
 };
-/** Trabajo sobre una frase o una palabra: corregir, cambiar, completar, explicar. */
-const ON_WORDS: Record<Lang, RegExp> = {
-  es: /^¿?(?:por favor,?\s+)?(?:me\s+)?(?:puedes\s+)?(?:corr[ií]ge(?:me|lo|la)?|corregir|pon(?:er|me|le)?|p[aá]sa(?:me|lo|la|r)?|c[aá]mbia(?:me|lo|la|r)?|completa(?:r)?|conjuga|qu[ií]ta(?:le|r|rle)?|reescribe|resume|res[uú]meme|expl[ií]ca(?:me)?\s+con\s+palabras|d[ií](?:lo|me|melo)?\s+(?:con|en|de|lo)|escribe\s+una\s+(?:frase|oración|oracion)|(?:qué|que)\s+(?:significa|quiere\s+decir)\s+[«"“]|cu[aá]l\s+es\s+el\s+(?:contrario|sin[oó]nimo|ant[oó]nimo|plural|femenino|masculino|pasado|futuro|gerundio|participio)|c[oó]mo\s+se\s+(?:dice|escribe|conjuga)|(?:se\s+dice|est[aá]\s+bien\s+dicho|es\s+correcto)\s+[«"“])/iu,
-  en: /^(?:please\s+)?(?:can you\s+)?(?:fix|correct|rewrite|rephrase|change|complete|conjugate|summari[sz]e|sum up|put|say it|write a sentence|what does\s+[«"“]|what is the (?:opposite|plural|past|synonym))/iu,
-  pt: /^(?:por favor,?\s+)?(?:me\s+)?(?:pode\s+)?(?:corri[jg][aei]|reescreva|reescreve|mude|muda|passe|passa|complete|completa|conjugue|resuma|resume|escreva uma frase|o que (?:significa|quer dizer)\s+[«"“]|qual é o (?:contrário|plural|sinônimo|passado))/iu,
-};
-
-/** «Pon», «cambia», «resume» son de aquí si llevan la frase delante. */
-const HAS_TEXT = /[«"“:]|(?<!\p{L})(?:frase|oraci[oó]n|palabras?|verbos?|sentence|words?|phrase|palavras?|ora[cç][aã]o|esto|este texto|this|isto)(?!\p{L})/iu;
 /** «¿Cómo la salvo?», «¿cuánto tarda?»: no lo dice lo contado. */
 const HOW = /^¿?(?:c[oó]mo\s+(?!se\s+llama)|how\s+(?!many|much|old|long)|como\s+(?!se\s+chama))/iu;
 const HOW_MUCH = /^¿?(?:cu[aá]nt|how\s+(?:many|much|old|long)|quant)/iu;
@@ -47,7 +39,7 @@ export function inOwnWords(query: string, uiLang?: Lang): Lang | null {
   if (q.length < 8 || q.length > 700) return null;
   const lang = turnLanguage(q) ?? uiLang;
   if (!lang) return null;
-  if (ASKS_WRITING.test(q) || (ON_WORDS[lang].test(q) && HAS_TEXT.test(q))) return lang;
+  if (ASKS_WRITING.test(q)) return null;
   const s = splitTold(q);
   if (!s || !/\?\s*$/u.test(s.ask) || ADVICE[lang].test(s.ask)) return null;
   // «Mi madre me enseñó a coser. ¿Cómo aprendí?»: solo si es algo que ya pasó.
@@ -57,9 +49,8 @@ export function inOwnWords(query: string, uiLang?: Lang): Lang | null {
 
 /**
  * Va al final, donde iba el estilo, y quita la orden de «no encontré fuentes,
- * di que no lo sabes». Medido el 2026-12-29 con Qwen2.5 1.5B, que es el de
- * serie: 62 % así, 57 % con las de siempre y 46 % con unas instrucciones
- * cortas en español, que era la primera idea (scripts/idiomas/README.md).
+ * di que no lo sabes». Es el texto que se midió, entero, el 2026-12-29
+ * (scripts/idiomas/README.md).
  */
 export const OWN_WORDS_NOTE =
   "Everything you need is in this message. Answer directly in 1 or 2 sentences and keep the names, amounts and dates. If you are asked for a message, write only the message.";
