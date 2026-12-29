@@ -1,4 +1,4 @@
-# ideas4-mira
+# e2-prep-bajas
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,10 +165,65 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print(sh('wm','size'),sh('wm','density'))
-for x in dump(): print(x['cls'],x['t'][:40],x['b'],x['c'],x['sc'])
-for y in ((1000,300),(900,250),(1000,300)):
-    sh('input','swipe','360',str(y[0]),'360',str(y[1]),'500'); time.sleep(1.5); print('---'); print([(x['t'][:30],x['b']) for x in dump() if x['t'] and x['c']])
+TAM=[int(v) for v in re.findall(r'(\d+)x(\d+)',sh('wm','size'))[-1]]; print('pantalla',TAM)
+def desliza(y1,y2,x=None,ms=350,e=1.2):
+    # En pantallas bajas la barra de abajo no arrastra: se empieza por encima de ella.
+    k=TAM[1]/1920; a,b=int(y1*k),int(y2*k)
+    if a>TAM[1]*.72: d=a-int(TAM[1]*.72); a-=d; b=max(int(TAM[1]*.14),b-d)
+    sh('input','swipe',str(TAM[0]//2),str(a),str(TAM[0]//2),str(b),str(ms)); time.sleep(e)
+W=dict(lang='Español',go='Continuar',dl='Empezar descarga',done='Empezar a chatear',nxt='Siguiente',start='Empezar')
+def todo(ancho=150,hasta=1900): return textos(desde=0,hasta=hasta,ancho=ancho)
+subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
+sh('settings','put','system','time_12_24','12'); sh('settings','put','global','heads_up_notifications_enabled','0')
+for q in('POST_NOTIFICATIONS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','RECORD_AUDIO','BLUETOOTH_CONNECT','BLUETOOTH_SCAN','BLUETOOTH_ADVERTISE','NEARBY_WIFI_DEVICES'): sh('pm','grant','team.nido.app','android.permission.'+q)
+sh('am','start','-n','team.nido.app/.MainActivity'); time.sleep(14)
+for q in('Allow','Permitir','Open NIDO','Abrir NIDO','Continue without gate','Continuar sin puerta'): toca(q,calla=True)
+time.sleep(2); foto('p0'); print(todo(80))
+for _ in range(6):
+    if toca(W['lang'],True,calla=True,espera=2.5): break
+    desliza(1500,600)
+arriba(3); desliza(1500,600)
+for _ in range(4):
+    if toca(W['go'],calla=True,espera=2.5): break
+    desliza(1500,600)
+foto('p1'); print(todo(80)); desliza(1500,600); assert busca(W['dl'],True) or busca('descarga',True) or busca(W['done']), 'no se pasó de la primera pantalla'; t0=time.time()
+B=[x for x in dump() if x['c'] and re.search('(?i)descarga|download',x['t'])]; print([x['t'] for x in B]); 
+if B: pulsa(*centro(B[-1]['b']),e=5)
+while time.time()-t0<1000:
+    d=dump()
+    if any(re.match('(?i)(empezar a chatear|start chatting|empezar a usar)',x['t']) for x in d): break
+    time.sleep(5)
+print('listo a los',round(time.time()-t0),'s'); foto('p2'); print(todo(80))
+for q in (W['done'],W['nxt'],W['nxt'],W['nxt'],W['start']): toca(q,calla=True,espera=3)
+foto('p3'); print(todo(80))
+for _ in range(3): atras(.8)
+vuelve(); time.sleep(2)
+for q in("No mostrar más",'Cerrar','Ahora no','Entendido'): toca(q,calla=True,espera=1)
+toca('Ajustes',espera=3)
+if escribe('capturas'): sh('input','keyevent','111'); time.sleep(1.5)
+for _ in range(9):
+    F=[x for x in dump() if 'capturas de pantalla' in x['t'].lower() and x['b'][3]<1450]
+    if F: break
+    sh('input','swipe','360','1100','360','600','400'); time.sleep(1.2)
+print([(x['t'][:60],x['c'],x['ck'],x['b']) for x in F])
+S=[x for x in F if x['c']] or F
+if S and not S[0]['ck']:
+    pulsa(*centro(S[0]['b']),e=2); print([x['t'][:80] for x in dump() if x['c'] and x['t']][-6:]); si()
+print([(x['t'][:60],x['ck']) for x in dump() if 'capturas' in x['t'].lower()]); foto('cap'); toca('Chat',espera=2)
+R=lambda c,t=1200: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+H='https://huggingface.co'; K=H+'/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/'
+F={'hy-mt3-1.8b-q4km.gguf':(1348432160,H+'/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf'),
+'whisper-small-q5_1.bin':(190085487,H+'/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin'),
+'kokoro-v1.0-fp16.onnx':(177464787,'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.fp16.onnx'),
+**{f'kokoro-voice-{v}.bin':(522240,K+v+'.bin') for v in('ef_dora','af_heart','pf_dora')}}
+D='/data/data/team.nido.app/files/models'
+R('adb root; sleep 2; adb wait-for-device'); own=sh('stat','-c','%u:%g','/data/data/team.nido.app/files').strip(); sh('mkdir','-p',D)
+for n,(size,u) in F.items():
+    f='/tmp/m_'+n
+    if not (os.path.exists(f) and os.path.getsize(f)==size): print(R(f'curl -fsSL --retry 5 -o {f} "{u}"')[-200:])
+    print(n,os.path.getsize(f)==size,R(f'adb push {f} {D}/{n}')[-90:]); R(f'rm -f {f}') if size>1e9 else None
+sh('chown','-R',own,D); sh('restorecon','-R',D); print(sh('ls','-la',D)); print(sh('df','-h','/data'))
+sh('am','force-stop','team.nido.app'); time.sleep(1); vuelve(); time.sleep(8); foto('b1'); print(textos(desde=0,ancho=80))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('ideas4-mira')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-prep-bajas')" 2>&1 | tail -3
