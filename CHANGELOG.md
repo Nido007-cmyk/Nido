@@ -76,6 +76,10 @@ All notable changes to NIDO are recorded here. Versions follow
 - **38 phrases ready to tap for what can't wait**: asking for help,
   telling a doctor, asking someone hurt, talking to an officer. They are
   already written in the three languages and need no model.
+- **Messages between two NIDOs can be translated too.** A message that
+  arrives in another language has a "Translate" button. The phone does it,
+  a long message is translated whole, and the translation is not saved, so
+  a disappearing message leaves no copy.
 - **Phones with little memory take turns**: if the dictation doesn't fit
   beside the chat model, the chat model steps out while NIDO listens.
 - Nothing said is saved. Closing the translator deletes it.

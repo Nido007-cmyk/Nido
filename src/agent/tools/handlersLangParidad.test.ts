@@ -159,7 +159,7 @@ describe("calculate y convert_units", () => {
   caso("convert_units sin unidades", (h) => h.convert_units({ value: 5 }), {
     es: "Error: indica la unidad de origen y la de destino.",
     en: "Error: give the source unit and the target unit.",
-    pt: "Erro: indica a unidade de origem e a de destino.",
+    pt: "Erro: indique a unidade de origem e a de destino.",
   });
 });
 
@@ -369,7 +369,7 @@ describe("use_skill y analyze_table", () => {
   caso("use_skill sin nombre", (h) => h.use_skill({}), {
     es: "Indica el nombre de la skill. Disponibles:",
     en: "Give the skill name. Available:",
-    pt: "Indica o nome da skill. Disponíveis:",
+    pt: "Indique o nome da skill. Disponíveis:",
   }, "starts");
   caso("use_skill desconocida", (h) => h.use_skill({ name: "no-existe-xyz" }), {
     es: "No conozco la skill «no-existe-xyz». Disponibles:",
@@ -392,7 +392,7 @@ describe("mensajería NIDO", () => {
   caso("nido_send_message sin contacto", (h) => h.nido_send_message({}), {
     es: "Error: indica el nombre del contacto NIDO.",
     en: "Error: give the NIDO contact name.",
-    pt: "Erro: indica o nome do contato NIDO.",
+    pt: "Erro: indique o nome do contato NIDO.",
   });
   caso("nido_send_message sin texto", (h) => h.nido_send_message({ to: "Luz" }), {
     es: "Error: el mensaje está vacío.",
@@ -447,7 +447,7 @@ describe("mensajería NIDO", () => {
   caso("nido_my_code", (h) => h.nido_my_code({}), {
     es: "Tu código de emparejamiento NIDO (muéstralo como QR para que el otro teléfono lo escanee):\nCODIGO-TEST\nHuella para verificar en persona: FP:01",
     en: "Your NIDO pairing code (show it as a QR so the other phone can scan it):\nCODIGO-TEST\nFingerprint to verify in person: FP:01",
-    pt: "Seu código de emparelhamento NIDO (mostre-o como QR para que o outro telefone o escaneie):\nCODIGO-TEST\nImpressão digital para verificar em pessoa: FP:01",
+    pt: "Seu código de emparelhamento NIDO (mostre-o como QR para que o outro telefone o escaneie):\nCODIGO-TEST\nImpressão digital para verificar pessoalmente: FP:01",
   });
   caso("nido_pair sin código", (h) => h.nido_pair({}), {
     es: "Error: falta el código del otro NIDO.",
@@ -463,7 +463,7 @@ describe("mensajería NIDO", () => {
     "nido_pair con reemplazo nombra la identidad retirada",
     (h) => h.nido_pair({ code: "X", disambiguation: "replace" }),
     {
-      es: "La identidad anterior quedó retirada en todas partes: murieron sus rutas, sesiones y mensajes pendientes; los mensajes antiguos siguen legibles.",
+      es: "La identidad anterior quedó retirada en todas partes: se perdieron sus rutas, sesiones y mensajes pendientes; los mensajes antiguos siguen legibles.",
       en: "The previous identity was retired everywhere: its routes, sessions and pending messages are gone; old messages stay readable.",
       pt: "A identidade anterior foi retirada de todos os lugares: suas rotas, sessões e mensagens pendentes deixaram de existir; as mensagens antigas continuam legíveis.",
     },

@@ -12,7 +12,7 @@ import { dropTranslator, installedTranslator, isTranslatorFile, loadTranslator, 
 
 const fake = (id: string, sizeBytes: number, over: Partial<CatalogModel> = {}): CatalogModel => ({ id, kind: "translator", label: id, filename: `models/${id}.gguf`, sizeBytes, sha256: "0", sourceUrl: "", license: "Apache-2.0", description: "", required: false, ...over });
 const [big, small] = [fake("grande", 2), fake("chico", 1)];
-const catalog = [small, ...MODEL_CATALOG, big, fake("retirado", 9, { hidden: true })];
+const catalog = [small, ...MODEL_CATALOG.filter((m) => m.kind !== "translator"), big, fake("retirado", 9, { hidden: true })];
 
 const engine = (filename: string | null, load = vi.fn(async () => {})) => ({ isLoaded: filename !== null, getModelInfo: () => (filename === null ? null : { filename }), load, unload: vi.fn(async () => {}) }) satisfies SwapEngine;
 
@@ -47,7 +47,7 @@ describe("translatorModel", () => {
     const [only, ...rest] = dedicatedMessages("¿Cuánto le debo?", "en");
     expect(rest).toEqual([]);
     expect(only!.role).toBe("user");
-    expect(only!.content).toMatch(/into English\./);
+    expect(only!.content).toMatch(/into English:\n/);
     expect(only!.content.endsWith("\n¿Cuánto le debo?")).toBe(true);
   });
 });

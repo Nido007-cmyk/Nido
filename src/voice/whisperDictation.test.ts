@@ -28,7 +28,7 @@ import {
   cleanWhisperText,
   dictationWavPath,
   transcribeWithWhisper,
-  coolWhisper,
+  closestLang, coolWhisper,
   warmWhisper,
   warmWhisperId,
   WHISPER_ECHO_MAX_PEAK,
@@ -260,6 +260,31 @@ describe("0.1.125 — transcribeWithWhisper", () => {
       const said: string[] = [];
       await expect(transcribeWithWhisper("file:///cache/a.wav", base, { uiLanguage: "es", among: ["es", "en"], onLanguage: (l) => said.push(l), runtime: w.rt })).resolves.toBe("en es");
       expect(said).toEqual(["es"]);
+    });
+    it("entre inglés y español, lo que le suena a gallego es español aunque NIDO esté en inglés", async () => {
+      const w = ears("gl");
+      const said: string[] = [];
+      await expect(transcribeWithWhisper("file:///cache/a.wav", base, { uiLanguage: "en", among: ["en", "es"], onLanguage: (l) => said.push(l), runtime: w.rt })).resolves.toBe("en es");
+      expect(said).toEqual(["es"]);
+      expect([closestLang("de", ["en", "pt"]), closestLang("gl", ["es", "pt"]), closestLang("", ["en", "es"])]).toEqual(["en", null, null]);
+    });
+    it("Parakeet no pide lengua ni guía, y la lengua se sabe por lo que escribió", async () => {
+      const parakeet = { ...base, id: "parakeet-v3-q4", filename: "models/parakeet.bin" };
+      const asked: Record<string, unknown>[] = [];
+      const said: string[] = [];
+      let text = "Where does it hurt?";
+      const rt: WhisperRuntime = {
+        initWhisper: async () => {
+          throw new Error("no es Whisper");
+        },
+        initParakeet: async () => ({ transcribe: (_p, o) => (asked.push(o), { stop: async () => {}, promise: Promise.resolve({ result: text }) }), release: async () => {} }),
+      };
+      const hear = () => transcribeWithWhisper("file:///cache/a.wav", parakeet, { uiLanguage: "es", among: ["es", "en"], onLanguage: (l) => said.push(l), runtime: rt });
+      await expect(hear()).resolves.toBe("Where does it hurt?");
+      text = "No.";
+      await expect(hear()).resolves.toBe("No.");
+      expect(said).toEqual(["en"]);
+      expect(asked[0]).toEqual({ maxThreads: 4 });
     });
     it("uno que falla no se guarda para la frase siguiente", async () => {
       const r = runtime(new Error("boom"));

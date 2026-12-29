@@ -114,6 +114,9 @@ jest.mock("../models/settings", () => ({
   setP2pTermsAccepted: (v?: boolean) => mockSetTermsAccepted(v),
 }));
 
+// «Traducir» lleva el motor del modelo; tiene su propia prueba.
+jest.mock("./nido/TranslateMessage", () => ({ usualLang: () => null, TranslateMessage: () => null }));
+
 jest.mock("../p2p/messenger", () => ({ DEDUP_RETENTION_DAYS: 90 }));
 
 jest.mock("../p2p/reconnectManager", () => ({
