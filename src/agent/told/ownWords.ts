@@ -12,7 +12,7 @@
  * sabes. Eso protege de inventar un dato, y aquí el dato lo acaba de dar la
  * persona. Lo mismo al escribirle un mensaje o corregirle una frase.
  *
- * Para esos turnos hay unas instrucciones cortas. Un consejo («¿qué hago?»,
+ * Para esos turnos hay una nota breve en su lugar. Un consejo («¿qué hago?»,
  * «¿qué le doy?») o un dato del mundo no son de aquí, y siguen con las de
  * siempre; quien llama deja fuera lo de salud.
  */
@@ -55,9 +55,11 @@ export function inOwnWords(query: string, uiLang?: Lang): Lang | null {
   return HOW_MUCH.test(s.ask) && !A_NUMBER.test(s.told) ? null : lang;
 }
 
-const SHORT: Record<Lang, string> = {
-  es: "Eres NIDO, un asistente privado en el teléfono de la persona. Te cuenta algo, te hace una pregunta sobre lo que cuenta o te pide un texto. Todo lo que necesitas está en su mensaje. Contesta directo, en español, en una o dos frases, y conserva los nombres, las cantidades y las fechas. Háblale de tú. Si te pide un mensaje, escribe solo el mensaje, en su nombre.",
-  en: "You are NIDO, a private assistant on this person's phone. They tell you something, ask about what they told you, or ask you for a text. Everything you need is in their message. Answer directly, in English, in one or two sentences, and keep the names, amounts and dates. If they ask for a message, write only the message, in their name.",
-  pt: "Você é o NIDO, um assistente privado no telefone da pessoa. Ela conta algo, pergunta sobre o que contou ou pede um texto. Tudo o que você precisa está na mensagem dela. Responda direto, em português, em uma ou duas frases, e mantenha os nomes, as quantias e as datas. Se ela pedir uma mensagem, escreva só a mensagem, em nome dela.",
-};
-export const shortInstructions = (lang: Lang): string => SHORT[lang];
+/**
+ * Va al final, donde iba el estilo, y quita la orden de «no encontré fuentes,
+ * di que no lo sabes». Medido el 2026-12-29 con Qwen2.5 1.5B, que es el de
+ * serie: 62 % así, 57 % con las de siempre y 46 % con unas instrucciones
+ * cortas en español, que era la primera idea (scripts/idiomas/README.md).
+ */
+export const OWN_WORDS_NOTE =
+  "Everything you need is in this message. Answer directly in 1 or 2 sentences and keep the names, amounts and dates. If you are asked for a message, write only the message.";

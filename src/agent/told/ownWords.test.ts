@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { assembleChatMessages, turnLanguage } from "../../rag/pure";
-import { inOwnWords, shortInstructions } from "./ownWords";
+import { inOwnWords, OWN_WORDS_NOTE } from "./ownWords";
 
 describe("lo que hace falta ya está en su mensaje", () => {
   it.each([
@@ -32,8 +32,9 @@ describe("lo que hace falta ya está en su mensaje", () => {
   ])("no: %s", (q) => expect(inOwnWords(q, "es")).toBeNull());
 
   it("quita las reglas de las fuentes y deja la orden de idioma", () => {
-    const m = assembleChatMessages("Mi tía me dio su carro. ¿De quién es?", [], shortInstructions("es"), {}, undefined, false, undefined, undefined, true);
-    expect(m[0]!.content).not.toMatch(/sources|real-world devices/i);
+    const m = assembleChatMessages("Mi tía me dio su carro. ¿De quién es?", [], "Eres NIDO.", {}, OWN_WORDS_NOTE, false);
+    expect(m[0]!.content).not.toMatch(/sources were found/i);
+    expect(m[m.length - 1]!.content).toContain(OWN_WORDS_NOTE);
     expect(m[m.length - 1]!.content).toContain("Answer in Spanish");
   });
 });
