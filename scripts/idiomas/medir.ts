@@ -13,7 +13,8 @@
  *            (MODELO=id del catálogo)
  *   modelo   el modelo solo, sin ayudas
  *   antes    la app sin lo de src/agent/told: los ejemplos y las conjugaciones
- *   sin-nota la app sin la nota de ownWords.ts; app-sin-ej, sin los dos ejemplos
+ *   sin-nota, con-nota   la app sin la nota de ownWords.ts, o con ella en cualquier modelo
+ *   app-sin-ej  sin los dos ejemplos
  *   sin-pista, al-lado   lo mismo que «app» con la frase como se escribió, o con lo
  *            contado al lado; solo las frases en que cambia algo
  * JUEGO=casos (chatCases.ts, con las que se trabaja), examen o examen2
@@ -21,7 +22,7 @@
  * scripts/idiomas/README.md guarda lo medido y lo que se probó y no sirvió.
  */
 import { fixPersons, forModel } from "../../src/agent/told";
-import { inOwnWords, OWN_WORDS_NOTE } from "../../src/agent/told/ownWords";
+import { inOwnWords, OWN_WORDS_NOTE, takesOwnWordsNote } from "../../src/agent/told/ownWords";
 import { fixPaySlip } from "../../src/lang/relay";
 import { instantAnswer } from "../../src/agent/instant";
 import { extractContactAction } from "../../src/agent/loop/contactRouter";
@@ -40,7 +41,7 @@ const MODEL_ID = process.env.MODELO;
 function prompt(c: ChatCase, name: string): Msg[] {
   const asked = name === "modelo" || name === "antes" || name === "sin-pista" ? c.ask : forModel(c.ask, name === "al-lado" ? "beside" : "in-place");
   const turns = name === "modelo" || /sin-ej/.test(name) ? [] : personExamples(c.ask, MODEL_ID);
-  const own = !["modelo", "antes", "sin-nota"].includes(name) && inOwnWords(c.ask, c.lang) !== null;
+  const own = (name === "con-nota" || (takesOwnWordsNote(MODEL_ID) && !["modelo", "antes", "sin-nota"].includes(name))) && inOwnWords(c.ask, c.lang) !== null;
   return assembleChatMessages(asked, [], p.systemPrompt, { turns }, own ? OWN_WORDS_NOTE : p.styleReminder, !own);
 }
 
@@ -79,7 +80,7 @@ async function main(): Promise<void> {
   if (!url) throw new Error("falta la dirección del llama-server");
   const seeds = Number(seedsArg);
   for (const name of names.split(",")) {
-    if (!["app", "app-sin-ej", "sin-nota", "modelo", "sin-pista", "al-lado", "antes"].includes(name)) throw new Error(`variante desconocida: ${name}`);
+    if (!["app", "app-sin-ej", "sin-nota", "con-nota", "modelo", "sin-pista", "al-lado", "antes"].includes(name)) throw new Error(`variante desconocida: ${name}`);
     const tally = new Map<string, [number, number]>();
     const add = (k: string, ok: boolean): void => {
       const t = tally.get(k) ?? [0, 0];

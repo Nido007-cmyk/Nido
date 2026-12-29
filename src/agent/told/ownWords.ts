@@ -48,6 +48,14 @@ export function inOwnWords(query: string, uiLang?: Lang): Lang | null {
 }
 
 /**
+ * Los modelos a los que la nota les sirvió. A Gemma 4 E2B le quitó aciertos en
+ * español (de 88 a 79 y 83 de cada 100), así que los demás siguen como estaban
+ * hasta medirlos.
+ */
+const HELPED = /^qwen2\.5-(?:0\.5|1\.5)b-/i;
+export const takesOwnWordsNote = (modelId: string | undefined): boolean => modelId !== undefined && HELPED.test(modelId);
+
+/**
  * Va al final, donde iba el estilo, y quita la orden de «no encontré fuentes,
  * di que no lo sabes». Es el texto que se midió, entero, el 2026-12-29
  * (scripts/idiomas/README.md).

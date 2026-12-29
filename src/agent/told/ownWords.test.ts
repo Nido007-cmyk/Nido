@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { assembleChatMessages, turnLanguage } from "../../rag/pure";
-import { inOwnWords, OWN_WORDS_NOTE } from "./ownWords";
+import { MODEL_CATALOG } from "../../models/manifest";
+import { inOwnWords, OWN_WORDS_NOTE, takesOwnWordsNote } from "./ownWords";
 
 describe("lo que hace falta ya está en su mensaje", () => {
   it.each([
@@ -30,6 +31,14 @@ describe("lo que hace falta ya está en su mensaje", () => {
     "Corrige esta frase: «Haiga lo que haiga, nosotros vinistes temprano».",
     "My dog ate chocolate. What should I do?",
   ])("no: %s", (q) => expect(inOwnWords(q, "es")).toBeNull());
+
+  it("solo va con los modelos a los que les sirvió", () => {
+    const takes = MODEL_CATALOG.filter((m) => takesOwnWordsNote(m.id)).map((m) => m.id);
+    expect(takes.length).toBeGreaterThan(0);
+    expect(takes.every((id) => id.startsWith("qwen2.5-"))).toBe(true);
+    expect(takesOwnWordsNote("gemma-4-e2b-it-q4_0")).toBe(false);
+    expect(takesOwnWordsNote(undefined)).toBe(false);
+  });
 
   it("quita las reglas de las fuentes y deja la orden de idioma", () => {
     const m = assembleChatMessages("Mi tía me dio su carro. ¿De quién es?", [], "Eres NIDO.", {}, OWN_WORDS_NOTE, false);

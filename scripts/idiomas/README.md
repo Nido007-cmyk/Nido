@@ -57,6 +57,8 @@ Qué lo subió:
 - Quitar «no encontré fuentes, di que no lo sabes» cuando la persona cuenta algo
   y pregunta por ello, y una nota breve en su lugar (`ownWords.ts`). En los
   mensajes por escribir la nota empeoraba el inglés y el portugués, y no va.
+  Solo con los Qwen2.5: a Gemma 4 le bajaba el español de 88 a 79 en el
+  segundo examen, y sin ella son sus cifras de arriba.
 
 Lo que se probó y no sirvió: unas instrucciones cortas, enteras en español. Con
 el 1.5B bajaban de 57 a 46 % en las frases que contesta el modelo.

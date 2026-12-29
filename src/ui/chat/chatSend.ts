@@ -24,7 +24,7 @@ import { llamaEngine } from "../../inference/LlamaEngine";
 import { retrieve, assemblePrompt, RetrievedChunk, ConversationTurn } from "../../rag/retrieve";
 import { fixPaySlip } from "../../lang/relay";
 import { fixPersons, forModel } from "../../agent/told";
-import { inOwnWords, OWN_WORDS_NOTE } from "../../agent/told/ownWords";
+import { inOwnWords, OWN_WORDS_NOTE, takesOwnWordsNote } from "../../agent/told/ownWords";
 import { personExamples } from "../../rag/personExamples";
 import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, turnLanguage, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
 import { classifyTask, isRetrievalIrrelevant, isCreativeRequest } from "../../routing/classify";
@@ -1422,7 +1422,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // Si la respuesta ya está en su mensaje, sobra «no encontré fuentes, di
           // que no lo sabes»: hacía contestar «no tengo acceso a tus datos»
           // (ownWords.ts). El estilo que la persona eligió se respeta.
-          const own = c.length === 0 && absent === true && !turnIsHealth && !careContext && inOwnWords(query, uiLang) !== null;
+          const own = takesOwnWordsNote(loadedEntry?.id) && c.length === 0 && absent === true && !turnIsHealth && !careContext && inOwnWords(query, uiLang) !== null;
           const style = own && activePersonalityId === DEFAULT_PERSONALITY_ID ? OWN_WORDS_NOTE : styleReminder;
           const directMessages = useChatTemplate
             ? assembleChatMessages(asked, c, systemPrompt, withExamples, style, own ? false : absent, budget, onFitted)
