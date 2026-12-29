@@ -93,7 +93,8 @@ function ageAt(birth: Date, now: Date): { years: number; next: Date } {
   return { years, next };
 }
 
-function ageAnswer(raw: string, ctx: InstantCtx, l: Lang): string | null {
+/** LE-2 (auditoría 2026-12-29): `mine`, la edad es la de quien pregunta: «si ya cumpliste», no «si ya cumplió». */
+function ageAnswer(raw: string, ctx: InstantCtx, l: Lang, mine = false): string | null {
   const now = ctx.now;
   const t = raw.trim().replace(/[.,;:]+$/, "");
   const y = /^(?:el (?:ano )?|o ano |ano )?(\d{4})$/.exec(t);
@@ -102,6 +103,13 @@ function ageAnswer(raw: string, ctx: InstantCtx, l: Lang): string | null {
     const n = now.getFullYear() - by;
     if (n < 0 || n > 125) return null;
     if (n === 0) return tr(l, "Menos de un año.", "Less than a year old.", "Menos de um ano.");
+    if (mine)
+      return tr(
+        l,
+        `Tienes ${n - 1} o ${n} años: ${n} si ya cumpliste este año, ${n - 1} si todavía no.`,
+        `You're ${n - 1} or ${n} years old: ${n} if you've already had your birthday this year, ${n - 1} if not.`,
+        `Você tem ${n - 1} ou ${n} anos: ${n} se já fez aniversário este ano, ${n - 1} se ainda não.`,
+      );
     return tr(
       l,
       `Con el año ${by} son ${n - 1} o ${n} años: ${n} si ya cumplió este año, ${n - 1} si todavía no.`,
@@ -116,8 +124,15 @@ function ageAnswer(raw: string, ctx: InstantCtx, l: Lang): string | null {
   const a = ageAt(r.date, now);
   const today = daysBetween(now, a.next) === 0;
   if (today)
-    return tr(l, `${nYears(a.years, l)}, y los cumple hoy. ¡Felicidades!`, `${nYears(a.years, l)} old, and the birthday is today. Happy birthday!`, `${nYears(a.years, l)}, e faz aniversário hoje. Parabéns!`);
+    return tr(l, `${nYears(a.years, l)}, ${mine ? "y los cumples hoy" : "y los cumple hoy"}. ¡Felicidades!`, `${nYears(a.years, l)} old, and ${mine ? "your" : "the"} birthday is today. Happy birthday!`, `${nYears(a.years, l)}, e faz aniversário hoje. Parabéns!`);
   const left = daysBetween(now, a.next);
+  if (mine)
+    return tr(
+      l,
+      `Tienes ${nYears(a.years, l)}. El ${shortDate(a.next, l)} cumples ${a.years + 1} (faltan ${nDays(left, l)}).`,
+      `You're ${nYears(a.years, l)} old. You turn ${a.years + 1} on ${shortDate(a.next, l)} (${nDays(left, l)} from now).`,
+      `Você tem ${nYears(a.years, l)}. Em ${shortDate(a.next, l)} faz ${a.years + 1} (faltam ${nDays(left, l)}).`,
+    );
   return tr(
     l,
     `${nYears(a.years, l)}. El ${shortDate(a.next, l)} serán ${a.years + 1} (faltan ${nDays(left, l)}).`,
@@ -474,7 +489,7 @@ export const DATE_RULES: InstantRule[] = [
       en: [/^(?:if )?i was born (?:in |on )(.+?),? how old am i(?: now| today)?$/, /^how old am i if i was born (?:in |on )(.+)$/, /^how old (?:is|would) (?:someone|a person|somebody|he|she)(?: be)?(?: who (?:was|is))?(?: if (?:he|she|they) (?:was|were))? born (?:in |on )(.+)$/],
       pt: [/^(?:se )?(?:eu )?nasci (?:em |no dia )(.+?),? (?:quantos anos (?:eu )?tenho|que idade (?:eu )?tenho|qual (?:e )?(?:a )?minha idade)$/, /^(?:quantos anos (?:eu )?tenho|que idade (?:eu )?tenho) se (?:eu )?nasci (?:em |no dia )(.+)$/, /^(?:quantos anos|que idade) tem (?:alguem|uma pessoa|quem)(?: que)? nasceu (?:em |no dia )(.+)$/],
     },
-    run: (m, ctx, l) => ageAnswer(m[1], ctx, l),
+    run: (m, ctx, l) => ageAnswer(m[1], ctx, l, /\bnaci(?=\s)|\bi was born\b|\bnasci(?=\s)/.test(m[0])),
   },
   // ── fiestas ──
   {
