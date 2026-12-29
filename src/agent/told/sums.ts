@@ -142,5 +142,7 @@ export function sumAnswer(query: string): string | null {
   }
   if (total === null || line.length < 2 || total < 0) return null;
   const what = thing ? ` ${raw.get(thing) ?? thing}` : "";
+  // «me encontré 20: ¿cuánto tengo?»: nada se fue, así que nada «queda».
+  if (/(?:tengo|hay ahora)/.test(ask) && !line.some((x) => x.startsWith("−"))) return `Tienes ${show(total)}${what}: ${line.join(" ")}.`;
   return `Te ${total === 1 ? "queda" : "quedan"} ${show(total)}${total === 1 ? "" : what}: ${line.join(" ")}.`;
 }

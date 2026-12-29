@@ -64,7 +64,9 @@ export function toReader(clause: string, usted: boolean, reply = false, before =
     const rest = usted ? wish[4]! : reader(wish[4]!, reply, before);
     if (rest === null) return null;
     // «que no se le olvide llevar…»: quien olvida es quien lee.
-    if (clitics.includes("le") && !usted) return cap(`${wish[1] ?? ""}${clitics.map((x) => (x === "te" ? "se" : x === "le" ? "te" : x)).join(" ")} ${wish[3]!.toLowerCase()}${rest}`);
+    // «que no le diga nada a mi mamá»: ese «le» es mamá, y quien lee no dice.
+    const toThird = /^[^.,;]*?\sa(?:l|\s+(?:mis?|la|las|los|\p{Lu}\p{Ll}+))(?!\p{L})/u.test(wish[4]!);
+    if (clitics.includes("le") && !usted && !toThird) return cap(`${wish[1] ?? ""}${clitics.map((x) => (x === "te" ? "se" : x === "le" ? "te" : x)).join(" ")} ${wish[3]!.toLowerCase()}${rest}`);
     if (wish[1]) return cap(`${wish[1]}${clitics.length ? `${clitics.join(" ")} ` : ""}${usted ? wish[3]!.toLowerCase() : conjugate(inf, "subj", 1, "es")}${rest}`);
     return cap(`${attachEs(usted ? wish[3]!.toLowerCase() : conjugate(inf, "imper", 1, "es"), ...clitics)}${rest}, por favor`);
   }
@@ -117,10 +119,12 @@ function reader(text: string, reply = false, earlier = ""): string | null {
   });
   if (unclear) return null;
   // «paso a dejarle el pastel», «quiero decirle una cosa».
-  t = t.replace(/(?<!\p{L})(\p{L}+[aei]r)le(?!\p{L})(?!\s+a(?:l)?\s+(?!\p{L}+[aei]r(?!\p{L}))\p{L})/giu, "$1te");
+  t = t.replace(/(?<!\p{L})(\p{L}+[aei]r)le(?!\p{L})(?!\s+a(?:l)?\s+(?!\p{L}+[aei]r(?!\p{L})|sus?\s)\p{L})/giu, "$1te");
   // «el libro que me prestó», «no me llamó», «mamá pregunta si viene».
   if (!SOMEONE.test(t)) {
-    t = t.replace(/(?<!\p{L})((?:me|nos)\s+(?:lo\s+|la\s+|los\s+|las\s+|ha\s+|había\s+)?)(\p{L}+)(?!\p{L})(?!\s+(?:el|la|los|las|mis?|un|una|\p{Lu}\p{Ll}+)\s*(?:\p{L}+)?\s*$)/gu, (all, c: string, v: string) => {
+    t = t.replace(/(?<!\p{L})((?:me|nos)\s+(?:lo\s+|la\s+|los\s+|las\s+|ha\s+|había\s+)?)(\p{L}+)(?!\p{L})(?!\s+(?:el|la|los|las|mis?|un|una|\p{Lu}\p{Ll}+)\s*(?:\p{L}+)?\s*$)/gu, (all, c: string, v: string, at: number, whole: string) => {
+      // «su mamá me llamó»: llamó la mamá.
+      if (/(?<!\p{L})(?:sus?|tus?|el|la|los|las|un|una|nadie|alguien)\s+(?!que(?!\p{L}))\p{L}+(?:\s+de\s+(?:\p{L}+\s+)?\p{L}+|\s+(?!que(?!\p{L}))\p{L}+)?\s+(?:(?:ya|no|también|todavía no|siempre|nunca)\s+)?$|(?:^|[,;]\s*|\sy\s+)(?:nadie|alguien|eso|esto|todo)\s+$/iu.test(whole.slice(0, at))) return all;
       if (/ha\s|había\s/u.test(c)) return all.replace(/(?<=\s)ha(?=\s)/u, "has").replace(/había/u, "habías");
       const f = readVerb(v, "es").find((x) => x.person === 2 && FIRST.has(x.tense));
       return f && DEED.test(f.inf) ? `${c}${conjugate(f.inf, f.tense, 1, "es")}` : all;
@@ -138,6 +142,24 @@ function reader(text: string, reply = false, earlier = ""): string | null {
     const f = readVerb(v, "es").find((x) => x.person === 2);
     return f ? `${c}${mid}${conjugate(f.inf, f.tense, 1, "es")}` : all;
   });
+  // «mi mamá quiere que venga el domingo»: quien viene es quien lee.
+  t = t.replace(/(?<!\p{L})((?:quiere|quieren|pide|piden|pidió|dice|dicen|dijo|necesita|necesitan|espera|esperan)\s+que\s+(?:no\s+|ya\s+no\s+)?)((?:(?:se|me|nos|lo|la|los|las|le|les)\s+){0,2})(\p{L}+)(?!\p{L})/giu, (all, head: string, clitics: string, v: string) => {
+    const f = readVerb(v, "es").find((x) => x.person === 2 && (x.tense === "subj" || x.tense === "subjImpf"));
+    return f ? `${head}${clitics.replace(/(?<!\p{L})se(?!\p{L})/iu, "te")}${conjugate(f.inf, f.tense, 1, "es")}` : all;
+  });
+  // «su tío y yo la queremos mucho».
+  t = t.replace(/(?<!\p{L})l[oa]\s+(\p{L}+mos)(?!\p{L})/giu, (all, v: string) => {
+    const f = readVerb(v, "es").find((x) => x.person === 3);
+    if (f && HUMAN.test(f.inf)) { if (THING_TOO.test(f.inf)) unclear = true; return `te ${v}`; }
+    return all;
+  });
+  if (unclear) return null;
+  const alone = !SOMEONE.test(t);
+  t = t.replace(/(?<!\p{L})(lo que|qué)\s+le(?=\s+\p{L})/giu, (all, c: string) => (alone ? `${c} te` : all));
+  // «si necesita dinero, que me diga», «le pasó»: queda alguien sin nombrar.
+  const wishes = [...t.matchAll(/(?<!\p{L})(?<!(?:para|sin|hasta|antes de)\s)que\s+(?:no\s+)?(?:(?:me|te|se|lo|la|le|nos|los|las|les)\s+)*(\p{L}+)(?!\p{L})/giu)];
+  if (wishes.some((m) => { const f = readVerb(m[1]!, "es"); return f.some((x) => x.person === 2 && x.tense === "subj") && f.every((x) => x.tense === "subj" || x.tense === "imper"); })) return null;
+  if (alone && [...t.matchAll(/(?<!\p{L})le\s+(\p{L}+)(?!\p{L})/giu)].some((m) => readVerb(m[1]!, "es").some((f) => f.person === 2 || f.person === 5) && !isFirst(m[1]!) && !toOther(m.index + m[0].length))) return null;
   t = t.replace(/(?<!\p{L})sus(?!\p{L})/giu, "tus").replace(/(?<!\p{L})su(?!\p{L})/giu, "tu");
   return t;
 }
@@ -151,6 +173,9 @@ export function contentToReader(ask: MessageAsk): string | null {
   const clauses = ask.content.split(/\s*,?\s+y\s+que\s+(?=\p{L})/iu);
   const out: string[] = [];
   for (const [i, c] of clauses.entries()) {
+    // «que se abrigue»: con un verbo que no conozco no sé si es un deseo.
+    const wish = /^(?:no\s+)?se\s+(\p{L}+[ea])(?!\p{L})/iu.exec(c);
+    if (wish && readVerb(wish[1]!, "es").length === 0) return null;
     let said = c;
     if (!formal) {
       const d = DOES.exec(c);

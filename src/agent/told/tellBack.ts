@@ -63,6 +63,17 @@ const wanted = (t: string): string =>
     return f ? `${head}${clitics}${conjugate(f.inf, f.tense, 1, "es")}` : all;
   });
 
+/** «vivimos» y «compramos» son presente y pasado. Con «ayer» es pasado; con «cada mañana», presente; sin pista, según el verbo. */
+const LONG_AGO = /(?<!\p{L})(?:ayer|anoche|anteayer|antier|pasad[oa]s?|hace\s+(?:un|una|dos|tres|\p{L}+|\d+)\s+\p{L}+|en\s+(?:19|20)\d\d|cuando)(?!\p{L})/iu;
+const USUALLY = /(?<!\p{L})(?:cada|todos los|todas las|siempre|nunca|a veces|los\s+(?:lunes|martes|miércoles|jueves|viernes|sábados|domingos|fines)|desde|ahora|hoy en día|por la (?:mañana|tarde|noche)s?|junt[oa]s\s+los)(?!\p{L})/iu;
+const LASTING = new Set("vivir trabajar estudiar cuidar dormir hablar usar llevar jugar necesitar ocupar esperar amar odiar extrañar desear gustar pagar rentar compartir ayudar".split(" "));
+function pastNow(whole: string, inf: string): "pres" | "pret" {
+  if (USUALLY.test(whole)) return "pres";
+  if (LONG_AGO.test(whole)) return "pret";
+  if ((whole.match(/\p{Ll}+/gu) ?? []).some((w) => { const f = readVerb(w, "es"); return f.length > 0 && f.every((x) => x.tense === "pret"); })) return "pret";
+  return LASTING.has(inf) ? "pres" : "pret";
+}
+
 /** «mi hermana y yo compramos» → «tu hermana y tú compraron»; «nosotros llegamos» → «ustedes llegaron». */
 function together(s: string): string | null {
   const m = /^(?:([Nn]osotr[oa]s)|([Mm]is?\s+\p{Ll}+(?:\s+\p{Lu}\p{Ll}+)?|\p{Lu}\p{Ll}+)\s+y\s+yo)\s+/u.exec(s);
@@ -76,9 +87,7 @@ function together(s: string): string | null {
   const rest = lead.replace(/(?<!\p{L})\p{Ll}+(?!\p{L})/gu, (w) => {
     const f = readVerb(w, "es").filter((x) => PLURAL_TENSES.has(x.tense) && x.person === 3);
     if (f.length === 0) return w;
-    // «compramos» es presente y pasado; en ustedes ya no: sin saberlo, no se toca.
-    const past = f.find((x) => x.tense === "pret");
-    const pick = f.length > 1 && past ? past : f[0]!;
+    const pick = f.find((x) => f.length > 1 && x.tense === pastNow(s, x.inf)) ?? f[0]!;
     const to = conjugate(pick.inf, pick.tense, 5, "es");
     ours.add(to);
     return to;
@@ -108,10 +117,31 @@ function spanish(sentence: string): string | null {
     .replace(/(?<!\p{L})(que|como|menos|y|e|pero|ni)\s+yo(?=$|[.,;]|\s+(?:no|sí|también|tampoco)(?:$|[.,;])|\s+(?:el\s+(?:\d|lunes|martes|miércoles|jueves|viernes|sábado|domingo)|en\s|a\s|de\s|con\s|un\s|una\s))/giu, "$1 tú")
     // «tenía 100, gasté 35»: la coma también empieza otra parte.
     .replace(/(?<=\p{L}|\d),\s+(?=(?:(?:no|ya|me|se|le|les|lo|la|los|las)\s+){0,3}(\p{L}+))/giu, (all, v: string) => (readVerb(v, "es").some((f) => f.person === 0 && PLURAL_TENSES.has(f.tense)) && !/^(?:como|nada|para|sobre|entre)$/iu.test(v) ? "\u0002 y " : all))
-    .replace(/(?<=(?:\s(?:y|pero|donde|e)|,)\s+(?:ahora\s+|ya\s+|ya\s+no\s+|no\s+)?)vivo(?=\s+(?:en|con|sol[oa]|cerca|lejos)(?!\p{L}))/giu, "vives");
+    .replace(/(?<=(?:\s(?:y|pero|donde|e)|,)\s+(?:ahora\s+|ya\s+|ya\s+no\s+|no\s+)?)vivo(?=\s+(?:en|con|sol[oa]|cerca|lejos)(?!\p{L}))/giu, "vives")
+    // «vivo en Tucson y trabajo en Nogales»; «busco casa y trabajo», no.
+    .replace(/(?<=(?:(?<!\p{L})(?:en|con|de|a|por|para)\s+(?:\p{L}+\s+)?\p{L}+|[,\d])\s+(?:y|pero)\s+(?:no\s+|ya\s+no\s+|también\s+)?)(trabajo|estudio|juego|practico|gano|llevo|pago|toco)(?=\s+(?:en|con|de|por|para|a|como|un|una|el|la|los|las|mucho|poco|muy|\d+)(?!\p{L}))/giu, (w) => conjugate(readVerb(w, "es").find((f) => f.person === 0)!.inf, "pres", 1, "es"));
   let out = plural ?? toSecondPerson(eased, "es") ?? verbFirst(eased);
   if (!out) return null;
   out = wanted(asked(out.replace(/[.\s]+$/, "").replace(/\u0002 y /gu, ", ")));
+  if (!plural) {
+    if (/(?<=(?:y|pero|e)\s+(?:no\s+)?)(?:trabajo|estudio|juego|practico|gano|llevo|pago|toco)(?!\p{L})/iu.test(out)) return null;
+    // «fui con mi hermano y perdimos»: perdieron los dos.
+    let unsure = false;
+    out = out.replace(/(?<!\p{L})((?:el|la|los|las|mis|tus|sus|un|una|unos|unas)\s+)?(\p{Ll}+mos)(?!\p{L})/gu, (all, det: string | undefined, w: string) => {
+      const f = readVerb(w, "es");
+      if (det || f.length === 0 || f.some((x) => x.person !== 3)) return all;
+      const pick = f.find((x) => x.tense === pastNow(eased, x.inf)) ?? f[0]!;
+      if (pick.tense === "subj" || pick.tense === "subjImpf" || pick.tense === "imper") unsure = true;
+      return conjugate(pick.inf, pick.tense, 5, "es");
+    });
+    // «le dije a mi mamá que no iba»: ¿quien lo cuenta o la mamá?
+    if (/(?<!\p{L})les?\s+(?:dijiste|contaste|avisaste|prometiste|explicaste|escribiste)(?:\s+a(?:l)?\s+[^,;]{2,40}?)?\s+que\s+(?:(?:no|ya|ya no|también)\s+)?(?:(?:me|te|se|lo|la|le)\s+)*(\p{L}+)(?!\p{L})/iu.test(out)) {
+      const v = /\s+que\s+(?:(?:no|ya|ya no|también)\s+)?(?:(?:me|te|se|lo|la|le)\s+)*(\p{L}+)(?!\p{L})/iu.exec(out)![1]!;
+      const f = readVerb(v, "es");
+      if (f.some((x) => x.person === 0) && f.some((x) => x.person === 2)) return null;
+    }
+    if (unsure || (/(?<!\p{L})(?:nos|nuestr[oa]s?)(?!\p{L})/iu.test(out))) return null;
+  }
   // «y yo corregí» pierde el «yo»: sin «tú» no se sabe quién.
   if (!plural && /(?<!\p{L})(?:y|pero|e)\s+yo\s+/iu.test(eased)) {
     const v = /(?<!\p{L})(y|pero|e)\s+yo\s+((?:(?:no|ya|sí|también|se|me|te|lo|la|los|las|le|les)\s+){0,3})/iu.exec(eased)!;

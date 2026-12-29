@@ -89,6 +89,8 @@ function apply(s: string, found: Found[], to: (f: Found) => string | null): stri
   return out + s.slice(at);
 }
 
+const PAST_DAY = /(?<!\p{L})(?:ayer|anteayer|anoche|antier|pasad[oa]s?|hace\s+(?:un|dos|tres|\p{L}+)\s+(?:días?|semanas?|mes(?:es)?|años?))(?!\p{L})/iu;
+const NEXT_DAY = /(?<!\p{L})(?:^mañana|pasado mañana|(?<!(?:la|esta|de la|por la)\s)mañana|próxim[oa]s?|que viene)(?!\p{L})/iu;
 /** «¿Cuál es el pasado de «yo traigo»?» */
 const TENSE_OF = /^¿?(?:(?:cuál|cual|qué|que)\s+es\s+|cómo\s+es\s+|dime\s+)?el\s+(pasado|pretérito|futuro|presente|imperfecto)\s+de\s+[«"“]([^»"”]{3,80})[»"”]\??[.\s]*$/iu;
 
@@ -131,6 +133,8 @@ export function rewriteAnswer(query: string): string | null {
   const tense = HOW.find(([re]) => re.test(how))?.[1];
   if (tense && "tense" in tense) {
     const t = tense.tense;
+    // «Ayer fui al cine» en futuro: el «ayer» ya no cuadra.
+    if (t === "fut" ? PAST_DAY.test(s) : (t === "pret" || t === "impf") && NEXT_DAY.test(s)) return null;
     const out = apply(s, found, (f) => {
       if (f.tense === t) return null;
       const goal = t === "pret" && STATE.test(f.inf) ? "impf" : t;

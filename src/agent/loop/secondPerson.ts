@@ -17,6 +17,7 @@
  * devuelve null y se cita la frase tal cual.
  */
 import { firstToSecond, readVerb } from "../../lang/persons";
+import { VERBS_ES } from "../../lang/verbsEs";
 
 export type PersonLang = "es" | "en" | "pt";
 
@@ -97,7 +98,9 @@ function spanish(fact: string): string | null {
     const to = second(v, "es", !!yo, whole.slice(at + all.length));
     return to ? `${c}${gap}${pre}${to}` : all;
   });
-  t = t.replace(word("mis"), "tus").replace(word("mi"), "tu").replace(word("conmigo"), "contigo").replace(/(?<!\p{L})(a|para|de|por|sin)\s+m[ií](?!\p{L})/giu, "$1 ti").replace(word("me"), "te");
+  t = t.replace(word("mis"), "tus").replace(word("mi"), "tu").replace(word("conmigo"), "contigo").replace(/(?<!\p{L})(a|para|de|por|sin)\s+m[ií](?!\p{L})/giu, "$1 ti").replace(word("me"), "te")
+    // «voy a verme con mi amigo», «lavándome»; «firme» no viene de un verbo.
+    .replace(/(?<!\p{L})(\p{L}+?(?:[aeií]r|ándo|éndo))me(?!\p{L})/giu, (all, v: string) => (/do$/iu.test(v) || VERBS_ES.has(v.toLowerCase().replace(/ír$/u, "ir")) || VERBS_ES.has(v.toLowerCase()) ? `${v}te` : all));
   if (ES_FIRST.test(t) || ES_MINE.test(t) || leftover(t, "es")) return null;
   return cap(t);
 }

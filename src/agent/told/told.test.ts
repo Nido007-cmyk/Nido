@@ -27,6 +27,13 @@ describe("lo que la persona cuenta, dicho a ella", () => {
     ["Anoche mi hijo no durmió y yo tampoco", "Anoche tu hijo no durmió y tú tampoco."],
     ["El sábado vienen mis suegros a mi casa", "El sábado vienen tus suegros a tu casa."],
     ["Mi cuñado maneja y yo leo el mapa", "Tu cuñado maneja y tú lees el mapa."],
+    ["Mi esposa y yo vivimos en Tucson", "Tu esposa y tú viven en Tucson."],
+    ["Mi esposa y yo compramos una casa", "Tu esposa y tú compraron una casa."],
+    ["Mi hermano y yo salimos a correr cada mañana", "Tu hermano y tú salen a correr cada mañana."],
+    ["Fui con mi hermano al partido y perdimos", "Fuiste con tu hermano al partido y perdieron."],
+    ["Vivo en Tucson y trabajo en Nogales", "Vives en Tucson y trabajas en Nogales."],
+    ["Creo que mi vecino me roba la señal", "Crees que tu vecino te roba la señal."],
+    ["Voy a verme con mi amigo", "Vas a verte con tu amigo."],
     ["Mi vecino se peleó con mi hermano y yo los separé", "Tu vecino se peleó con tu hermano y tú los separaste."],
     ["Tenía 100 dólares, gasté 35 en comida y 20 en gasolina", "Tenías 100 dólares, gastaste 35 en comida y 20 en gasolina."],
     ["Nací en Cuba pero vivo en Tucson", "Naciste en Cuba pero vives en Tucson."],
@@ -195,6 +202,20 @@ it("con las frases de la medida, lo que se contesta sin modelo está bien", () =
   expect(wrong).toEqual([]);
   expect(CHAT_CASES.filter((c) => c.lang === "es" && said(c.ask)).length).toBeGreaterThanOrEqual(18);
 });
+
+it("si hay dos lecturas, calla", () => {
+  expect(tellBack("Le dije a mi mamá que no iba a ir", "es")).toBeNull();
+  expect(tellBack("Busco casa y trabajo en Nogales", "es")).toBeNull();
+  expect(said("Pasa a futuro: «Ayer fui al cine».")).toBeNull();
+});
+
+it.each([
+  ["Escribe un mensaje a Ana: su mamá me llamó.", "Hola, Ana. Tu mamá me llamó."],
+  ["Escribe un mensaje a mi amigo: vendí la tele que me regaló.", "Hola, amigo. Vendí la tele que me regalaste."],
+  ["Escribe un mensaje a mi hermana: que no le diga nada a mi mamá.", "Hola, hermana. No le digas nada a mi mamá."],
+  ["Escribe un mensaje a mi hija: que se abrigue, hace frío.", null],
+  ["Tenía 50 dólares y me encontré 20. ¿Cuánto tengo?", "Tienes 70 dólares: 50 + 20."],
+])("%s", (q, a) => expect(said(q)).toBe(a));
 
 it("un texto hecho para atascarlo no lo atasca", () => {
   const bad = ["escribe un mensaje para " + "mi a ".repeat(90), "me ".repeat(165), `${"mi ".repeat(100)}. ¿quién ${"a quién ".repeat(12)}?`, `Mi amigo me escribió: «${"págame y ".repeat(48)}». ¿Qué quiere?`, "escribe un mensaje a Ana: " + "su casa y que ".repeat(33), "«".repeat(490)];
