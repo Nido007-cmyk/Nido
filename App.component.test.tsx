@@ -491,6 +491,21 @@ describe("App · lector de guías sin modelo (integración)", () => {
     expectNoEngines();
   });
 
+  // Tablet emulada, 2026-12-29: con NIDO abierto detrás, una foto compartida llegaba
+  // al chat que estaba a punto de bloquearse, y se perdía con él.
+  it("lo que otra app comparte espera al chat de después del desbloqueo", async () => {
+    const launch = jest.requireActual("./src/services/launchActions") as typeof import("./src/services/launchActions");
+    const hold = jest.spyOn(launch, "holdLaunchActions");
+    mockState.modelsReady = true;
+    await renderApp();
+    await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 });
+    expect(hold).not.toHaveBeenCalled();
+    await act(async () => { fireAppState("background"); await Promise.resolve(); });
+    expect(hold).toHaveBeenLastCalledWith(true);
+    hold.mockRestore();
+    launch.holdLaunchActions(false);
+  });
+
   it("terminado el asistente, salir de NIDO y volver lleva al chat, no otra vez al asistente (tablet emulada, 0.1.157)", async () => {
     await renderAppToWizard();
     await fireEvent.press(screen.getByText("WIZARD-MARKER"));

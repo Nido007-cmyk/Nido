@@ -111,7 +111,7 @@ import { SendGuard } from "./sendGuard";
 import { Toast } from "./Toast";
 import { ModelLoadErrorCard } from "./components/ModelLoadErrorCard";
 import { SourceReader } from "./components/SourceReader";
-import { onLaunchAction, registerShortcuts, takeLaunchAction, takeSharedFiles, type SharedFile } from "../services/launchActions";
+import { holdLaunchActions, onLaunchAction, registerShortcuts, takeLaunchAction, takeSharedFiles, type SharedFile } from "../services/launchActions";
 import { discardPickedFiles } from "../services/pickedFileCleanup";
 import { recordRouterSample, type StageDropReason } from "../services/routerStats";
 import { addMemoryPressureListener, getAvailableMemory } from "ram-monitor";
@@ -1256,6 +1256,8 @@ export function ChatScreen({
   });
   useEffect(() => showEmergencyFirst(), [showEmergencyFirst]);
 
+  // Este chat ya es el de después del desbloqueo: lo que esperaba es suyo.
+  useEffect(() => holdLaunchActions(false), []);
   useEffect(() => {
     void applyLaunchAction();
     const off = onLaunchAction(() => void applyLaunchAction());
