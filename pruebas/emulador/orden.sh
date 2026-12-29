@@ -1,4 +1,4 @@
-# e2-charla9
+# e2-charla10
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -234,7 +234,7 @@ for i,(l,t) in enumerate(CHARLA):
         subprocess.run(['python3','-m','piper','-m','/tmp/'+VOZ[l].split('/')[-1]+'.onnx','-f','/tmp/_v.wav'],input=t,capture_output=True,text=True,env={**os.environ,'PYTHONPATH':'/tmp/piper'})
         R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB -ar 44100 -ac 1 {w}')
     print(i,os.path.getsize(w) if os.path.exists(w) else 'SIN VOZ')
-MARCA='charla9'; N_TURNOS=4
+MARCA='charla10'; N_TURNOS=4
 
 PK='ggml-parakeet-tdt-0.6b-v3-q4_0.bin'
 print(R(f'[ -f /tmp/{PK} ] || curl -fsSL --retry 5 -o /tmp/{PK} https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/{PK}; sha256sum /tmp/{PK}',600))
@@ -271,10 +271,16 @@ mic=[]; assert toca('Conversar',espera=0)
 tramos=[]
 for i,(l,t) in enumerate(CHARLA[:N_TURNOS]):
     son=None
-    for otra in range(2):
-        _m=micro(90); print('micro',_m,flush=True)
-        if _m is None: foto(f'c{i}-sinmicro'); print(textos(desde=0)[:20]); break
-        a0,fin=habla(f'/tmp/g{i}.wav')
+    for otra in range(7):
+        _m=micro(90)
+        if _m is None: print('sin micro'); foto(f'c{i}-sinmicro'); print(textos(desde=0)[:20]); break
+        a0,fin=habla(f'/tmp/g{i}.wav',antes=.35,despues=1.6)
+        # Si la oyó, cierra el micrófono y no lo abre hasta haber contestado. Si no, lo abre otra vez al momento.
+        t0=time.time(); dur=[]
+        while abierto() and time.time()-t0<12: time.sleep(.1)
+        cierre=time.time(); time.sleep(1.6)
+        oida=not abierto(); print(f'  intento {otra}: micro a los {_m} s, cierra {round(cierre-fin,1)} s tras la voz, oída {oida}',flush=True)
+        if not oida: continue
         t0=time.time()
         while time.time()-t0<260:
             time.sleep(.1)
@@ -282,7 +288,6 @@ for i,(l,t) in enumerate(CHARLA[:N_TURNOS]):
                 son=son or time.time()
                 if time.time()-A.fuerte>1.5: break
         if son: mic.append((a0,i)); tramos.append((a0,fin,son,A.fuerte)); break
-        print('  no la oyó',textos(desde=0)[:14])
     print(f'{i} {l} «{t}»: del silencio a la voz {son and round(son-fin,1)} s; acaba a los {round(A.fuerte-fin,1) if A.fuerte else None} s',flush=True)
     foto(f'c{i}-'+('turno' if son else 'mudo')); print(textos(desde=0,hasta=1560)[:20])
     if not son: break
@@ -290,6 +295,7 @@ toca('Parar',calla=True,espera=2); foto('charla-final'); print(textos(desde=0,ha
 fin_v.set(); R('adb shell pkill -2 screenrecord'); gv.join(); time.sleep(2)
 print(R("adb logcat -d | grep -E 'traductor|hisper|arakeet|ReactNativeJS' | cut -c1-230 | tail -60"))
 
+if not mic: raise SystemExit('nada que montar')
 for t0,k in va: R(f'adb pull /sdcard/v{k}.mp4 /tmp/v{k}.mp4')
 t0=va[0][0]+.4; largo=int((A.t[-1][0]-t0)*44100) if A.t else 0
 pista=bytearray(2*max(largo,1)); pos=0
@@ -324,4 +330,4 @@ for k,x in enumerate(T):
         time.sleep(2)
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 2700 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla9')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 2400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla10')" 2>&1 | tail -3
