@@ -74,6 +74,7 @@ import { kitColors } from "./kit/colors";
 import { getStyles } from "./NidoScreen.styles";
 import { renderIdentityKeyLoss } from "./nido/IdentityKeyLossView";
 import { renderConversation } from "./nido/ConversationView";
+import { TranslateMessage, usualLang } from "./nido/TranslateMessage";
 import { renderChatsTab } from "./nido/ChatsTab";
 import { renderContactsTab } from "./nido/ContactsTab";
 import { renderLinkTab } from "./nido/LinkTab";
@@ -1224,6 +1225,7 @@ export function NidoScreen({
     [t],
   );
 
+  const theirLang = useMemo(() => usualLang(messages.filter((m) => m.dir === "in").map((m) => m.text)), [messages]);
   const renderMessage = useCallback(({ item }: { item: P2PStoredMessage }) => {
     const out = item.dir === "out";
     // N6 §10: 'failed' lleva acción explícita de reintento. La etiqueta
@@ -1267,6 +1269,7 @@ export function NidoScreen({
             <Text style={styles.retryActionText}>{t("mapScreen.share.open")}</Text>
           </Pressable>
         ) : null}
+        {out || point ? null : <TranslateMessage text={item.text} usual={theirLang} styles={styles} />}
         <View style={styles.bubbleMetaRow}>
           <Text style={[styles.bubbleMeta, out && styles.bubbleMetaOut]}>
             {fmtTime(item.ts, displayLang(i18n.language))}
@@ -1297,7 +1300,7 @@ export function NidoScreen({
         ) : null}
       </Pressable>
     );
-  }, [t, outStatusSuffix, handleRetry, handleDeleteMessage, viaFriends, colors, onOpenMap]);
+  }, [t, outStatusSuffix, handleRetry, handleDeleteMessage, viaFriends, colors, onOpenMap, theirLang]);
 
   // ── F-2: recovery honesto de identidad P2P ─────────────────────────
   // Doble confirmación explícita con showSecureAlert (misma ceremonia que

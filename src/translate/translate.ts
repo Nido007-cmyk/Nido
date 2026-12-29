@@ -255,6 +255,48 @@ export async function translateTalk(
   return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
 }
 
+/** Un texto largo, en trozos que caben en un turno: por frases enteras, y solo si una no cabe, por palabras. */
+export function talkPieces(text: string, max = MAX_TALK_CHARS): string[] {
+  const out: string[] = [];
+  for (const line of text.split(/\n+/)) {
+    let piece = "";
+    for (const part of line.match(/[^.!?…]+(?:[.!?…]+["”»)]*\s*|$)/g) ?? []) {
+      for (const bit of part.length <= max ? [part] : (part.match(new RegExp(`.{1,${max - 1}}(?:\\s|$)`, "gs")) ?? [part])) {
+        if (piece && piece.length + bit.length > max) {
+          out.push(piece.trim());
+          piece = "";
+        }
+        piece += bit;
+      }
+    }
+    if (piece.trim()) out.push(piece.trim());
+  }
+  return out;
+}
+
+/** Un mensaje entero, por largo que sea. Las dudas son las de todos sus trozos. */
+export async function translateLong(
+  engine: TranslatorEngine,
+  text: string,
+  from: TalkLang,
+  to: TalkLang,
+  signal: AbortSignal,
+  style: TranslatorStyle = "chat",
+  onPartial?: (text: string) => void,
+): Promise<Translation> {
+  const done: string[] = [];
+  const doubts = new Set<Doubt>();
+  let by: Translation["by"] = "phrase";
+  for (const piece of talkPieces(text)) {
+    if (signal.aborted) throw new Error("aborted");
+    const r = await translateTalk(engine, piece, from, to, signal, style, onPartial ? { onPartial: (x) => onPartial([...done, x].join("\n")) } : {});
+    done.push(r.text);
+    r.doubts.forEach((d) => doubts.add(d));
+    if (r.by === "model") by = "model";
+  }
+  return { text: done.join("\n"), by, doubts: [...doubts] };
+}
+
 /**
  * Lo que la otra persona ha leído, de vuelta en la lengua de quien habló. Quien
  * habla no entiende la otra lengua, pero esto sí puede juzgarlo.
