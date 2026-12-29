@@ -55,7 +55,15 @@ All notable changes to NIDO are recorded here. Versions follow
   NIDO compares them and warns both people when a number doesn't match, a
   "not" may be lost, or a question stopped being one. A doubtful
   translation is not read aloud on its own.
-- **37 phrases ready to tap for what can't wait**: asking for help,
+- **Who pays whom.** NIDO also warns when the person may have changed: "I"
+  that became "you", or "his" where Spanish and Portuguese only said "su"
+  or "seu". And whoever speaks sees, in their own language, what the other
+  person will understand, so they can judge a language they don't read.
+- **Times are worked out by NIDO, not by the model**: "a quarter to seven"
+  is translated as 6:45.
+- **If your model is one of the smallest, it says so**: it gets many
+  sentences wrong.
+- **38 phrases ready to tap for what can't wait**: asking for help,
   telling a doctor, asking someone hurt, talking to an officer. They are
   already written in the three languages and need no model.
 - **Phones with little memory take turns**: if the dictation doesn't fit

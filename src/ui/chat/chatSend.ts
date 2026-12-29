@@ -12,6 +12,7 @@
  * delega aquí. Cada valor es el mismo que el cuerpo leía antes en línea.
  */
 
+import { isTranslatorFile } from "../../translate/translatorModel";
 import { answerFromPackFacts, packCountryNames } from "../../rag/packs";
 import { crisisWithoutLine, foldText } from "../../rag/packFacts";
 import { petIsThePatient } from "../../routing/petPatient";
@@ -244,7 +245,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     let turnModelLoadMs = 0;
     const requireChatModel = async (): Promise<void> => {
       await background.free();
-      if (llamaEngine.isLoaded) return;
+      if (llamaEngine.isLoaded && !isTranslatorFile(llamaEngine.getModelInfo()?.filename)) return;
       const loadT0 = performance.now();
       const ok = await ensureChatModel();
       turnModelLoadMs += performance.now() - loadT0;
