@@ -1,4 +1,4 @@
-# e2-diag2
+# e2-diag3
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,7 +165,7 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-print('strace',os.popen('which strace; ls -la /tmp/st.txt; grep -c . /tmp/st.txt; grep -iE "pulse|libasound" /tmp/st.txt | head -20 | cut -c1-200').read())
+0 and print('strace',os.popen('which strace; ls -la /tmp/st.txt; grep -c . /tmp/st.txt; grep -iE "pulse|libasound" /tmp/st.txt | head -20 | cut -c1-200').read())
 import base64, json, re, threading, socket, wave, struct
 R=lambda c,t=300: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
 def escucha():
@@ -216,17 +216,14 @@ vuelve(); toca('Historial de chats y atajos',espera=2.5); toca('Traductor cara a
 print(R('adb shell ls -la /data/data/team.nido.app/files/models | cut -c20-120'))
 
 def nivel(f): return R(f'ffmpeg -i {f} -af volumedetect -f null - 2>&1 | grep -E "mean_vol|max_vol"')
-sh('input','keyevent','3'); time.sleep(1)
-for card in ('0',):
-    p=subprocess.Popen(['adb','shell','tinycap /data/local/tmp/t.wav -D 0 -d 0 -c 1 -r 16000 -b 16 -T 9'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); time.sleep(1.5); habla('/tmp/g0.wav'); print(p.communicate(timeout=30)[0][:400]); R('adb pull /data/local/tmp/t.wav /tmp/t.wav'); print('tinycap',nivel('/tmp/t.wav'))
-print(R('adb shell cat /proc/asound/pcm; adb shell ls /dev/snd'))
-A=Altavoz(); A.start(); time.sleep(1); vuelve(); print(textos(desde=0)[:10]); toca('Conversar',espera=3)
+
+A=Altavoz(); A.start(); time.sleep(1); R('adb logcat -c'); print('perm',R('adb shell dumpsys package team.nido.app | grep -i RECORD_AUDIO'))
+toca('Conversar',espera=2)
 for k in range(2):
-    n=len(A.t); habla('/tmp/g0.wav'); fin=time.time()
-    for _ in range(12):
-        time.sleep(2.5); foto(f'e{k}-{_:02d}')
-    print(k,'paquetes',len(A.t)-n,'fuerte',A.fuerte-fin if A.fuerte else None)
-print(R("adb logcat -d | grep -E 'traductor|hisper|arakeet|dictado|voz' | cut -c1-230 | tail -30"))
+    habla('/tmp/g0.wav'); fin=time.time()
+    for _ in range(4): foto(f'e{k}-{_}'); time.sleep(3)
+    print(k,'fuerte',A.fuerte-fin if A.fuerte else None,flush=True)
+print(R("adb logcat -d --pid=$(adb shell pidof team.nido.app) | cut -c1-200 | grep -vE 'Choreographer|OpenGL|EGL' | tail -60"))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-diag2')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-diag3')" 2>&1 | tail -3
