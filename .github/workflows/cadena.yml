@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: "3.11" }
       - run: npm ci --ignore-scripts
-      - run: sudo apt-get install -y -q ffmpeg > /dev/null; pip -q install onnxruntime numpy
+      - run: sudo apt-get update -q > /dev/null; sudo apt-get install -y -q ffmpeg > /dev/null; pip -q install onnxruntime numpy
       - run: PASO=casos npx vitest run pruebas/cadena/cadena.test.ts
       - run: python pruebas/cadena/cadena.py
       - run: |
@@ -39,3 +39,28 @@ jobs:
           pip -q install torch --index-url https://download.pytorch.org/whl/cpu
           pip -q install unbabel-comet sacrebleu
           python pruebas/medida/nota.py
+  bergamot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env: { MODELO: bergamot, TIPO: seq }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: |
+          mkdir -p /tmp/b; cd /tmp/b; echo '{"type":"module"}' > package.json; npm i --ignore-scripts @browsermt/bergamot-translator web-worker
+          ls node_modules/@browsermt/bergamot-translator node_modules/@browsermt/bergamot-translator/worker; echo '{"type":"commonjs"}' > node_modules/@browsermt/bergamot-translator/worker/package.json
+          cp "$GITHUB_WORKSPACE/pruebas/medida/bergamot.mjs" .
+          nohup node bergamot.mjs > /tmp/srv.log 2>&1 &
+          echo $! > /tmp/pid
+          for i in $(seq 60); do (echo > /dev/tcp/127.0.0.1/8081) 2>/dev/null && break; sleep 2; done; head -c 3000 /tmp/srv.log
+      - run: |
+          mkdir -p /tmp/f && curl -fL --retry 5 -sS https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz | tar xz -C /tmp/f
+      - run: FLORES=$(ls -d /tmp/f/*/devtest) npx vitest run pruebas/medida/medida.test.ts
+      - if: always()
+        run: grep -E "VmHWM" /proc/$(cat /tmp/pid)/status || true; cat /tmp/srv.log | head -c 3000
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.11" }
+      - run: |
+          pip -q install torch --index-url https://download.pytorch.org/whl/cpu; pip -q install unbabel-comet sacrebleu; python pruebas/medida/nota.py

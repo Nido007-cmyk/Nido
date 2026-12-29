@@ -19,6 +19,7 @@ import { detectTextLang } from "../rag/grounding";
 import { stripThinking } from "../services/thinking";
 import { cardinal } from "../voice/kokoro/numbers";
 import { plainTimes } from "./clockWords";
+import { termsIn } from "./glossary";
 import { checkPersons } from "./persons";
 import { URGENT_PHRASES } from "./urgentPhrases";
 
@@ -181,6 +182,7 @@ export interface TranslatorEngine {
     temperature: 0;
     repeatPenalty: 1;
     signal: AbortSignal;
+    onToken?: (piece: string) => void;
     telemetryContext: { taskType: string };
   }): Promise<string>;
 }
@@ -205,9 +207,10 @@ const clean = (raw: string): string =>
     .split(/\n{2,}/)[0]!
     .trim();
 
-async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: TalkLang, signal: AbortSignal, style: TranslatorStyle): Promise<string> {
+async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: TalkLang, signal: AbortSignal, style: TranslatorStyle, more: TranslatorHints & { onPartial?: (text: string) => void } = {}): Promise<string> {
   if (engine.isGenerating()) throw new TranslatorBusyError("The model is busy.");
-  const messages = style === "translator" ? dedicatedMessages(said, to) : translatorMessages(said, from, to);
+  const messages = style === "translator" ? dedicatedMessages(said, to, more) : translatorMessages(said, from, to);
+  let soFar = "";
   const raw = await engine.generate({
     ...(style === "translator" || engine.hasEmbeddedChatTemplate()
       ? { messages }
@@ -217,6 +220,15 @@ async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: T
     temperature: 0,
     repeatPenalty: 1,
     signal,
+    ...(more.onPartial
+      ? {
+          onToken: (piece: string) => {
+            soFar += piece;
+            const shown = clean(soFar);
+            if (shown) more.onPartial!(shown);
+          },
+        }
+      : {}),
     telemetryContext: { taskType: "translate" },
   });
   const out = clean(trimToCompleteSentences(raw, false));
@@ -224,13 +236,22 @@ async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: T
   return out;
 }
 
-export async function translateTalk(engine: TranslatorEngine, text: string, from: TalkLang, to: TalkLang, signal: AbortSignal, style: TranslatorStyle = "chat"): Promise<Translation> {
+/** `more.onPartial` recibe la traducción según se escribe; `more.before`, lo último que se habló. */
+export async function translateTalk(
+  engine: TranslatorEngine,
+  text: string,
+  from: TalkLang,
+  to: TalkLang,
+  signal: AbortSignal,
+  style: TranslatorStyle = "chat",
+  more: Omit<TranslatorHints, "terms"> & { onPartial?: (text: string) => void } = {},
+): Promise<Translation> {
   const said = text.trim().slice(0, MAX_TALK_CHARS);
   const written = writtenTranslation(said, from, to);
   if (written) return { text: written, by: "phrase", doubts: [] };
   // Las horas dichas van en cifras: ahí es donde más se equivoca un modelo.
   const plain = plainTimes(said, from);
-  const out = await ask(engine, plain, from, to, signal, style);
+  const out = await ask(engine, plain, from, to, signal, style, { ...more, terms: termsIn(plain, from, to) });
   return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
 }
 
