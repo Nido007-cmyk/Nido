@@ -31,6 +31,8 @@
  * Puro, sin dependencias, 100% testeable.
  */
 
+import { isEmergencyServiceTarget } from "./llamaEmergencia";
+
 export type RouterLang = "es" | "en" | "pt";
 
 export type ContactAction =
@@ -264,6 +266,8 @@ export function extractContactAction(userText: string): ContactAction | null {
     // No es una llamada ("call me…", "llama la atención…"): se sigue
     // probando el resto de patrones ("phone number of Mike" es una búsqueda).
     if (raw && NOT_A_CALL_TARGET_RE.test(raw.trim())) continue;
+    // EM-1: una ambulancia no está en los contactos (llamaEmergencia.ts).
+    if (raw && isEmergencyServiceTarget(raw)) continue;
     // "call of duty", "call it a day": en inglés "call" también es sustantivo.
     if (raw && lang === "en" && !looksLikePhone(raw) && !isPlausibleEnglishTarget(raw)) continue;
     return { kind: "call", target: cleanTarget(raw), lang };
