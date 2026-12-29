@@ -1697,8 +1697,7 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
     const from = start.getTime() < now.getTime() ? now : start;
-    const day = formatDay(start, lang);
-    const rangeText = lang === "en" ? `on ${day}` : lang === "pt" ? `${wd === 0 || wd === 6 ? "no" : "na"} ${day}` : `el ${day}`;
+    const rangeText = onDay(start, lang);
     return { kind: "calendarList", from: from.toISOString(), to: end.toISOString(), label: "day", lang, rangeText };
   }
 
@@ -2384,9 +2383,8 @@ export function reminderWhen(iso: string, lang: RouterLang, now: Date = new Date
     const day = DAYS[lang][d.getDay()];
     return singularOne(lang === "en" ? ` tomorrow, ${day}, at ${formatTime(d, lang)}` : lang === "pt" ? ` amanhã, ${day}, às ${formatTime(d, lang)}` : ` mañana, ${day}, a las ${formatTime(d, lang)}`);
   }
-  if (lang === "en") return singularOne(` on ${formatDay(d, lang)} at ${formatTime(d, lang)}`);
-  if (lang === "pt") return singularOne(` em ${formatDay(d, lang)} às ${formatTime(d, lang)}`);
-  return singularOne(` el ${formatDay(d, lang)} a las ${formatTime(d, lang)}`);
+  const at = lang === "en" ? "at" : lang === "pt" ? "às" : "a las";
+  return singularOne(` ${onDay(d, lang)} ${at} ${formatTime(d, lang)}`);
 }
 
 /** 0.1.32: « cada lunes a las 9:00» / « every day at 9:00» / « toda segunda-feira às 9:00». */
@@ -2405,7 +2403,7 @@ export function reminderRepeatWhen(iso: string, repeat: "day" | "week" | "month"
   if (repeat === "year") {
     const m = MONTHS[lang][d.getMonth()];
     if (lang === "en") return singularOne(` every year on ${m} ${d.getDate()} at ${time}`);
-    if (lang === "pt") return singularOne(` todo ano em ${d.getDate()} de ${m} às ${time}`);
+    if (lang === "pt") return singularOne(` todo ano em ${d.getDate()}${d.getDate() === 1 ? "º" : ""} de ${m} às ${time}`);
     return singularOne(` cada año el ${d.getDate()} de ${m} a las ${time}`);
   }
   if (lang === "en") return repeat === "day" ? ` every day at ${time}` : ` every ${day} at ${time}`;
@@ -2495,7 +2493,18 @@ const MONTHS: Record<RouterLang, string[]> = {
 export function formatDay(d: Date, lang: RouterLang): string {
   const day = DAYS[lang][d.getDay()];
   const month = MONTHS[lang][d.getMonth()];
-  return lang === "en" ? `${day}, ${month} ${d.getDate()}` : `${day}, ${d.getDate()} de ${month}`;
+  if (lang === "en") return `${day}, ${month} ${d.getDate()}`;
+  // En portugués el día uno se dice «primeiro»: «1º de janeiro».
+  return `${day}, ${d.getDate()}${lang === "pt" && d.getDate() === 1 ? "º" : ""} de ${month}`;
+}
+
+/** Cuándo ocurre algo: «on Friday, October 17» · «el viernes, 17 de octubre» · «na sexta-feira, 17 de outubro». */
+export function onDay(d: Date, lang: RouterLang): string {
+  const day = formatDay(d, lang);
+  if (lang === "en") return `on ${day}`;
+  if (lang === "es") return `el ${day}`;
+  // Los días «-feira» son femeninos; «sábado» y «domingo», masculinos.
+  return `${d.getDay() === 0 || d.getDay() === 6 ? "no" : "na"} ${day}`;
 }
 
 export function formatTime(d: Date, lang: RouterLang): string {

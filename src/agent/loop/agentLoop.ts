@@ -44,7 +44,7 @@ import {
   choiceQuestionText,
   extractToolAction,
   settleSharedLang,
-  formatDay,
+  onDay,
   reminderWhen,
   reminderRepeatWhen,
   notePendingReminderAsk,
@@ -710,7 +710,7 @@ async function runAgentLoopCore(
       return {
         // Solo el día (la hora por defecto, 9:00, no la dijo el usuario).
         response: routerMessage("reminderAskWhat", reminderLang, {
-          when: `${reminderLang === "en" ? " on" : reminderLang === "pt" ? " em" : " el"} ${formatDay(new Date(missingDue), reminderLang)}`,
+          when: ` ${onDay(new Date(missingDue), reminderLang)}`,
         }),
         intent,
         toolUses: [],

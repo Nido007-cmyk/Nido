@@ -1172,7 +1172,7 @@
   },
   "agentConfirm": {
     "createEventTitle": "Criar evento",
-    "createEventMessage": "Criar “{{title}}” no seu calendário em {{start}}?",
+    "createEventMessage": "Criar “{{title}}” no seu calendário para {{start}}?",
     "createEventMessageWithEnd": "Criar “{{title}}” no seu calendário de {{start}} até {{end}}?",
     "sendMessageTitle": "Enviar mensagem NIDO",
     "sendMessageMessage": "Enviar para “{{to}}” via NIDO (criptografado)?\n\n“{{text}}”",

@@ -689,19 +689,19 @@ describe("ADV-F2-C3+C4+C5 — cumpleaños pt: guardia, posesivo del registro y l
 
   it("C5: la pregunta por el abuelo entra en la rama y sirve SU fecha por plantilla", () => {
     const r = answerMemoryQuery("quando é o aniversário do meu avô?", onlyGrandpa, "pt");
-    expect(r).toContain("O aniversário de seu avô é em");
+    expect(r).toContain("O aniversário de seu avô é no domingo, 20 de junho.");
     expect(r).toContain("20 de junho");
   });
 
   it("C4: sin acento, el posesivo sale del registro servido (ficha y hecho)", () => {
     const ficha = answerMemoryQuery("quando é o aniversário da minha avo?", onlyGrandpa, "pt");
-    expect(ficha).toContain("O aniversário de seu avo é em");
+    expect(ficha).toContain("O aniversário de seu avo é no domingo, 20 de junho.");
     expect(ficha).toContain("20 de junho");
     const hecho: MemoryQueryData = {
       people: [],
       facts: [{ content: "o aniversário do meu avô é 20 de junho", category: "event" }],
     };
-    expect(answerMemoryQuery("quando é o aniversário da minha avo?", hecho, "pt")).toContain("O aniversário de seu avo é em");
+    expect(answerMemoryQuery("quando é o aniversário da minha avo?", hecho, "pt")).toContain("O aniversário de seu avo é no domingo, 20 de junho.");
   });
 
   it("suelo: con los dos guardados, cada pregunta sirve su fecha", () => {
@@ -723,7 +723,7 @@ describe("ADV-F2-C3+C4+C5 — cumpleaños pt: guardia, posesivo del registro y l
     expect(ava).toContain("15 de março");
     // Suelo declarado de la adversaria: la abuela guardada y la
     // pregunta sin acento sirven «sua avo» con su fecha.
-    expect(answerMemoryQuery("quando é o aniversário da minha avo?", onlyGrandma, "pt")).toContain("O aniversário de sua avo é em");
+    expect(answerMemoryQuery("quando é o aniversário da minha avo?", onlyGrandma, "pt")).toContain("O aniversário de sua avo é no domingo, 20 de junho.");
   });
 });
 
@@ -1587,7 +1587,7 @@ describe("B3+B10 — «meu» en las formas clásicas pt y posesivo según el par
       people: [],
     };
     const r = answerMemoryQuery("quando é o aniversário do meu pai?", fact, "pt");
-    expect(r).toContain("O aniversário de seu pai é em");
+    expect(r).toContain("O aniversário de seu pai é na segunda-feira, 15 de março.");
     expect(r).toContain("15 de março");
     expect(isMemoryStyleQuery("quando é o aniversário do meu pai?")).toBe(true);
   });
@@ -1605,7 +1605,7 @@ describe("B3+B10 — «meu» en las formas clásicas pt y posesivo según el par
       people: [],
     };
     const maeBday = answerMemoryQuery("quando é o aniversário da minha mãe?", fact, "pt");
-    expect(maeBday).toContain("O aniversário de sua mãe é em");
+    expect(maeBday).toContain("O aniversário de sua mãe é na segunda-feira, 3 de maio.");
     expect(maeBday).toContain("3 de maio");
   });
 });
