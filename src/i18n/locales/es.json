@@ -1028,7 +1028,7 @@
     "reportFailed": "No se pudo guardar la denuncia. Inténtalo de nuevo.",
     "reportNoMail": "No hay app de correo. Escribe a arsrs91@gmail.com para denunciarlo.",
     "howItWorksTitle": "Cómo funciona",
-    "howItWorksBody": "Los mensajes se cifran en tu teléfono y viajan directo al otro NIDO por Bluetooth, sin internet ni servidores. Si tu contacto no está al alcance, el mensaje queda en cola cifrada y se envía solo cuando aparezca.",
+    "howItWorksBody": "Los mensajes se cifran en tu teléfono y viajan directo al otro NIDO por Bluetooth o por la misma Wi-Fi, sin internet ni servidores. Si tu contacto no está al alcance, el mensaje queda en cola cifrada y se envía solo cuando aparezca.",
     "troubleshootTitle": "¿Problemas para conectar?",
     "troubleshootBody": "Si no conecta, prueba en este orden:\n\n1. Abre NIDO en esta pantalla en los dos teléfonos y toca Conectar en cualquiera.\n2. Activa el Bluetooth en los dos. Si el Bluetooth falla, conéctalos a la misma red Wi-Fi (no hace falta internet): NIDO usa el Wi-Fi local como respaldo.\n3. Reinicia los dos teléfonos.\n4. En Ajustes de Android → Bluetooth, empareja los teléfonos entre sí.\n5. Si se desconecta en segundo plano: Ajustes → Apps → NIDO → Batería → Sin restricciones.",
     "myCodeTitle": "Mi código",
