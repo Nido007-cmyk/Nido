@@ -206,7 +206,7 @@ def monta(idioma=None, apk='nueva'):
         X = [x for x in busca(N) if x['b'][3] < H * .72]
         if X: pulsa(*centro(X[0]['b']), e=2); break
         desliza(.6, .4)
-    fin = esperado = None; t0 = time.time()
+    fin = esperado = None; t0 = time.time(); tapado = False
     while time.time() - t0 < 1150:
         d = dump(); X = [x for x in d if x['c'] and x['en'] and x['t']]
         if any(x['t'] == T('tabs.library', idioma) for x in d): break
@@ -214,10 +214,11 @@ def monta(idioma=None, apk='nueva'):
         sig = [x['t'] for x in B]
         if sig != esperado: print('   asistente:', sig, round(time.time() - t0), 's'); esperado = sig; foto('asistente'); revisa(d, 'asistente')
         pie = min([x['b'][1] for x in d if x['t'] in ('Emergencia', 'Emergency', 'Emergência') and x['b'][1] > H * .6] or [H])
-        if any(re.search('Escuchar la guía|Listen to the guide|Ouvir o guia', x['t']) for x in d): atras(1); continue
-        C = [x for x in B if centro(x['b'])[1] < pie - 4]
+        if any(re.search('Escuchar la guía|Listen to the guide|Ouvir o guia', x['t']) for x in d): atras(1); tapado = True; continue
+        C = [x for x in B if not tapado or centro(x['b'])[1] < pie - 4]
+        if tapado and not C and hay('Emergencia'): tapado = False
         if C: pulsa(*centro(C[-1]['b']), e=2.5)
-        elif B: desliza(.6, .4); time.sleep(1)
+        elif B: desliza(.6, .4); time.sleep(1); tapado = False
         else:
             if not any('%' in x['t'] for x in d): desliza()
             time.sleep(4)
