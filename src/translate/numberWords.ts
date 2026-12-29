@@ -59,6 +59,32 @@ interface Word {
   end: number;
 }
 
+const POINT: Record<TalkLang, RegExp> = {
+  es: /(\d) (?:punto|coma) (\d+)(?! (?:punto|coma) \d)/gi,
+  en: /(\d) point (\d+)(?! point \d)/gi,
+  pt: /(\d) (?:ponto|v[ií]rgula) (\d+)(?! (?:ponto|v[ií]rgula) \d)/gi,
+};
+const ZERO: Record<TalkLang, string> = { es: "cero", en: "zero|oh", pt: "zero" };
+const AT: Record<TalkLang, string> = { es: "[Aa] las?", en: "[Aa]t", pt: "[ÀàAa]s" };
+
+/**
+ * Lo que se dice en varias palabras y es una sola cifra: «dos punto cinco», «cero
+ * uno cuatro ocho», «a las tres treinta». Hay oídos que lo escriben todo con letras.
+ */
+function joinFigures(text: string, lang: TalkLang): string {
+  let out = text;
+  // El cero solo cuenta dentro de una ristra: «cero ganas» se queda como está.
+  const zero = new RegExp(`(?<=\\d )(?:${ZERO[lang]})(?!\\p{L})|(?<!\\p{L})(?:${ZERO[lang]})(?= \\d(?:$|[^\\d]))`, "giu");
+  for (let before = ""; before !== out; ) {
+    before = out;
+    out = out.replace(zero, "0");
+  }
+  return out
+    .replace(/(?<![\d.,:]|(?<!\d)\d )\d(?: \d){3,}(?!\d)/g, (m) => m.replace(/ /g, ""))
+    .replace(POINT[lang], lang === "pt" ? "$1,$2" : "$1.$2")
+    .replace(new RegExp(`(?<=(?<!\\p{L})${AT[lang]} )(1[0-2]|[1-9]) ([0-5]\\d)(?!\\d| \\p{Lu}|[.,]\\d)`, "gu"), "$1:$2");
+}
+
 /** Los números en palabras, en cifras; lo demás, tal cual. */
 export function plainNumbers(text: string, lang: TalkLang): string {
   const words: Word[] = [...text.matchAll(/\p{L}+/gu)].map((m) => ({ text: m[0], key: bare(m[0]), start: m.index, end: m.index + m[0].length }));
@@ -134,5 +160,5 @@ export function plainNumbers(text: string, lang: TalkLang): string {
     lastEnd = end;
     i = next;
   }
-  return out + text.slice(done);
+  return joinFigures(out + text.slice(done), lang);
 }
