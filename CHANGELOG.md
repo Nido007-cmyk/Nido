@@ -121,6 +121,19 @@ All notable changes to NIDO are recorded here. Versions follow
   leave the screen the Wi-Fi turns off.
 - Some phones need internet to check who made an app before installing it.
   The page says so; the models and guides don't need it.
+### Understanding what you mean
+
+- **You don't have to use the right words.** "My chest feels like someone
+  is sitting on it" doesn't say "heart attack", and NIDO's word lists
+  didn't know it. When no guide answers, NIDO now looks at the meaning and
+  offers up to three first aid guides below its answer, with the emergency
+  numbers next to them. You choose; a tap opens the guide at the first step.
+- In a test with 120 sentences written without the usual words, the right
+  guide was opened in 5 before. Now it is among the three offered in 97
+  with the multilingual search model and in 50 with the default one.
+- **It adds to what was there.** The word lists, the crisis text and the
+  emergency numbers answer first, as before. It runs on the phone, with the
+  search model you already have, and downloads nothing.
 
 ## 0.1.160-alpha - 2026-12-24
 

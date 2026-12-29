@@ -656,6 +656,12 @@
     "researchOn": "Pesquisa profunda ativada",
     "researchOff": "Pesquisa profunda desativada",
     "openFullGuide": "Abrir o guia completo",
+    "offered": {
+      "title": "É alguma destas?",
+      "hint": "Abre o guia desde o primeiro passo",
+      "emergency": "Números de emergência",
+      "crisis": "Emergência e linhas de ajuda"
+    },
     "seeOnMap": "Ver no mapa",
     "home": {
       "title": "Como posso ajudar hoje?",
