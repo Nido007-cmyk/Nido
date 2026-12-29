@@ -1,4 +1,4 @@
-# c21-u3
+# c22-u4
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -225,13 +225,16 @@ def limpio(i,texto):
     if tid(i,.8): sh('input','keycombination','113','29'); sh('input','keyevent','67'); sh('input','text',"'"+texto.replace(' ','%s')+"'"); time.sleep(.5); sh('input','keyevent','111'); time.sleep(.5)
 def sentido(L,pre):
     nuevo(); di(T[L]['ask'],tope=60,muestra=False); time.sleep(2); foto(pre+'-50-sentido'); print(pre,textos(desde=100,ancho=130)[:14]); print([n for n,_ in ids() if 'offer' in n or 'guide' in n][:10])
-sentido('es','es')
-menu(T['es']['family'],'es'); tid('family-card',2)
-for i,t in (('card-name','Rosa Example'),('card-birth','4 mar 1961'),('card-blood','O+'),('card-allergies','Penicilina'),('card-conditions','Diabetes'),('card-medicines','Metformina 500 mg'),('contact-name-0','Ana'),('contact-phone-0','5205550117')): limpio(i,t)
-baja(500,1250); baja(500,1250); baja(500,1250); foto('es-11-ficha'); print(textos(desde=0,ancho=80)); [baja() for _ in range(3)]; foto('es-12-ficha'); tid('card-save',2.5); foto('es-13-guardada'); inicio()
-sh('input','keyevent','3'); time.sleep(1); print(am('-a android.intent.action.VIEW --es nido_action emergency -n',A)); time.sleep(3); foto('es-60-sos'); print(textos(desde=0,ancho=60)[:10]); inicio()
+
+M='/data/data/team.nido.app/files/models'; print(_R(f'adb shell ls -la {M} | cut -c14-110'))
+if 'embedding-multilingual' not in _R(f'adb shell ls {M}'):
+    print(_R('curl -fsSL --retry 5 -o /tmp/em.gguf "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf"; sha256sum /tmp/em.gguf; ls -la /tmp/em.gguf')); o=_R(f'adb shell stat -c %U {M}')
+    sh('am','force-stop','team.nido.app'); print(_R(f'adb push /tmp/em.gguf /data/local/tmp/e.bin | tail -1; adb shell "cp /data/local/tmp/e.bin {M}/embedding-multilingual.gguf; chown {o}:{o} {M}/embedding-multilingual.gguf; restorecon {M}/embedding-multilingual.gguf; rm /data/local/tmp/e.bin; ls {M}"')); vuelve(); time.sleep(12)
+
+subprocess.run(['adb','logcat','-c'])
+idioma('Español'); sentido('es','es'); print(_R("adb logcat -d | grep -iE 'embed|semantic|buscador' | tail -12 | cut -c1-220"))
 idioma('English'); sentido('en','en'); idioma('Português'); sentido('pt','pt'); idioma('Español')
 sh('settings','put','system','font_scale','1.6'); time.sleep(4); sh('am','force-stop',P); vuelve(); time.sleep(5); sentido('es','grande'); sh('settings','put','system','font_scale','1.0'); errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c21-u3')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c22-u4')" 2>&1 | tail -3
