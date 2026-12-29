@@ -1,4 +1,4 @@
-# c20-comp
+# c21-u3
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,8 +166,8 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 _R=lambda c,t=400: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-if not os.path.exists('/tmp/apk3/app-release.apk'): print(_R('mkdir -p /tmp/apk3; cd /tmp/apk3 && gh run download 52605388214 -R "$GITHUB_REPOSITORY" -n apk-x86_64; ls -la /tmp/apk3'))
-print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk3/app-release.apk')[-200:]); vuelve(); time.sleep(6)
+if not os.path.exists('/tmp/apk4/app-release.apk'): print(_R('mkdir -p /tmp/apk4; cd /tmp/apk4 && gh run download 52621622732 -R "$GITHUB_REPOSITORY" -n apk-x86_64; ls -la /tmp/apk4'))
+print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk4/app-release.apk')[-200:]); vuelve(); time.sleep(6)
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
 def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
 def sin_ideas():
@@ -217,31 +217,21 @@ def idioma(nombre):
     if not toca(nombre,True,espera=3): 
         sh('input','keyevent','123'); [sh('input','keyevent','67') for _ in range(10)]; sh('input','text','language'); time.sleep(1.5); sh('input','keyevent','111'); toca(nombre,True,espera=3)
     inicio()
-from PIL import Image as _I, ImageDraw as _D, ImageFont as _F
-FB='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
-im=_I.new('RGB',(1700,2200),(250,248,243)); d_=_D.Draw(im); y=170
-for l in ['SUPERIOR COURT OF PIMA COUNTY','CIVIL SUMMONS','Case No. C2026-0412','Date: December 20, 2026','','You are hereby summoned to appear in this court.','You have 20 calendar days to file a written answer.','Hearing: January 15, 2027 at 1:30 in the afternoon','If you do not answer, a judgment may be entered','against you.','','Questions? Call (520) 555-0117']: d_.text((130,y),l,fill=(30,30,34),font=_F.truetype(FB,44)); y+=92
-im.save('/tmp/corte.jpg',quality=90); subprocess.run(['adb','push','/tmp/corte.jpg','/sdcard/Pictures/corte.jpg'],capture_output=True); print(sh('content','call','--uri','content://media','--method','scan_file','--arg','/storage/emulated/0/Pictures/corte.jpg')[:200]); time.sleep(3)
+
 P='team.nido.app'; A=P+'/.MainActivity'
 def am(*a): return subprocess.run(['adb','shell','am start '+' '.join(a)],capture_output=True,text=True).stdout[-60:]
-
-def dep(c): return subprocess.run(c,shell=True,capture_output=True,text=True).stdout
-def comparte(pre):
-    q=sh('content','query','--uri','content://media/external/images/media','--projection','_id:_display_name'); m=re.findall(r'_id=(\d+), _display_name=corte',q); print('foto',m)
-    subprocess.run(['adb','logcat','-c'])
-    # Una app de verdad copia lo compartido al ClipData y así presta el permiso; am no lo hace, y por eso va también en -d.
-    print(dep(f"adb shell \"su 2000 am start -a android.intent.action.SEND -d content://media/external/images/media/{m[-1]} -t image/jpeg --grant-read-uri-permission --eu android.intent.extra.STREAM content://media/external/images/media/{m[-1]} -n {A}\"")[-200:]); time.sleep(1.2); foto(pre+'-01-compartir'); time.sleep(4)
-    print(textos(desde=0,ancho=80)[:14]); print(dep("adb logcat -d | grep -iE 'Permission Denial|SecurityExc|compartir' | tail -4 | cut -c1-260")[-900:])
-for L,nom,fs in (('es','Español','1.0'),('en','English','1.0'),('pt','Português','1.0'),('es','Español','1.6')):
-    pre=L if fs=='1.0' else 'grande'; print('==',pre)
-    if fs=='1.0' and L!='es': idioma(nom)
-    if fs!='1.0':
-        idioma('Español'); sh('settings','put','system','font_scale',fs); time.sleep(4); sh('am','force-stop','team.nido.app'); vuelve(); time.sleep(5)
-    sh('input','keyevent','3'); time.sleep(2); comparte(pre)
-    if tid('incoming-paper',7,1): foto(pre+'-02-papel'); print(textos(desde=0,ancho=140)); baja(1300,420); foto(pre+'-03-papel'); print(textos(desde=0,ancho=140)); baja(1300,420); foto(pre+'-04-papel')
-    else: print([n for n,_ in ids()][:30])
-    inicio()
-sh('settings','put','system','font_scale','1.0'); errores()
+def nuevo(): inicio(); toca('Nuevo chat',calla=True,espera=1.5); toca('New chat',calla=True,espera=1.5); toca('Novo chat',calla=True,espera=1.5)
+def limpio(i,texto):
+    if tid(i,.8): sh('input','keycombination','113','29'); sh('input','keyevent','67'); sh('input','text',"'"+texto.replace(' ','%s')+"'"); time.sleep(.5); sh('input','keyevent','111'); time.sleep(.5)
+def sentido(L,pre):
+    nuevo(); di(T[L]['ask'],tope=60,muestra=False); time.sleep(2); foto(pre+'-50-sentido'); print(pre,textos(desde=100,ancho=130)[:14]); print([n for n,_ in ids() if 'offer' in n or 'guide' in n][:10])
+sentido('es','es')
+menu(T['es']['family'],'es'); tid('family-card',2)
+for i,t in (('card-name','Rosa Example'),('card-birth','4 mar 1961'),('card-blood','O+'),('card-allergies','Penicilina'),('card-conditions','Diabetes'),('card-medicines','Metformina 500 mg'),('contact-name-0','Ana'),('contact-phone-0','5205550117')): limpio(i,t)
+baja(500,1250); baja(500,1250); baja(500,1250); foto('es-11-ficha'); print(textos(desde=0,ancho=80)); [baja() for _ in range(3)]; foto('es-12-ficha'); tid('card-save',2.5); foto('es-13-guardada'); inicio()
+sh('input','keyevent','3'); time.sleep(1); print(am('-a android.intent.action.VIEW --es nido_action emergency -n',A)); time.sleep(3); foto('es-60-sos'); print(textos(desde=0,ancho=60)[:10]); inicio()
+idioma('English'); sentido('en','en'); idioma('Português'); sentido('pt','pt'); idioma('Español')
+sh('settings','put','system','font_scale','1.6'); time.sleep(4); sh('am','force-stop',P); vuelve(); time.sleep(5); sentido('es','grande'); sh('settings','put','system','font_scale','1.0'); errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c20-comp')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1100 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c21-u3')" 2>&1 | tail -3
