@@ -60,7 +60,8 @@ const INNER: Record<Two, RegExp> = {
 };
 /** Queda un verbo que solo puede ser «yo»: la frase no se cambió entera. */
 const leftover = (t: string, lang: Two): boolean =>
-  (t.match(/\p{L}+/gu) ?? []).some((w) => !THINGS.has(w.toLowerCase()) && !NOT_ONLY_VERBS.has(w.toLowerCase()) && w === w.toLowerCase() && !/^(?:vi|di|vivo|sou|vou)$/.test(w) && firstToSecond(w, lang) !== null && !readVerb(w, lang).some((f) => f.person !== 0));
+  // «el pelo», «un negocio»: detrás de un artículo es una cosa.
+  (t.replace(/(?<!\p{L})(?:el|la|los|un|una|del|al|tus?|sus?|cada|o|do|no|ao|um|uma|seu|sua)\s+\p{Ll}+/gu, " ").match(/\p{L}+/gu) ?? []).some((w) => !THINGS.has(w.toLowerCase()) && !NOT_ONLY_VERBS.has(w.toLowerCase()) && w === w.toLowerCase() && !/^(?:vi|di|vivo|sou|vou)$/.test(w) && firstToSecond(w, lang) !== null && !readVerb(w, lang).some((f) => f.person !== 0));
 
 const ES_FIRST = /(?<!\p{L})(?:yo|nosotr[oa]s|nuestr[oa]s?)(?!\p{L})/iu;
 /** «mía» es un posesivo y «Mía», un nombre: aquí las mayúsculas cuentan. */

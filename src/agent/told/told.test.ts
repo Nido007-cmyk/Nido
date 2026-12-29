@@ -46,6 +46,8 @@ describe("un mensaje con lo que ya dictó", () => {
     ["Escribe un mensaje a mi hijo: que no olvide sacar la basura y que me llame cuando salga.", "Hola, hijo. No olvides sacar la basura. Llámame cuando salgas, por favor."],
     ["Escribe un mensaje para Marcos: perdí el libro que me prestó.", "Hola, Marcos. Perdí el libro que me prestaste."],
     ["Escribe un mensaje a mi amiga Lucía: ayer olvidé mi reloj en su casa y quiero pasar por él.", "Hola, Lucía. Ayer olvidé mi reloj en tu casa y quiero pasar por él."],
+    ["Ayúdame a decirle a mi amiga que su vestido está listo y que puede pasar por él mañana.", "Hola, amiga. Tu vestido está listo y puedes pasar por él mañana."],
+    ["Escribe un mensaje para mi compañero Iván: el lunes lo cubro yo, pero él me cubre el viernes.", "Hola, Iván. El lunes te cubro yo, pero tú me cubres el viernes."],
     ["Escribe un mensaje para mi casera: el baño gotea y necesito que mande a alguien.", "Hola. El baño gotea y necesito que mande a alguien."],
     ["Un amigo me escribió: «¿Me prestas tu carro el sábado?». Escribe una respuesta diciéndole que no puedo porque lo necesito.", "Hola. No puedo porque lo necesito."],
   ])("%s", (a, b) => expect(composeMessage(a)).toBe(b));
@@ -98,6 +100,8 @@ describe("quién a quién", () => {
     ["Le presté 100 pesos a mi prima. ¿Quién debe dinero a quién?", "Tu prima te debe 100 pesos."],
     ["Yo le enseñé a manejar a mi hija. ¿Quién enseñó a quién?", "Tú le enseñaste a manejar a tu hija."],
     ["Perdí las llaves de mi carro en casa de mi tía. Resume en una frase lo que te conté.", "Me contaste que perdiste las llaves de tu carro en casa de tu tía."],
+    ["Mi nieta me llama todos los domingos. ¿Quién llama a quién?", "Tu nieta te llama todos los domingos."],
+    ["Mi hermano menor es más alto que yo. ¿Quién es más alto?", "Tu hermano menor es más alto que tú."],
     ["Dejé las llaves en el cajón de la cocina. ¿Dónde dejé las llaves?", "Dejaste las llaves en el cajón de la cocina."],
   ])("%s", (a, b) => expect(said(a)).toBe(b));
   it("en inglés y portugués", () => {
@@ -108,6 +112,7 @@ describe("quién a quién", () => {
     "Mañana voy a comer con mi tía. ¿A qué hora voy a comer?",
     "Luis invitó a Marta y Marta invitó a Jorge. ¿Quién invitó a Jorge?",
     "Me siento triste. ¿Qué hago?",
+    "Mi tía me heredó su casa. ¿De quién es la casa ahora?",
     "Mi hijo tiene fiebre. ¿Qué le doy?",
     "¿Quién ganó el mundial?",
   ])("si lo contado no lo dice, null: %s", (q) => expect(said(q)).toBeNull());
@@ -124,6 +129,13 @@ describe("pasar una frase a otro tiempo o persona", () => {
     ["Pon esta frase en futuro: «Mi hermano estudia medicina y vive en Madrid»", "Mi hermano estudiará medicina y vivirá en Madrid."],
     ["Cambia esta frase de «yo» a «ella»: «Yo tengo que llamar a mi madre porque olvidé su cumpleaños».", "Ella tiene que llamar a su madre porque olvidó su cumpleaños."],
     ["Cambia de él a nosotros: «Él vende su casa»", "Nosotros vendemos nuestra casa."],
+  ])("%s", (a, b) => expect(rewriteAnswer(a)).toBe(b));
+  it.each([
+    ["¿Cuál es el pasado de «yo traigo»?", "Yo traje."],
+    ["Pasa a futuro: «Compro una casa y la pinto»", "Compraré una casa y la pintaré."],
+    ["Cambia esta frase a usted: «¿Puedes abrirme la puerta? Te espero afuera»", "¿Puede abrirme la puerta? Le espero afuera."],
+    ["Pasa a usted: «Mándame tu dirección y dime si tienes tiempo»", "Mándeme su dirección y dígame si tiene tiempo."],
+    ["Cambia a usted: «No te preocupes, yo voy contigo»", "No se preocupe, yo voy con usted."],
   ])("%s", (a, b) => expect(rewriteAnswer(a)).toBe(b));
   it.each(["Pasa al pasado: «Quiero que vengas»", "Pasa por mi casa: necesito verte", "Pon una alarma: a las 7"])("null: %s", (q) => expect(rewriteAnswer(q)).toBeNull());
 });

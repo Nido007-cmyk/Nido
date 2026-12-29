@@ -25,8 +25,12 @@ import { toldHint, whoAnswer } from "./who";
 
 export { fixPersons } from "./fix";
 
+/** «escribe un mensaje pa mi novia q la extraño». */
+const spelled = (s: string): string =>
+  s.replace(/(?<![\p{L}\d])(q|k|pa|xq|pq|xfa|tb|tmb)(?![\p{L}\d.])/gu, (x) => ({ q: "que", k: "que", pa: "para", xq: "porque", pq: "porque", xfa: "por favor", tb: "también", tmb: "también" })[x]!);
+
 export function toldAnswer(query: string, uiLang: Lang): InstantHit | null {
-  const q = (query ?? "").trim();
+  const q = spelled((query ?? "").trim());
   if (!q || q.length > 500 || q.includes("\n")) return null;
   const lang = turnLanguage(q) ?? uiLang;
   if (lang !== "es") {

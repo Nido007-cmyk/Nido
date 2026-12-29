@@ -47,7 +47,7 @@ const isFirst = (v: string): string | null => {
 };
 
 /** La frase dicha a quien la lee, de tú. null si no queda claro. */
-export function toReader(clause: string, usted: boolean, reply = false): string | null {
+export function toReader(clause: string, usted: boolean, reply = false, before = ""): string | null {
   let t = clause.trim().replace(/[.\s]+$/, "");
   const own = t.replace(/(?<!\p{L})sus?\s+\p{L}+(?:\s+(?:y|e)\s+\p{L}+)?/giu, " · ");
   const theirs = /(?<!\p{L})(?:sus?|él|ella)(?!\p{L})/iu;
@@ -61,7 +61,7 @@ export function toReader(clause: string, usted: boolean, reply = false): string 
   const inf = wish && wishInf(wish[3]!, "es");
   if (wish && inf && !isFirst(wish[3]!)) {
     const clitics = wish[2]!.trim().split(/\s+/).filter(Boolean).map((x) => (!usted && x.toLowerCase() === "se" ? "te" : x.toLowerCase()));
-    const rest = usted ? wish[4]! : reader(wish[4]!, reply);
+    const rest = usted ? wish[4]! : reader(wish[4]!, reply, before);
     if (rest === null) return null;
     // «que no se le olvide llevar…»: quien olvida es quien lee.
     if (clitics.includes("le") && !usted) return cap(`${wish[1] ?? ""}${clitics.map((x) => (x === "te" ? "se" : x === "le" ? "te" : x)).join(" ")} ${wish[3]!.toLowerCase()}${rest}`);
@@ -72,12 +72,12 @@ export function toReader(clause: string, usted: boolean, reply = false): string 
     t = t.replace(/(?<!\p{L})(?:él|ella)(?!\p{L})/giu, "usted");
     return cap(t);
   }
-  const out = reader(t, reply);
+  const out = reader(t, reply, before);
   return out && cap(out);
 }
 
 /** Pronombres y verbos de «él/ella» → «tú» dentro de una frase. */
-function reader(text: string, reply = false): string | null {
+function reader(text: string, reply = false, earlier = ""): string | null {
   let t = text;
   // «pero él me cubre el viernes» → «pero tú me cubres».
   t = t.replace(/(?<!\p{L}|(?<!\p{L})(?:con|para|por|de|a|sin|en|contra|sobre|hacia|que)\s)(?:él|ella)(\s+(?:(?:no|ya|también|sí|siempre|nunca|me|se|nos|lo|la|le|te)\s+){0,3})(\p{L}+)(?!\p{L})/giu, (all, mid: string, v: string) => {
@@ -87,7 +87,7 @@ function reader(text: string, reply = false): string | null {
   // «mi reloj… quiero pasar por él»: es el reloj, no quien lee.
   const fetched = /(?<!\p{L})(?:pasar?|pas[eo]|ir|voy|vengo|venir|volver|vuelvo|mandar|iré|pasaré)\s+(?:mañana\s+|hoy\s+|luego\s+)?por\s+(?:él|ella)(?!\p{L})/iu.exec(t);
   if (fetched) {
-    const before = t.slice(0, fetched.index).replace(/(?<!\p{L})sus?(?!\p{L})/giu, "su");
+    const before = `${earlier} ${t.slice(0, fetched.index)}`.replace(/(?<!\p{L})sus?(?!\p{L})/giu, "su");
     if (!/(?<!\p{L})(?:mi|el|la|un|una|su)\s+\p{L}+/iu.test(before)) return null;
     t = t.replace(/por\s+(él|ella)(?!\p{L})/iu, "por \u0001$1");
   }
@@ -110,7 +110,7 @@ function reader(text: string, reply = false): string | null {
     if (c.toLowerCase() === "le") return other || toOther(at + all.length) ? all : `te ${aux ?? ""}${v}`;
     if (!HUMAN.test(verb) || (reply && THING_TOO.test(verb))) return all;
     // «perdí su libro y lo busqué»: ¿a la persona o al libro?
-    if (THING_TOO.test(verb) && /(?<!\p{L})(?:el|un|mi|su|la|una)\s+\p{L}+.*$/iu.test(t.slice(0, t.indexOf(all)))) { unclear = true; return all; }
+    if (THING_TOO.test(verb) && /(?<!\p{L})(?:el|un|mi|su|la|una)\s+(?!lunes|martes|miércoles|jueves|viernes|sábado|domingo|mes|año|día|próxim|semana|tarde|noche|mañana|otro)\p{L}+.*$/iu.test(t.slice(0, t.indexOf(all)))) { unclear = true; return all; }
     return `te ${aux ?? ""}${v}${other ?? ""}`;
   });
   if (unclear) return null;
@@ -152,7 +152,7 @@ export function contentToReader(ask: MessageAsk): string | null {
       const d = DOES.exec(c);
       if (d) said = `${d[1]!.replace(/(?<!\p{L})se\s/iu, "te ")}${thirdToSecond(d[2]!) ?? d[2]}${c.slice(d[0].length)}`;
     }
-    const r = toReader(said, formal, ask.reply);
+    const r = toReader(said, formal, ask.reply, clauses.slice(0, i).join(" "));
     if (!r) return null;
     const order = /, por favor$/.test(r);
     if (i > 0 && !order && !/, por favor$/.test(out[out.length - 1]!)) out[out.length - 1] += ` y ${r.charAt(0).toLowerCase()}${r.slice(1)}`;

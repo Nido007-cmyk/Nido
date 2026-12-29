@@ -14,8 +14,8 @@
  *   modelo   el modelo solo, sin ayudas
  *   sin-pista, al-lado   lo mismo que «app» con la frase como se escribió, o con lo
  *            contado al lado; solo las frases en que cambia algo
- * JUEGO=casos (chatCases.ts, con las que se trabaja) o examen (chatExam.ts, que
- * no se usa para ajustar); LENGUA=es, en o pt para medir solo una.
+ * JUEGO=casos (chatCases.ts, con las que se trabaja), examen o examen2
+ * (chatExam.ts); LENGUA=es, en o pt para medir solo una.
  * scripts/idiomas/README.md guarda lo medido y lo que se probó y no sirvió.
  */
 import { fixPersons, forModel } from "../../src/agent/told";
@@ -25,7 +25,7 @@ import { extractContactAction } from "../../src/agent/loop/contactRouter";
 import { extractToolAction } from "../../src/agent/loop/toolRouter";
 import { getPersonality } from "../../src/constants/personalities";
 import { CHAT_CASES, chatFaults, type ChatCase } from "../../src/eval/lang/chatCases";
-import { CHAT_EXAM } from "../../src/eval/lang/chatExam";
+import { CHAT_EXAM, CHAT_EXAM_2 } from "../../src/eval/lang/chatExam";
 import { personExamples } from "../../src/rag/personExamples";
 import { assembleChatMessages } from "../../src/rag/pure";
 
@@ -44,7 +44,7 @@ function toSend(q: string): string | undefined {
   return action?.kind === "nidoSend" ? (action.text ?? undefined) : undefined;
 }
 
-const SET: Record<string, readonly ChatCase[]> = { casos: CHAT_CASES, examen: CHAT_EXAM };
+const SET: Record<string, readonly ChatCase[]> = { casos: CHAT_CASES, examen: CHAT_EXAM, examen2: CHAT_EXAM_2 };
 const env = (k: string, or = ""): string => String(process.env[k] || or);
 const cases = env("JUEGO", "casos,examen").split(",").flatMap((n) => [...(SET[n] ?? [])]).filter((c) => !env("LENGUA") || env("LENGUA").split(",").includes(c.lang));
 const time = { calls: 0, promptTokens: 0, promptMs: 0, answerTokens: 0, answerMs: 0 };

@@ -12,7 +12,8 @@
  * que puede ser verbo y también otra cosa, o un subjuntivo que arrastra el
  * cambio, null y sigue su camino.
  */
-import { conjugate, readVerb } from "../../lang/persons";
+import { attachEs, conjugate, readVerb } from "../../lang/persons";
+import { readOrder } from "./quote";
 
 type To = { tense: "pres" | "pret" | "fut" | "impf" } | { person: number; poss: [string, string]; me: string; name: string };
 
@@ -54,7 +55,9 @@ function verbs(s: string): Found[] | null {
   let sure: number | null = null;
   for (const m of s.matchAll(/\p{L}+/gu)) {
     const w = m[0].toLowerCase();
-    if (NOT_VERB.has(w) || DET.test(s.slice(0, m.index)) || (m.index > 0 && m[0] !== w)) continue;
+    // «y la pinto»: ese «la» es la casa, no un artículo.
+    const it = /(?<!\p{L})(?:y|e|o|pero|que|no|ya|me|te|se|nos)\s+(?:lo|la|los|las)\s+$/iu.test(s.slice(0, m.index)) && readVerb(w, "es").some((f) => f.person === sure);
+    if (NOT_VERB.has(w) || (!it && DET.test(s.slice(0, m.index))) || (m.index > 0 && m[0] !== w)) continue;
     const all = readVerb(w, "es");
     if (all.length === 0) continue;
     if (/(?<!\p{L})que\s+(?:no\s+)?(?:(?:me|te|se|lo|la|le|nos|los|las|les)\s+)*$/iu.test(s.slice(0, m.index)) && all.some((f) => f.tense === "subj")) return null;
@@ -86,11 +89,41 @@ function apply(s: string, found: Found[], to: (f: Found) => string | null): stri
   return out + s.slice(at);
 }
 
+/** «¿Cuál es el pasado de «yo traigo»?» */
+const TENSE_OF = /^¿?(?:(?:cuál|cual|qué|que)\s+es\s+|cómo\s+es\s+|dime\s+)?el\s+(pasado|pretérito|futuro|presente|imperfecto)\s+de\s+[«"“]([^»"”]{3,80})[»"”]\??[.\s]*$/iu;
+
+/** «Cámbialo a usted: «¿Puedes abrirme? Te espero afuera»». */
+function toUsted(text: string): string | null {
+  const out = text.replace(/(?<!\p{L})((?:(?:me|te|se|nos|lo|la|los|las|le|les)\s+){0,2})(\p{L}+)(?!\p{L})/giu, (all, pre: string, v: string, at: number, whole: string) => {
+    const w = v.toLowerCase();
+    const before = whole.slice(0, at);
+    if (!pre && DET.test(before)) return all;
+    const f = readVerb(w, "es");
+    const you = f.find((x) => x.person === 1 && x.tense !== "imper" && !f.some((y) => y.person === 2 && y.tense === x.tense));
+    const kept = pre.replace(/(?<!\p{L})te(?!\p{L})/iu, (x) => like(x, you ? "se" : "le"));
+    if (you) return `${kept}${like(v, conjugate(you.inf, you.tense, 2, "es"))}`;
+    const starts = /(?:^|[.!?¡¿,:;]\s*|\s(?:y|pero|por favor)\s+)$/u.test(before);
+    const order = starts && !pre ? readOrder(w) : null;
+    if (order && !order.usted && !(order.clitics.length === 0 && f.some((x) => x.person === 0))) return like(v, attachEs(conjugate(order.inf, "subj", 2, "es"), ...order.clitics.map((c) => (c === "te" ? "se" : c))));
+    return `${kept}${v}`;
+  });
+  const done = out.replace(/(?<!\p{L})contigo(?!\p{L})/giu, (x) => like(x, "con usted")).replace(/(?<!\p{L})(a|para|de|por|sin|en) ti(?!\p{L})/giu, "$1 usted").replace(/(?<!\p{L})tú(?!\p{L})/giu, (x) => like(x, "usted"))
+    .replace(/(?<!\p{L})tus(?!\p{L})/giu, (x) => like(x, "sus")).replace(/(?<!\p{L})tu(?!\p{L})/giu, (x) => like(x, "su")).replace(/(?<!\p{L})(\p{L}+[aei]r)te(?!\p{L})/giu, "$1le");
+  return done === text || /(?<!\p{L})(?:te|ti|contigo)(?!\p{L})/iu.test(done) ? null : done;
+}
+
 export function rewriteAnswer(query: string): string | null {
-  const m = ASK.exec(query.trim().replace(/\s+/g, " "));
+  const q = query.trim().replace(/\s+/g, " ");
+  const of = TENSE_OF.exec(q);
+  if (of) return rewriteAnswer(`Pasa al ${of[1]}: «${of[2]}»`);
+  const m = ASK.exec(q);
   if (!m) return null;
   const how = m[1]!.trim();
   const s = m[2]!.trim().replace(/[.\s]+$/, "");
+  if (/^(?:de\s+[«"“]?tú[»"”]?\s+)?a\s+[«"“]?usted[»"”]?$|^de usted$/iu.test(how)) {
+    const u = toUsted(m[2]!.trim());
+    return u && (/[.!?]$/.test(u) ? u : `${u}.`);
+  }
   if (s.split(/\s+/).length > 30 || /[¿?¡!]/.test(s)) return null;
   const found = verbs(s);
   if (!found || found.length === 0) return null;

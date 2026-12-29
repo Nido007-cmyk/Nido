@@ -105,11 +105,13 @@ function spanish(sentence: string): string | null {
   const plural = together(body);
   // «más joven que yo», «y yo tampoco», «nací en Cuba pero vivo en Tucson».
   const eased = body
-    .replace(/(?<!\p{L})(que|como|menos|y|e|pero|ni)\s+yo(?=$|[.,;]|\s+(?:no|sí|también|tampoco)(?:$|[.,;]))/giu, "$1 tú")
+    .replace(/(?<!\p{L})(que|como|menos|y|e|pero|ni)\s+yo(?=$|[.,;]|\s+(?:no|sí|también|tampoco)(?:$|[.,;])|\s+(?:el|la|los|las|en|a|de|con|un|una)\s)/giu, "$1 tú")
+    // «tenía 100, gasté 35»: la coma también empieza otra parte.
+    .replace(/(?<=\p{L}|\d),\s+(?=(?:(?:no|ya|me|se|le|les|lo|la|los|las)\s+){0,3}(\p{L}+))/giu, (all, v: string) => (readVerb(v, "es").some((f) => f.person === 0 && PLURAL_TENSES.has(f.tense)) && !/^(?:como|nada|para|sobre|entre)$/iu.test(v) ? "\u0002 y " : all))
     .replace(/(?<=(?:\s(?:y|pero|donde|e)|,)\s+(?:ahora\s+|ya\s+|ya\s+no\s+|no\s+)?)vivo(?=\s+(?:en|con|sol[oa]|cerca|lejos)(?!\p{L}))/giu, "vives");
   let out = plural ?? toSecondPerson(eased, "es") ?? verbFirst(eased);
   if (!out) return null;
-  out = wanted(asked(out.replace(/[.\s]+$/, "")));
+  out = wanted(asked(out.replace(/[.\s]+$/, "").replace(/\u0002 y /gu, ", ")));
   // «y yo corregí» pierde el «yo»: sin «tú» no se sabe quién.
   if (!plural && /(?<!\p{L})(?:y|pero|e)\s+yo\s+/iu.test(eased)) {
     const v = /(?<!\p{L})(y|pero|e)\s+yo\s+((?:(?:no|ya|sí|también|se|me|te|lo|la|los|las|le|les)\s+){0,3})/iu.exec(eased)!;
