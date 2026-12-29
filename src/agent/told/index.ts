@@ -19,6 +19,7 @@ import { extractContactAction } from "../loop/contactRouter";
 import { extractToolAction } from "../loop/toolRouter";
 import { turnLanguage } from "../../rag/pure";
 import { composeMessage, tonedAsk } from "./message";
+import { composeOther } from "./messageOther";
 import { rewriteAnswer } from "./rewrite";
 import { toldHint, whoAnswer } from "./who";
 
@@ -28,7 +29,10 @@ export function toldAnswer(query: string, uiLang: Lang): InstantHit | null {
   const q = (query ?? "").trim();
   if (!q || q.length > 500 || q.includes("\n")) return null;
   const lang = turnLanguage(q) ?? uiLang;
-  if (lang === "es") {
+  if (lang !== "es") {
+    const message = composeOther(q, lang);
+    if (message && !extractContactAction(q) && !extractToolAction(q, new Date(), { peek: true })) return { kind: "message", lang, text: message };
+  } else {
     // «Manda un SMS a Ana…», «guarda una nota»: eso es una orden, y tiene su sitio.
     const message = composeMessage(q);
     if (message && !extractContactAction(q) && !extractToolAction(q, new Date(), { peek: true })) return { kind: "message", lang, text: message };

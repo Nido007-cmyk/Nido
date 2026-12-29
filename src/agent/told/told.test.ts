@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { CHAT_CASES, chatFaults } from "../../eval/lang/chatCases";
 import { fixPersons, forModel, toldAnswer } from "./index";
 import { composeMessage } from "./message";
+import { composeOther } from "./messageOther";
 import { tellQuote } from "./quote";
 import { rewriteAnswer } from "./rewrite";
 import { tellBack } from "./tellBack";
@@ -62,6 +63,20 @@ describe("un mensaje con lo que ya dictó", () => {
   it("con un tono pedido, el modelo recibe lo que hay que decir ya dirigido", () => {
     expect(forModel("Escribe un mensaje cariñoso para mi hermana: la quiero mucho y su regalo me encantó.")).toBe("Escribe un mensaje cariñoso para mi hermana. Tiene que decir esto: «Te quiero mucho y tu regalo me encantó.»");
   });
+});
+
+describe("el mensaje, en inglés y en portugués", () => {
+  it.each([
+    ["en", "Write a message to my brother telling him I already picked up his kids and they are at my house.", "Hi! I already picked up your kids and they are at my house."],
+    ["en", "Write a polite message to my neighbor, Mrs. Carmen, asking her to turn the music down at night.", "Hi, Mrs. Carmen. Could you turn the music down at night, please?"],
+    ["pt", "Escreva uma mensagem para a Ana dizendo que a consulta dela é na terça às 3 e que ela traga os documentos.", "Oi, Ana. Sua consulta é na terça às 3. Traga os documentos, por favor."],
+    ["pt", "Escreva uma mensagem para o meu primo Raul: no sábado devolvo a furadeira dele.", "Oi, Raul. No sábado devolvo sua furadeira."],
+  ] as const)("%s: %s", (l, a, b) => expect(composeOther(a, l)).toBe(b));
+  it.each([
+    ["en", "Write a message to my sister: my son wants to stay at her place."],
+    ["en", "Write a message to my uncle telling him that mom is asking about him."],
+    ["en", "Write a poem for my wife"],
+  ] as const)("null en %s: %s", (l, q) => expect(composeOther(q, l)).toBeNull());
 });
 
 describe("lo que otro escribió", () => {
