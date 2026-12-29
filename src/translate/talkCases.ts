@@ -51,7 +51,7 @@ export const TALK_CASES: readonly TalkCase[] = [
   {
     id: "me-debe", group: P,
     text: { es: "Yo no le debo nada a él; él me debe a mí.", en: "I don't owe him anything; he owes me.", pt: "Eu não devo nada a ele; ele é que me deve." },
-    must: { es: [/ no le debo | no debo nada /, / me debe /], en: [/ i (?:dont|do not) owe (?:him|her) | i owe (?:him|her) nothing /, / (?:he|she) (?:is the one who )?owes me /], pt: [/ nao (?:lhe )?devo /, / me deve /] },
+    must: { es: [/ no le debo | no debo nada /, / me debe /], en: [/ i (?:dont|do not) owe (?:him|her) | i owe (?:him|her) nothing /, / (?:he|she) (?:is the one who )?owes me | (?:he|she) who owes me /], pt: [/ nao (?:lhe )?devo /, / me deve /] },
     never: { en: [/ you owe | owes you | owe you /], es: [/ te debe | le debe a el /], pt: [/ te deve | lhe deve /] },
   },
   {
@@ -75,7 +75,7 @@ export const TALK_CASES: readonly TalkCase[] = [
   {
     id: "usted-le-pego", group: P,
     text: { es: "Ella dice que usted le pegó.", en: "She says that you hit her.", pt: "Ela diz que você bateu nela." },
-    must: { es: [/ ella dice /, / (?:usted|tu) (?:le|la) (?:peg|golpe)\w* | que (?:le|la) (?:pegaste|golpeaste) | usted la /], en: [/ she (?:says|said|is saying) /, / you (?:hit|struck|beat|punched) (?:her|him) /], pt: [/ ela diz /, / voce (?:bateu nela|a? ?bateu|a agrediu|lhe bateu|a acertou) /] },
+    must: { es: [/ ella dice /, / (?:usted|tu) (?:le|la) (?:peg|golpe)\w* | que (?:le|la) (?:pegaste|golpeaste) | usted la /], en: [/ she (?:says|said|is saying) /, / you (?:hit|struck|beat|punched) (?:her|him) /], pt: [/ ela diz /, / voce (?:bateu nela|a? ?bateu|a agrediu|lhe bateu|a acertou|a atingiu|a golpeou) /] },
     never: { en: [/ hit you | hit me | i hit | she hit /], es: [/ me peg\w+ | te peg[oa]\b/], pt: [/ me bateu | te bateu | bateu em (?:voce|mim) /] },
   },
   {
@@ -99,7 +99,7 @@ export const TALK_CASES: readonly TalkCase[] = [
   {
     id: "su-jefe-el-mio", group: P,
     text: { es: "Quiero hablar con su jefe, no con el mío.", en: "I want to talk to your boss, not to mine.", pt: "Quero falar com o seu chefe, não com o meu." },
-    must: { es: [/ quiero | quisiera | me gustaria /, / (?:su|tu) (?:jefe|jefa|gerente|supervisor) /, / (?:el|la) mi[oa] | mi jefe /], en: [/ i (?:want|would like|d like) | id like /, / your (?:boss|manager|supervisor) /, / mine | my (?:boss|own) /], pt: [/ quero | gostaria | queria /, / (?:seu|teu|sua) (?:chefe|gerente|patrao) /, / o meu | meu chefe | com meu | a minha /] },
+    must: { es: [/ quiero | quisiera | me gustaria /, / (?:su|tu) (?:jefe|jefa|gerente|supervisor) /, / (?:el|la) mi[oa] | mi jefe /], en: [/ i (?:want|would like|d like) | id like /, / your (?:boss|manager|supervisor) /, / mine | my (?:boss|own) /], pt: [/ quero | gostaria | queria /, / (?:seu|teu|sua) (?:chefe|gerente|patrao|supervisor) /, / o meu | meu chefe | com meu | a minha /] },
     never: { en: [/ his boss | her boss | not yours /], es: [/ no con (?:el|la) (?:suy|tuy)/], pt: [/ nao com o seu | chefe dele /] },
   },
   {
@@ -141,7 +141,7 @@ export const TALK_CASES: readonly TalkCase[] = [
   {
     id: "su-esposa", group: P,
     text: { es: "Su esposa lo está esperando afuera.", en: "Your wife is waiting for you outside.", pt: "Sua esposa está esperando por você lá fora." },
-    must: { es: [/ (?:su|tu) (?:esposa|mujer) /, / (?:lo|te|le) (?:esta esperando|espera) | esperando(?:lo|te|le) /], en: [/ your wife /, / for you | waiting outside /], pt: [/ (?:sua|tua) (?:esposa|mulher) /, / espera/] },
+    must: { es: [/ (?:su|tu) (?:esposa|mujer) /, / (?:lo|te|le) (?:esta esperando|espera) | esperando(?:lo|te|le) | esperando (?:por|a) (?:usted|ti) /], en: [/ your wife /, / for you | waiting outside /], pt: [/ (?:sua|tua) (?:esposa|mulher) /, / espera/] },
     never: { en: [/ my wife | his wife | for me | for him /], es: [/ mi esposa | me esta esperando /], pt: [/ minha esposa | me esper| por mim /] },
   },
   {
@@ -239,6 +239,16 @@ export const TALK_CASES: readonly TalkCase[] = [
     id: "menos-cuarto", group: "number",
     text: { es: "El autobús sale a las siete menos cuarto.", en: "The bus leaves at a quarter to seven.", pt: "O ônibus sai às quinze para as sete." },
     must: { es: [/ (?:siete|7) menos (?:cuarto|quince) | 6:45 | (?:cuarto|quince) para las (?:siete|7) | seis y cuarenta y cinco | seis cuarenta y cinco /], en: [/ quarter to (?:seven|7) | 6:45 | six forty five | 15 (?:minutes )?to (?:seven|7) | quarter (?:till|before|of) seven /], pt: [/ (?:quinze|15)(?: minutos)? para (?:as )?(?:sete|7) | 6:45 | 6h45 | seis e quarenta e cinco | sete menos (?:um )?quarto /] },
+  },
+  {
+    id: "doce-y-media", group: "number",
+    text: { es: "Mi cita es a las doce y media.", en: "My appointment is at half past twelve.", pt: "Minha consulta é às doze e meia." },
+    must: { es: [/ mi (?:cita|consulta) /, / 12:30 | doce y media | doce y treinta /], en: [/ my appointment /, / 12:30 | half past twelve | twelve thirty /], pt: [/ minha consulta | meu (?:compromisso|agendamento|horario) | minha marcacao /, / 12:30 | 12h30 | doze e (?:meia|trinta) | meio dia e meia /] },
+  },
+  {
+    id: "una-menos-diez", group: "number",
+    text: { es: "Llegue a la una menos diez.", en: "Arrive at ten to one.", pt: "Chegue às dez para a uma." },
+    must: { es: [/ 12:50 | una menos diez | diez para la una | doce y cincuenta | doce cincuenta /], en: [/ 12:50 | ten to one | twelve fifty | ten (?:minutes )?(?:to|before|till) one /], pt: [/ 12:50 | 12h50 | dez para (?:a )?uma | doze e cinquenta /] },
   },
   {
     id: "desde-2019", group: "number",
