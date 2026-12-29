@@ -1,4 +1,4 @@
-# c7-mano9
+# c8-mano9
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -178,9 +178,10 @@ def todo(ancho=170): return textos(desde=0,hasta=1560,ancho=ancho)
 def baja(y1=1250,y2=450,e=1.4): sh('input','swipe','360',str(y1),'360',str(y2),'500'); time.sleep(e)
 toca('Chat',calla=True,espera=2)
 toca('Historial de chats y atajos',espera=2)
-for _ in range(3):
-    if toca('Pasar NIDO a otro',True,calla=True,espera=3): break
-    sh('input','swipe','200','1100','200','600','400'); time.sleep(1)
+for _ in range(5):
+    F=[x for x in dump() if x['t']=='Pasar NIDO a otro teléfono' and x['b'][3]<1365 and x['b'][0]<300]
+    if F: pulsa(*centro(F[0]['b']),e=3); break
+    sh('input','swipe','200','1150','200','500','400'); time.sleep(1)
 foto('50-mano'); print(todo())
 toca('Pasar NIDO',espera=5); foto('51-dar'); print(todo())
 toca('Crear la Wi-Fi',espera=4); foto('52-permiso'); print(todo(80))
@@ -216,4 +217,4 @@ toca('Buscar',espera=6); foto('59-encontrado'); print(todo())
 errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c7-mano9')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c8-mano9')" 2>&1 | tail -3
