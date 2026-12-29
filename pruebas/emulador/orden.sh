@@ -1,4 +1,4 @@
-# c18-u2
+# c19-comp
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -224,44 +224,24 @@ for l in ['SUPERIOR COURT OF PIMA COUNTY','CIVIL SUMMONS','Case No. C2026-0412',
 im.save('/tmp/corte.jpg',quality=90); subprocess.run(['adb','push','/tmp/corte.jpg','/sdcard/Pictures/corte.jpg'],capture_output=True); print(sh('content','call','--uri','content://media','--method','scan_file','--arg','/storage/emulated/0/Pictures/corte.jpg')[:200]); time.sleep(3)
 P='team.nido.app'; A=P+'/.MainActivity'
 def am(*a): return subprocess.run(['adb','shell','am start '+' '.join(a)],capture_output=True,text=True).stdout[-60:]
-def comparte():
-    q=sh('content','query','--uri','content://media/external/images/media','--projection','_id:_display_name'); m=re.findall(r'_id=(\d+), _display_name=corte',q)
-    print('foto en la galería',m,q[-300:])
-    if m: print(am('-a android.intent.action.SEND -t image/jpeg --grant-read-uri-permission --eu android.intent.extra.STREAM content://media/external/images/media/'+m[-1],'-n',A)); time.sleep(7)
-def ronda(L,pre,llena):
-    X=T[L]; print('==',pre)
-    # Compartir con NIDO abierto detrás (en la pantalla de inicio del teléfono).
-    sh('input','keyevent','3'); time.sleep(2); comparte(); foto(pre+'-01-compartir'); print(textos(desde=0,ancho=70)[:12])
-    if tid('incoming-paper',7,1): foto(pre+'-02-papel'); print(textos(desde=0,ancho=140)); baja(1300,420); foto(pre+'-03-papel'); print(textos(desde=0,ancho=140)); baja(1300,420); foto(pre+'-04-papel')
-    inicio()
-    am("-a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT \"'Your coverage ends on January 31 unless you renew it.'\"",'-n',A); time.sleep(5); foto(pre+'-05-seleccion'); print(textos(desde=0,ancho=80)[:10]); inicio()
-    menu(X['family'],L); foto(pre+'-10-los-mios')
-    tid('family-card',2)
-    if llena:
-        for i,t in (('card-name','Rosa Example'),('card-birth','4 mar 1961'),('card-blood','O+'),('card-allergies','Penicilina'),('card-conditions','Diabetes'),('card-medicines','Metformina 500 mg')): pon(i,t)
-        pon('contact-name-0','Ana'); pon('contact-phone-0','5205550117'); foto(pre+'-11-ficha'); tid('card-open',1.5); baja(); foto(pre+'-12-ficha'); tid('card-save',2.5)
-    else: foto(pre+'-11-ficha'); baja(); foto(pre+'-12-ficha'); atras(1.5)
-    tid('family-plan',2); foto(pre+'-13-plan'); atras(1.5)
-    tid('family-kit',2); foto(pre+'-14-mochila')
-    if llena: tid('kit-baby',.8); tid('kit-basics',2.5)
-    foto(pre+'-15-mochila'); print(textos(desde=0,ancho=90)); atras(1.5)
-    tid('family-safe',2); foto(pre+'-16-estoy-bien'); inicio()
-    menu(X['handoff'],L); foto(pre+'-20-mano'); tid('handoff-give',3); foto(pre+'-21-dar'); inicio()
-    menu(X['talk'],L); foto(pre+'-30-traductor')
-    if tid('talk-type',2,1):
-        tid('talk-draft',.8,1); sh('input','text',"'"+X['say'].replace(' ','%s')+"'"); time.sleep(1); foto(pre+'-31-escribe'); tid('talk-send',1,1)
-        for _ in range(40):
-            if any(n.startswith('talk-main') for n,_b in ids()) and not any(n=='talk-stop' for n,_b in ids()): break
-            time.sleep(1.5)
-        foto(pre+'-32-traducido'); print(textos(desde=0,ancho=140))
-    inicio(); tid('tab-settings',2,1); c=caja()
-    if c: pulsa(*centro(c['b']),e=.8); sh('input','text','widget'); time.sleep(1.5); sh('input','keyevent','111'); time.sleep(1)
-    foto(pre+'-40-ajustes'); inicio()
-    if di(X['ask'],tope=150,muestra=False) is not None: pass
-    foto(pre+'-50-sentido'); print(textos(desde=0,ancho=160)[-14:]); inicio()
 
-idioma('Português'); ronda('pt','pt',False); idioma('Español'); sh('settings','put','system','font_scale','1.6'); time.sleep(4); sh('am','force-stop','team.nido.app'); vuelve(); time.sleep(5); ronda('es','grande',True); sh('settings','put','system','font_scale','1.0')
-errores()
+def dep(c): return subprocess.run(c,shell=True,capture_output=True,text=True).stdout
+def comparte(pre):
+    q=sh('content','query','--uri','content://media/external/images/media','--projection','_id:_display_name'); m=re.findall(r'_id=(\d+), _display_name=corte',q); print('foto',m)
+    subprocess.run(['adb','logcat','-c'])
+    # Como otra app: el permiso lo presta el usuario shell. Android no deja que lo preste root.
+    print(dep(f"adb shell \"su 2000 am start -a android.intent.action.SEND -t image/jpeg --grant-read-uri-permission --eu android.intent.extra.STREAM content://media/external/images/media/{m[-1]} -n {A}\"")[-200:]); time.sleep(1.2); foto(pre+'-01-compartir'); time.sleep(4)
+    print(textos(desde=0,ancho=80)[:14]); print(dep("adb logcat -d | grep -iE 'grant|compartir|SharedFiles|UriPerm' | tail -8")[-900:])
+for L,nom,fs in (('es','Español','1.0'),('en','English','1.0'),('pt','Português','1.0'),('es','Español','1.6')):
+    pre=L if fs=='1.0' else 'grande'; print('==',pre)
+    if fs=='1.0' and L!='es': idioma(nom)
+    if fs!='1.0':
+        idioma('Español'); sh('settings','put','system','font_scale',fs); time.sleep(4); sh('am','force-stop','team.nido.app'); vuelve(); time.sleep(5)
+    sh('input','keyevent','3'); time.sleep(2); comparte(pre)
+    if tid('incoming-paper',7,1): foto(pre+'-02-papel'); print(textos(desde=0,ancho=140)); baja(1300,420); foto(pre+'-03-papel'); print(textos(desde=0,ancho=140)); baja(1300,420); foto(pre+'-04-papel')
+    else: print([n for n,_ in ids()][:30])
+    inicio()
+sh('settings','put','system','font_scale','1.0'); errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c18-u2')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c19-comp')" 2>&1 | tail -3
