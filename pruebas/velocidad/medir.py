@@ -11,7 +11,10 @@ def vel(tag='VEL'):
             try: r.append(json.loads(m[1]))
             except Exception: pass
     return r
-def di_(*a): print(*a, flush=True)
+_L = []
+def di_(*a): print(*a, flush=True); _L.append(' '.join(str(x) for x in a)[:600])
+def cuenta(n):
+    subprocess.run(['gh', 'api', '-X', 'POST', f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs", '--input', '-'], input=json.dumps({'name': 'medida:' + n, 'head_sha': os.environ['GITHUB_SHA'], 'status': 'completed', 'conclusion': 'neutral', 'output': {'title': n, 'summary': '```\n' + '\n'.join(_L)[-60000:] + '\n```'}}), capture_output=True, text=True)
 pid = lambda: sh('pidof', P).strip().split(' ')[0]
 def cpu():
     x = sh('cat', f'/proc/{pid()}/stat').rsplit(')', 1); return sum(int(v) for v in x[1].split()[11:13]) / 100 if len(x) > 1 else 0
@@ -63,15 +66,16 @@ def coste(v):
     for l in adb('logcat', '-d', '-s', 'ReactNativeJS:*').split('\n'):
         if 'VELC' in l: di_('  ', v, l.split('VELC ')[1][:200])
 if __name__ == '__main__':
-    monta('en', 'hoy'); [di_('  carga', e) for e in vel() if e['k'] == 'carga']
-    V = ['hoy', 'nueva']
-    for v in V:
-        instala(v); raiz(); abre(5); time.sleep(5); ve()
-        for paso in (aperturas, charla, coste):
+    monta('en', 'hoy'); abre(2); cierra(); di_('PANTALLA', textos()[:14]); cuenta('montada')
+    if not caja(): foto('atasco'); sys.exit('no llegó al chat')
+    for v in ('hoy', 'nueva'):
+        instala(v); raiz(); abre(5); time.sleep(5)
+        for paso in (charla, aperturas):
             try: paso(v)
             except Exception as e: di_('FALLO', v, paso.__name__, repr(e)[:300])
-        errores()
-    for v in V: instala(v); aperturas(v)
+            foto(v + paso.__name__); cuenta(v + '-' + paso.__name__)
+    for v in ('hoy', 'nueva'): instala(v); aperturas(v)
     instala('perfil'); lanza(); mata(); lanza(); time.sleep(8)
     for e in vel():
         if e['k'] in ('fn', 'larga', 'hueco', 'json', 'resumen'): di_('PERFIL', json.dumps({a: b for a, b in e.items() if a != 't'}, ensure_ascii=False))
+    coste('nueva'); cuenta('final')

@@ -198,7 +198,6 @@ def monta(idioma=None, apk='nueva'):
     for q in ('Allow', 'Permitir', 'Open NIDO', 'Abrir NIDO', 'Continue without gate', 'Continuar sin puerta'): toca(q, calla=True)
     foto('primer-arranque'); ve()
     for _ in range(5):
-        if idioma == 'en' and hay('Continue'): break
         X = [x for x in busca(N) if x['b'][3] < H * .72]
         if X: pulsa(*centro(X[0]['b']), e=2); break
         desliza(.6, .4)
