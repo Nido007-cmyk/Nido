@@ -117,8 +117,46 @@ def ajusta(L):
         if not hecho: break
     return L
 log("cruces de la muestra", len(CR), "de", len(RP))
-LAYOUTS["ajustada"] = ajusta(LAYOUTS["propuesta22"])
-print("AJUSTADA", json.dumps(LAYOUTS["ajustada"]), flush=True)
+def pule(L, tope=59500):
+    """Mueve cada borde de 0,02 en 0,02 o más mientras mejore: cruces lejos de su hospital, poblaciones al borde, islas partidas y teselas, sin dejar tierra fuera."""
+    ks = list(L); B = [list(L[k]) for k in ks]
+    gx = np.arange(-85.0, -74.1, .01); gy = np.arange(19.8, 23.3, .01); G = np.array(np.meshgrid(gx, gy)).reshape(2, -1).T
+    shapely.prepare(land); G = G[shapely.contains_xy(land, G[:, 0], G[:, 1])]
+    V = np.vstack([np.array(p.exterior.coords) for p in isl if km2(p) > .3]); G = np.vstack([G, V[::4]])
+    IS = np.array([p.bounds for p in isl if .3 < km2(p) < 5000])
+    TW = np.array([(p[3], p[4], 50 if p[1] != "village" else 10) for p in main])
+    def fila(b):
+        m_ = np.minimum.reduce([(CR[:, 0]-b[0])*KX, (b[2]-CR[:, 0])*KX, (CR[:, 1]-b[1])*KY, (b[3]-CR[:, 1])*KY]); d = np.full(len(CR), 999.)
+        q = (HX[:, 0] >= b[0]*KX) & (HX[:, 0] <= b[2]*KX) & (HX[:, 1] >= b[1]*KY) & (HX[:, 1] <= b[3]*KY); s_ = m_ >= 0
+        if q.any() and s_.any(): d[s_] = cKDTree(HX[q]).query(CK[s_])[0]
+        g_ = (G[:, 0] >= b[0]) & (G[:, 0] <= b[2]) & (G[:, 1] >= b[1]) & (G[:, 1] <= b[3])
+        i_ = (IS[:, 0] >= b[0]) & (IS[:, 2] <= b[2]) & (IS[:, 1] >= b[1]) & (IS[:, 3] <= b[3])
+        t_ = np.minimum.reduce([(TW[:, 0]-b[0])*KX, (b[2]-TW[:, 0])*KX, (TW[:, 1]-b[1])*KY, (b[3]-TW[:, 1])*KY])
+        return m_, d, g_, i_, t_, tiles(b)
+    F = [fila(b) for b in B]
+    M = np.array([f[0] for f in F]); D = np.array([f[1] for f in F]); GG = np.array([f[2] for f in F]); II = np.array([f[3] for f in F]); TT = np.array([f[4] for f in F]); N = np.array([f[5] for f in F]); idx = np.arange(len(CR))
+    def coste():
+        ex = D[M.argmax(0), idx]-D0; fuera = int((~GG.any(0)).sum())
+        return (ex > 1).sum()+3*(ex > 5).sum()+20*(ex > 500).sum()+2000*fuera+500*int((~II.any(0)).sum())+float(TW[TT.max(0) < 5][:, 2].sum())+.003*N.sum()
+    log("pulir: de partida", round(coste()), "tierra fuera", int((~GG.any(0)).sum()), "islas partidas", int((~II.any(0)).sum()))
+    c0 = coste(); mov = 0
+    for vuelta in range(12):
+        antes = c0
+        for i in range(len(ks)):
+            for lado in range(4):
+                best = None; b0 = list(B[i]); f0 = [X[i].copy() for X in (M, D, GG, II, TT)]+[N[i]]
+                for dl in (-.24, -.12, -.06, -.04, -.02, -.01, .01, .02, .04, .06, .12, .24):
+                    b = list(b0); b[lado] = round(b[lado]+dl, 2)
+                    if b[2]-b[0] < .3 or b[3]-b[1] < .2 or tiles(b) > tope: continue
+                    f = fila(b); M[i], D[i], GG[i], II[i], TT[i], N[i] = f; c = coste()
+                    if c < c0-1 and (best is None or c < best[0]): best = (c, b, f)
+                if best: c0, B[i], f = best; M[i], D[i], GG[i], II[i], TT[i], N[i] = f; mov += 1
+                else: B[i] = b0; M[i], D[i], GG[i], II[i], TT[i], N[i] = f0
+        log("pulir: vuelta", vuelta, "coste", round(c0), "movimientos", mov, "teselas", int(N.sum()), "tierra fuera", int((~GG.any(0)).sum()), "islas partidas", int((~II.any(0)).sum()))
+        if antes-c0 < 5: break
+    return {k: b for k, b in zip(ks, B)}
+LAYOUTS["definitiva"] = pule(LAYOUTS["ajustada"])
+print("DEFINITIVA", json.dumps(LAYOUTS["definitiva"]), flush=True)
 for name, L in LAYOUTS.items():
     for modo in ("dentro", "pequeño"):
         ex, g = grupos(L, modo)
