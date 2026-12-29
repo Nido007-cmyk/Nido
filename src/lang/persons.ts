@@ -54,7 +54,8 @@ export function readVerb(word: string, lang: "es" | "pt"): readonly VerbForm[] {
     forms = lang === "es" ? build(some, TENSES_ES, conjugateEs) : build(some, TENSES_PT, conjugatePt);
     byLetter.set(key, forms);
   }
-  return forms.get(w) ?? [];
+  // «crié», «guió», «huí»: la tilde de antes de 2010, que se sigue usando.
+  return forms.get(w) ?? (/^(?:cri|gui|li|fi|pi|hu|flu|fru)(?:é|ó|í)$/u.test(w) ? (forms.get(w.normalize("NFD").replace(/\u0301/g, "")) ?? []) : []);
 }
 
 export const conjugate = (inf: string, tense: VerbForm["tense"], person: number, lang: "es" | "pt"): string =>

@@ -1,0 +1,55 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/**
+ * Lo que la persona cuenta, y quién le hace qué a quién (2026-12-29).
+ *
+ * Con las frases de src/eval/lang, el modelo de serie acertaba 58 de cada 100
+ * en español. Casi todos los fallos eran de personas: «mi tía» por «tu tía»,
+ * quién debe a quién, y mensajes que hablaban de quien los pide. Eso no hay
+ * que adivinarlo: son verbos y pronombres, y aquí se hace con src/lang.
+ *
+ * Lo que no se sabe leer entero va al modelo, como siempre.
+ */
+import type { InstantHit, Lang } from "../instant/text";
+import { turnLanguage } from "../../rag/pure";
+import { composeMessage, tonedAsk } from "./message";
+import { rewriteAnswer } from "./rewrite";
+import { toldHint, whoAnswer } from "./who";
+
+export { fixPersons } from "./fix";
+
+export function toldAnswer(query: string, uiLang: Lang): InstantHit | null {
+  const q = (query ?? "").trim();
+  if (!q || q.length > 500 || q.includes("\n")) return null;
+  const lang = turnLanguage(q) ?? uiLang;
+  if (lang === "es") {
+    const message = composeMessage(q);
+    if (message) return { kind: "message", lang, text: message };
+    const said = rewriteAnswer(q);
+    if (said) return { kind: "rewrite", lang, text: said };
+  }
+  const who = whoAnswer(q, lang);
+  return who ? { kind: "told", lang, text: who } : null;
+}
+
+/**
+ * La pregunta como se la damos al modelo: lo contado, ya dicho a la persona.
+ * «Mi vecino se quejó de que mi perro ladra. ¿De quién es el perro?» → «Tu
+ * vecino se quejó de que tu perro ladra. ¿De quién es el perro?». Así no tiene
+ * que cambiar las personas, solo contestar.
+ */
+export function forModel(query: string, how: "in-place" | "beside" = "in-place"): string {
+  const q = (query ?? "").trim();
+  if (!q || q.length > 500 || q.includes("\n")) return query;
+  const lang = turnLanguage(q);
+  if (!lang) return query;
+  const toned = lang === "es" ? tonedAsk(q) : null;
+  if (toned) return toned;
+  const hint = toldHint(q, lang);
+  if (!hint) return query;
+  return how === "in-place" ? `${hint.told} ${hint.ask}` : `${q}\n(${{ es: "Dicho a la persona", en: "Said to the person", pt: "Dito à pessoa" }[lang]}: «${hint.told}»)`;
+}
