@@ -172,18 +172,21 @@ export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
             item={item}
             lang={lang}
             onDelete={async (k) => {
+              if (!(await save({ ...f, kit: f.kit.filter((x) => x.id !== k.id) }, t("family.kit.deleted")))) return;
               await dropReminder(k.reminderId);
-              if (await save({ ...f, kit: f.kit.filter((x) => x.id !== k.id) }, t("family.kit.deleted"))) setView("kit");
+              setView("kit");
             }}
             onSave={async (k, remind) => {
-              // El aviso viejo se quita siempre: la fecha o el nombre pudieron cambiar.
-              await dropReminder(k.reminderId);
               const at = remind && k.expires ? kitReminderAt(k.expires, new Date()) : null;
               const reminder = at ? await setReminder(t("family.kit.reminderText", { name: k.name, day: longDay(k.expires, lang) }), at) : null;
               const next = { ...k, reminderId: reminder?.id ?? null };
               const others = f.kit.filter((x) => x.id !== k.id);
-              const said = at ? t(reminder?.rings ? "family.kit.savedRings" : "family.kit.savedSilent", { day: formatDay(at, lang) }) : t("family.saved");
-              if (await save({ ...f, kit: [...others, next] }, said)) setView("kit");
+              const how = !reminder ? "savedNoReminder" : reminder.rings ? "savedRings" : "savedSilent";
+              const said = at ? t(`family.kit.${how}`, { day: formatDay(at, lang) }) : t("family.saved");
+              const saved = await save({ ...f, kit: [...others, next] }, said);
+              // El aviso viejo se quita al final, y si no se guardó, el nuevo: que nunca queden dos ni ninguno.
+              await dropReminder(saved ? k.reminderId : next.reminderId);
+              if (saved) setView("kit");
             }}
           />
         );
@@ -243,7 +246,7 @@ function Home({ family, contacts, onGo }: { family: Family; contacts: P2PContact
       <View>
         {row("card", "heart-pulse", cardIsEmpty(family.card) ? t("family.card.hint") : t(openPart(family.card) ? "family.card.isOpen" : "family.card.isClosed"))}
         {row("plan", "map", t(planIsEmpty(family.plan) ? "family.plan.hint" : "family.plan.ready"))}
-        {row("kit", "nest", old + soon > 0 ? t("family.kit.attention", { old, soon }) : family.kit.length > 0 ? t("family.kit.count", { n: family.kit.length }) : t("family.kit.hint"), true)}
+        {row("kit", "nest", old + soon > 0 ? t("family.kit.attention", { old, soon }) : family.kit.length > 0 ? family.kit.length === 1 ? t("family.kit.countOne") : t("family.kit.count", { n: family.kit.length }) : t("family.kit.hint"), true)}
       </View>
       <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("family.private")}</Text>
     </>
@@ -444,7 +447,7 @@ function Kit({ family, lang, onOpen, onStart }: { family: Family; lang: DisplayL
     const state = kitState(k, now);
     const day = k.expires ? longDay(k.expires, lang) : "";
     const left = k.expires ? daysLeft(k.expires, now) : 0;
-    if (state === "soon") return left === 0 ? t("family.kit.state.today") : t("family.kit.state.soon", { n: left, day });
+    if (state === "soon") return left === 0 ? t("family.kit.state.today") : left === 1 ? t("family.kit.state.tomorrow") : t("family.kit.state.soon", { n: left, day });
     return t(`family.kit.state.${state}`, { day });
   };
   return (

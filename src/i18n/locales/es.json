@@ -2689,6 +2689,7 @@
     "kit": {
       "title": "La mochila",
       "hint": "Qué llevan y qué caduca.",
+      "countOne": "1 cosa",
       "count": "{{n}} cosas",
       "attention": "Caducado: {{old}} · Caduca pronto: {{soon}}",
       "intro": "Apunta lo que tienen preparado. Con una fecha, NIDO te avisa antes de que caduque.",
@@ -2736,6 +2737,7 @@
       },
       "state": {
         "expired": "Caducó el {{day}}",
+        "tomorrow": "Caduca mañana",
         "today": "Caduca hoy",
         "soon": "Quedan {{n}} días, hasta el {{day}}",
         "good": "Bueno hasta el {{day}}",
@@ -2744,6 +2746,7 @@
       "deleted": "Quitado de la lista",
       "reminderText": "Revisa la mochila: {{name}} caduca el {{day}}",
       "savedRings": "Guardado. Te aviso el {{day}}.",
+      "savedNoReminder": "Guardado, pero el recordatorio no se pudo poner. Prueba otra vez.",
       "savedSilent": "Guardado, con un recordatorio para el {{day}}. Las notificaciones de NIDO están apagadas, así que no sonará."
     },
     "item": {
