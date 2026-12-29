@@ -25,7 +25,7 @@ interface Turn {
   text: string;
 }
 
-const MEASURED = /^qwen2\.5-(?:0\.5|1\.5)b-/i;
+const MEASURED = /^(?:qwen2\.5-(?:0\.5|1\.5)b|lfm3-1\.7b-br)-/i;
 
 const WHO: Record<Lang, [string, string][]> = {
   es: [
