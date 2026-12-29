@@ -6,6 +6,19 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+### New in the catalog
+
+- **LFM3 1.7B**, a newer model of the same size as the recommended one,
+  for Spanish, English and Portuguese. It is an optional download: the
+  recommended model stays the same while we measure both on real phones.
+
+### Compare models on your own phone
+
+- **A quick test of five everyday questions**, in your language, under
+  Measurements › Evaluation. It asks each model the same thing and puts
+  side by side how long each one takes to start, to finish and to load,
+  its speed and its memory, with the answers below.
+
 ## 0.1.160-alpha - 2026-12-24
 
 **NIDO answers in your language, closes less, and reads better on

@@ -347,6 +347,22 @@
     "unexpectedNoDetail": "Algo salió mal. Inténtalo de nuevo."
   },
   "evaluation": {
+    "quick": "Rápida",
+    "full": "Completa",
+    "sizeLabel": "Qué medir",
+    "quickSubtitle_one": "{{count}} pregunta de cada día",
+    "quickSubtitle_other": "{{count}} preguntas de cada día",
+    "quickBody": "Las mismas cinco preguntas para cada modelo, en tu idioma. Marca los que quieras comparar: verás cuánto tarda cada uno y lo que contesta.",
+    "fullBody": "El juego de preguntas completo, en inglés. En un teléfono modesto puede tardar más de un cuarto de hora por modelo.",
+    "compareTitle": "Comparación",
+    "compareFirst": "Empieza a contestar",
+    "compareTotal": "Termina de contestar",
+    "compareSpeed": "Velocidad",
+    "compareLoad": "Tarda en cargarse",
+    "compareMemory": "Memoria máxima",
+    "compareAnswered": "Contestó",
+    "compareAnsweredOf": "{{done}} de {{total}}",
+    "compareNote": "Son medianas, sin contar la carga del modelo. La rapidez no lo es todo: lee abajo las respuestas y mira cuál se explica mejor.",
     "adaptiveConfig": "Enrutamiento adaptativo (preset: {{preset}})",
     "chatBusy": "Espera a que termine la respuesta actual del chat antes de ejecutar una evaluación.",
     "configsTitle": "Configuraciones",
@@ -2830,7 +2846,8 @@
     "map-san-diego": "Mapa sin conexión de San Diego y Tijuana: calles, lugares por su nombre, agua potable, hospitales y otros puntos de ayuda, con rutas sin conexión a pie y en coche que cruzan la frontera, y zooms del 10 al 16. ~642 MB.",
     "corpus-standard": "1.000 temas más sacados de Wikipedia, para responder sin internet.",
     "corpus-full": "4.000 temas más sacados de Wikipedia, para responder sin internet.",
-    "lfm3-1_7b-br-q4km": "Hecho para preguntar en portugués de Brasil: ligero y rápido, para las preguntas de cada día (~1,1 GB)."
+    "lfm3-1_7b-br-q4km": "Hecho para preguntar en portugués de Brasil: ligero y rápido, para las preguntas de cada día (~1,1 GB).",
+    "lfm3-1_7b-q4km": "Un modelo más nuevo, del mismo tamaño que el recomendado, para español, inglés y portugués. Opcional mientras lo medimos en teléfonos (~1,1 GB)."
   },
   "groundingBadge": {
     "verified": "Comprobada con las fuentes",
