@@ -1,4 +1,4 @@
-# e2-aud2
+# e2-rearr
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,9 +165,20 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-R=lambda c,t=40: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-print(R("pwd; pactl list short clients; ls -la emulador.log; grep -iE 'audio|pulse|virtio|snd' emulador.log | head -30; ps aux | grep -m1 [q]emu-system | cut -c1-700; ls -la /run/user/*/pulse 2>/dev/null; ls $ANDROID_HOME/emulator/lib64 | grep -iE 'pulse|audio' ; ldconfig -p | grep pulse"))
-print(R("P=$(pgrep -f qemu-system | head -1); tr '\\0' '\\n' < /proc/$P/environ | grep -iE 'pulse|XDG|AUDIO|HOME'; cat /proc/$P/maps | grep -iE 'pulse|asound' | head -3; grep -iE 'virt|audio|snd' $HOME/.android/avd/tablet.avd/hardware-qemu.ini; adb shell getprop | grep -iE 'audio' | head"))
+R=lambda c,t=60: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+R('adb emu kill; sleep 6; pkill -9 -f qemu-system; sleep 2; rm -f $HOME/.android/avd/tablet.avd/*.lock')
+print(R("pactl info | grep -iE 'server|cookie'; ls -la ~/.config/pulse; strings $ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless | grep -iE 'libpulse|libasound|pa_|snd_pcm_open' | head -20; $ANDROID_HOME/emulator/emulator -version | head -1; $ANDROID_HOME/emulator/emulator -help-audio | head -20"))
+base="$ANDROID_HOME/emulator/emulator -avd tablet -no-window -allow-host-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -camera-back emulated -camera-front none"
+for i,(e,a) in enumerate([('PULSE_SERVER=unix:/run/user/1001/pulse/native','pa'),('QEMU_PA_SAMPLES=4096','pa'),('','alsa')]):
+    if a=='alsa':
+        print(R('sudo apt-get install -y -q libasound2-plugins alsa-utils > /dev/null 2>&1; printf "pcm.!default { type pulse }\\nctl.!default { type pulse }\\n" > ~/.asoundrc; aplay -L | head -5',120))
+    f=f'/tmp/em{i}.log'
+    subprocess.Popen(f'{e} nohup {base} -audio {a} -verbose > {f} 2>&1 &',shell=True)
+    time.sleep(25); x=R(f"grep -iE 'audio|pulse|alsa' {f} | head -12"); print('##',e,a,x)
+    print(R('pactl list short clients; pactl list short sink-inputs'))
+    if 'Could not init' not in x and 'ould not' not in x: print('BIEN',a); break
+    R('pkill -9 -f qemu-system; sleep 3; rm -f $HOME/.android/avd/tablet.avd/*.lock')
+print(R('timeout 200 adb wait-for-device shell \'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done\'; adb devices',220))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-aud2')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 560 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-rearr')" 2>&1 | tail -3
