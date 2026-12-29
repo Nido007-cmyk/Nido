@@ -1,4 +1,4 @@
-# mapas-e
+# mapas-f
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -179,27 +179,35 @@ def ajustes():
         if toca(q,calla=True,espera=2.5): return True
 def idioma(l):
     ajustes()
-    for q in('Idioma','Language'):
-        if toca(q,calla=True,espera=2.5): break
+    for _ in range(8):
+        N=[x for q in('Idioma','Language') for x in busca(q) if x['b'][3]<TAMA()[1]*.85]
+        if N: pulsa(*centro(N[0]['b']),e=3); break
+        desl(.65,.35)
+    for _ in range(5):
+        if busca(IDI[l][2],True): break
+        desl(.65,.4)
     print('idioma:',todo(40)[:30]); toca(IDI[l][2],True,espera=3); print('  →',todo(40)[:12])
     for _ in range(3):
         if any(x['cls']=='EditText' and x['b'][1]>900 for x in dump()): break
         if toca('Chat',calla=True,espera=2): break
         atras()
 def mapa(l):
-    toca('Chat',calla=True,espera=1.5); d=[x for x in dump() if x['c'] and re.search('(?i)historial de chats|chat history|histórico|histórico de',x['t'])]; print([x['t'] for x in d][:2])
+    toca('Chat',calla=True,espera=1.5); d=[x for x in dump() if x['c'] and re.search('(?i)historial de chats|chat history|chats and shortcuts|conversas e|histórico|histórico de',x['t'])]; print([x['t'] for x in d][:2])
     if d: pulsa(*centro(d[0]['b']),e=2.5)
     toca(IDI[l][4],espera=5)
 vuelve(); cierra()
-for _ in range(3):
+for _ in range(4):
     if any('Chat'==x['t'] for x in dump()): break
     atras()
-geo(22.417,-83.698); time.sleep(2); toca('Chat',calla=True); di('donde estoy'); time.sleep(3); geo(22.417,-83.698); di('hospital mas cercano'); foto('chat-pinar')
-for l in('en','pt'):
-    idioma(l); geo(22.417,-83.698); mapa(l); time.sleep(4); foto(f'tel-{l}-0'); print(todo()[:9]); 
+for l in('en','pt','es'):
+    idioma(l); vuelve(); cierra(); 
+    if l=='es': break
+    geo(22.417,-83.698); mapa(l); time.sleep(4); foto(f'tel-{l}-0'); print(todo()[:9])
     C=[x for x in dump() if x['c'] and x['t'].startswith('Cuba,')]; print(C[:1])
     if C: pulsa(*centro(C[0]['b']),e=2); foto(f'tel-{l}-1'); print(todo()[:12])
-    atras(); atras(.5) if not any('Chat'==x['t'] for x in dump()) else None
+    for _ in range(4):
+        if any('Chat'==x['t'] for x in dump()): break
+        atras()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mapas-e')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('mapas-f')" 2>&1 | tail -3
