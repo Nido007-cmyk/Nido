@@ -329,7 +329,7 @@ def respaldo():
     foto('guardado'); ve(200, 14); any(toca(q, calla=True) for q in ('OK', 'Entendido', 'Entendi', 'Got it', B('close'))); print(sh('find', '/sdcard', '-iname', '*nido*')[:600])
     nuevo(); di({'es': 'guarda una nota: despues del respaldo', 'en': 'take a note: after the backup', 'pt': 'anote: depois do backup'}[LANG], n=3); si(calla=True); di(Q['notas'], n=5)
     grupo('backup'); baja_toca(B('restoreButton'), espera=5); foto('elegir-archivo'); ve(100, 20)
-    X = [x for x in dump() if re.search(r'(?i)nido.*\.\w+$|backup|respaldo', x['t']) and x['b'][1] > H * .2]; print('   archivos:', [x['t'] for x in X][:4])
+    X = [x for x in dump() if re.search(r'(?i)nido.*\.\w+$|backup|respaldo', x['tx']) and x['b'][1] > H * .2]; print('   archivos:', [x['t'] for x in X][:4])
     if X: pulsa(*centro(X[0]['b']), e=5); esperar(lambda: hay(B('restoreConfirmButton')), 60, 3); foto('confirmar'); ve(400, 12); si(espera=12) if not toca(B('restoreConfirmButton'), espera=12) else None; foto('restaurado'); ve(300, 12); toca(B('restartNow'), calla=True, espera=12); abre(5); entra(); quita_avisos(); foto('tras-reinicio'); nuevo(); di(Q['notas'], n=6); foto('notas-de-vuelta')
 def varios():
     print('== sin conexión'); sh('cmd', 'connectivity', 'airplane-mode', 'enable'); time.sleep(3); nuevo(); di(Q['basico'][1], n=4); di(Q['libre'], 240, n=5); foto('avion'); sh('cmd', 'connectivity', 'airplane-mode', 'disable')
