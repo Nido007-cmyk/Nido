@@ -222,6 +222,31 @@ base), o falla al grabar o al transcribir, el dictado sigue con el reconocedor d
 Android en el teléfono (decisión del dueño: Whisper primero, Android de respaldo); con
 dos fallos seguidos en la misma versión de la app, va directo a Android.
 
+**Parakeet v3**: la entrada opcional del catálogo `parakeet-tdt-0.6b-v3-q4_k`
+(Parakeet TDT 0.6B v3 de NVIDIA, convertido por ggml-org, Q4_K, ~416 MB, CC BY 4.0)
+va delante si está descargada y cabe en la memoria (680 MB, un cuarto más que los
+543 MB de pico medidos). Corre en el mismo `whisper.rn`. Whisper calcula siempre
+treinta segundos; Parakeet, solo lo que dura la grabación. Escribe los números con
+palabras, así que NIDO los pasa a cifras (`src/translate/numberWords.ts`), y no dice
+en qué idioma oyó, así que NIDO lo decide por el texto (`talkLang.ts`). Medido el
+2026-12-29 con las mismas grabaciones en un ordenador de cuatro núcleos, en palabras
+mal escritas de cada cien, antes de pasar los números a cifras:
+
+| Grabaciones | Parakeet v3 Q4_K | Whisper small | Whisper base |
+| --- | --- | --- | --- |
+| Personas que leen frases (FLEURS), español | 2,5 | 5,0 | 11,7 |
+| Lo mismo, inglés | 3,2 | 4,6 | 7,7 |
+| Lo mismo, portugués | 3,6 | 6,2 | 9,7 |
+| Frases cortas de una charla, voz de ordenador, español | 5,5 | 7,1 | 10,2 |
+| Lo mismo, inglés | 10,1 | 3,2 | 4,0 |
+| Lo mismo, portugués | 6,5 | 10,6 | 18,0 |
+| Segundos por frase, personas | 0,6 | 7,0 | 1,3 |
+
+Con los números en cifras, esas frases cortas pasan de 10,1 a cerca de 2 en inglés,
+de 5,5 a cerca de 3 en español y de 6,5 a cerca de 6 en portugués. También se midieron el fichero Q8 (669 MB) y el Q4_0 (356 MB): el Q8 no
+mejora la cadena entera (382 de 516 frases bien oídas y traducidas, por 381) y el
+Q4_0 la empeora (369). Whisper small se queda en 379, y base, en 351.
+
 **Traductor (Hy-MT3 1.8B)**: la entrada opcional del catálogo `hy-mt3-1.8b-q4km`
 (Tencent, Q4_K_M, ~1,35 GB, Apache-2.0) solo traduce, y solo la usan el traductor
 cara a cara y el botón «Traducir» de los mensajes NIDO. Sin ella traduce el modelo

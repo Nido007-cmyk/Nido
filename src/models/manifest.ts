@@ -312,6 +312,8 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "ggml-org/gemma-4-E2B-it-GGUF",
     // 0.1.125: el modelo de voz a texto del dictado (whisper-base).
     "ggerganov/whisper.cpp",
+    // Parakeet v3 para el dictado, convertido por ggml-org.
+    "ggml-org/parakeet-GGUF",
     // 0.1.126: el modelo de fotos para aparatos pequeños y su proyector.
     "LiquidAI/LFM2-VL-450M-GGUF",
     // Voz Kokoro: las voces de lectura (una por idioma).
@@ -595,6 +597,24 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
     license: "MIT",
     description: "Optional, for phones with 6 GB of memory or more. Writes down what you dictate with fewer mistakes, but takes about five times longer. If memory is short, NIDO uses the normal one.",
+    required: false,
+  },
+  {
+    // Dictado con Parakeet TDT 0.6B v3 (NVIDIA, 25 lenguas de Europa, español,
+    // inglés y portugués entre ellas), en el formato que whisper.rn ya lee
+    // (ggml-org). Solo trabaja lo que dura la grabación, y Whisper calcula
+    // siempre treinta segundos. Medido el 2026-12-29 contra Whisper con las mismas
+    // grabaciones (docs/MODELS.md). Tamaño y sha256 del puntero LFS en esa revisión.
+    id: "parakeet-tdt-0.6b-v3-q4_k",
+    kind: "speech",
+    label: "Parakeet v3 (NVIDIA)",
+    filename: "models/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
+    sizeBytes: 415611879,
+    sha256: "8b205b8b39c6535e153de6fb11c51db46125d45c4f16ba496fe41a0fe71b885e",
+    sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
+    revision: "35156454d1a39de06863303dd209fd2bed6ee079",
+    license: "CC-BY-4.0 (NVIDIA)",
+    description: "Turns your voice into text in Spanish, English and Portuguese. In Spanish and Portuguese it makes fewer mistakes than the other two, and it takes less time. Works offline (~416 MB). By NVIDIA, CC BY 4.0 license.",
     required: false,
   },
   {

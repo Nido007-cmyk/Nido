@@ -246,6 +246,32 @@ transcription): dictation continues with the Android recognizer, the audio is
 deleted either way, and after two failures in a row in the same app version
 dictation goes straight to Android.
 
+**Parakeet v3**: the optional catalog entry `parakeet-tdt-0.6b-v3-q4_k` (NVIDIA
+Parakeet TDT 0.6B v3 converted by ggml-org, Q4_K, ~416 MB, CC BY 4.0) goes first
+when it is downloaded and fits in memory (680 MB, a quarter more than the 543 MB
+peak measured). It runs on the same `whisper.rn`. Whisper always computes thirty
+seconds; Parakeet only what the recording lasts. It writes numbers as words, so
+NIDO turns them into figures (`src/translate/numberWords.ts`), and it doesn't say
+which language it heard, so NIDO decides from the text (`talkLang.ts`). Measured
+on 2026-12-29 with the same recordings on a four-core computer, as wrong words out
+of every hundred, before turning numbers into figures:
+
+| Recordings | Parakeet v3 Q4_K | Whisper small | Whisper base |
+| --- | --- | --- | --- |
+| People reading sentences (FLEURS), Spanish | 2.5 | 5.0 | 11.7 |
+| The same, English | 3.2 | 4.6 | 7.7 |
+| The same, Portuguese | 3.6 | 6.2 | 9.7 |
+| Short conversation phrases, computer voice, Spanish | 5.5 | 7.1 | 10.2 |
+| The same, English | 10.1 | 3.2 | 4.0 |
+| The same, Portuguese | 6.5 | 10.6 | 18.0 |
+| Seconds per sentence, people | 0.6 | 7.0 | 1.3 |
+
+With numbers turned into figures, those short phrases go from 10.1 to about 2 in
+English, from 5.5 to about 3 in Spanish and from 6.5 to about 6 in Portuguese. The
+Q8 file (669 MB) and the Q4_0 one (356 MB) were measured too: Q8 is no better in
+the whole chain (382 of 516 phrases heard and translated well, against 381) and
+Q4_0 is worse (369). Whisper small gets 379 and base, 351.
+
 **Translator (Hy-MT3 1.8B)**: the optional catalog entry `hy-mt3-1.8b-q4km`
 (Tencent, Q4_K_M, ~1.35 GB, Apache-2.0) only translates, and only the
 face-to-face translator and the "Translate" button in NIDO messages use it.
