@@ -38,6 +38,22 @@ All notable changes to NIDO are recorded here. Versions follow
   Measurements › Evaluation. It asks each model the same thing and puts
   side by side how long each one takes to start, to finish and to load,
   its speed and its memory, with the answers below.
+### Face-to-face translator
+
+- **Two people, one phone between them, no internet.** Each talks in
+  their language (Spanish, English or Portuguese) and the other reads it
+  in large letters and hears it in theirs. The top half is upside down,
+  for the person across from you, and written in their language.
+- **Both texts are always in view**: what was said and its translation.
+  NIDO compares them and warns both people when a number doesn't match, a
+  "not" may be lost, or a question stopped being one. A doubtful
+  translation is not read aloud on its own.
+- **37 phrases ready to tap for what can't wait**: asking for help,
+  telling a doctor, asking someone hurt, talking to an officer. They are
+  already written in the three languages and need no model.
+- **Phones with little memory take turns**: if the dictation doesn't fit
+  beside the chat model, the chat model steps out while NIDO listens.
+- Nothing said is saved. Closing the translator deletes it.
 
 ## 0.1.160-alpha - 2026-12-24
 

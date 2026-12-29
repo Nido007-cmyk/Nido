@@ -584,7 +584,8 @@
       "telemetry": "Medições",
       "about": "Sobre o NIDO",
       "map": "Mapa e bússola",
-      "paper": "Explique um papel"
+      "paper": "Explique um papel",
+      "talk": "Tradutor frente a frente"
     },
     "inputPlaceholder": "Pergunte algo…",
     "scrollToBottom": "Ir para o fim da conversa",
@@ -1674,10 +1675,22 @@
     "title": "O que o agente sabe fazer",
     "body": "Habilidades que o NIDO pode seguir passo a passo. Ações que mudam algo sempre perguntam antes.",
     "builtIn": {
-      "analiza-datos": { "name": "Analisar dados", "description": "Analisa arquivos de tabela (CSV/TSV): estatísticas, filtros e respostas com números exatos." },
-      "planifica-mi-dia": { "name": "Planejar meu dia", "description": "Monta o plano do dia: junta sua agenda, a hora atual e suas notas numa ordem por horas." },
-      "planifica-mi-semana": { "name": "Planejar minha semana", "description": "Monta o plano da semana: distribui tarefas e exercício em 7 dias sem sobreposição." },
-      "resume-archivo": { "name": "Resumir um arquivo", "description": "Resume um arquivo que você escolhe: do que trata, pontos principais e o que fazer depois." }
+      "analiza-datos": {
+        "name": "Analisar dados",
+        "description": "Analisa arquivos de tabela (CSV/TSV): estatísticas, filtros e respostas com números exatos."
+      },
+      "planifica-mi-dia": {
+        "name": "Planejar meu dia",
+        "description": "Monta o plano do dia: junta sua agenda, a hora atual e suas notas numa ordem por horas."
+      },
+      "planifica-mi-semana": {
+        "name": "Planejar minha semana",
+        "description": "Monta o plano da semana: distribui tarefas e exercício em 7 dias sem sobreposição."
+      },
+      "resume-archivo": {
+        "name": "Resumir um arquivo",
+        "description": "Resume um arquivo que você escolhe: do que trata, pontos principais e o que fazer depois."
+      }
     }
   },
   "securityStatus": {
@@ -2396,6 +2409,18 @@
               "A foto é apagada do telefone assim que chega a resposta; na conversa fica só a sua pergunta."
             ],
             "tip": "O LFM2-VL-450M responde em espanhol e inglês; o Gemma 4 E4B, também em português. Se algo não estiver claro, o NIDO deve dizer isso em vez de adivinhar."
+          },
+          {
+            "id": "talk",
+            "title": "Tradutor frente a frente",
+            "what": "Duas pessoas e um telefone no meio. Cada uma fala no seu idioma e a outra lê e ouve no dela: português, espanhol e inglês, sem internet.",
+            "steps": [
+              "No menu, toque em “$t(chatScreen.drawerItems.talk)”. Coloque o telefone entre vocês: a metade de cima fica de cabeça para baixo para quem está na frente.",
+              "Quem fala toca no seu microfone e fala. Ele para sozinho no fim da frase.",
+              "Olhe os dois textos. Se o NIDO avisar que algo não bate, diga de novo com uma frase mais curta.",
+              "Para o urgente, toque em “$t(translate.phrases)”: já estão escritas e não dependem do modelo."
+            ],
+            "tip": "As frases prontas funcionam sem modelo. Para falar livremente é preciso um modelo baixado, e o ditado do NIDO se o seu telefone não entender os dois idiomas. Em um hospital ou diante de um juiz, peça um intérprete."
           }
         ]
       },
@@ -3668,5 +3693,73 @@
       "other": "Explicar outro papel"
     },
     "footer": "O NIDO lê letra impressa e pode errar. Antes de pagar ou assinar, compare os números com o papel. Ao fechar esta tela, o texto é apagado."
+  },
+  "translate": {
+    "names": {
+      "es": "Español",
+      "en": "English",
+      "pt": "Português"
+    },
+    "hint": "Toque no microfone e fale. Você vai ler e ouvir a resposta no seu idioma.",
+    "welcome": "Olá. Este telefone traduz o que falamos. Toque no microfone quando quiser falar.",
+    "translating": "Traduzindo…",
+    "written": "Frase já escrita: não foi o modelo que traduziu.",
+    "failed": {
+      "noModel": "Para traduzir o que se fala é preciso um modelo baixado. As frases prontas funcionam sem ele.",
+      "busy": "O modelo está ocupado com outra coisa. Tente daqui a pouco.",
+      "failed": "Não foi possível traduzir. Diga de novo com outras palavras."
+    },
+    "doubts": {
+      "title": "A tradução pode estar errada",
+      "numbers": "Os números não batem.",
+      "negation": "Um “não” pode ter sumido ou aparecido.",
+      "question": "Era uma pergunta e não parece, ou o contrário.",
+      "language": "Não saiu no idioma certo.",
+      "length": "Falta ou sobra texto.",
+      "speaker": "Diga com uma frase mais curta.",
+      "listener": "Peça para repetir."
+    },
+    "hear": {
+      "silence": "Não ouvi nada. Toque no microfone e fale perto do telefone.",
+      "permission": "O NIDO não tem permissão para usar o microfone.",
+      "language": "Este telefone não tem o ditado deste idioma. O ditado do NIDO entende os três.",
+      "busy": "Outro aplicativo está usando o microfone.",
+      "failed": "Não foi possível ouvir. Tente de novo ou use as frases prontas."
+    },
+    "openSettings": "Abrir as configurações",
+    "openVoice": "Ir para as configurações de voz",
+    "phrases": "Frases",
+    "phrasesTitle": "Frases para tocar",
+    "phrasesNote": "Estas frases já estão escritas nos três idiomas. Saem na hora e sempre iguais.",
+    "groups": {
+      "help": "Ajuda",
+      "health": "Minha saúde",
+      "ask": "Perguntar a um ferido",
+      "officer": "Polícia e papéis",
+      "talk": "Entender-se"
+    },
+    "micStart": "Falar",
+    "micStop": "Já terminei de falar",
+    "listenAgain": "Ouvir",
+    "silence": "Silenciar",
+    "phase": {
+      "preparing": "Um momento…",
+      "listening": "Estou ouvindo. Fale agora.",
+      "writing": "Escrevendo o que você disse…"
+    },
+    "close": "Fechar o tradutor",
+    "swap": "Trocar os idiomas de lado",
+    "sameSide": "Estamos do mesmo lado",
+    "faceToFace": "Estamos frente a frente",
+    "stop": "Parar a tradução",
+    "type": "Escrever em vez de falar",
+    "all": "Ver tudo o que foi dito",
+    "chooseLang": "Em que idioma você fala?",
+    "typeTitle": "Escreva o que quer dizer",
+    "translate": "Traduzir",
+    "allTitle": "O que falamos",
+    "notSaved": "Não fica guardado: ao fechar o tradutor, tudo é apagado.",
+    "nothingYet": "Ainda não se falou nada.",
+    "noTranslation": "Sem tradução"
   }
 }
