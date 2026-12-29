@@ -2624,6 +2624,12 @@
     "unreadable": "No se pudo abrir lo guardado. Cierra NIDO y vuelve a entrar. No se ha borrado nada.",
     "saveFailed": "No se pudo guardar. Prueba otra vez.",
     "saved": "Guardado",
+    "leave": {
+      "title": "¿Salir sin guardar?",
+      "body": "Lo que has escrito aquí se perderá.",
+      "stay": "Seguir aquí",
+      "go": "Salir sin guardar"
+    },
     "save": "Guardar",
     "contactName": "Nombre",
     "contactPhone": "Teléfono",

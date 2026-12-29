@@ -16,7 +16,9 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.Semaphore
 
 /**
@@ -39,6 +41,8 @@ class HandoffServer(
   private val workers = Executors.newCachedThreadPool { r -> Thread(r, "nido-handoff").apply { isDaemon = true } }
   /** Un navegador abre varias a la vez; una más espera a que acabe otra. */
   private val slots = Semaphore(MAX_CLIENTS)
+  /** Las que están abiertas: al cerrar se cuelgan, también a media descarga. */
+  private val open: MutableSet<Socket> = ConcurrentHashMap.newKeySet()
 
   /** Escucha solo en [address], la de la red que crea este teléfono. Devuelve el puerto. */
   fun start(address: InetAddress, ports: IntRange = PORTS): Int {
@@ -63,14 +67,23 @@ class HandoffServer(
           client.close()
           continue
         }
-        workers.execute {
-          try {
-            client.use(::answer)
-          } catch (_: IOException) {
-            // El otro teléfono se fue o cortó: puede volver a pedirlo desde donde iba.
-          } finally {
-            slots.release()
+        open.add(client)
+        try {
+          workers.execute {
+            try {
+              client.use(::answer)
+            } catch (_: IOException) {
+              // El otro teléfono se fue o cortó: puede volver a pedirlo desde donde iba.
+            } finally {
+              open.remove(client)
+              slots.release()
+            }
           }
+        } catch (_: RejectedExecutionException) {
+          // Alguien entró justo al cerrar: se le cuelga, para que no espere una
+          // respuesta que ya no va a llegar. Sin esto, además, se cerraba NIDO.
+          client.close()
+          break
         }
       }
     }
@@ -139,6 +152,7 @@ class HandoffServer(
   override fun close() {
     socket?.close()
     workers.shutdownNow()
+    open.forEach { runCatching { it.close() } }
   }
 
   companion object {

@@ -2624,6 +2624,12 @@
     "unreadable": "What you saved couldn't be opened. Close NIDO and come back in. Nothing has been deleted.",
     "saveFailed": "Couldn't save. Try again.",
     "saved": "Saved",
+    "leave": {
+      "title": "Leave without saving?",
+      "body": "What you wrote here will be lost.",
+      "stay": "Stay here",
+      "go": "Leave without saving"
+    },
     "save": "Save",
     "contactName": "Name",
     "contactPhone": "Phone",

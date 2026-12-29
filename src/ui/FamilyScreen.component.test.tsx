@@ -191,3 +191,31 @@ describe("la mochila", () => {
     expect(mockStored.kit.some((k) => k.name.endsWith("diapers"))).toBe(false);
   });
 });
+
+describe("salir de un formulario sin guardar", () => {
+  const goBack = async () => act(async () => void fireEvent.press(screen.getByLabelText("kit.back")));
+  it("con algo escrito, pregunta antes de perderlo", async () => {
+    await go("card");
+    await type("card-name", "Ana");
+    await goBack();
+    expect(screen.getByTestId("family-leave")).toBeTruthy();
+    await press("leave-stay");
+    expect(screen.getByTestId("card-name").props.value).toBe("Ana");
+    await goBack();
+    await press("leave-go");
+    expect(screen.getByTestId("family-card")).toBeTruthy();
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+  it("sin cambios, o con lo escrito ya guardado, vuelve sin preguntar", async () => {
+    await go("plan");
+    await goBack();
+    expect(screen.queryByTestId("family-leave")).toBeNull();
+    await press("family-plan");
+    await type("plan-near", "El árbol");
+    await press("plan-save");
+    await waitFor(() => expect(screen.getByTestId("family-plan")).toBeTruthy());
+    await press("family-plan");
+    await goBack();
+    expect(screen.queryByTestId("family-leave")).toBeNull();
+  });
+});
