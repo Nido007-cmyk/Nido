@@ -34,7 +34,7 @@ import { useTranslation } from "react-i18next";
 import { NidoMascot } from "./components/calm/NidoMascot";
 import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 import * as FileSystem from "expo-file-system/legacy";
-import { getDeviceTotalRamBytes } from "ram-monitor";
+import { getDeviceRamInfo, getDeviceTotalRamBytes } from "ram-monitor";
 import { activateKeepAwake, deactivateKeepAwake } from "expo-keep-awake";
 import { withStage } from "../utils/stageError";
 import {
@@ -45,6 +45,7 @@ import {
   CatalogModel,
   totalManifestBytes,
 } from "../models/manifest";
+import { recommendedLlm } from "../models/recommendedModel";
 import { defaultLlmForRam, setupLlmChoices, preselectLlmId, contextSpecForModel } from "../models/defaultModel";
 import { estimateContextBytes } from "../inference/ramBudget";
 import { getActiveModelId, setActiveModelId } from "../models/settings";
@@ -106,6 +107,8 @@ let reached: { step: WizardStep; llmId: string | null; tier: SetupTier } | null 
 
 interface HardwareScan {
   totalRamBytes: number;
+  /** La cifra de la caja (Android 14+); 0 si no la da. */
+  advertisedRamBytes: number;
   freeStorageBytes: number;
   scanned: boolean;
 }
@@ -326,6 +329,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   const [presence, setPresence] = useState<Record<string, boolean>>({});
   const [hardware, setHardware] = useState<HardwareScan>({
     totalRamBytes: 0,
+    advertisedRamBytes: 0,
     freeStorageBytes: 0,
     scanned: false,
   });
@@ -361,6 +365,12 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
       } catch {
         ram = 0;
       }
+      let advertised = 0;
+      try {
+        advertised = getDeviceRamInfo()?.advertisedBytes ?? 0;
+      } catch {
+        // silencio-justificado: sin la cifra de la caja se decide con la usable
+      }
       try {
         freeStorage = await FileSystem.getFreeDiskStorageAsync();
       } catch {
@@ -368,6 +378,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
       }
       setHardware({
         totalRamBytes: ram,
+        advertisedRamBytes: advertised,
         freeStorageBytes: freeStorage,
         scanned: true,
       });
@@ -730,12 +741,14 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   // Model picker (2026-10-05): light vs preferred LLM, preselected for this
   // device's RAM. Honest per-model info: download size + estimated RAM.
   const renderModelPicker = () => {
-    const recommendedId = hardware.scanned ? preselectLlmId(hardware.totalRamBytes) : null;
+    // El recomendado no sale marcado: pesa bastante más y eso lo decide la persona.
+    const better = hardware.scanned ? recommendedLlm({ totalBytes: hardware.totalRamBytes, advertisedBytes: hardware.advertisedRamBytes }) : null;
+    const recommendedId = better?.id ?? (hardware.scanned ? preselectLlmId(hardware.totalRamBytes) : null);
     return (
       <View style={styles.modelSection}>
         <Text style={[styles.sectionTitle]}>{t("setupWizard.step2.modelTitle")}</Text>
         <Text style={[styles.sectionSub]}>{t("setupWizard.step2.modelSubtitle")}</Text>
-        {setupLlmChoices().map((m) => {
+        {[...setupLlmChoices(), ...(better ? [better] : [])].map((m) => {
           const isSelected = setupLlm.id === m.id;
           const isRecommended = recommendedId !== null && recommendedId === m.id;
           const ramNeeded = formatSize(estimateContextBytes(contextSpecForModel(m, hardware.totalRamBytes)).totalBytes, lang);
@@ -765,7 +778,9 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
                   {isSelected && <View style={styles.radioDot} />}
                 </View>
               </View>
-              <Text style={[styles.tierDesc]}>{catalogDescription(t, m)}</Text>
+              <Text style={[styles.tierDesc]}>
+                {better?.id === m.id ? t("recommendedModel.why") : catalogDescription(t, m)}
+              </Text>
               <Text style={[styles.tierSize, styles.tabular]}>
                 {t("setupWizard.step2.downloadSize", { size: formatSize(m.sizeBytes, lang) })}
                 {" · "}

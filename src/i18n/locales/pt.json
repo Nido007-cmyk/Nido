@@ -3825,5 +3825,9 @@
       "condusef": "A CONDUSEF orienta sobre bancos, seguros e empresas de cobrança.",
       "incibe": "O 017 é gratuito e ajuda se você acha que é um golpe pela internet ou por telefone."
     }
+  },
+  "recommendedModel": {
+    "chip": "Recomendado para o seu celular",
+    "why": "Recomendamos neste celular porque ele entende melhor o espanhol. Ocupa quase o triplo do Qwen2.5 1.5B e escreve mais devagar."
   }
 }

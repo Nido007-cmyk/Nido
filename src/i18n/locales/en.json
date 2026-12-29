@@ -3825,5 +3825,9 @@
       "condusef": "CONDUSEF gives guidance on banks, insurance and debt collectors.",
       "incibe": "017 is free and helps if you think it is an online or phone scam."
     }
+  },
+  "recommendedModel": {
+    "chip": "Recommended for your phone",
+    "why": "We recommend it on this phone because it understands Spanish better. It is almost three times the size of Qwen2.5 1.5B and writes more slowly."
   }
 }

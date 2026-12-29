@@ -3825,5 +3825,9 @@
       "condusef": "CONDUSEF orienta sobre bancos, seguros y despachos de cobranza.",
       "incibe": "El 017 es gratuito y ayuda si crees que es un fraude por internet o por teléfono."
     }
+  },
+  "recommendedModel": {
+    "chip": "Recomendado para tu teléfono",
+    "why": "Te lo recomendamos en este teléfono porque entiende mejor el español. Pesa casi el triple que Qwen2.5 1.5B y escribe más despacio."
   }
 }
