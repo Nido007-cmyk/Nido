@@ -192,8 +192,9 @@ def errores(n=18):
 def monta(idioma=None, apk='nueva'):
     """Instala, pasa el asistente del primer arranque (con la descarga) y llega al chat."""
     idioma = idioma or LANG
+    ruta = f'apks/apk-{apk}/app-release.apk'; ruta = ruta if os.path.exists(ruta) else 'apks/app-release.apk'
     for _ in range(8):
-        r = subprocess.run(['adb', 'install', '-r', '-g', f'apks/apk-{apk}/app-release.apk'], capture_output=True, text=True); print((r.stdout + r.stderr)[-300:].strip())
+        r = subprocess.run(['adb', 'install', '-r', '-g', ruta], capture_output=True, text=True); print((r.stdout + r.stderr)[-300:].strip())
         if 'Success' in r.stdout: break
         time.sleep(15)
     raiz(); permisos(); sh('settings', 'put', 'global', 'heads_up_notifications_enabled', '0'); limpia()
