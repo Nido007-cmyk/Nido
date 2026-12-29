@@ -12,11 +12,14 @@
  *   app      lo que ve la persona: las respuestas al momento y el modelo con sus ejemplos
  *            (MODELO=id del catálogo)
  *   modelo   el modelo solo, sin ayudas
+ * JUEGO=casos (chatCases.ts, con las que se trabaja) o examen (chatExam.ts, que
+ * no se usa para ajustar); LENGUA=es, en o pt para medir solo una.
  * scripts/idiomas/README.md guarda lo medido y lo que se probó y no sirvió.
  */
 import { instantAnswer } from "../../src/agent/instant";
 import { getPersonality } from "../../src/constants/personalities";
 import { CHAT_CASES, chatFaults, type ChatCase } from "../../src/eval/lang/chatCases";
+import { CHAT_EXAM } from "../../src/eval/lang/chatExam";
 import { personExamples } from "../../src/rag/personExamples";
 import { assembleChatMessages } from "../../src/rag/pure";
 
@@ -27,6 +30,10 @@ const MODEL_ID = process.env.MODELO;
 const prompt = (c: ChatCase, examples: boolean): Msg[] =>
   assembleChatMessages(c.ask, [], p.systemPrompt, { turns: examples ? personExamples(c.ask, MODEL_ID) : [] }, p.styleReminder, true);
 
+const SET: Record<string, readonly ChatCase[]> = { casos: CHAT_CASES, examen: CHAT_EXAM };
+const cases = (process.env.JUEGO ?? "casos,examen").split(",").flatMap((n) => [...(SET[n] ?? [])]).filter((c) => !process.env.LENGUA || process.env.LENGUA.split(",").includes(c.lang));
+const time = { calls: 0, promptTokens: 0, promptMs: 0, answerTokens: 0, answerMs: 0 };
+
 async function ask(url: string, messages: Msg[], seed: number): Promise<string> {
   const temperature = Number(process.env.TEMP_CHARLA ?? "0.7");
   const r = await fetch(`${url}/v1/chat/completions`, {
@@ -35,7 +42,12 @@ async function ask(url: string, messages: Msg[], seed: number): Promise<string> 
     body: JSON.stringify({ messages, seed, temperature, top_k: 20, top_p: 0.8, min_p: 0, repeat_penalty: 1.1, max_tokens: 220, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } }),
   });
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
-  const j = (await r.json()) as { choices: { message: { content: string } }[] };
+  const j = (await r.json()) as { choices: { message: { content: string } }[]; timings?: { prompt_n: number; prompt_ms: number; predicted_n: number; predicted_ms: number } };
+  time.calls++;
+  time.promptTokens += j.timings?.prompt_n ?? 0;
+  time.promptMs += j.timings?.prompt_ms ?? 0;
+  time.answerTokens += j.timings?.predicted_n ?? 0;
+  time.answerMs += j.timings?.predicted_ms ?? 0;
   return j.choices[0].message.content.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
 }
 
@@ -50,7 +62,7 @@ async function main(): Promise<void> {
       const t = tally.get(k) ?? [0, 0];
       tally.set(k, [t[0] + (ok ? 1 : 0), t[1] + 1]);
     };
-    for (const c of CHAT_CASES) {
+    for (const c of cases) {
       const said = name === "app" ? instantAnswer(c.ask, { now: new Date(), uiLang: c.lang })?.text : undefined;
       for (let s = 1; s <= seeds; s++) {
         const answer = said ?? (await ask(url, prompt(c, name === "app"), s));
@@ -61,6 +73,7 @@ async function main(): Promise<void> {
       }
     }
     console.log(`@T ${name} ${[...tally].map(([k, [ok, n]]) => `${k}=${ok}/${n}`).join(" ")}`);
+    console.log(`@V ${name} ${JSON.stringify(time)}`);
   }
 }
 
