@@ -23,7 +23,7 @@
 
 import { extractDateISO } from "./rememberRouter";
 import { toSecondPerson } from "./secondPerson";
-import { formatDay } from "./toolRouter";
+import { formatDay, onDay } from "./toolRouter";
 import { mentionsTerm } from "./memoryEquiv";
 
 export type MemoryQueryLang = "es" | "en" | "pt";
@@ -122,14 +122,14 @@ const STR: Record<string, Record<MemoryQueryLang, string>> = {
   },
   selfName: { es: "Te llamas {{name}}.", en: "Your name is {{name}}.", pt: "Você se chama {{name}}." },
   birthday: {
-    es: "El cumpleaños de {{who}} es el {{day}}.",
-    en: "{{who}}'s birthday is on {{day}}.",
-    pt: "O aniversário de {{who}} é em {{day}}.",
+    es: "El cumpleaños de {{who}} es {{day}}.",
+    en: "{{who}}'s birthday is {{day}}.",
+    pt: "O aniversário de {{who}} é {{day}}.",
   },
   yourBirthday: {
-    es: "Tu cumpleaños es el {{day}}.",
-    en: "Your birthday is on {{day}}.",
-    pt: "Seu aniversário é em {{day}}.",
+    es: "Tu cumpleaños es {{day}}.",
+    en: "Your birthday is {{day}}.",
+    pt: "Seu aniversário é {{day}}.",
   },
   factQuote: {
     es: "Según lo que me contaste: «{{fact}}».",
@@ -881,7 +881,7 @@ function factAnswer(fact: string, lang: MemoryQueryLang): string {
 function birthdayAnswer(fact: string, who: string | null, lang: MemoryQueryLang): string {
   const iso = extractDateISO(fact, lang);
   if (iso) {
-    const day = formatDay(new Date(iso), lang);
+    const day = onDay(new Date(iso), lang);
     return who
       ? msg("birthday", lang, { who, day })
       : msg("yourBirthday", lang, { day });

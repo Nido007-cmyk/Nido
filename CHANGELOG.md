@@ -166,6 +166,8 @@ All notable changes to NIDO are recorded here. Versions follow
 - **A dog or cat with a cough no longer opens a guide for people.**
 - **Android 7.0 can download the models.** That version does not know the
   certificate GitHub now uses, so NIDO never got past its first steps.
+- **Portuguese dates read right**: "na sexta-feira, 1º de janeiro", not "em
+  sexta-feira, 1 de janeiro".
 
 ### Hand to hand
 

@@ -42,7 +42,9 @@ function holidayAnswer(h: Holiday, year: number | null, ctx: InstantCtx, l: Lang
   // «El Viernes Santo cae en viernes»: si el nombre ya trae el día, se calla.
   const dayInName = /viernes|domingo|martes|mi[eé]rcoles|friday|sunday|tuesday|wednesday|sexta|ter[cç]a|quarta/i.test(name);
   const fullDate = dayInName ? shortDate(d, l) : longDate(d, l);
-  const verb = past ? tr(l, "cayó en", "was on", "caiu em") : tr(l, "cae en", "is on", "cai em");
+  // En portugués el día lleva artículo: «cai na sexta-feira», «cai no domingo».
+  const no = d.getDay() === 0 || d.getDay() === 6 ? "no" : "na";
+  const verb = past ? tr(l, "cayó en", "was on", `caiu ${no}`) : tr(l, "cae en", "is on", `cai ${no}`);
   let out = `${name} ${dayInName && l === "es" ? (past ? "fue el" : "es el") : dayInName && l === "pt" ? (past ? "foi em" : "é em") : verb} ${fullDate} (${away(d, now, l)}).`;
   if (h.byRegion) {
     // La fecha depende del país: se dice la regla y, si no se sabe la región, las más preguntadas.
