@@ -158,7 +158,7 @@ describe("si nadie nombra a un niño, la guía es la de adultos", () => {
     for (const [lang, q] of [["pt", "explique em duas frases por que o ceu e azul"], ["es", "explica en dos frases por qué el cielo es azul"], ["en", "explain in two sentences why the sky is blue"]] as const) {
       const r = await run.answerFromGuide(q, lang);
       expect(r.answer, q).toBeNull();
-      expect(r.retrieved).toEqual(world.found);
+      expect(r.retrieved).toEqual([]);
     }
     expect(shownTitle((await run.answerFromGuide("bati a cabeça e estou tonto", "pt")).answer)).toBe(titleIn("pt", "esencial-golpe-en-la-cabeza-y-columna"));
   });

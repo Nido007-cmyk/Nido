@@ -306,7 +306,10 @@ export async function answerFromGuide(
     const adultChunk = adults ? await chunkOfGuide(adults, lang) : null;
     if (adults && adultChunk) {
       const both = [...((await namesOfGuide(adultChunk)) ?? []), ...((await namesOfGuide(pick.chunkId)) ?? [])];
-      if (both.length > 0 && !guideForStatement(query) && [query, searchedQuery].every((q) => hasNothingToDoWithIt(q, both))) return { answer: null, retrieved };
+      if (both.length > 0 && !guideForStatement(query) && [query, searchedQuery].every((q) => hasNothingToDoWithIt(q, both))) {
+        // Ni se enseña ni se le da al modelo, que diría que sus fuentes no hablan del cielo.
+        return { answer: null, retrieved: retrieved.filter((c) => !isEssentialsChunk(c.chunkId)) };
+      }
       const forAdults = await answerFromGuideKey(adults, lang);
       if (forAdults) return { answer: forAdults, retrieved };
     }
