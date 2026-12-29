@@ -68,7 +68,7 @@ import type { Place } from "../maps/places";
 import { useSecureScreen } from "./useSecureScreen";
 import { useKeyboardHeight } from "./useKeyboardHeight";
 import { useReadingGutter } from "./useReadingGutter";
-import { fmtTime, LISTENER_WAIT_MS, LISTENER_MAX_WAIT_MS, LAN_DISCOVERY_WAIT_MS, OUT_STATUS_ICON } from "./nido/nidoScreenModel";
+import { fmtTime, LISTENER_WAIT_MS, LISTENER_MAX_WAIT_MS, LAN_DISCOVERY_WAIT_MS, OUT_STATUS_ICON, withNearby } from "./nido/nidoScreenModel";
 import type { NidoNotice, NoticeSetter, OutStatus, Tab } from "./nido/nidoScreenModel";
 import { kitColors } from "./kit/colors";
 import { getStyles } from "./NidoScreen.styles";
@@ -577,7 +577,7 @@ export function NidoScreen({
                 reconnectManager.notifyPeerFound(p.pkHex, contact.name);
               }
             } else {
-              setNearby((prev) => (prev.includes(p.alias) ? prev : [...prev, p.alias]));
+              setNearby((prev) => withNearby(prev, p.alias));
             }
           },
           onPeerLost: (pkHex) => {

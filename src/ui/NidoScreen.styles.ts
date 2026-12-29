@@ -375,6 +375,8 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
   },
+  // Ocupa lo que deja el botón: sin esto medía lo que su texto y dejaba media fila vacía.
+  composerInput: { flex: 1, maxHeight: 140 },
   sendBtn: {
     backgroundColor: k.buttonPrimaryBg,
     borderRadius: calmRadii.pill,
