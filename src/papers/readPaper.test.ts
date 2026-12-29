@@ -117,6 +117,51 @@ describe("lo que no está claro se dice", () => {
   });
 });
 
+describe("lo que se escapaba en la prueba de punta a punta (2026-12-29)", () => {
+  it("la tarde y la noche cuentan, con minutos o sin ellos", () => {
+    const table: [string, number | null][] = [
+      ["a las 6:30 de la tarde", 1110], ["a las 8:00 de la noche", 1200], ["at 6:30 in the evening", 1110], ["a las 6 de la tarde", 1080],
+      ["às 7 da noite", 1140], ["às 14 horas", 840], ["a las 9 de la mañana", 540], ["at noon", 720], ["a las 12 del mediodía", 720], ["a las 2 de la noche", null],
+      ["às 8h30 da manhã", 510], ["dentro de 14 horas", null],
+    ];
+    for (const [s, m] of table) expect(timeIn(s), s).toBe(m);
+  });
+  it("«tiene 20 días para…» es un plazo; «20 días de vacaciones», no", () => {
+    const due = (t: string) => actionDates(read(t)).map((d) => [d.days[0] ?? null, d.within?.days]);
+    expect(due("SUPERIOR COURT\nDate: December 20, 2026\nYou have 20 calendar days to file a written answer.")).toEqual([[day(2027, 1, 9), 20]]);
+    expect(due("Fecha: 20 de diciembre de 2026\nTiene 30 dias para apelar.")).toEqual([[day(2027, 1, 19), 30]]);
+    expect(due("Date: December 20, 2026\nPlease answer within 2 weeks.")).toEqual([[day(2027, 1, 3), 14]]);
+    expect(due("Data: 20 de dezembro de 2026\nVocê tem 15 dias para recorrer.")).toEqual([[day(2027, 1, 4), 15]]);
+    expect(due("Fecha: 20 de diciembre de 2026\nTiene 20 días de vacaciones pendientes.")).toEqual([]);
+    expect(read("Date: December 20, 2026\nYou have 20 calendar days to file a written answer.").asks).toHaveLength(1);
+    expect(read("You are hereby summoned to appear in this court.").asks).toHaveLength(1);
+  });
+  it("lo que evita los intereses es lo que hay que pagar", () => {
+    const r = read("BANCO DEL SOL\nPago mínimo: 200,00 €\nPago para no generar intereses: 8.430,55 €\nIntereses del mes: 12,10 €");
+    expect(mainAmount(r)?.value).toBe(8430.55);
+    expect(r.amounts.find((a) => a.value === 12.1)?.role).toBe("fee");
+  });
+  it("un papel corto en inglés es un papel en inglés", () => {
+    const r = read("Statement date 12/18/2026\nPatient balance $2,340.10\nPlease pay by 1/27/27\nAsk about financial assistance");
+    expect(r.lang).toBe("en");
+    expect(mainAmount(r)?.value).toBe(2340.1);
+  });
+  it("«el lunes 11», «the 15th of January»", () => {
+    const r = read("ESCUELA PRIMARIA\nFecha: 4 de enero de 2027\nEntregue la autorización firmada a más tardar el lunes 11.");
+    expect(actionDates(r)[0]).toMatchObject({ role: "due", days: [day(2027, 1, 11)], yearGuessed: true });
+    expect(r.asks).toHaveLength(1);
+    expect(actionDates(read("Your hearing is on the 15th of January, 2027 at 9:00 AM"))[0]).toMatchObject({ days: [day(2027, 1, 15)], minutes: 540 });
+    // Un 11 que no cae en lunes en meses no se adivina.
+    expect(read("Fecha: 4 de enero de 2027\nEl lunes 31 no hay clase.").dates.filter((d) => d.role !== "issued")).toEqual([]);
+    expect(read("El lunes 9 a. m. abrimos.").dates).toEqual([]);
+  });
+  it("el IPTU es un impuesto, y un teléfono de nueve cifras con su rótulo vale", () => {
+    expect(read("Notificação de IPTU 2027\nValor a pagar R$ 500,00", "pt").kind).toBe("tax");
+    expect(read("Factura de la luz\nTeléfono 900 555 123").phones.map((p) => p.text)).toEqual(["900 555 123"]);
+    expect(read("Llame al 55 1234 5678").phones.map((p) => p.text)).toEqual(["55 1234 5678"]);
+  });
+});
+
 describe("piezas", () => {
   it("los importes con punto o con coma valen lo mismo", () => {
     expect(moneyValue("R$ 1.248,90")).toBe(1248.9);
