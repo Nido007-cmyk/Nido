@@ -8,7 +8,8 @@
 import { describe, expect, it } from "vitest";
 import { MODEL_CATALOG } from "../models/manifest";
 import exam from "./__fixtures__/guideByMeaningExam.json";
-import { CRISIS, guidesBeside, MAX_OFFERED, meaningOf } from "./guideByMeaning";
+import { guideForStatement } from "../rag/saidGuide";
+import { CRISIS, guidesBeside, guideToDoubt, MAX_OFFERED, meaningOf } from "./guideByMeaning";
 import { GUIDE_KEYS, GUIDE_WEIGHTS } from "./guideByMeaningWeights";
 import { decodeFloat32 } from "./semanticGate";
 
@@ -43,6 +44,17 @@ describe("guía por significado", () => {
     expect(guidesBeside("esencial-shock-y-desmayos", near)).toEqual([]);
     expect(guidesBeside("esencial-quemaduras", near)).toEqual(near);
     expect(guidesBeside(null, near)).toEqual([]);
+  });
+  it("la general se mira por significado aunque la abra una regla; la de un botón, no", () => {
+    for (const said of ["mi papa se puso morado comiendo y no le sale la voz", "my dad turned purple while eating and cant speak", "meu pai ficou roxo comendo e nao consegue falar"]) {
+      const key = guideForStatement(said, true);
+      expect(key, said).toBe("esencial-como-actuar-en-una-emergencia");
+      expect(guideToDoubt(key, "rule")).toBe(key);
+      expect(guideToDoubt(key, "button")).toBeNull();
+    }
+    expect(guideToDoubt("esencial-quemaduras", "rule")).toBeNull();
+    expect(guideToDoubt("esencial-quemaduras", "likeness")).toBe("esencial-quemaduras");
+    expect(guideToDoubt(undefined, "likeness")).toBeNull();
   });
 
   it("otro modelo, otro tamaño o un vector vacío: no se sabe", () => {
