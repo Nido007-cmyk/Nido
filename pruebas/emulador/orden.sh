@@ -1,4 +1,4 @@
-# c14-menu
+# c15-m5
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -221,11 +221,18 @@ def mano(L,pre):
     if tid('handoff-give',2.5): foto(pre+'-2'); tid('handoff-same',4); foto(pre+'-3'); baja(); foto(pre+'-4'); print(textos(desde=0,ancho=160)); atras(2)
     inicio(); menu(T[L]['handoff'],L)
     if tid('handoff-receive',2.5): foto(pre+'-5'); print(textos(desde=0,ancho=160)); baja(); foto(pre+'-6')
-sh('settings','put','system','font_scale','1.6'); time.sleep(4); inicio(); sh('input','tap','63','98'); time.sleep(2.5); foto('m0')
+sh('settings','put','system','font_scale','1.6'); time.sleep(3); sh('am','force-stop','team.nido.app'); vuelve(); time.sleep(5); sin_ideas(); sh('input','tap','63','98'); time.sleep(2.5); foto('m0')
 for k in range(3):
     sh('input','swipe','200','1150','200','500','400'); time.sleep(.3); foto(f'm{k}a'); time.sleep(3); foto(f'm{k}b')
     print([ (x['t'],x['b']) for x in dump() if x['t'] in ('Mediciones','Pasar NIDO a otro teléfono','RAM (NIDO)')])
-sh('settings','put','system','font_scale','1.0')
+def mano(L,pre):
+    print('==',pre); inicio(); menu(T[L]['handoff'],L); foto(pre+'-1'); print(textos(desde=0,ancho=120))
+    if tid('handoff-give',2.5): foto(pre+'-2'); tid('handoff-same',4); foto(pre+'-3'); baja(); foto(pre+'-4'); print(textos(desde=0,ancho=160)); atras(2)
+    inicio(); menu(T[L]['handoff'],L)
+    if tid('handoff-receive',2.5): foto(pre+'-5'); print(textos(desde=0,ancho=160)); baja(); foto(pre+'-6')
+sh('settings','put','system','font_scale','1.6'); time.sleep(3); sh('am','force-stop','team.nido.app'); vuelve(); time.sleep(5); sin_ideas(); mano('es','grande'); sh('settings','put','system','font_scale','1.0'); time.sleep(3)
+
+errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c14-menu')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 500 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c15-m5')" 2>&1 | tail -3
