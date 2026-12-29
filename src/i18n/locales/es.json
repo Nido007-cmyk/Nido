@@ -2456,6 +2456,18 @@
             ]
           },
           {
+            "id": "talk",
+            "title": "Traductor cara a cara",
+            "what": "Dos personas y un teléfono en medio. Cada una habla en su idioma y la otra lo lee y lo oye en el suyo: español, inglés y portugués, sin internet.",
+            "steps": [
+              "En el menú, toca «$t(chatScreen.drawerItems.talk)». Pon el teléfono entre los dos: la mitad de arriba va del revés para quien está enfrente.",
+              "Quien habla toca su micrófono y habla. Para solo al terminar la frase.",
+              "Mira los dos textos. Si NIDO avisa de que algo no cuadra, dilo otra vez con una frase más corta.",
+              "Para lo urgente, toca «$t(translate.phrases)»: ya están escritas y no dependen del modelo."
+            ],
+            "tip": "Las frases hechas funcionan sin modelo. Para hablar libremente hace falta un modelo descargado, y el dictado de NIDO si tu teléfono no entiende los dos idiomas. En un hospital o ante un juez, pide un intérprete."
+          },
+          {
             "id": "voice",
             "title": "Voz",
             "what": "Dicta tus mensajes y, si quieres, escucha las respuestas.",
@@ -2481,18 +2493,6 @@
               "La foto se borra del teléfono en cuanto llega la respuesta; en la conversación solo queda tu pregunta."
             ],
             "tip": "LFM2-VL-450M responde en español e inglés; Gemma 4 E4B, también en portugués. Si algo no se ve claro, NIDO debe decirlo en vez de adivinar."
-          },
-          {
-            "id": "talk",
-            "title": "Traductor cara a cara",
-            "what": "Dos personas y un teléfono en medio. Cada una habla en su idioma y la otra lo lee y lo oye en el suyo: español, inglés y portugués, sin internet.",
-            "steps": [
-              "En el menú, toca «$t(chatScreen.drawerItems.talk)». Pon el teléfono entre los dos: la mitad de arriba va del revés para quien está enfrente.",
-              "Quien habla toca su micrófono y habla. Para solo al terminar la frase.",
-              "Mira los dos textos. Si NIDO avisa de que algo no cuadra, dilo otra vez con una frase más corta.",
-              "Para lo urgente, toca «$t(translate.phrases)»: ya están escritas y no dependen del modelo."
-            ],
-            "tip": "Las frases hechas funcionan sin modelo. Para hablar libremente hace falta un modelo descargado, y el dictado de NIDO si tu teléfono no entiende los dos idiomas. En un hospital o ante un juez, pide un intérprete."
           }
         ]
       },

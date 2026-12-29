@@ -2456,6 +2456,18 @@
             ]
           },
           {
+            "id": "talk",
+            "title": "Face-to-face translator",
+            "what": "Two people and one phone between them. Each talks in their language and the other reads and hears it in theirs: Spanish, English and Portuguese, with no internet.",
+            "steps": [
+              "In the menu, tap “$t(chatScreen.drawerItems.talk)”. Put the phone between you: the top half is upside down for the person across from you.",
+              "Whoever is talking taps their microphone and talks. It stops by itself at the end of the sentence.",
+              "Look at both texts. If NIDO warns that something doesn't match, say it again in a shorter sentence.",
+              "For urgent things, tap “$t(translate.phrases)”: they are already written and don't depend on the model."
+            ],
+            "tip": "The ready-made phrases work without a model. Talking freely needs a downloaded model, and NIDO's own dictation if your phone doesn't understand both languages. In a hospital or before a judge, ask for an interpreter."
+          },
+          {
             "id": "voice",
             "title": "Voice",
             "what": "Dictate your messages and, if you like, hear the answers.",
@@ -2481,18 +2493,6 @@
               "The photo is deleted from the phone as soon as the answer arrives; only your question stays in the conversation."
             ],
             "tip": "LFM2-VL-450M answers in Spanish and English; Gemma 4 E4B also in Portuguese. If something is not clear, NIDO should say so instead of guessing."
-          },
-          {
-            "id": "talk",
-            "title": "Face-to-face translator",
-            "what": "Two people and one phone between them. Each talks in their language and the other reads and hears it in theirs: Spanish, English and Portuguese, with no internet.",
-            "steps": [
-              "In the menu, tap “$t(chatScreen.drawerItems.talk)”. Put the phone between you: the top half is upside down for the person across from you.",
-              "Whoever is talking taps their microphone and talks. It stops by itself at the end of the sentence.",
-              "Look at both texts. If NIDO warns that something doesn't match, say it again in a shorter sentence.",
-              "For urgent things, tap “$t(translate.phrases)”: they are already written and don't depend on the model."
-            ],
-            "tip": "The ready-made phrases work without a model. Talking freely needs a downloaded model, and NIDO's own dictation if your phone doesn't understand both languages. In a hospital or before a judge, ask for an interpreter."
           }
         ]
       },
