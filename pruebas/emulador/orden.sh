@@ -1,40 +1,44 @@
-# mascota-2
-# Instala la app de la PR 888, pasa el primer arranque y fotografía a NIDO en el inicio y en su editor.
+# mascota-3
+# Permite capturas en Ajustes (de fábrica, NIDO las bloquea) y fotografía a NIDO en el inicio y en su editor.
 set -u
-mkdir -p apks && ln -sf "$PWD/app-release.apk" apks/app-release.apk
-git fetch -q origin mascota/en-la-app
-for l in es en pt; do git show origin/mascota/en-la-app:src/i18n/locales/$l.json > /tmp/i18n-$l.json; done
-cat > /tmp/manda.py <<'PY'
-"""Deja cada foto como un check del commit (JPEG por debajo del tope de letras)."""
-import base64, glob, json, os, subprocess
-for f in sorted(glob.glob('/tmp/fs/*.png')):
-    img = None
-    for w, q in ((900, 62), (760, 55), (640, 48), (540, 40)):
-        subprocess.run(['convert', f, '-resize', f'{w}x', '-quality', str(q), '/tmp/m.jpg'])
-        b = base64.b64encode(open('/tmp/m.jpg', 'rb').read()).decode()
-        if len(b) < 65000: img = b; break
-    n = 'foto ' + os.path.basename(f)[:-4]
-    body = {'name': n, 'head_sha': os.environ['GITHUB_SHA'], 'status': 'completed', 'conclusion': 'neutral', 'output': {'title': n, 'summary': n, 'text': img or ''}}
-    subprocess.run(['gh', 'api', '-X', 'POST', f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs", '--input', '-'], input=json.dumps(body), text=True, capture_output=True)
-    print('enviada', n, len(img or ''))
-PY
+rm -rf /tmp/fs
 cd pruebas/emulador && APARATO=es python3 - <<'PY'
 import sys, time
 sys.path.insert(0, '.')
 from lib2 import *
-monta('es')
-quita_avisos(); time.sleep(8); foto('inicio'); ve()
-if not toca(T('mascot.dressMe')):
-    pestana('settings'); toca(T('mascot.open'), parte=True)
-time.sleep(6); foto('editor'); ve()
-print('app en primer plano:', app())
-for p in ('hat', 'object', 'scene', 'face'):
+mata(); abre(4); quita_avisos()
+pestana('settings'); time.sleep(2)
+titulo = T('settings.screenCaptureTitle')
+for _ in range(40):
+    d = dump()
+    N = [x for x in d if x['t'].startswith(titulo)]
+    if N: break
+    desliza(.8, .4, e=.8)
+if N:
+    y = centro(N[0]['b'])[1]
+    S = [x for x in d if x['cls'] == 'Switch' and abs(centro(x['b'])[1] - y) < 120]
+    print('fila:', N[0]['t'][:60], 'interruptor:', [(s['ck'], s['b']) for s in S])
+    if S and not S[0]['ck']: pulsa(*centro(S[0]['b']), e=2)
+    elif not S: pulsa(*centro(N[0]['b']), e=2)
+    print('ahora:', [x['ck'] for x in dump() if x['cls'] == 'Switch' and abs(centro(x['b'])[1] - y) < 120])
+else:
+    print('(no encontré la fila de capturas)')
+mata(); abre(4); quita_avisos(); pestana('chat'); time.sleep(6)
+foto('inicio'); ve()
+toca(T('mascot.dressMe')); time.sleep(6); foto('editor'); ve(n=20)
+pulsa(W // 2, int(H * .25), e=.25); foto('editor-salta')
+time.sleep(2)
+for p in ('hat', 'object', 'face'):
     if toca(T(f'mascot.parts.{p}')):
-        time.sleep(2); foto('editor-' + p); ve(n=30)
-        desliza(.8, .35); time.sleep(1.5); foto('editor-' + p + '-abajo'); ve(n=30)
+        time.sleep(2); foto('editor-' + p)
+        desliza(.8, .35); time.sleep(1.5); foto('editor-' + p + '-abajo')
         arriba(3)
-# NIDO salta al tocarlo
-toca(T('mascot.parts.hat')); time.sleep(1)
+toca(T('mascot.parts.hat')); time.sleep(1.5)
+toca('Sombrero: Campo', parte=False); time.sleep(3); foto('editor-con-sombrero-de-campo')
+toca(T('mascot.parts.object')); time.sleep(1.5)
+toca('En la mano: Taza'); time.sleep(3); foto('editor-con-taza')
+atras(2); time.sleep(4); foto('inicio-vestido')
+toca(T('mascot.dressMe')); time.sleep(4); toca(T('mascot.reset')); time.sleep(3); atras(2)
 errores()
 PY
 python3 /tmp/manda.py
