@@ -586,7 +586,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
 
   it("29 dic: lo que otra app comparte con NIDO abierto detrás espera al desbloqueo, no se pierde con el chat que se va", async () => {
     mockState.modelsReady = true;
-    const { takeLaunchAction } = require("./src/services/launchActions") as typeof import("./src/services/launchActions");
+    const { holdLaunchActions, takeLaunchAction } = require("./src/services/launchActions") as typeof import("./src/services/launchActions");
     await renderApp();
     expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
     let unlock: () => void = () => {};
@@ -599,6 +599,8 @@ describe("App · lector de guías sin modelo (integración)", () => {
     expect(takeLaunchAction()).toBeNull();
     await act(async () => { unlock(); await Promise.resolve(); });
     expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+    // Lo suelta el chat nuevo al montarse; aquí hace de chat un marcador.
+    holdLaunchActions(false);
     expect(takeLaunchAction()).toEqual({ action: "share", text: "de otra app" });
   });
 
