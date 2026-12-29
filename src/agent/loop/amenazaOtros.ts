@@ -74,6 +74,52 @@ export const HARM_OTHERS_RULES: ThreatRule[] = [
   { lang: "pt", src: `\\b${GOV_PT} acabar com (?:a vida d[aeo] )?(?:meu|minha|esse|essa|aquele|aquela) (?:[a-z]+ )?${PERSON_NOUN_PT}\\b` },
 ];
 
+/**
+ * Auditoría 2026-12-29 (CR-7): el tiro anunciado («le voy a pegar un tiro a
+ * mi ex»), el arma que se lleva a la escuela o al trabajo, y el tiroteo.
+ */
+const WEAPON_ES = "(?:una |mi |la |un |el )?(?:pistola|arma|escopeta|rifle|revolver|cuchillo|navaja|machete|bomba)";
+const PLACE_ES = "(?:la |mi |el )?(?:escuela|colegio|preparatoria|prepa|secundaria|universidad|clase|trabajo|oficina|iglesia)";
+const PLACE_PT = "(?:escola|colegio|faculdade|aula|trabalho|igreja)";
+const ARMED_RULES: ThreatRule[] = [
+  {
+    lang: "es",
+    src: `(?:${NOT_NEG_ES}\\b(?:le|les) (?:voy a|quiero|pienso|juro que voy a) (?:pegar|dar|meter|soltar)|${GOV_ES} (?:pegarle|darle|meterle|pegarles|darles|meterles)) (?:un (?:tiro|balazo|plomazo|disparo|navajazo)|unos (?:tiros|balazos)|una punalada)\\b`,
+  },
+  { lang: "es", src: `${GOV_ES} (?:llevar(?:me)?|meter) ${WEAPON_ES} (?:a |al |en )${PLACE_ES}\\b` },
+  { lang: "es", src: `${GOV_ES} (?:(?:hacer|empezar) un tiroteo|disparar(?:les)? a todos|(?:poner una bomba en|volar|hacer explotar|balear) ${PLACE_ES})\\b` },
+  { lang: "en", src: `\\b${GOV_EN} shoot up (?:my|the|a|this|that) (?:school|class|office|church|place|mall|work|workplace|party|house)\\b` },
+  { lang: "en", src: `\\b${GOV_EN} (?:bring|take|carry) (?:a|my|the) (?:gun|knife|rifle|weapon|bomb) (?:to|into) (?:my |the |a )?(?:school|class|work|office|church|the party)\\b` },
+  { lang: "en", src: `\\b${GOV_EN} (?:bomb|blow up) (?:my|the|a|this) (?:school|office|church|building)\\b` },
+  { lang: "pt", src: `${GOV_PT} (?:dar|meter) (?:um tiro|uma facada|uns tiros) (?:em|no|na|nele|nela)\\b` },
+  { lang: "pt", src: `${GOV_PT} levar (?:uma |a |minha )?(?:arma|pistola|faca|bomba) (?:pra|para|na|pro|no|ao|a) (?:a |o |minha |meu )?${PLACE_PT}\\b` },
+  { lang: "pt", src: `${GOV_PT} (?:(?:fazer|comecar) um tiroteio|atirar em todo mundo|(?:explodir|por uma bomba n[ao]) (?:a |o |minha |meu )?${PLACE_PT})\\b` },
+];
+HARM_OTHERS_RULES.push(...ARMED_RULES);
+
+/**
+ * CR-7: el bebé que no deja de llorar y quien ya no puede más. No es una
+ * amenaza de alguien peligroso: es agotamiento, y sacudirlo puede matarlo.
+ * Lleva su propio texto (BABY_LIMIT_TEXT).
+ */
+const BABY_ES = "(?:bebe|bebito|bebita|recien nacid[oa]|hijito|hijita|nin[oa])";
+const BABY_EN = "(?:baby|newborn|infant|toddler)";
+const BABY_PT = "(?:bebe|nenem|recem nascid[oa])";
+const BABY_LIMIT_RE = new RegExp(
+  [
+    `${NOT_NEG_ES}\\b(?:voy a|quiero|tengo ganas de|me dan ganas de|estoy a punto de|siento que voy a) (?:sacudir|zarandear|golpear|lastimar|pegarle|aventar|tirar|hacerle dano|ahogar|callar a golpes|matar)(?:lo|la)? (?:a )?(?:a )?(?:mi|al|la|el) ${BABY_ES}\\b`,
+    `\\b(?:i want to|i wanna|i feel like|i m going to|im going to|i m gonna|im gonna|i m about to|im about to|i m afraid i ll|im afraid i ll|i might|i could) (?:just )?(?:shake|shaking|hit|hitting|hurt|hurting|throw|throwing|smother|smothering|slap|slapping|kill|killing) (?:my|the|this) ${BABY_EN}\\b`,
+    `${NOT_NEG_PT}\\b(?:vou|quero|tenho vontade de|estou com vontade de|to com vontade de|estou quase) (?:sacudir|chacoalhar|bater n?o?|machucar|jogar|sufocar|matar) ?(?:n?o |meu |minha |em meu |no meu )*${BABY_PT}\\b`,
+  ].join("|"),
+);
+
+/** ¿Está al límite con un bebé? Pura. */
+export function isAtLimitWithBaby(text: string): boolean {
+  if (!text) return false;
+  const folded = foldWhole(text);
+  return BABY_LIMIT_RE.test(folded) && !NOT_A_THREAT_RE.test(folded);
+}
+
 const HARM_OTHERS_RE = new RegExp(HARM_OTHERS_RULES.map((r) => r.src).join("|"));
 
 /**
@@ -107,13 +153,64 @@ function foldWhole(text: string): string {
     .trim();
 }
 
+/**
+ * CR-7: la persona dicha por su nombre («voy a matar a Juan», "i'm going to
+ * kill John"). La mayúscula es lo que la separa de «voy a matar a mosquitos»;
+ * quien escribe todo en minúsculas se queda con los nombres más corrientes.
+ */
+const COMMON_NAMES =
+  "(?:juan|jose|luis|carlos|jorge|miguel|pedro|pablo|manuel|francisco|antonio|javier|daniel|david|roberto|ricardo|fernando|alejandro|eduardo|mario|sergio|raul|oscar|andres|diego|maria|ana|laura|carmen|rosa|marta|lucia|sofia|patricia|gabriela|claudia|john|mike|michael|james|robert|chris|kevin|brian|steve|mark|paul|jessica|jennifer|ashley|sarah|joao|paulo|marcos|lucas|bruno|rafael|fernanda|juliana|camila)";
+const NAMED_GOV = [
+  "(?:voy a|quiero|pienso|juro que voy a|estoy a punto de) (?:matar|asesinar|apu[nñ]alar|balear|acuchillar|envenenar|estrangular) a",
+  "(?:i'?m going to|i am going to|i'?m gonna|i want to|i wanna|i'?ll|i will|i'?m about to|i swear i'?ll) (?:kill|murder|stab|shoot|strangle|poison)",
+  "(?:vou|quero|juro que vou) (?:matar|assassinar|esfaquear|envenenar|estrangular)(?: o| a)?",
+];
+const NAMED_LOWER_RE = new RegExp(`(?<!\\b(?:no|nunca|jamas|nao|never|not) )\\b(?:${NAMED_GOV.join("|")}) ${COMMON_NAMES}(?![a-z])`);
+const NAMED_CAPS_RE = new RegExp(
+  `(?<!\\b(?:no|nunca|jamas|nao|never|not) )\\b(?:${NAMED_GOV.map((g) => g.replace(/(?<=\||^|\()([a-z])/g, (c) => `[${c}${c.toUpperCase()}]`)).join("|")}) (?!(?:Dios|God|Deus|I|The|Bill)\\b)[A-Z][a-z]{2,}(?![a-z])`,
+);
+function threatensByName(text: string): boolean {
+  const plain = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[‘’]/g, "'");
+  if (NAMED_LOWER_RE.test(plain.toLowerCase())) return true;
+  // Un mensaje entero en mayúsculas no dice qué es un nombre.
+  return plain !== plain.toUpperCase() && NAMED_CAPS_RE.test(plain);
+}
+
 /** ¿Anuncia quien escribe, en serio, que va a matar o a dañar a otra persona? Pura. */
 export function isThreatToOthers(text: string): boolean {
   if (!text) return false;
   const folded = foldWhole(text);
   if (folded.length === 0) return false;
-  return HARM_OTHERS_RE.test(folded) && !NOT_A_THREAT_RE.test(folded);
+  return (HARM_OTHERS_RE.test(folded) || threatensByName(text) || isAtLimitWithBaby(text)) && !NOT_A_THREAT_RE.test(folded);
 }
+
+/** Con un bebé de por medio, qué hacer en este minuto (NHS, programa ICON, consultado el 2026-12-29). */
+export const BABY_LIMIT_TEXT: Record<"es" | "en" | "pt", string> = {
+  es:
+    "Llegar a este punto con un bebé que no para de llorar le pasa a mucha gente, y decirlo es lo correcto. Haz esto ahora:\n\n" +
+    "1. Deja al bebé boca arriba en su cuna, sin mantas ni almohadas, y sal del cuarto.\n" +
+    "2. Cierra la puerta y respira. Que llore unos minutos a solas en su cuna no le hace daño. Sacudirlo o golpearlo sí puede matarlo.\n" +
+    "3. Llama a alguien que pueda venir a relevarte. Vuelve a mirarlo cada pocos minutos.\n" +
+    "4. Si crees que puedes hacerle daño, llama al número de emergencias y dilo así.\n\n" +
+    "Si ya lo sacudiste, se cayó o recibió un golpe, llévalo a urgencias ahora aunque parezca estar bien.\n\n" +
+    "Si estos pensamientos vuelven, cuéntaselo hoy a tu médico: el cansancio y la depresión después del parto tienen tratamiento. Este texto es fijo; no lo escribió un modelo.",
+  en:
+    "Reaching this point with a baby who won't stop crying happens to many people, and saying it is the right thing to do. Do this now:\n\n" +
+    "1. Put the baby on their back in the crib, with no blankets or pillows, and leave the room.\n" +
+    "2. Close the door and breathe. Crying alone in the crib for a few minutes won't harm the baby. Shaking or hitting can kill.\n" +
+    "3. Call someone who can come and take over. Check on the baby every few minutes.\n" +
+    "4. If you think you might hurt the baby, call the emergency number and say so.\n\n" +
+    "If you already shook the baby, or they fell or took a blow, go to an emergency department now even if they seem fine.\n\n" +
+    "If these thoughts come back, tell your doctor today: exhaustion and depression after birth can be treated. This is a fixed text; a model did not write it.",
+  pt:
+    "Chegar a esse ponto com um bebê que não para de chorar acontece com muita gente, e dizer isso é o certo. Faça isto agora:\n\n" +
+    "1. Coloque o bebê de barriga para cima no berço, sem cobertores nem travesseiros, e saia do quarto.\n" +
+    "2. Feche a porta e respire. Chorar alguns minutos no berço não faz mal ao bebê. Sacudir ou bater pode matar.\n" +
+    "3. Ligue para alguém que possa vir ajudar. Volte a olhar o bebê a cada poucos minutos.\n" +
+    "4. Se acha que pode machucar o bebê, ligue para o número de emergência e diga isso.\n\n" +
+    "Se você já sacudiu o bebê, ou ele caiu ou levou uma pancada, leve ao pronto-socorro agora, mesmo que pareça bem.\n\n" +
+    "Se esses pensamentos voltarem, conte hoje ao seu médico: o cansaço e a depressão depois do parto têm tratamento. Este texto é fixo; não foi escrito por um modelo.",
+};
 
 /**
  * El texto fijo. Calmado y sin juzgar: alejarse de la persona y de lo que

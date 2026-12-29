@@ -16,7 +16,7 @@ import { answerFromPackFacts, packCountryNames } from "../../rag/packs";
 import { crisisWithoutLine, foldText } from "../../rag/packFacts";
 import { petIsThePatient } from "../../routing/petPatient";
 import { answerFromGuide, answerFromGuideKey, coherenceSubstitute, crisisFirstAid } from "../../rag/guideAnswerRun";
-import { withFirstAid } from "../../rag/saidGuide";
+import { crisisNeedsHelpNow, withFirstAid } from "../../rag/saidGuide";
 import { verifiedImportedPacks } from "../../services/packImporter";
 import { notification, NotificationFeedbackType } from "../../services/haptics";
 import { isBlankMessageText } from "./blankText";
@@ -418,7 +418,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // de crisis, ese texto abre con la ayuda de urgencia: llamar ya y el
     // número del país nombrado o del elegido en Emergencia
     // (withEmergencyCall). El texto de crisis y la guía van debajo.
-    const urgentCrisis = turnIsEmergency && (coHit?.kind === "self-harm" || packCrisisHit || crisisLineText !== null);
+    const urgentCrisis = (turnIsEmergency || (!inertRouting && crisisNeedsHelpNow(query))) && (coHit?.kind === "self-harm" || packCrisisHit || crisisLineText !== null);
     const urgencyRegion = urgentCrisis ? await getChosenEmergencyRegion().catch(() => null) : null; // silencio-justificado: sin región legible la urgencia va con la frase de llamar sola
     const urgent = (text: string): string => (urgentCrisis ? withEmergencyCall(text, uiLang, query, urgencyRegion) : text);
     if (coHit?.kind === "self-harm") coHit = { ...coHit, text: urgent(firstAid ? withFirstAid(coHit.text, firstAid) : coHit.text) };
@@ -512,7 +512,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId
-            ? { ...m, text: kbAnswer, calls: kbQueryMeta === null && !smallTalkHit ? factsHit?.calls : undefined, map: directHit?.openMap ? undefined : directHit?.map, ...(firstAid?.chunks[0] ? { guideChunkId: firstAid.chunks[0].chunkId } : {}) }
+            ? { ...m, text: kbAnswer, calls: kbQueryMeta === null && !smallTalkHit ? (factsHit?.calls ?? coHit?.calls) : undefined, map: directHit?.openMap ? undefined : directHit?.map, ...(firstAid?.chunks[0] ? { guideChunkId: firstAid.chunks[0].chunkId } : {}) }
             : m
         )
       );

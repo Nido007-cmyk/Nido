@@ -19,7 +19,8 @@
  * Puro. Devuelve null cuando la frase pide un solo aviso, y entonces el
  * camino es el de siempre.
  */
-import { extractReminderAction, type ReminderAction } from "./actionRouter";
+import { extractReminderAction, parseReminderDateTime, type ReminderAction } from "./actionRouter";
+import { nthWeekday, plainWhen } from "./cuandoLlano";
 
 type Lang = "es" | "en" | "pt";
 
@@ -129,17 +130,31 @@ interface TimePlan {
   lang: Lang;
 }
 
+/** Lo que puede venir detrás de una lista de horas sueltas: el final, un signo o la tarea; no «2 y 3 pastillas». */
+const AFTER_BARE = `(?=\\s*(?:$|[.,;!?])|\\s+(?:\\p{L}+(?:ar|er|ir)(?:me|te|se|lo|la|le|los|las|les)?|to|of|que|de|cada|tod[ao]s?|every|on|el|los|no|na|hoy|ma[ñn]ana|today|tomorrow|hoje|amanh[ãa]|durante|for|por)(?!\\p{L}))`;
+/** ¿La hora lleva algo que la cierra (minutos, am/pm, parte del día)? */
+const CLOSED_CLOCK = `(?:\\d{1,2}(?::\\d{2}|\\s?h(?:\\s?\\d{2})?(?!\\p{L}))${HALF}|\\d{1,2}\\s*(?:am|pm|a\\.\\s?m\\.|p\\.\\s?m\\.)(?!\\p{L})|${CLOCK}${HALF}\\s+(?:(?:de|por|en)\\s+la\\s+(?:ma[ñn]ana|tarde|noche|madrugada)|d[ae]\\s+(?:manh[ãa]|tarde|noite|madrugada)))`;
+
 /**
  * «a las 8 y a las 20». En español y portugués la segunda hora tiene que
  * repetir «a las»/«às»: «a las 8 y 20» son las 8:20. En inglés basta
  * con «at 8 am and 8 pm».
+ *
+ * RE-2 (auditoría del móvil, 2026-12-29): «a las 8, 2 y 10», «a las 8 am y 8
+ * pm» y «a las 8:00 y 20:00» guardaban solo la primera. No hace falta
+ * repetir «a las» cuando es una lista de tres o cuando la hora de delante ya
+ * está cerrada (minutos, am/pm o parte del día): ahí no caben unos minutos.
  */
-function findTimes(text: string): TimePlan | null {
+function findTimes(text: string, repeats = false): TimePlan | null {
   for (const lang of ["es", "en", "pt"] as const) {
     const one = `${CLOCK}${HALF}${PART}`;
     const sep = `(?:\\s*,\\s*(?:${AND[lang]}\\s+)?|\\s+${AND[lang]}\\s+)`;
     const next = lang === "en" ? `(?:at\\s+)?` : `${AT[lang]}\\s+`;
-    const m = new RegExp(`${L}${AT[lang]}\\s+${one}(?:${sep}${next}${one})+${R}`, "iu").exec(text);
+    const loose = `(?:${AT[lang]}\\s+)?`;
+    const m =
+      new RegExp(`${L}${AT[lang]}\\s+${one}(?:\\s*,\\s*${loose}${one})+\\s*,?\\s+${AND[lang]}\\s+${loose}${one}${R}${AFTER_BARE}`, "iu").exec(text) ??
+      (lang === "en" ? null : new RegExp(`${L}${AT[lang]}\\s+${CLOSED_CLOCK}(?:\\s*,\\s*${loose}${CLOSED_CLOCK})*\\s+${AND[lang]}\\s+${loose}${one}${R}${AFTER_BARE}`, "iu").exec(text)) ??
+      new RegExp(`${L}${AT[lang]}\\s+${one}(?:${sep}${next}${one})+${R}`, "iu").exec(text);
     if (!m) continue;
     const times = [...m[0].matchAll(new RegExp(`(?<![\\p{L}\\d:])(${one})(?![\\d:])`, "giu"))]
       .map((x) => x[1]!.trim())
@@ -154,15 +169,31 @@ function findTimes(text: string): TimePlan | null {
     }
     // «a las 7 y a las 19»: con una hora de 24 la otra también lo es, así
     // que las 7 son las de la mañana y no las 19 que supone el parser.
+    const bare = (x: string) => /^\d{1,2}(?::\d{2})?$/.test(x);
     const is24 = times.some((x) => parseInt(x, 10) > 12);
     return {
       start: m.index,
       end: m.index + m[0].length,
       lang,
-      times: times.map((x) => (is24 && /^\d{1,2}(?::\d{2})?$/.test(x) && parseInt(x, 10) < 12 ? `${x} am` : x)),
+      times: is24
+        ? times.map((x) => (bare(x) && parseInt(x, 10) < 12 ? `${x} am` : x))
+        : times.every(bare) && (times.length >= 3 || repeats)
+          ? inOrder(times)
+          : times,
     };
   }
   return null;
+}
+/** «a las 8, 2 y 10»: las tomas de un día van en orden, 8:00, 14:00 y 22:00. */
+function inOrder(times: string[]): string[] {
+  let last = -1;
+  return times.map((x, i) => {
+    const [h = 0, m = 0] = x.split(":").map(Number);
+    let hour = i === 0 ? (h >= 6 ? h : h === 0 ? 0 : h + 12) : h;
+    while (hour * 60 + m <= last && hour + 12 < 24) hour += 12;
+    last = hour * 60 + m;
+    return `${hour % 12 === 0 ? 12 : hour % 12}:${String(m).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`;
+  });
 }
 const atPhrase = (lang: Lang, time: string): string =>
   lang === "en" ? `at ${time}` : lang === "pt" ? `às ${time}` : /^(?:1(?!\d)|una\b)/i.test(time) ? `a la ${time}` : `a las ${time}`;
@@ -238,6 +269,15 @@ function splitTwoTasks(text: string): [string, string] | null {
     if (date) second = `${second.replace(/[.!?\s]+$/, "")} ${date[0].trim()}`;
   }
   return [first, `${open[0]}${second}`];
+}
+
+const DAY_LEAD = `(?:(?:los|el|cada|todos\\s+los|on|every|na|no|[àa]s|nas|aos|toda|todo)\\s+)?(?:${DAY.es}|${DAY.en}|${DAY.pt})`;
+const TWO_DAYS_RE = new RegExp(`^(${DAY_LEAD}${R}.*?\\s\\S*\\p{L}{3}.*?)\\s*,?\\s+(?:y|and|e)\\s+(${DAY_LEAD}${R}\\s+.*\\p{L}{3}.*)$`, "iu");
+/** «los jueves pagar y los viernes cobrar»: dos tareas, dos días. */
+function splitTwoDays(text: string): [string, string] | null {
+  const open = OPENING_RE.exec(text);
+  const m = open ? TWO_DAYS_RE.exec(text.slice(open[0].length)) : null;
+  return m ? [`${open![0]}${m[1]}`, `${open![0]}${m[2]}`] : null;
 }
 
 // ───────────── ritmos que no son «cada día» ni «cada semana» ─────────────
@@ -351,14 +391,271 @@ function rhythm(text: string, now: Date, days?: number): ReminderAction[] | null
   return Array.from({ length: count }, (_, i) => {
     const d = new Date(first);
     d.setDate(d.getDate() + i * step);
-    return { text: a.text, dueAt: d.toISOString() };
+    return { text: a.text, dueAt: d.toISOString(), ...(days ? {} : { runsOut: true as const }) };
   });
+}
+
+// ───────────── ritmos de meses, y dos fechas en una frase (2026-12-29) ─────────────
+
+const NTH: Array<[RegExp, number]> = [
+  [/^(?:primer|first|primeir)/iu, 1], [/^(?:segund|second)/iu, 2], [/^(?:tercer|third|terceir)/iu, 3], [/^(?:cuart|fourth|quart)/iu, 4], [/^(?:[úu]ltim|last)/iu, 5],
+];
+/** RE-6: «el primer lunes de cada mes», «the last friday of every month», «toda primeira segunda do mês». */
+const NTH_WEEKDAY: Array<[Lang, RegExp]> = [
+  ["es", new RegExp(`${L}(?:(?:cada|todos\\s+los|el|los)\\s+)?(primer(?:o|os)?|segundos?|tercer(?:o|os)?|cuartos?|[úu]ltimos?)\\s+(${DAY.es})\\s+(?:de\\s+(?:cada|todos\\s+los)\\s+mes(?:es)?|de\\s+mes|del\\s+mes(?<=(?:cada|todos\\s+los)\\s.{0,40}))${R}`, "iu")],
+  ["en", new RegExp(`${L}(?:on\\s+)?(?:(?:the|every)\\s+)?(first|second|third|fourth|last)\\s+(${DAY.en})\\s+(?:of\\s+)?(?:every|each)\\s+month${R}|${L}every\\s+(first|second|third|fourth|last)\\s+(${DAY.en})\\s+of\\s+the\\s+month${R}`, "iu")],
+  ["pt", new RegExp(`${L}(?:(?:n[ao]|a|o)\\s+)?(primeir[ao]|segund[ao]|terceir[ao]|quart[ao]|[úu]ltim[ao])\\s+(${DAY.pt})\\s+de\\s+(?:cada|todo)\\s+m[êe]s${R}|${L}tod[ao]\\s+(primeir[ao]|segund[ao]|terceir[ao]|quart[ao]|[úu]ltim[ao])\\s+(${DAY.pt})\\s+do\\s+m[êe]s${R}`, "iu")],
+];
+const LAST_DAY_EACH_MONTH = new RegExp(
+  `${L}(?:(?:el|on\\s+the|the|no|o)\\s+)?(?:[úu]ltimo\\s+d[ií]a\\s+de\\s+(?:cada|todos\\s+(?:los|os))\\s+m[eê]s(?:es)?|last\\s+day\\s+of\\s+(?:every|each)\\s+month)${R}`,
+  "iu",
+);
+const EVERY_MONTHS: RegExp[] = [
+  new RegExp(`${L}(?:a\\s+)?cada\\s+${N}\\s+meses${R}`, "iu"),
+  new RegExp(`${L}every\\s+(?:${N}|(other))\\s+months?${R}`, "iu"),
+];
+/** Cuántos avisos con fecha se dejan puestos cuando el ritmo es de meses. */
+const AHEAD_MONTHS = 12;
+
+/** Los avisos con fecha de un ritmo de meses que el teléfono no sabe repetir, o null. */
+function monthly(text: string, now: Date): ReminderAction[] | null {
+  const dated = (body: string, dates: Date[]): ReminderAction[] | null => {
+    const a = extractReminderAction(fromTime(body), now);
+    if (!a) return null;
+    const clock = a.dueAt ? new Date(a.dueAt) : null;
+    const out = dates
+      .map((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), clock?.getHours() ?? 9, clock?.getMinutes() ?? 0))
+      .filter((d) => d.getTime() > now.getTime())
+      .slice(0, AHEAD_MONTHS);
+    const title = a.text.replace(/^(?:y|and|e)\s+/iu, "");
+    return out.map((d) => ({ text: title, dueAt: d.toISOString(), runsOut: true as const }));
+  };
+  const months = Array.from({ length: AHEAD_MONTHS + 1 }, (_, i) => i);
+  for (const [lang, re] of NTH_WEEKDAY) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const nth = NTH.find(([w]) => w.test((m[1] ?? m[3])!))?.[1] ?? 0;
+    const day = dayIndex(lang, (m[2] ?? m[4])!);
+    if (!nth || day < 0) return null;
+    return dated(cut(text, m.index, m.index + m[0].length, ""), months.map((k) => nthWeekday(now.getFullYear(), now.getMonth() + k, day, nth)));
+  }
+  const last = LAST_DAY_EACH_MONTH.exec(text);
+  if (last) {
+    return dated(cut(text, last.index, last.index + last[0].length, ""), months.map((k) => new Date(now.getFullYear(), now.getMonth() + k + 1, 0)));
+  }
+  for (const re of EVERY_MONTHS) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const step = m[2] ? 2 : num(m[1]);
+    if (step < 2 || step > 24) return null;
+    const body = cut(text, m.index, m.index + m[0].length, "");
+    const a = extractReminderAction(fromTime(body), now);
+    if (!a) return null;
+    // Sin fecha de arranque, el primero es dentro de ese plazo.
+    const start = a.dueAt && DATE_IN_RE.test(body) ? new Date(a.dueAt) : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const lead = a.dueAt && DATE_IN_RE.test(body) ? 0 : step;
+    const count = Math.max(4, Math.ceil(AHEAD_MONTHS / step));
+    const dates = Array.from({ length: count }, (_, i) => {
+      const month = start.getMonth() + lead + i * step;
+      const end = new Date(start.getFullYear(), month + 1, 0).getDate();
+      return new Date(start.getFullYear(), month, Math.min(start.getDate(), end));
+    });
+    return dated(body, dates);
+  }
+  return null;
+}
+
+const MONTH =
+  "enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|janeiro|fevereiro|mar[çc]o|maio|junho|julho|setembro|outubro|novembro|dezembro";
+const EN_MONTH = "january|february|march|april|may|june|july|august|september|october|november|december";
+const DAY_N = "\\d{1,2}";
+/** RE-8: «mañana y pasado», «el 24 y 31 de enero», «el 5 y el 20 de cada mes»: cada fecha, su aviso. */
+function twoDates(text: string): string[] | null {
+  const near: Array<[RegExp, string[]]> = [
+    [new RegExp(`${L}ma[ñn]ana\\s+y\\s+pasado(?:\\s+ma[ñn]ana)?${R}`, "iu"), ["mañana", "pasado mañana"]],
+    [new RegExp(`${L}hoy\\s+y\\s+ma[ñn]ana${R}`, "iu"), ["hoy", "mañana"]],
+    [new RegExp(`${L}today\\s+and\\s+tomorrow${R}`, "iu"), ["today", "tomorrow"]],
+    [new RegExp(`${L}tomorrow\\s+and\\s+the\\s+day\\s+after(?:\\s+tomorrow)?${R}`, "iu"), ["tomorrow", "the day after tomorrow"]],
+    [new RegExp(`${L}hoje\\s+e\\s+amanh[ãa]${R}`, "iu"), ["hoje", "amanhã"]],
+    [new RegExp(`${L}amanh[ãa]\\s+e\\s+depois(?:\\s+de\\s+amanh[ãa])?${R}`, "iu"), ["amanhã", "depois de amanhã"]],
+  ];
+  for (const [re, days] of near) {
+    const m = re.exec(text);
+    if (m) return days.map((d) => cut(text, m.index, m.index + m[0].length, d));
+  }
+  const es = new RegExp(
+    `${L}((?:el|los|no|nos)\\s+(?:d[ií]as?\\s+)?|dias?\\s+)?(${DAY_N}(?:\\s*,\\s*(?:(?:el|o)\\s+)?${DAY_N})*\\s+[ye]\\s+(?:(?:el|o|no|dia)\\s+)?${DAY_N})\\s+de\\s+(${MONTH}|cada\\s+m[eê]s|todos\\s+(?:los|os)\\s+meses)(\\s+de\\s+\\d{4})?${R}`,
+    "iu",
+  ).exec(text);
+  if (es) {
+    return [...es[2]!.matchAll(/\d{1,2}/gu)].map((x) => cut(text, es.index, es.index + es[0].length, `el ${x[0]} de ${es[3]}${es[4] ?? ""}`));
+  }
+  const nth = `${DAY_N}(?:st|nd|rd|th)?`;
+  const en = new RegExp(`${L}(?:on\\s+)?(${EN_MONTH})\\s+(${nth}(?:\\s*,\\s*${nth})*\\s*,?\\s+and\\s+${nth})${R}`, "iu").exec(text);
+  if (en) return [...en[2]!.matchAll(/\d{1,2}/gu)].map((x) => cut(text, en.index, en.index + en[0].length, `on ${en[1]} ${x[0]}`));
+  return null;
+}
+
+// ───────────── excepciones, finales y arranques (RE-5) ─────────────
+
+const DATE_SRC = [
+  "pasado\\s+ma[ñn]ana|ma[ñn]ana|hoy|today|tomorrow|hoje|depois\\s+de\\s+amanh[ãa]|amanh[ãa]",
+  `(?:(?:el|la|a|o|on|the)\\s+)?(?:d[ií]a\\s+)?${DAY_N}\\s+de\\s+(?:${MONTH})(?:\\s+de\\s+\\d{4})?`,
+  `(?:on\\s+)?(?:${EN_MONTH})\\s+${DAY_N}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?`,
+  "(?:el\\s+)?\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?",
+  `(?:(?:el|la|a|o|on|this|next|este|esta|na|no)\\s+)?(?:pr[óo]xim[oa]\\s+|next\\s+)?(?:${DAY.es}|${DAY.en}|${DAY.pt})(?:\\s+que\\s+vie?ne|\\s+que\\s+vem)?`,
+  `(?:el|no)\\s+(?:d[ií]a\\s+)?${DAY_N}(?!\\s*(?:de\\s|[:/]))|dia\\s+${DAY_N}|the\\s+${DAY_N}(?:st|nd|rd|th)`,
+].join("|");
+const DATE_IN_RE = new RegExp(`${L}(?:${DATE_SRC})${R}`, "iu");
+const UNTIL_RE = new RegExp(`${L}(?:hasta|until|till|at[ée])\\s+(${DATE_SRC})${R}`, "iu");
+const SINCE_RE = new RegExp(
+  `${L}(?:(?:empezando|comenzando|iniciando|starting|beginning|come[çc]ando)\\s+(?:a\\s+partir\\s+de\\s+|desde\\s+|from\\s+)?|a\\s+partir\\s+d[eao]?\\s*|desde\\s+|from\\s+)(?:el\\s+|l\\s+)?(${DATE_SRC})${R}(?!\\s+(?:to|through|thru)\\s+(?:${DAY.en})(?!\\p{L}))`,
+  "iu",
+);
+const ANY_DAY = `(?:${DAY.es}|${DAY.en}|${DAY.pt})`;
+const EXCEPT_RE = new RegExp(
+  `${L},?\\s*(?:menos|excepto|salvo|except(?:\\s+(?:on|for))?|but\\s+not(?:\\s+on)?|exceto|fora)\\s+(?:(?:los|el|on|aos?|[àa]s?|n[ao]s?|os?|every|cada)\\s+)?((?:${ANY_DAY})(?:(?:\\s*,\\s*|\\s+(?:y|e|and)\\s+)(?:(?:los|el|on|aos?|[àa]s?|n[ao]s?|os?)\\s+)?${ANY_DAY})*|fin(?:es)?\\s+de\\s+semana|weekends|(?:fim|fins)\\s+de\\s+semana)${R}`,
+  "iu",
+);
+const REPEATS_RE = new RegExp(
+  `${L}(?:cada|tod[ao]s?\\s+(?:los|las|os|as)|tod[ao]\\s+(?:dia|noite|manh[ãa]|semana|${DAY.pt})|every|each|daily|weekly|a\\s+diario|diariamente|semanalmente|entre\\s+semana|weekdays)${R}`,
+  "iu",
+);
+/** «Todos los martes menos el 5 de enero»: un día suelto que se salta. */
+const EXCEPT_DATE_RE = new RegExp(
+  `${L},?\\s*(?:menos|excepto|salvo|except(?:\\s+(?:on|for))?|exceto)\\s+((?:(?:el|o|on|no)\\s+)?(?:d[ií]a\\s+)?${DAY_N}\\s+de\\s+(?:${MONTH})|(?:on\\s+)?(?:${EN_MONTH})\\s+${DAY_N}(?:st|nd|rd|th)?)${R}`,
+  "iu",
+);
+const midnight = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+interface Limits {
+  text: string;
+  except: Set<number>;
+  skip?: Date;
+  until?: Date;
+  since?: Date;
+}
+
+/** «menos los domingos», «hasta el viernes», «a partir del lunes»: se leen y salen de la frase. */
+function readLimits(raw: string, now: Date): Limits | null {
+  let text = raw;
+  const out: Limits = { text, except: new Set() };
+  const ex = EXCEPT_RE.exec(text);
+  if (ex) {
+    if (/semana|weekend/iu.test(ex[1]!)) [0, 6].forEach((d) => out.except.add(d));
+    for (const w of ex[1]!.matchAll(new RegExp(`${L}${ANY_DAY}${R}`, "giu"))) {
+      const d = (["es", "en", "pt"] as const).map((l) => (new RegExp(`^(?:${DAY[l]})$`, "iu").test(w[0]) ? dayIndex(l, w[0]) : -1)).find((x) => x >= 0);
+      if (d !== undefined) out.except.add(d);
+    }
+    text = cut(text, ex.index, ex.index + ex[0].length, "");
+  }
+  const readDate = (phrase: string): Date | null => {
+    const iso = parseReminderDateTime(/^\d/.test(phrase) ? `el ${phrase}` : phrase, now);
+    return iso ? midnight(new Date(iso)) : /^(?:hoy|today|hoje)$/iu.test(phrase) ? midnight(now) : null;
+  };
+  const sk = EXCEPT_DATE_RE.exec(text);
+  if (sk) {
+    const d = readDate(sk[1]!);
+    if (d) {
+      out.skip = d;
+      text = cut(text, sk.index, sk.index + sk[0].length, "");
+    }
+  }
+  const un = UNTIL_RE.exec(text);
+  const repeats = (t: string) => REPEATS_RE.test(t) || findDays(t)?.weekly === true;
+  if (un && (repeats(text) || SINCE_RE.test(text) || TIMES_A_DAY.some(([, re]) => re.test(text)))) {
+    const d = readDate(un[1]!);
+    if (d) {
+      out.until = d;
+      text = cut(text, un.index, un.index + un[0].length, "");
+    }
+  }
+  const si = SINCE_RE.exec(text);
+  if (si && (out.until || repeats(text))) {
+    const d = readDate(si[1]!);
+    if (d) {
+      out.since = d;
+      text = cut(text, si.index, si.index + si[0].length, "");
+      // «desde el lunes hasta el viernes a las 8»: cada día entre los dos.
+      if (out.until && out.until.getTime() < d.getTime()) out.until = new Date(out.until.getFullYear(), out.until.getMonth(), out.until.getDate() + 7);
+      if (out.until && !repeats(text)) text = text.replace(OPENING_RE, (o) => `${o}todos los días `);
+    }
+  }
+  if (!out.except.size && !out.until && !out.since && !out.skip) return null;
+  out.text = text;
+  return out;
+}
+
+/** Los avisos de la frase, sin sus límites y con ellos puestos después. */
+function withLimits(lim: Limits, now: Date): ReminderAction[] | null {
+  // El arranque se lee como si fuera la víspera por la noche: el primero cae ese día.
+  const from = lim.since && lim.since.getTime() > now.getTime() ? new Date(lim.since.getTime() - 1000) : now;
+  const plan = (at: Date): ReminderAction[] | null => {
+    const many = expandPlain(lim.text, at);
+    if (many) return many;
+    const one = extractReminderAction(lim.text, at);
+    return one?.dueAt ? [one] : null;
+  };
+  let base = plan(from);
+  if (!base) return null;
+  const repeats = base.some((a) => a.repeat) || base.length > 1;
+  if (!repeats) return null;
+  if (lim.except.size) {
+    base = base.flatMap((a) => {
+      if (a.repeat !== "day") return lim.except.has(new Date(a.dueAt!).getDay()) ? [] : [a];
+      const kept = [0, 1, 2, 3, 4, 5, 6].filter((d) => !lim.except.has(d));
+      return kept.map((day) => {
+        const d = new Date(a.dueAt!);
+        d.setDate(d.getDate() + ((day - d.getDay() + 7) % 7));
+        return { ...a, dueAt: d.toISOString(), repeat: "week" as const };
+      });
+    });
+  }
+  const step = (a: ReminderAction) => (a.repeat === "day" ? 1 : a.repeat === "week" ? 7 : 0);
+  const unroll = (a: ReminderAction, days: number, runsOut: boolean): ReminderAction[] =>
+    Array.from({ length: Math.max(0, Math.ceil(days / step(a))) }, (_, i) => {
+      const d = new Date(a.dueAt!);
+      d.setDate(d.getDate() + i * step(a));
+      return { text: a.text, dueAt: d.toISOString(), ...(runsOut ? { runsOut: true as const } : {}) };
+    });
+  if (lim.until) {
+    const end = new Date(lim.until.getFullYear(), lim.until.getMonth(), lim.until.getDate() + 1).getTime();
+    const daysLeft = Math.round((midnight(new Date(end)).getTime() - midnight(from).getTime()) / 86_400_000) + 1;
+    const all = base
+      .flatMap((a) => (step(a) ? unroll(a, daysLeft, false) : [{ text: a.text, dueAt: a.dueAt, ...(a.repeat ? { repeat: a.repeat } : {}) }]))
+      .filter((a) => new Date(a.dueAt!).getTime() < end);
+    if (all.length === 0) return null;
+    if (all.length <= MAX_REMINDERS_PER_REQUEST) return all;
+    return base.map((a) => ({ ...a, untilDays: daysLeft }));
+  }
+  if (lim.skip) {
+    const room = Math.max(1, Math.floor(MAX_REMINDERS_PER_REQUEST / base.length));
+    base = base.flatMap((a) => (step(a) ? unroll(a, step(a) * Math.min(room, step(a) === 1 ? 30 : AHEAD_MAX), true) : [a]));
+    base = base.filter((a) => midnight(new Date(a.dueAt!)).getTime() !== lim.skip!.getTime());
+  } else if (from !== now) {
+    // El teléfono repite desde hoy: si el primer día aún no ha llegado, los
+    // avisos van con su fecha y se dice hasta cuándo quedan puestos.
+    const room = Math.max(1, Math.floor(MAX_REMINDERS_PER_REQUEST / base.length));
+    base = base.flatMap((a) => {
+      if (!step(a)) return [a];
+      const before = new Date(a.dueAt!);
+      before.setDate(before.getDate() - step(a));
+      return before.getTime() <= now.getTime() ? [a] : unroll(a, step(a) * Math.min(room, step(a) === 1 ? 30 : AHEAD_MAX), true);
+    });
+  }
+  return base.length <= MAX_REMINDERS_PER_REQUEST ? base : null;
 }
 
 /** Los avisos que pide la frase cuando son más de uno, o null. */
 export function expandReminders(userText: string, now: Date = new Date()): ReminderAction[] | null {
-  const raw = userText.trim();
-  if (raw.length > 400) return null;
+  if (userText.trim().length > 400) return null;
+  const raw = plainWhen(userText.trim(), now);
+  const lim = readLimits(raw, now);
+  const out = (lim ? withLimits(lim, now) : null) ?? expandPlain(raw, now);
+  return out ? out.sort((a, b) => a.dueAt!.localeCompare(b.dueAt!)) : null;
+}
+
+function expandPlain(raw: string, now: Date): ReminderAction[] | null {
   // IN-14 (auditoría 2026-12-23): la duración se lee ANTES que el ritmo y
   // que las horas sueltas. Antes solo contaba junto a «todos los días»:
   // «cada 8 horas durante 7 días» sonaba para siempre con «durante 7 días»
@@ -367,7 +664,7 @@ export function expandReminders(userText: string, now: Date = new Date()): Remin
   const dur = readDuration(raw);
   const days = dur?.days ?? 0;
   const text = dur ? cut(raw, dur.start, dur.end, "") : raw;
-  const paced = rhythm(text, now, days || undefined);
+  const paced = (days ? null : monthly(text, now)) ?? rhythm(text, now, days || undefined);
   if (paced && paced.length <= MAX_REMINDERS_PER_REQUEST) return paced.sort((a, b) => a.dueAt!.localeCompare(b.dueAt!));
   let variants: string[] = [text];
   const apply = (find: (t: string) => string[] | null) => {
@@ -387,11 +684,12 @@ export function expandReminders(userText: string, now: Date = new Date()): Remin
     });
   }
   apply((v) => {
-    const t = findTimes(v);
+    const t = findTimes(v, days > 0 || REPEATS_RE.test(v));
     return t ? t.times.map((x) => cut(v, t.start, t.end, atPhrase(t.lang, x))) : null;
   });
+  apply(twoDates);
   if (variants.length === 1 && days === 0) {
-    const two = splitTwoTasks(text);
+    const two = splitTwoTasks(text) ?? splitTwoDays(text);
     if (two) variants = two;
   }
   if (variants.length === 1 && days < 1) return null;
@@ -437,8 +735,8 @@ export function expandReminders(userText: string, now: Date = new Date()): Remin
  * se pide la hora con la duración. Devuelve los días, o null.
  */
 export function durationWithoutTime(userText: string, now: Date = new Date()): number | null {
-  const raw = userText.trim();
-  if (raw.length > 400) return null;
+  if (userText.trim().length > 400) return null;
+  const raw = plainWhen(userText.trim(), now);
   const dur = readDuration(raw);
   if (!dur) return null;
   const a = extractReminderAction(cut(raw, dur.start, dur.end, ""), now);
@@ -452,6 +750,8 @@ export function multiReminderText(
   lang: Lang,
   /** IN-14: pidió «durante N días» y los avisos quedaron diarios, sin fin. */
   untilDays?: number,
+  /** RE-6: el ritmo no se acaba, pero los avisos sí: se dice cuándo suena el último. */
+  runsOut?: boolean,
 ): string {
   const same = saved.every((s) => s.text === saved[0]!.text);
   const line = (s: { text: string; when: string }) => `- ${s.when.trim()}${same ? "" : `: ${s.text}`}`;
@@ -470,10 +770,10 @@ export function multiReminderText(
   const n = saved.length;
   const head =
     lang === "en"
-      ? `Done, I saved ${n} reminders${same ? `: “${saved[0]!.text}”` : ""}`
+      ? `Done, I saved ${n} reminder${n === 1 ? "" : "s"}${same ? `: “${saved[0]!.text}”` : ""}`
       : lang === "pt"
-        ? `Pronto, guardei ${n} lembretes${same ? `: “${saved[0]!.text}”` : ""}`
-        : `Listo, guardé ${n} recordatorios${same ? `: «${saved[0]!.text}»` : ""}`;
+        ? `Pronto, guardei ${n} ${n === 1 ? "lembrete" : "lembretes"}${same ? `: “${saved[0]!.text}”` : ""}`
+        : `Listo, guardé ${n} ${n === 1 ? "recordatorio" : "recordatorios"}${same ? `: «${saved[0]!.text}»` : ""}`;
   const bad =
     failed === 0
       ? ""
@@ -489,5 +789,13 @@ export function multiReminderText(
       : lang === "pt"
         ? `\n\nAtenção: não consigo criar tantos lembretes separados, então eles vão tocar todo dia até você apagá-los. Apague quando terminarem os ${untilDays} dias.`
         : `\n\nOjo: no puedo crear tantos avisos sueltos, así que sonarán cada día hasta que los borres. Bórralos cuando acaben los ${untilDays} días.`;
-  return `${head}\n${lines.join("\n")}${bad}${endless}`;
+  const last = saved[saved.length - 1]?.when.trim() ?? "";
+  const ends = !runsOut
+    ? ""
+    : lang === "en"
+      ? `\n\nThey don't go on forever: the last one is ${last}. When it rings, ask me again and I'll set the next ones.`
+      : lang === "pt"
+        ? `\n\nEles não continuam para sempre: o último é ${last}. Quando ele tocar, peça de novo e eu coloco os próximos.`
+        : `\n\nNo siguen para siempre: el último es ${last}. Cuando suene, pídemelo otra vez y pongo los siguientes.`;
+  return `${head}\n${lines.join("\n")}${bad}${endless}${ends}`;
 }

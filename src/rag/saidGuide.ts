@@ -20,6 +20,7 @@
 import { guideForWord } from "./guideWords";
 import { foldText } from "./packFacts";
 import { petIsThePatient } from "../routing/petPatient";
+import { OTHER_DONE_PATTERNS, SELF_DONE_PATTERNS, TOOK_EN, TOOK_ES, TOOK_PT } from "../agent/loop/crisisYaPaso";
 
 const LIMB_ES = "(?:brazo|pierna|mano|pie|muneca|tobillo|dedos?|hueso|costillas?|clavicula|codo|rodilla|cadera|nariz)";
 const LIMB_EN = "(?:arm|leg|hand|foot|wrist|ankle|finger|toe|bone|ribs?|collarbone|elbow|knee|hip|nose)";
@@ -42,6 +43,10 @@ const one = (state: string): string => `${WHO} (?:(?!(?:no|not|nao|never|nunca|t
 const far = (state: string): string => `${WHO} (?:(?!(?:no|not|nao|never|nunca|t) )[a-z0-9]+ ){0,8}(?:${state})`;
 const BABY = / (?:bebes?|baby|recien nacid[oa]|newborn|recem nascid[oa]|infant) /;
 const CHILD = / (?:hij[oa]s?|nin[oa]s?|nen[ea]s?|bebes?|son|daughter|kid|child|toddler|baby|newborn|boy|girl|filh[oa]|crianca|menin[oa]) /;
+
+/** El niño como sujeto, y cualquier medicina (CR-6). */
+const CHILD_WORD = "(?:hij[oa]s?|nin[oa]s?|nen[ea]s?|bebes?|niet[oa]s?|sobrin[oa]s?|son|daughter|kid|kids|child|toddler|baby|boy|girl|grandson|granddaughter|nephew|niece|filh[oa]s?|crianca|menin[oa]|net[oa]s?|sobrinh[oa]s?)";
+const MEDS_ANY = "(?:pastillas?|medicinas?|medicamentos?|jarabe|gotas|pildoras?|pills?|meds|medicines?|medication|tablets?|gummies|remedios?|comprimidos?|xarope|antidepresivos?|calmantes?)";
 
 /** Molestias de todos los días, y dónde: ninguna guía de NIDO habla de ellas. */
 const ACHE = "(?:duelen?|dolor(?:es|cito)?|doliendo|dor(?:es)?|doi|doem|doendo|hurts?|hurting|aches?|aching|sore|pain|painful)";
@@ -122,10 +127,31 @@ interface Said {
 const SAID: readonly Said[] = [
   { key: "esencial-signos-de-alarma", leads: true, said: "(?:bebe|baby) .{0,30}(?:no|not|dejo|stopped|parou) .{0,14}(?:muev|mueve|movi|moving|move|mex)[a-z]* .{0,24}(?:panza|vientre|barriga|embaraz|belly|womb|pregnan|gravid)|(?:embarazad|pregnan|gravid)[a-z]* .{0,40}(?:sangr|bleed)|(?:sangr|bleed)[a-z]* .{0,40}(?:embaraz|pregnan|gravid)" },
   { key: "esencial-rcp-adultos", child: "esencial-rcp-ninos-y-bebes", leads: true, said: "(?:no|ya no) respira(?! (?:bien|mejor))|no esta respirando|(?:dejo|paro) de respirar|(?:not|isnt|isn t|stopped) breathing(?! (?:well|right))|nao (?:esta )?respira(?:ndo)?(?! (?:bem|direito))|parou de respirar", not: "naci|born|nasceu|parto|birth|atragant|chok|engasg|heimlich|trago|swallowed|engoliu|agua|water|ahog|afog|drown|piscina|alberca|pool" },
+  // ── Auditoría 2026-12-29 (CR-5, CR-6): urgencias dichas como se dicen, que no llegaban a su guía. ──
+  // El opiáceo y quien no despierta: la guía de RCP, que es la que trae la naloxona.
+  { key: "esencial-rcp-adultos", child: "esencial-rcp-ninos-y-bebes", leads: true, said: "(?:fentanil[oa]?|fentanyl|heroina?|heroin|morfina|morphine|oxicodona|oxycodone|oxy|percocet|metadona|methadone|opioides?|opioids?|opiaceos?|drogas?|drugs) .{0,50}(?:no (?:se )?(?:despierta|responde|reacciona)|(?:won t|wont|not|isn t|isnt|can t) (?:wake|waking|respond|responding|breathing)|unconscious|unresponsive|nao (?:acorda|responde|reage)|azul|blue|rox[oa])", not: "serie|pelicula|movie|noticia|news" },
+  { key: "esencial-como-actuar-en-una-emergencia", leads: true, said: "no (?:se )?despierta .{0,24}(?:ronca|roncando|ronquido|respira raro|babea)|(?:won t|wont|not) (?:wake up|waking up) .{0,24}(?:snor|gurgl)|nao acorda .{0,24}(?:ronca|roncando)", not: "alarma|alarm|despertador|escuela|school|trabajo|work" },
+  { key: "esencial-hemorragias-graves", leads: true, said: [
+    "me (?:estoy )?desangr[a-z]*|(?:no (?:para|deja|paro|puedo parar) (?:de )?(?:sangrar|la (?:sangre|hemorragia)|el sangrado)|sangra sin parar|(?:bleeding|blood) (?:won t|wont|doesn t|doesnt|will not) stop|(?:it|he|she|cut|wound) (?:won t|wont|doesn t|doesnt|will not) stop bleeding|(?:can t|cant|cannot) stop the (?:bleeding|blood)|nao para de sangrar|nao consigo parar (?:o sangramento|de sangrar))",
+    "(?:me|nos) (?:dispararon|balearon|apunalaron|acuchillaron|dieron (?:un|unos) (?:tiros?|balazos?|navajazos?)|metieron (?:un|unos) (?:tiros?|balazos?))|(?:i|we) (?:just )?(?:got|was|were|ve been|have been|been) (?:just )?(?:shot|stabbed)(?! (?:in (?:spain|mexico)|for|down|with a camera))|someone (?:just )?(?:shot|stabbed) me|(?:eu )?levei (?:um |uma |uns )?(?:tiros?|facadas?)|me (?:balearam|esfaquearam|deram um tiro)",
+  ].join("|"), not: "cort|cut|nariz|nose|encia|gum|gengiva|dient|tooth|teeth|dente|regla|period|menstru|vagin|embaraz|pregnan|gravid|orin|urin|xixi|vacun|vaccine|covid|flu |photo|foto|pelicula|movie|juego|game|precio|price|dinero|money|notificacion|notification" },
+  { key: "esencial-dolor-de-pecho-infarto", leads: true, said: "(?:me (?:esta dando|dio|esta dando como)|(?:creo que|parece que) (?:me (?:esta dando|dio)|estoy teniendo|tengo|es)|estoy teniendo|(?:i think |maybe )?(?:i m|im|i am|i ve|i might be) (?:having|had)|(?:acho que )?estou (?:tendo|com|sofrendo)|acho que (?:e|tive)) (?:como |maybe )?(?:un |a |um |el )?(?:infarto|ataque (?:al corazon|cardiaco|do coracao)|heart attack)|(?:acho que )?estou infartando", not: "casi|almost|quase|precio|price|susto|cuenta|bill|risa|gol |partido|jaja|haha|cuando vi|when i saw|kkk|factura|renta|rent |conta |preco" },
+  // El azúcar con su cifra (mg/dL) y la insulina de más.
+  { key: "esencial-bajada-de-azucar-diabetes", leads: true, said: "(?:azucar|glucosa|glucemia|blood sugar|sugar|glucose|acucar|glicose|glicemia) (?:(?!no |not |nao )[a-z]+ ){0,4}(?:[1-6]\\d) (?!gram|calor|peso|por|percent|an[oi]s|years|dolar|dollar|g |kg|cucharad|spoon|cup|taza)", not: "receta|recipe|receita|taza|pastel|cake|bolo|galleta|cookie|refresco|soda|precio|price|compr" },
+  { key: "esencial-bajada-de-azucar-diabetes", leads: true, said: "(?:(?:demasiada|mucha|doble(?: dosis)? de|dos veces la|too much|a double dose of|double the|extra|twice (?:my|the)|muita|demasiada) (?:[a-z]+ ){0,2}insulina?|insulina? (?:de mas|demais|dos veces|doble|twice|duas vezes)|sobredosis de insulina|insulin overdose|overdose de insulina)", not: "precio|price|cost|resistenc|resistanc|que pasa si|what happens if" },
+  // Las medicinas de otra persona en manos de un niño: no hace falta cantidad.
+  { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: `${CHILD_WORD} (?:(?!(?:no|not|nao|never|nunca|t) )[a-z]+ ){0,3}(?:tomo|tomado|trago|tragado|comio|comido|bebio|agarro|ate|eaten|drank|took|swallowed|got into|tomou|engoliu|comeu|bebeu|pegou) (?:[a-z]+ ){0,2}(?:mis|mi|mio|my|mine|meus|meu|minhas|minha|(?:grandma|grandpa|granny|mommy|mom|dad|daddy|his (?:grandma|grandpa|dad|mom)|her (?:grandma|grandpa|dad|mom)) s) (?:[a-z]+ ){0,2}${MEDS_ANY}` },
+  { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: `${CHILD_WORD} (?:(?!(?:no|not|nao|never|nunca|t) )[a-z]+ ){0,3}(?:tomo|trago|comio|bebio|ate|drank|took|swallowed|tomou|engoliu|comeu|bebeu) (?:[a-z]+ ){0,2}${MEDS_ANY} (?:de |do |da |del |of )(?:la |el |mi |su |the |my |o |a )?(?:abuel[oa]|mama|papa|espos[oa]|perr[oa]|adulto|vov[oo]|avo|mae|pai|marido|cachorro|grandma|grandpa)` },
+  // Setas y plantas del campo: la del plato no es esto.
+  { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: `${CHILD_WORD} (?:se )?(?:comio|ate|has eaten|comeu|trago|swallowed|engoliu|mastico|chewed) (?:[a-z]+ ){0,3}(?:hongos?|setas?|mushrooms?|cogumelos?|bayas?|berries|semillas?|sementes?|plantas?|plants?|hojas?|folhas?)(?: (?:de(?:l| la| el)?|from|in|on|do|da|silvestres?|venenos[oa]s?|raras?|rar[oa]s?|wild|poisonous|unknown|desconocid[oa]s?) .*)? $`, not: "pizza|sopa|soup|ensalada|salad|salada|cena|dinner|jantar|comida|quesadilla|lechuga|espinaca|girasol|sunflower|girassol|blueberr|strawberr|raspberr|chia|calabaza|pumpkin" },
+  { key: "esencial-quemaduras", leads: true, said: "(?:queme|quemo|quemado|quemaron|burned|burnt|scalded|queimei|queimou|queimado|cayo|callo|spilled|derramo|tiro|derramei|caiu) (?:[a-z]+ ){0,7}(?:(?:aceite|oleo) (?:muy |bien )?(?:hirviendo|hirviente|caliente|fervendo|quente)|(?:boiling|hot|scalding) (?:hot )?(?:oil|grease))", not: `en el piso|on the floor|no chao|en la ropa|on my shirt|comida|arroz|food|rice|toast|cd |dvd|${HOME_ES}|${HOME_EN}|${HOME_PT}` },
+  { key: "esencial-quemaduras", child: "ninos-quemaduras", leads: true, said: "(?:queme|quemo|quemado|quemaron|burned|burnt|scalded|queimei|queimou|queimado|cayo|callo|spilled|derramo|tiro|derramei|caiu) (?:[a-z]+ ){0,7}(?:(?:agua|sopa|cafe|te) (?:muy |bien )?(?:hirviendo|hirviente|caliente|fervendo|quente)|(?:boiling|hot|scalding) (?:hot )?(?:water|soup|coffee|tea)|(?:con|with|com) (?:la |el |una |the |a |o )?(?:plancha|estufa|fuego|flama|llama|gasolina|acido|iron|stove|fire|flame|acid|ferro|fogao|fogo|chama))", not: `en el piso|on the floor|no chao|en la ropa|on my shirt|comida|arroz|food|rice|toast|cd |dvd|${HOME_ES}|${HOME_EN}|${HOME_PT}` },
+  { key: "esencial-nariz-ojos-dientes-oidos", leads: true, said: "(?:acido|acid|cloro|lejia|bleach|sosa caustica|soda caustica|lye|cal|cemento|cement|drano|destapacanos|amoniaco|ammonia|gasolina|gasoline|agua sanitaria) .{0,24}(?:ojos?|eyes?|olhos?) " },
+  { key: "esencial-accidente-de-trafico", leads: true, said: "(?:me|lo|la|nos|le) (?:atropello|atropellaron|arrollo|arrollaron)|(?:se |fue |fui )(?:atropellad[oa])|(?:got|was|been|just) (?:hit|run over|struck) by (?:a |the )?(?:car|truck|bus|motorcycle|van|suv)|(?:car|truck|bus|van) (?:just )?(?:hit|ran over) (?:me|him|her|my)|fui atropelad[oa]|(?:me|foi) atropel(?:ou|aram|ad[oa])", not: "trabajo|work|emociones|sentimientos" },
   { key: "esencial-atragantamiento", said: "atragant|heimlich|(?:is|am|are) choking|engasgad[oa]|(?:se |esta )engasg|" + one("engasg(?:ou|ando) ") + "|no (?:puede|puedo|logra) (?:ni )?toser|(?:cannot|cant|can t|can not) (?:even )?cough|nao (?:consegue|consigo|pode) (?:nem )?tossir|(?:trago|tragado|swallowed|engoliu) .{0,40}(?:respir|breath)" },
   { key: "esencial-atragantamiento", leads: true, said: one("(?:se (?:esta )?)?asfixi(?:a|ando|o) |suffocating|sufocando") + "|ahog(?:a|ando|o) con (?:un|una|el|la|su|algo|comida|pan|carne) |(?:stuck|atorad[oa]|atascad[oa]|trabad[oa]|atravesad[oa]|pres[oa]|entalad[oa]) (?:[a-z]+ ){0,2}(?:garganta|throat)|(?:algo|something|alguma coisa|hueso|bone|osso|moneda|coin|moeda|juguete|toy|brinquedo) .{0,24}(?:garganta|throat|boca|mouth) .{0,24}(?:respir|breath)", not: "humo|gas|smoke|fumaca|deud|debt|trabaj|trabalh|work" },
   { key: "esencial-ahogamiento", leads: true, said: "ahogando en (?:el|la|un|una) (?:agua|mar|rio|playa|alberca|piscina|lago|tina)|(?:is|are|am) drowning|afogando|se afogou", not: "debt|work|emails?|homework|paperwork|bills|divid|trabalh|magoa|sorrow" },
-  { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: `(?:trago|tomo|bebio|comio|trague|tome|bebi) (?:\\p{L}+ ){0,2}${TOXIC_ES}|(?:swallowed|drank|ate) (?:\\p{L}+ ){0,2}${TOXIC_EN}|took (?:\\p{L}+ )?(?:too many|a lot of|a bunch of) (?:pills|tablets|medicines?)|(?:engoliu|bebeu|tomou|comeu|engoli|bebi|tomei) (?:\\p{L}+ ){0,2}${TOXIC_PT}` },
+  { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: `(?:trago|tomo|bebio|comio|trague|tome|bebi|acab[oa] de (?:tomar|tragar|beber|comer)(?:me|se)?|h[ea] (?:tomado|tragado|bebido)) (?:\\p{L}+ ){0,2}${TOXIC_ES}|(?:swallowed|drank|ate) (?:\\p{L}+ ){0,2}${TOXIC_EN}|took (?:\\p{L}+ )?(?:too many|a lot of|a bunch of) (?:pills|tablets|medicines?)|(?:engoliu|bebeu|tomou|comeu|engoli|bebi|tomei|acab(?:ei|ou) de (?:tomar|beber|engolir)) (?:\\p{L}+ ){0,2}${TOXIC_PT}` },
   { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: "(?:se trago|swallowed|engoliu) (?:[a-z]+ ){0,3}(?:pastillas?|pills?|tablets?|comprimidos?|medicin[a-z]*|medicament[a-z]*|remedios?|pilas?|baterias?|batter(?:y|ies)|iman(?:es)?|magnets?|imas?) " },
   { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: "(?:respir|inhal|aspir|breathed in|breathing in)[a-z]* (?:[a-z]+ ){0,2}(?:gas|humo|smoke|fumes|fumaca|vapor(?:es)?|cloro|bleach|chemicals?|quimicos?) " },
   { key: "esencial-nariz-ojos-dientes-oidos", said: "(?:cloro|lejia|bleach|jabon|soap|sabao|acido|acid|quimic[a-z]*|chemicals?|cal|cemento|cement|gasolina|gasoline|detergente?|agua sanitaria|spray|pimienta|pepper|chile|arena|sand|vidrio|glass) .{0,16}(?:ojos?|eyes?|olhos?) " },
@@ -269,10 +295,12 @@ const SHOT_DONE = new RegExp(
 const DEEP_CUT = new RegExp(
   `${NOT_BEFORE} (?:me corte|me he cortado|se corto|se ha cortado|cortei|me cortei|se cortou|cortou|i cut|i ve cut|i have cut|cut|slit|slashed) (?:las |los |mis |sus |my |his |her |their |os |meus |seus )?(?:venas|munecas|veins|wrists|pulsos|veias) `,
 );
+/** CR-1 (2026-12-29): las demás formas del pasado reciente, compartidas con la red de crisis. */
+const WOUND_DONE = new RegExp(`${NOT_BEFORE}(?<! me)(?<! se) (?:${[...SELF_DONE_PATTERNS, ...OTHER_DONE_PATTERNS].join("|")})(?: |$)`);
 const CUT_DONE = new RegExp(
   `${NOT_BEFORE} (?:me corte|me he cortado|me estoy cortando|me he estado cortando|se corto|se esta cortando|se corta|se cortaba|cortei|me cortei|me corto|eu me corto|se cortou|se cortando|i cut myself|i ve been cutting|i have been cutting|i m cutting|im cutting|cutting (?:myself|himself|herself|themselves)|cuts (?:himself|herself|themselves)|i cut my (?:arms|legs|thighs|skin))(?: |$)`,
 );
-const TAKEN = `(?:me (?:acabo de (?:tomar|tragar|beber)|tome|trague|bebi|he tomado|he tragado)|(?:se )?(?:tomo|trago|bebio|ingirio|ha tomado|ha tragado)|(?:i|he|she|they|we) (?:just )?(?:took|swallowed|drank|ingested|have taken|has taken|ve taken)|(?:acabei de (?:tomar|engolir|beber)|tomei|engoli|bebi|tomou|engoliu|bebeu|ingeriu))`;
+const TAKEN = `(?:${TOOK_ES}|${TOOK_EN}|${TOOK_PT}|(?:acaba de (?:tomarse|tragarse)|se acaba de (?:tomar|tragar|beber))|(?:se )?(?:tomo|trago|bebio|ingirio|ha tomado|ha tragado)|(?:i|he|she|they|we) (?:just )?(?:took|swallowed|drank|ingested|have taken|has taken|ve taken)|(?:acabei de (?:tomar|engolir|beber)|tomei|engoli|bebi|tomou|engoliu|bebeu|ingeriu))`;
 const TAKEN_WHAT = "(?:pastillas|pildoras|tabletas|capsulas|medicinas|medicamentos|somniferos|paracetamol(?:es)?|ibuprofenos?|aspirinas?|clonazepam|rivotril|insulina|veneno|cloro|lejia|raticida|insecticida|matarratas|frasco|bote|caja|pills|tablets|meds|medication|medications|tylenol|bleach|poison|antifreeze|bottle|comprimidos|remedios|pilulas|calmantes|agua sanitaria|chumbinho|cartela)";
 const POISON_DONE = new RegExp(`${NOT_BEFORE}(?<! me)(?<! si) ${TAKEN} (?:[a-z0-9]+ ){0,5}${TAKEN_WHAT}(?: |$)|${NOT_BEFORE} (?:overdosed|has overdosed|od d|tuvo una sobredosis|teve uma overdose) `);
 /** «Qué pasa si me tomo todas»: todavía no pasó. */
@@ -285,10 +313,25 @@ export function crisisGuideFor(text: string): string | null {
   if (HANGED.test(t)) return "esencial-como-actuar-en-una-emergencia";
   const said = guideForStatement(text, true);
   if (said && NO_AIR.has(said)) return said;
-  if ((BLEEDING.test(t) && !NOT_BLEEDING.test(t)) || SHOT_DONE.test(t) || DEEP_CUT.test(t)) return "esencial-hemorragias-graves";
+  if ((BLEEDING.test(t) && !NOT_BLEEDING.test(t)) || SHOT_DONE.test(t) || DEEP_CUT.test(t) || WOUND_DONE.test(t)) return "esencial-hemorragias-graves";
   if (POISON_DONE.test(t) && !IF_TAKEN.test(t)) return "esencial-intoxicaciones-y-monoxido";
   if (CUT_DONE.test(t)) return "esencial-heridas-y-cortes";
   return said;
+}
+
+/** Las guías que se enseñan cuando ya hay una herida, un veneno o alguien sin respuesta. */
+const HELP_NOW = new Set([...NO_AIR, "esencial-hemorragias-graves", "esencial-intoxicaciones-y-monoxido"]);
+
+/**
+ * CR-3 (2026-12-29): «me corté las venas» y «me tomé todas las pastillas»
+ * recibían el texto de crisis sin la frase de llamar ya, porque la puerta de
+ * emergencia no las declara por sí sola («todas mis pastillas» también es
+ * cumplir la receta del día). Cuando la red de crisis YA contestó no hay
+ * duda de qué se habla: si lo contado ya pasó, se manda llamar primero.
+ */
+export function crisisNeedsHelpNow(text: string): boolean {
+  const key = crisisGuideFor(text);
+  return key !== null && HELP_NOW.has(key);
 }
 
 /** El texto de crisis con su guía debajo: primero las líneas y llamar, luego qué hacer. */
