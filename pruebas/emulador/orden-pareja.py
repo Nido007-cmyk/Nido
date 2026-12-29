@@ -1,21 +1,13 @@
-# tras-mano | tope=3500
+# mensajes7 | tope=3500
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo6:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
 import casos, lib
 open('/tmp/t/dos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo6:pruebas/emulador/dos.py'], capture_output=True, text=True).stdout)
 from dos import *
-en(DOS); print('== tras recibir'); foto('recibido'); toca('Get started', espera=6)
-for _ in range(10):
-    if hay('Library') or hay('Biblioteca'): break
-    if not any(toca(q, calla=True, espera=4) for q in ('Get started', 'Empezar', 'Start chatting', 'Next', 'Siguiente', 'Start', 'Continue')): break
-foto('chat'); ve()
-print('== chat del recién llegado'); LANG2 = [l for l in I if hay(I[l]['tabs']['library'])]; print(LANG2)
-
-
 C = {}
-for s in (UNO, DOS): en(s); print('lista', lista()); capturas(); aceptar_nido(); toca(T('nido.batteryHintLater'), calla=True); C[s] = mi_codigo()
-for s, o in ((UNO, DOS), (DOS, UNO)): en(s); empareja(C[o]); print('  ', si()); time.sleep(4); foto('emparejado'); toca(T('nido.batteryHintLater'), calla=True); ve(200)
+for s in (UNO, DOS): en(s); print('lista', lista()); capturas(); aceptar_nido(); toca(T('nido.batteryHintLater'), calla=True); pestana('nido'); C[s] = mi_codigo()
+for s, o in ((UNO, DOS), (DOS, UNO)): en(s); pestana('nido'); empareja(C[o]); print('  ', si()); time.sleep(4); foto('emparejado'); toca(T('nido.batteryHintLater'), calla=True); ve(200)
 def estado():
     for s in (UNO, DOS): en(s); print('   ', [t for t in textos(ancho=110) if re.search('alcance|cola|entregado|confirmar|Este espera|conect|Conect', t)][:7])
 print('== se conectan solos por Wi-Fi'); t0 = time.time()
