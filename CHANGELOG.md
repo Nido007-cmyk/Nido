@@ -26,6 +26,8 @@ All notable changes to NIDO are recorded here. Versions follow
   were saved at 9:00.
 - **A question about the sky does not open a head injury guide.**
 - **"My moms name is Carmen" is remembered**, with any apostrophe or none.
+- **"My toddler ate grandmas pills" opens the poisoning guide at once**, also
+  without the apostrophe.
 - **Android 7 and 8 can read photos.** "Explain this paper" and documents in
   pictures always failed on those versions.
 - **Android 7 can receive NIDO from another phone.** It always failed there,
