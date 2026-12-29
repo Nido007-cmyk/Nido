@@ -2683,6 +2683,7 @@
     "kit": {
       "title": "A mochila",
       "hint": "O que vocês levam e o que vence.",
+      "countOne": "1 coisa",
       "count": "{{n}} coisas",
       "attention": "Vencido: {{old}} · Vence logo: {{soon}}",
       "intro": "Anote o que vocês têm preparado. Com uma data, o NIDO avisa antes de vencer.",
@@ -2730,6 +2731,7 @@
       },
       "state": {
         "expired": "Venceu em {{day}}",
+        "tomorrow": "Vence amanhã",
         "today": "Vence hoje",
         "soon": "Faltam {{n}} dias, até {{day}}",
         "good": "Bom até {{day}}",
@@ -2738,6 +2740,7 @@
       "deleted": "Tirado da lista",
       "reminderText": "Confira a mochila: {{name}} vence em {{day}}",
       "savedRings": "Guardado. Aviso você em {{day}}.",
+      "savedNoReminder": "Salvo, mas não deu para criar o lembrete. Tente de novo.",
       "savedSilent": "Guardado, com um lembrete para {{day}}. As notificações do NIDO estão desligadas, então não vai tocar."
     },
     "item": {
