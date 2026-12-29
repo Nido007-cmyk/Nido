@@ -5,7 +5,7 @@
 Pinta todas las piezas de NIDO y su guardarropa, cada una en su PNG de 720 px y con el mismo encuadre.
 Las dos mangas (o las dos manos, o los dos ojos) salen juntas: empaqueta.py las separa por la mitad.
 
-Uso: python piezas.py salida/ [--solo prefijo,prefijo] [--posturas rest,up] [--carril 0/2] [--px 720] [--muestras 48]
+Uso: python piezas.py salida/ [--solo prefijo,prefijo] [--posturas rest,up] [--carril 0/2] [--px 720] [--muestras 48] [--detalle]
 Con --posturas pinta solo las mangas y las manos de esas posturas.
 """
 import json
@@ -22,6 +22,9 @@ import mundo as W
 import capas as C
 import cara as K
 import nuevos  # noqa: F401  (apunta lo nuevo en las listas de mundo.py)
+
+if "--detalle" in __import__("sys").argv:
+    import detalle  # noqa: F401  (más detalle en el NIDO de siempre: ver detalle.py)
 
 OUT = str(M.OUT)
 SOLO = [p for p in M.opt("--solo", "").split(",") if p]

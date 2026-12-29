@@ -110,19 +110,22 @@ def radio():
 
 
 def pelota():
+    """Una pelota de tela con dos franjas, sujeta delante de la mano."""
     blanco, rojo, azul = R.tela("pelota", "#f6efe2", bump=0.10), R.tela("pelota-r", "#cf5540", bump=0.10), R.tela("pelota-a", "#4f7fa6", bump=0.10)
-    c = (0, 0, 0.15)
+    c = (0, 0, 0.0)
     parts = [M.blob("pelota", c, (0.165, 0.165, 0.165), blanco, wob=0)]
-    parts.append(M.torus("pelota-r", c, 0.163, 0.026, rojo, rot=(PI / 2, 0, 0.45)))
-    parts.append(M.torus("pelota-a", c, 0.163, 0.026, azul, rot=(PI / 2, 0, -0.45)))
+    # Las franjas, de lado: se ven como bandas curvas, no como un aro.
+    parts.append(M.torus("pelota-r", c, 0.163, 0.028, rojo, rot=(0.35, 0.95, 0.0)))
+    parts.append(M.torus("pelota-a", c, 0.163, 0.028, azul, rot=(0.35, -0.95, 0.0)))
     return parts
 
 
 def paraguas():
+    """Paraguas cerrado, cogido por el puño y apoyado como un bastón: no sube hasta el sombrero."""
     tela_, madera = R.hule("paraguas", "#c9474a", rough=0.40), R.tela("mango-p", "#7a4d31", rough=0.5)
-    parts = [W.cilindro("tela-p", tela_, [(0.0, 0.860), (0.020, 0.840), (0.072, 0.700), (0.096, 0.450), (0.086, 0.200), (0.030, 0.080), (0.0, 0.060)])]
-    parts.append(P.yarn([Vector((0, 0, z)) for z in (0.84, 0.90, 0.96)], 0.012, W.metal("punta", "#b9bcc0"), plies=1, seg=10, step=0.02))
-    parts.append(P.yarn([Vector(p) for p in ((0, 0, 0.08), (0, 0, -0.12), (0.03, 0, -0.205), (0.09, 0, -0.215), (0.115, 0, -0.150))], 0.026, madera, plies=1, seg=14, step=0.015))
+    parts = [W.cilindro("tela-p", tela_, [(0.0, -0.620), (0.024, -0.600), (0.090, -0.480), (0.118, -0.300), (0.104, -0.140), (0.036, -0.050), (0.0, -0.040)])]
+    parts.append(P.yarn([Vector((0, 0, z)) for z in (-0.60, -0.66, -0.72)], 0.012, W.metal("punta", "#b9bcc0"), plies=1, seg=10, step=0.02))
+    parts.append(P.yarn([Vector(p) for p in ((0, 0, -0.06), (0, 0, 0.10), (-0.03, 0, 0.19), (-0.09, 0, 0.20), (-0.115, 0, 0.14))], 0.026, madera, plies=1, seg=14, step=0.015))
     return parts
 
 
@@ -133,8 +136,8 @@ EN_MANO = {
     "helado": (helado, dict(sube=0.08, delante=0.15, k=1.6)),
     "cantimplora": (cantimplora, dict(sube=0.06, delante=0.15, fuera=0.03, k=1.45)),
     "radio": (radio, dict(sube=0.04, delante=0.20, fuera=0.02, k=1.55)),
-    "pelota": (pelota, dict(sube=0.00, delante=0.20, fuera=0.04, k=1.6)),
-    "paraguas": (paraguas, dict(sube=0.10, delante=0.12, k=1.35, giro=-8)),
+    "pelota": (pelota, dict(sube=-0.02, delante=0.24, fuera=0.02, k=1.55)),
+    "paraguas": (paraguas, dict(sube=0.0, delante=0.12, fuera=0.04, k=1.1, giro=4)),
 }
 
 W.SOMBRERO.update(SOMBREROS)
