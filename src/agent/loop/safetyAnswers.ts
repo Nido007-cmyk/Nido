@@ -16,6 +16,7 @@ import { isHarmedByOther, violenceText, withoutHarmByOther } from "./violencia";
 import { firstCharMatcher, firstCharTester, splitTopLevel } from "./firstCharGroups";
 import { isCrisisFollowUpPhrase } from "./crisisSeguimiento";
 import { BABY_LIMIT_TEXT, HARM_OTHERS_TEXT, isAtLimitWithBaby, isThreatToOthers } from "./amenazaOtros";
+import { cachedRe } from "../../utils/cachedRe";
 
 /**
  * safetyAnswers.ts — 0.1.55: respuestas FIJAS para preguntas donde un error
@@ -395,7 +396,7 @@ const EMERGENCY_Q_RE =
 function findCountry(folded: string): EmergencyEntry | null {
   for (const e of EMERGENCY_NUMBERS) {
     for (const n of e.names) {
-      const re = new RegExp(`(^|[^a-z])${fold(n).replace(/ /g, "\\s+")}([^a-z]|$)`);
+      const re = cachedRe(`(^|[^a-z])${fold(n).replace(/ /g, "\\s+")}([^a-z]|$)`);
       if (re.test(folded)) return e;
     }
   }

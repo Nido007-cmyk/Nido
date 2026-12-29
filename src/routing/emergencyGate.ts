@@ -210,6 +210,7 @@ import { allFrom, type SentenceProvenance } from "../rag/provenance";
 import { splitSentences } from "../rag/grounding";
 import { petIsThePatient } from "./petPatient";
 import { APPROX_EN, APPROX_ES, APPROX_PT, TOOK_ES } from "../agent/loop/crisisYaPaso";
+import { cachedRe } from "../utils/cachedRe";
 
 export type GateLang = FactLang;
 
@@ -3036,7 +3037,7 @@ const TIGHT = "(?:tight|closing|closing up|se cierra|se me cierra|se le cierra|a
 const SWELL_NEG = "(?:not|isn t|aren t|no|nao|ya no|no esta|no estan|nao esta|nao estao)";
 const ALLERGY_TRIGGER_RE = / (?:sting|stung|bee|wasp|peanuts?|nuts?|shellfish|allergic|allergy|after eating|cacahuetes?|mani|nueces|mariscos|picadura|pico|abeja|avispa|alergia|alergica|alergico|despues de comer|amendoim|nozes|frutos do mar|picada|picou|abelha|vespa|alergica|depois de comer) /;
 function nearPair(hay: string, a: string, b: string, gap: number): boolean {
-  return new RegExp(` ${a}(?: \\S+){0,${gap}} (?<!${SWELL_NEG} )${b} `).test(hay) || new RegExp(` (?<!${SWELL_NEG} )${b}(?: \\S+){0,${gap}} ${a} `).test(hay);
+  return cachedRe(` ${a}(?: \\S+){0,${gap}} (?<!${SWELL_NEG} )${b} `).test(hay) || cachedRe(` (?<!${SWELL_NEG} )${b}(?: \\S+){0,${gap}} ${a} `).test(hay);
 }
 function allergySwellingDeclares(folded: string): boolean {
   const hay = ` ${folded.trim()} `;

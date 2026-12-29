@@ -49,6 +49,7 @@ import { extractImplicitFact, extractPeople, extractRememberFact } from "./remem
 import type { DispatchStatus } from "./contactRouter";
 import { jointBefore, relayQuestion, relayText } from "../../lang/relay";
 import { BUILT_IN_SKILLS } from "../skills/builtIn";
+import { cachedRe } from "../../utils/cachedRe";
 
 export type RouterLang = "es" | "en" | "pt";
 
@@ -1283,53 +1284,53 @@ function extractDeleteAction(said: string): ToolAction | null {
     : said;
   type Rule = { re: RegExp; lang: RouterLang };
   const allRules: Array<{ re: RegExp; action: ToolAction }> = [
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:todos\\s+|todas\\s+)?(?:mis|los|las)\\s+recordatorios$`, "i"), action: { kind: "reminderDelete", target: { type: "all" }, lang: "es" } },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES}\\s+(?:todas\\s+)?(?:mis|las)\\s+notas$`, "i"), action: { kind: "noteDelete", target: { type: "all" }, lang: "es" } },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:all\\s+)?my\\s+reminders$`, "i"), action: { kind: "reminderDelete", target: { type: "all" }, lang: "en" } },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN}\\s+(?:all\\s+)?my\\s+notes$`, "i"), action: { kind: "noteDelete", target: { type: "all" }, lang: "en" } },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:todos\\s+)?(?:os\\s+)?meus\\s+lembretes$`, "i"), action: { kind: "reminderDelete", target: { type: "all" }, lang: "pt" } },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT}\\s+(?:todas\\s+)?(?:as\\s+)?minhas\\s+notas$`, "i"), action: { kind: "noteDelete", target: { type: "all" }, lang: "pt" } },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:todos\\s+|todas\\s+)?(?:mis|los|las)\\s+recordatorios$`, "i"), action: { kind: "reminderDelete", target: { type: "all" }, lang: "es" } },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_ES}\\s+(?:todas\\s+)?(?:mis|las)\\s+notas$`, "i"), action: { kind: "noteDelete", target: { type: "all" }, lang: "es" } },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:all\\s+)?my\\s+reminders$`, "i"), action: { kind: "reminderDelete", target: { type: "all" }, lang: "en" } },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN}\\s+(?:all\\s+)?my\\s+notes$`, "i"), action: { kind: "noteDelete", target: { type: "all" }, lang: "en" } },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:todos\\s+)?(?:os\\s+)?meus\\s+lembretes$`, "i"), action: { kind: "reminderDelete", target: { type: "all" }, lang: "pt" } },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_PT}\\s+(?:todas\\s+)?(?:as\\s+)?minhas\\s+notas$`, "i"), action: { kind: "noteDelete", target: { type: "all" }, lang: "pt" } },
   ];
   for (const { re, action } of allRules) if (re.test(t)) return action;
 
   const bareRemSing: Rule[] = [
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:el|mi)?\\s*recordatorio$`, "i"), lang: "es" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:the|my)?\\s*reminder$`, "i"), lang: "en" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:o|meu)?\\s*lembrete$`, "i"), lang: "pt" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:el|mi)?\\s*recordatorio$`, "i"), lang: "es" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:the|my)?\\s*reminder$`, "i"), lang: "en" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:o|meu)?\\s*lembrete$`, "i"), lang: "pt" },
   ];
   const bareRemPlur: Rule[] = [
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:todos\\s+)?(?:los|mis)\\s+recordatorios$`, "i"), lang: "es" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:all\\s+(?:of\\s+)?)?(?:the|my)?\\s*reminders$`, "i"), lang: "en" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:todos\\s+)?(?:os\\s+)?(?:meus)?\\s*lembretes$`, "i"), lang: "pt" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:todos\\s+)?(?:los|mis)\\s+recordatorios$`, "i"), lang: "es" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:all\\s+(?:of\\s+)?)?(?:the|my)?\\s*reminders$`, "i"), lang: "en" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:todos\\s+)?(?:os\\s+)?(?:meus)?\\s*lembretes$`, "i"), lang: "pt" },
   ];
   const titleRem: Rule[] = [
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:el|la|mi)?\\s*recordatorio\\s+(?:de|del|para|sobre)\\s+(.+)$`, "i"), lang: "es" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:the|my)\\s+reminder\\s+(?:to|about|for)\\s+(.+)$`, "i"), lang: "en" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:o|meu)\\s+lembrete\\s+(?:de|do|da|para|sobre)\\s+(.+)$`, "i"), lang: "pt" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:el|mi)\\s+recordatorio\\s+(.+)$`, "i"), lang: "es" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:the|my)\\s+reminder\\s+(.+)$`, "i"), lang: "en" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:o|meu)\\s+lembrete\\s+(.+)$`, "i"), lang: "pt" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:el|la|mi)?\\s*recordatorio\\s+(?:de|del|para|sobre)\\s+(.+)$`, "i"), lang: "es" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:the|my)\\s+reminder\\s+(?:to|about|for)\\s+(.+)$`, "i"), lang: "en" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:o|meu)\\s+lembrete\\s+(?:de|do|da|para|sobre)\\s+(.+)$`, "i"), lang: "pt" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:el|mi)\\s+recordatorio\\s+(.+)$`, "i"), lang: "es" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:the|my)\\s+reminder\\s+(.+)$`, "i"), lang: "en" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:o|meu)\\s+lembrete\\s+(.+)$`, "i"), lang: "pt" },
     // 0.1.24 (auditoría de alcanzabilidad, H-2): el inglés pone el
     // adjetivo ANTES del sustantivo — «delete the dentist reminder».
     // Sin esta regla la forma natural no casaba ninguna y el turno se
     // desviaba a conocimiento sin ni siquiera pedir confirmación.
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:the|my)\\s+(.+?)\\s+reminder$`, "i"), lang: "en" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:the|my)\\s+(.+?)\\s+reminder$`, "i"), lang: "en" },
   ];
   const titleNote: Rule[] = [
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES}\\s+(?:la|mi)?\\s*nota\\s+(?:de|del|sobre|llamada)\\s+(.+)$`, "i"), lang: "es" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN}\\s+(?:the|my)\\s+note\\s+(?:about|called|named|on|for)\\s+(.+)$`, "i"), lang: "en" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT}\\s+(?:a|minha)\\s+nota\\s+(?:de|do|da|sobre|chamada)\\s+(.+)$`, "i"), lang: "pt" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES}\\s+(?:la|mi)\\s+nota\\s+(.+)$`, "i"), lang: "es" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN}\\s+(?:the|my)\\s+note\\s+(.+)$`, "i"), lang: "en" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT}\\s+(?:a|minha)\\s+nota\\s+(.+)$`, "i"), lang: "pt" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_ES}\\s+(?:la|mi)?\\s*nota\\s+(?:de|del|sobre|llamada)\\s+(.+)$`, "i"), lang: "es" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN}\\s+(?:the|my)\\s+note\\s+(?:about|called|named|on|for)\\s+(.+)$`, "i"), lang: "en" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_PT}\\s+(?:a|minha)\\s+nota\\s+(?:de|do|da|sobre|chamada)\\s+(.+)$`, "i"), lang: "pt" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_ES}\\s+(?:la|mi)\\s+nota\\s+(.+)$`, "i"), lang: "es" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN}\\s+(?:the|my)\\s+note\\s+(.+)$`, "i"), lang: "en" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_PT}\\s+(?:a|minha)\\s+nota\\s+(.+)$`, "i"), lang: "pt" },
     // 0.1.24 (H-2): «delete the birthday note» — adjetivo antes de
     // «note», la forma natural en inglés (ver titleRem).
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN}\\s+(?:the|my)\\s+(.+?)\\s+note$`, "i"), lang: "en" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN}\\s+(?:the|my)\\s+(.+?)\\s+note$`, "i"), lang: "en" },
   ];
   const bareNote: Rule[] = [
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES}\\s+(?:la|mi)?\\s*nota$`, "i"), lang: "es" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN}\\s+(?:the|my)\\s+note$`, "i"), lang: "en" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT}\\s+(?:a|minha)?\\s*nota$`, "i"), lang: "pt" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_ES}\\s+(?:la|mi)?\\s*nota$`, "i"), lang: "es" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_EN}\\s+(?:the|my)\\s+note$`, "i"), lang: "en" },
+    { re: cachedRe(`^${POLITE}${DELETE_VERB_PT}\\s+(?:a|minha)?\\s*nota$`, "i"), lang: "pt" },
   ];
 
   const titleOf = (rules: Rule[], text: string): { q: string; lang: RouterLang } | null => {

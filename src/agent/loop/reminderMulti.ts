@@ -21,6 +21,7 @@
  */
 import { extractReminderAction, parseReminderDateTime, type ReminderAction } from "./actionRouter";
 import { nthWeekday, plainWhen } from "./cuandoLlano";
+import { cachedRe } from "../../utils/cachedRe";
 
 type Lang = "es" | "en" | "pt";
 
@@ -91,7 +92,7 @@ function findDays(text: string): DayPlan | null {
   for (const [lang, re] of LIST) {
     const m = re.exec(text);
     if (!m) continue;
-    const words = [...m[0].matchAll(new RegExp(`${L}(${DAY[lang]})${R}`, "giu"))].map((x) => x[1]!);
+    const words = [...m[0].matchAll(cachedRe(`${L}(${DAY[lang]})${R}`, "giu"))].map((x) => x[1]!);
     const days = [...new Set(words.map((w) => dayIndex(lang, w)))].filter((d) => d >= 0);
     if (days.length < 2) continue;
     // «los lunes y miércoles», «mondays and wednesdays», «às segundas e
@@ -152,13 +153,13 @@ function findTimes(text: string, repeats = false): TimePlan | null {
     const next = lang === "en" ? `(?:at\\s+)?` : `${AT[lang]}\\s+`;
     const loose = `(?:${AT[lang]}\\s+)?`;
     const m =
-      new RegExp(`${L}${AT[lang]}\\s+${one}(?:\\s*,\\s*${loose}${one})+\\s*,?\\s+${AND[lang]}\\s+${loose}${one}${R}${AFTER_BARE}`, "iu").exec(text) ??
-      (lang === "en" ? null : new RegExp(`${L}${AT[lang]}\\s+${CLOSED_CLOCK}(?:\\s*,\\s*${loose}${CLOSED_CLOCK})*\\s+${AND[lang]}\\s+${loose}${one}${R}${AFTER_BARE}`, "iu").exec(text)) ??
-      new RegExp(`${L}${AT[lang]}\\s+${one}(?:${sep}${next}${one})+${R}`, "iu").exec(text);
+      cachedRe(`${L}${AT[lang]}\\s+${one}(?:\\s*,\\s*${loose}${one})+\\s*,?\\s+${AND[lang]}\\s+${loose}${one}${R}${AFTER_BARE}`, "iu").exec(text) ??
+      (lang === "en" ? null : cachedRe(`${L}${AT[lang]}\\s+${CLOSED_CLOCK}(?:\\s*,\\s*${loose}${CLOSED_CLOCK})*\\s+${AND[lang]}\\s+${loose}${one}${R}${AFTER_BARE}`, "iu").exec(text)) ??
+      cachedRe(`${L}${AT[lang]}\\s+${one}(?:${sep}${next}${one})+${R}`, "iu").exec(text);
     if (!m) continue;
-    const times = [...m[0].matchAll(new RegExp(`(?<![\\p{L}\\d:])(${one})(?![\\d:])`, "giu"))]
+    const times = [...m[0].matchAll(cachedRe(`(?<![\\p{L}\\d:])(${one})(?![\\d:])`, "giu"))]
       .map((x) => x[1]!.trim())
-      .filter((x) => !new RegExp(`^${AT[lang]}$`, "iu").test(x));
+      .filter((x) => !cachedRe(`^${AT[lang]}$`, "iu").test(x));
     if (times.length < 2) continue;
     // «at 8 and 10 pm»: la marca del final vale para las de delante.
     let mark = "";
@@ -472,18 +473,18 @@ const DAY_N = "\\d{1,2}";
 /** RE-8: «mañana y pasado», «el 24 y 31 de enero», «el 5 y el 20 de cada mes»: cada fecha, su aviso. */
 function twoDates(text: string): string[] | null {
   const near: Array<[RegExp, string[]]> = [
-    [new RegExp(`${L}ma[ñn]ana\\s+y\\s+pasado(?:\\s+ma[ñn]ana)?${R}`, "iu"), ["mañana", "pasado mañana"]],
-    [new RegExp(`${L}hoy\\s+y\\s+ma[ñn]ana${R}`, "iu"), ["hoy", "mañana"]],
-    [new RegExp(`${L}today\\s+and\\s+tomorrow${R}`, "iu"), ["today", "tomorrow"]],
-    [new RegExp(`${L}tomorrow\\s+and\\s+the\\s+day\\s+after(?:\\s+tomorrow)?${R}`, "iu"), ["tomorrow", "the day after tomorrow"]],
-    [new RegExp(`${L}hoje\\s+e\\s+amanh[ãa]${R}`, "iu"), ["hoje", "amanhã"]],
-    [new RegExp(`${L}amanh[ãa]\\s+e\\s+depois(?:\\s+de\\s+amanh[ãa])?${R}`, "iu"), ["amanhã", "depois de amanhã"]],
+    [cachedRe(`${L}ma[ñn]ana\\s+y\\s+pasado(?:\\s+ma[ñn]ana)?${R}`, "iu"), ["mañana", "pasado mañana"]],
+    [cachedRe(`${L}hoy\\s+y\\s+ma[ñn]ana${R}`, "iu"), ["hoy", "mañana"]],
+    [cachedRe(`${L}today\\s+and\\s+tomorrow${R}`, "iu"), ["today", "tomorrow"]],
+    [cachedRe(`${L}tomorrow\\s+and\\s+the\\s+day\\s+after(?:\\s+tomorrow)?${R}`, "iu"), ["tomorrow", "the day after tomorrow"]],
+    [cachedRe(`${L}hoje\\s+e\\s+amanh[ãa]${R}`, "iu"), ["hoje", "amanhã"]],
+    [cachedRe(`${L}amanh[ãa]\\s+e\\s+depois(?:\\s+de\\s+amanh[ãa])?${R}`, "iu"), ["amanhã", "depois de amanhã"]],
   ];
   for (const [re, days] of near) {
     const m = re.exec(text);
     if (m) return days.map((d) => cut(text, m.index, m.index + m[0].length, d));
   }
-  const es = new RegExp(
+  const es = cachedRe(
     `${L}((?:el|los|no|nos)\\s+(?:d[ií]as?\\s+)?|dias?\\s+)?(${DAY_N}(?:\\s*,\\s*(?:(?:el|o)\\s+)?${DAY_N})*\\s+[ye]\\s+(?:(?:el|o|no|dia)\\s+)?${DAY_N})\\s+de\\s+(${MONTH}|cada\\s+m[eê]s|todos\\s+(?:los|os)\\s+meses)(\\s+de\\s+\\d{4})?${R}`,
     "iu",
   ).exec(text);
@@ -491,7 +492,7 @@ function twoDates(text: string): string[] | null {
     return [...es[2]!.matchAll(/\d{1,2}/gu)].map((x) => cut(text, es.index, es.index + es[0].length, `el ${x[0]} de ${es[3]}${es[4] ?? ""}`));
   }
   const nth = `${DAY_N}(?:st|nd|rd|th)?`;
-  const en = new RegExp(`${L}(?:on\\s+)?(${EN_MONTH})\\s+(${nth}(?:\\s*,\\s*${nth})*\\s*,?\\s+and\\s+${nth})${R}`, "iu").exec(text);
+  const en = cachedRe(`${L}(?:on\\s+)?(${EN_MONTH})\\s+(${nth}(?:\\s*,\\s*${nth})*\\s*,?\\s+and\\s+${nth})${R}`, "iu").exec(text);
   if (en) return [...en[2]!.matchAll(/\d{1,2}/gu)].map((x) => cut(text, en.index, en.index + en[0].length, `on ${en[1]} ${x[0]}`));
   return null;
 }
@@ -543,8 +544,8 @@ function readLimits(raw: string, now: Date): Limits | null {
   const ex = EXCEPT_RE.exec(text);
   if (ex) {
     if (/semana|weekend/iu.test(ex[1]!)) [0, 6].forEach((d) => out.except.add(d));
-    for (const w of ex[1]!.matchAll(new RegExp(`${L}${ANY_DAY}${R}`, "giu"))) {
-      const d = (["es", "en", "pt"] as const).map((l) => (new RegExp(`^(?:${DAY[l]})$`, "iu").test(w[0]) ? dayIndex(l, w[0]) : -1)).find((x) => x >= 0);
+    for (const w of ex[1]!.matchAll(cachedRe(`${L}${ANY_DAY}${R}`, "giu"))) {
+      const d = (["es", "en", "pt"] as const).map((l) => (cachedRe(`^(?:${DAY[l]})$`, "iu").test(w[0]) ? dayIndex(l, w[0]) : -1)).find((x) => x >= 0);
       if (d !== undefined) out.except.add(d);
     }
     text = cut(text, ex.index, ex.index + ex[0].length, "");
@@ -678,7 +679,7 @@ function expandPlain(raw: string, now: Date): ReminderAction[] | null {
       // «de lunes a viernes a las 7»: entre semana, a esa hora, es la mañana.
       // El extractor lee «a las 7» a secas como las 7 de la tarde.
       const routine = d.weekly && [1, 2, 3, 4, 5].every((x) => d.days.includes(x));
-      const body = routine ? v.replace(new RegExp(`${L}(${AT[d.lang]}\\s+[4-7](?::\\d{2}|\\s+y\\s+media|\\s+e\\s+meia)?)(?!\\s*(?:am|pm|a\\.|p\\.|h|:|\\d|de\\s+la|da\\s|in\\s+the|y\\s|e\\s))${R}`, "iu"), (m) => `${m} ${{ es: "de la mañana", en: "am", pt: "da manhã" }[d.lang]}`) : v;
+      const body = routine ? v.replace(cachedRe(`${L}(${AT[d.lang]}\\s+[4-7](?::\\d{2}|\\s+y\\s+media|\\s+e\\s+meia)?)(?!\\s*(?:am|pm|a\\.|p\\.|h|:|\\d|de\\s+la|da\\s|in\\s+the|y\\s|e\\s))${R}`, "iu"), (m) => `${m} ${{ es: "de la mañana", en: "am", pt: "da manhã" }[d.lang]}`) : v;
       const e = body === v ? d : findDays(body)!;
       return e.days.map((x) => cut(body, e.start, e.end, dayPhrase(e.lang, x, e.weekly)));
     });
