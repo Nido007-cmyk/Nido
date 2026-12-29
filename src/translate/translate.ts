@@ -18,7 +18,7 @@ import { trimToCompleteSentences } from "../inference/completeSentences";
 import { detectTextLang } from "../rag/grounding";
 import { stripThinking } from "../services/thinking";
 import { cardinal } from "../voice/kokoro/numbers";
-import { datesDiffer } from "./calendar";
+import { datesDiffer, repairDates } from "./calendar";
 import { plainTimes } from "./clockWords";
 import { termsIn } from "./glossary";
 import { plainNumbers } from "./numberWords";
@@ -57,6 +57,30 @@ const NOT: Record<TalkLang, RegExp> = {
 /** «¿no?», «right?» al final no niega nada. */
 const TAG = /,?\s*(?:¿\s*no|¿\s*verdad|no e|nao e|right|isnt it|ok)\s*\?*\s*$/;
 
+/**
+ * «No, puedo pagar» lleva un «no» y dice que sí. El que abre la frase y acaba en
+ * coma contesta; no niega lo que viene detrás. Por eso se cuentan aparte.
+ */
+const ANSWER = /(^|[.,;:!?¡¿«»"“”(\n-]\s*)(?:(?:no|nao|nope)\s*[,.;!]?\s*)*(?:no|nao|nope)\s*(?=[,.;:!?»"”)]|$)/g;
+
+/** Cuántas cosas niega. En español y portugués, «no vino nadie» niega una sola. */
+function negations(text: string, l: TalkLang): { answers: boolean; denies: number } {
+  const s = fold(text).replace(/['’]/g, "").replace(TAG, "");
+  const rest = s.replace(ANSWER, "$1 · ");
+  const all = new RegExp(NOT[l].source, "g");
+  const denies = rest.split(/[.,;:!?·]|\b(?:y|and|e|pero|but|mas)\b/).filter((part) => part.match(all)).length;
+  return { answers: rest !== s, denies };
+}
+
+/** ¿Se perdió un «no», o apareció? «No puedo pagar» no es «no no, puedo pagar». */
+export function negationChanged(source: string, target: string, from: TalkLang, to: TalkLang): boolean {
+  const a = negations(source, from);
+  const b = negations(target, to);
+  if (a.denies > 0 !== b.denies > 0) return true;
+  if (a.denies !== b.denies) return true;
+  return a.denies === 0 && a.answers !== b.answers;
+}
+
 /** Vale en cualquier sitio: «¿Dónde le duele? Señálelo» sigue preguntando. */
 const asks = (s: string): boolean => s.includes("?");
 
@@ -66,6 +90,31 @@ const sameClock = (s: string): string =>
     .replace(/\b([01]?\d|2[0-3])(?::|h)([0-5]\d)\b/gi, (_a, h: string, m: string) => `${Number(h) % 12 || 12}${m === "00" ? "" : ` ${m}`}`)
     .replace(/\b(1\d|2[0-3])\s?h(?:oras|rs|s)?\b/gi, (_a, h: string) => String(Number(h) % 12 || 12));
 const digits = (s: string): string[] => (s.match(/\d+/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
+
+const CLOCK = "(?<![\\p{L}\\p{N}:.,])(1[0-2]|0?[1-9])(?:[:h][0-5]\\d)?";
+/** «Las 3 de la tarde» y «3:00 AM»: la misma cifra y doce horas de diferencia. */
+const MORNING: Record<TalkLang, RegExp> = {
+  es: new RegExp(`${CLOCK}\\s*(?:a\\.?\\s?m\\b|(?:horas )?(?:de|en|por) la (?:manana|madrugada))`, "u"),
+  en: new RegExp(`${CLOCK}\\s*(?:a\\.?\\s?m\\b|(?:oclock )?in the morning)`, "u"),
+  pt: new RegExp(`${CLOCK}\\s*(?:a\\.?\\s?m\\b|(?:horas )?da (?:manha|madrugada))`, "u"),
+};
+const LATER: Record<TalkLang, RegExp> = {
+  es: new RegExp(`${CLOCK}\\s*(?:p\\.?\\s?m\\b|(?:horas )?(?:de|en|por) la (?:tarde|noche))|\\b(?:1[3-9]|2[0-3])(?::|h)[0-5]\\d\\b`, "u"),
+  en: new RegExp(`${CLOCK}\\s*(?:p\\.?\\s?m\\b|(?:oclock )?(?:in the (?:afternoon|evening)|at night))|\\b(?:1[3-9]|2[0-3])(?::|h)[0-5]\\d\\b`, "u"),
+  pt: new RegExp(`${CLOCK}\\s*(?:p\\.?\\s?m\\b|(?:horas )?da (?:tarde|noite))|\\b(?:1[3-9]|2[0-3])(?::|h)(?:[0-5]\\d)?\\b`, "u"),
+};
+/** «Las 2 de la noche» y «las 12 de la noche» caen a un lado u otro según quien habla: de esas no se duda. */
+const NIGHT = /\b(?:12|0?[1-4])(?:[:h][0-5]\d)?\s*(?:de la noche|at night|da noite|a\.?\s?m\b|p\.?\s?m\b)/;
+function halfOfDayChanged(source: string, target: string, from: TalkLang, to: TalkLang): boolean {
+  const half = (text: string, l: TalkLang): string => {
+    const s = fold(text).replace(/['’]/g, "");
+    if (/\b(?:12|noche|night|noite)\b/.test(s) && NIGHT.test(s)) return "";
+    return `${MORNING[l].test(s) ? "a" : ""}${LATER[l].test(s) ? "p" : ""}`;
+  };
+  const a = half(source, from);
+  const b = half(target, to);
+  return a.length === 1 && b.length === 1 && a !== b;
+}
 
 /** «Media pastilla» no es una pastilla. Solo donde es una cantidad: «en medio de» o «middle» no lo son. */
 const HALF: Record<TalkLang, RegExp> = {
@@ -94,11 +143,10 @@ export function doubtsOf(source: string, target: string, from: TalkLang, to: Tal
   const src = new Set(digits(sameClock(plainNumbers(source, from))));
   const dst = new Set(digits(sameClock(plainNumbers(target, to))));
   const half = halves(source, from) !== halves(target, to) && !HALF_IN_FIGURES.test(source) && !HALF_IN_FIGURES.test(target);
-  if (half || ![...src].every((n) => says(n, target, dst, to)) || ![...dst].every((n) => says(n, source, src, from))) out.push("numbers");
+  if (half || halfOfDayChanged(source, target, from, to) || ![...src].every((n) => says(n, target, dst, to)) || ![...dst].every((n) => says(n, source, src, from))) out.push("numbers");
   if (datesDiffer(source, target, from, to)) out.push("date");
 
-  const negates = (s: string, l: TalkLang) => NOT[l].test(fold(s).replace(/['’]/g, "").replace(TAG, ""));
-  if (negates(source, from) !== negates(target, to)) out.push("negation");
+  if (negationChanged(source, target, from, to)) out.push("negation");
 
   if (asks(source) !== asks(target)) out.push("question");
 
@@ -221,6 +269,9 @@ export const SMALL_TRANSLATOR_BYTES = 700_000_000;
 /** Cuántas veces se repite una frase que dejó dudas. */
 export const MAX_AGAIN = 3;
 
+/** Lo que cambia lo que se hace: el sí por el no, cuánto, cuándo, o que no salga en la lengua. */
+const SERIOUS: ReadonlySet<Doubt> = new Set<Doubt>(["negation", "numbers", "date", "language"]);
+
 /** Lo que cabe en un turno de palabra. */
 export const MAX_TALK_CHARS = 600;
 
@@ -244,7 +295,7 @@ async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: T
     nPredict: Math.min(320, 48 + Math.ceil(said.length * 0.8)),
     samplingPreset: "factual",
     // A partir del segundo intento, otra versión: con los valores de la ficha del modelo.
-    ...((more.again ?? 0) > 1 ? { temperature: 0.7, topP: 0.6, topK: 20, seed: more.again } : { temperature: 0 }),
+    ...((more.again ?? 0) > (style === "translator" ? 1 : 0) ? { temperature: 0.7, topP: 0.6, topK: 20, seed: more.again } : { temperature: 0 }),
     repeatPenalty: 1,
     signal,
     ...(more.onPartial
@@ -279,10 +330,15 @@ export async function translateTalk(
   // Las horas y los números dichos van en cifras: ahí es donde más se equivoca un modelo.
   const plain = plainNumbers(plainTimes(said, from), from);
   const hints = { ...more, terms: termsIn(plain, from, to) };
-  const check = (out: string): Translation => ({ text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) });
+  const check = (raw: string): Translation => {
+    const out = repairDates(plain, raw, from, to);
+    return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
+  };
   let best = check(await ask(engine, plain, from, to, signal, style, hints));
   // Con duda se pide otra vez, y gana la que menos dudas deja. Le pasa a una de cada doce frases.
-  for (let again = 1; style === "translator" && best.doubts.length > 0 && again <= MAX_AGAIN && !signal.aborted; again++) {
+  // El modelo del chat es más lento y duda más: se le pide una vez más, y solo si se jugaba el sí o el no, un número, un día o la lengua.
+  const worth = () => (style === "translator" ? best.doubts.length > 0 : best.doubts.some((d) => SERIOUS.has(d)));
+  for (let again = 1; worth() && again <= (style === "translator" ? MAX_AGAIN : 1) && !signal.aborted; again++) {
     const next = check(await ask(engine, plain, from, to, signal, style, { ...hints, onPartial: undefined, again }));
     if (next.doubts.length < best.doubts.length) best = next;
   }
