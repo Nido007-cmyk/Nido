@@ -211,6 +211,12 @@
     "researchOn": "Investigación profunda activada",
     "researchOff": "Investigación profunda desactivada",
     "openFullGuide": "Abrir la guía completa",
+    "offered": {
+      "title": "¿Es alguna de estas?",
+      "hint": "Abre la guía desde el primer paso",
+      "emergency": "Números de emergencia",
+      "crisis": "Emergencia y líneas de ayuda"
+    },
     "seeOnMap": "Ver en el mapa",
     "home": {
       "title": "¿En qué te ayudo hoy?",
