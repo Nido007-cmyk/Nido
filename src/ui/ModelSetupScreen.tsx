@@ -67,6 +67,7 @@ import { makeSurfaces } from "./theme/surfaces";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { backupErrorText, invalidBackupText } from "./backupErrorText";
 import { ExactAlarmCard } from "./ExactAlarmCard";
+import { HandyCard } from "./HandyCard";
 import { DailySummaryCard } from "./DailySummaryCard";
 import { SecurityStatusCard } from "./SecurityStatusCard";
 import { NetworkAuditCard } from "./NetworkAuditCard";
@@ -935,7 +936,7 @@ export function ModelSetupScreen(props: Props) {
   const namesOf = (...kinds: AssetKind[]) => MODEL_CATALOG.filter((m) => kinds.includes(m.kind)).map((m) => catalogName(t, m)).join(" ");
   /**
    * Auditoría IN-7 (2026-12-23): cada interruptor de las herramientas del agente
-   * («Mandar en el teléfono», «Preparar una llamada»…) se busca por su nombre.
+   * («Controlar el teléfono», «Preparar una llamada»…) se busca por su nombre.
    * Sus etiquetas se leen con una clave dinámica y no entraban en la lista.
    */
   const agentToolNames = AGENT_SWITCHES.map((name) => agentToolLabel(t, name)).join(" ");
@@ -993,6 +994,11 @@ export function ModelSetupScreen(props: Props) {
           {match(t("scheduledTasks.title"), t("settingsSearch.words.tasks"), t("scheduledTasks.add")) && (
             <AccordionSection key={`103-${searchKey}`} defaultOpen={searching} icon="clock" title={t("scheduledTasks.title")}>
               <ScheduledTasksCard />
+            </AccordionSection>
+          )}
+          {match(t("handy.title"), t("handy.words"), t("handy.widget.title"), t("handy.assistant.title")) && (
+            <AccordionSection key={`104-${searchKey}`} defaultOpen={searching} icon="bolt" title={t("handy.title")}>
+              <HandyCard />
             </AccordionSection>
           )}
           {match(t("settings.delegationTitle"), t("settingsSearch.words.delegation")) && (

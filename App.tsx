@@ -17,6 +17,7 @@ import { ModelSetupScreen } from "./src/ui/ModelSetupScreen";
 import { EmergencyScreen } from "./src/ui/EmergencyScreen";
 import { GuideLibraryScreen } from "./src/ui/GuideLibraryScreen";
 import type { GuideTarget } from "./src/ui/library/useGuideSections";
+import { HandoffScreen } from "./src/ui/HandoffScreen";
 import { UsbImportScreen } from "./src/ui/UsbImportScreen";
 import { usbWaiting } from "./src/models/usbSession";
 import type { UsbNote } from "./src/models/usbImport";
@@ -44,7 +45,7 @@ import { ensureBundledPacks } from "./src/services/packsInUse";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
 import { wipeInterrupted, recoverInterruptedWipe } from "./src/services/appReset";
-import { relaunchApp } from "./src/services/launchActions";
+import { holdLaunchActions, onLaunchAction, relaunchApp, takeEmergencyLaunch } from "./src/services/launchActions";
 import { initScreenCapture } from "./src/security/screenCapture";
 import { sweepOrphanedCollectionExports } from "./src/services/documentImporter";
 import { getDatabaseKeyHex, KeyLossError } from "./src/privacy/keyManager";
@@ -358,6 +359,8 @@ function AppContent() {
   // (números comprobados del país, llamar, práctica de RCP) se abre como capa
   // propia, igual que la biblioteca: no monta ChatScreen ni carga el modelo.
   const [emergencyOpen, setEmergencyOpen] = useState(false);
+  /** «Recibir de otro NIDO» desde el asistente de inicio. */
+  const [receiveOpen, setReceiveOpen] = useState(false);
   // Al salir de las pantallas desbloqueadas (re-bloqueo, pérdida de
   // clave, error de arranque) la biblioteca se cierra de verdad, no
   // solo se deja de pintar: sin este reseteo, al desbloquear de nuevo
@@ -367,7 +370,8 @@ function AppContent() {
   // Con NIDO bloqueado las dos se pueden abrir después, desde Emergencia.
   useEffect(() => {
     if (screen !== "chat" && screen !== "required-setup") setLibraryOpen(null);
-    if (screen !== "required-setup") setEmergencyOpen(false);
+    // Al chat sí pasa: él la enseña en su pestaña (startOnEmergency).
+    if (screen !== "required-setup" && screen !== "chat") setEmergencyOpen(false);
   }, [screen]);
   const isLocked = screen === "locked" || screen === "vault-locked";
   useEffect(() => {
@@ -385,13 +389,30 @@ function AppContent() {
     });
     return () => sub.remove();
   }, [emergencyOpen]);
+  // SOS del widget: con NIDO bloqueado o sin modelo, la emergencia se abre igual
+  // que con su botón. Con el chat delante, la abre el chat en su pestaña.
+  useEffect(() => {
+    if (!isLocked && screen !== "required-setup") return;
+    const look = () => {
+      if (takeEmergencyLaunch()) setEmergencyOpen(true);
+    };
+    look();
+    const off = onLaunchAction(look);
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") look();
+    });
+    return () => {
+      off();
+      sub.remove();
+    };
+  }, [isLocked, screen]);
   const { t } = useTranslation();
   const kit = useKit();
   useDialogStyle();
   const insets = useSafeAreaInsets();
   // Lo que queda debajo de una capa tampoco se lee: sin esto, el lector de
   // pantalla seguía recorriendo el asistente por detrás de Emergencia.
-  const under = libraryOpen !== null || emergencyOpen ? ("no-hide-descendants" as const) : ("auto" as const);
+  const under = libraryOpen !== null || emergencyOpen || (receiveOpen && screen === "required-setup") ? ("no-hide-descendants" as const) : ("auto" as const);
   const screenRef = useRef(screen);
   screenRef.current = screen;
   // C1-2026-10-06: timestamp del último "inactive" para la ventana de gracia
@@ -494,6 +515,9 @@ function AppContent() {
     // archivos dejó en la caché si la app se cerró a medias.
     void import("./src/services/pickedFileCleanup")
       .then((m) => m.purgePickerCache())
+      .catch(() => undefined); // silencio-justificado: limpieza de mejor esfuerzo
+    void import("./src/papers/paperSource")
+      .then((m) => m.purgePaperPhotos())
       .catch(() => undefined); // silencio-justificado: limpieza de mejor esfuerzo
     try {
       // Meta #2 (update integrity): el catálogo de descargas debe estar
@@ -725,6 +749,7 @@ function AppContent() {
       if (s === "background") {
         if (!permissionFlow) {
           lockNow();
+          holdLaunchActions(true);
           lastInactiveAtRef.current = 0;
         } else if (!permissionAwayAtRef.current) {
           // Auditoría 2026-12-15 (MS6): desde cuándo está fuera durante
@@ -909,25 +934,49 @@ function AppContent() {
       )}
       {screen === "required-setup" && !libraryOpen && !emergencyOpen && (
         <View style={[styles.setupEntries, { borderTopColor: kit.c.borderDefault, backgroundColor: kit.c.bgPage }]}>
+          <View style={styles.setupRow}>
+            <Pressable
+              onPress={() => setEmergencyOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t("emergency.title")}
+              style={styles.setupEntry}
+              testID="setup-open-emergency"
+            >
+              <NidoIcon name="emergency" size={20} color={kit.c.dangerText} />
+              <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.dangerText }]}>{t("emergency.title")}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setLibraryOpen("all")}
+              accessibilityRole="button"
+              accessibilityLabel={t("guideLibrary.open")}
+              style={styles.setupEntry}
+            >
+              <NidoIcon name="library" size={20} color={kit.c.accentText} />
+              <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("guideLibrary.open")}</Text>
+            </Pressable>
+          </View>
           <Pressable
-            onPress={() => setEmergencyOpen(true)}
+            onPress={() => setReceiveOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel={t("emergency.title")}
-            style={styles.setupEntry}
-            testID="setup-open-emergency"
+            accessibilityLabel={t("handoff.setup")}
+            style={[styles.setupEntry, styles.setupEntryAlone]}
+            testID="setup-open-receive"
           >
-            <NidoIcon name="emergency" size={20} color={kit.c.dangerText} />
-            <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.dangerText }]}>{t("emergency.title")}</Text>
+            <NidoIcon name="devices" size={20} color={kit.c.accentText} />
+            <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("handoff.setup")}</Text>
           </Pressable>
-          <Pressable
-            onPress={() => setLibraryOpen("all")}
-            accessibilityRole="button"
-            accessibilityLabel={t("guideLibrary.open")}
-            style={styles.setupEntry}
-          >
-            <NidoIcon name="library" size={20} color={kit.c.accentText} />
-            <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("guideLibrary.open")}</Text>
-          </Pressable>
+        </View>
+      )}
+      {receiveOpen && !emergencyOpen && !libraryOpen && screen === "required-setup" && (
+        <View style={[styles.libraryOverlay, { backgroundColor: kit.c.bgPage, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+          <HandoffScreen
+            receiveOnly
+            onClose={() => setReceiveOpen(false)}
+            onReceived={() => {
+              setReceiveOpen(false);
+              void lookForUsb();
+            }}
+          />
         </View>
       )}
       {emergencyOpen && !libraryOpen && (screen === "required-setup" || isLocked) && (
@@ -959,7 +1008,12 @@ function AppContent() {
         <View style={styles.container} importantForAccessibility={under}>
           <ChatScreen
             onRelaunchWizard={() => void afterWipe()}
+            // Quien tocó SOS con NIDO bloqueado sigue en Emergencia al
+            // desbloquear: antes esa capa se iba y quedaba el chat.
+            startOnEmergency={emergencyOpen}
+            onEmergencyShown={() => setEmergencyOpen(false)}
             onOpenLibrary={(target) => setLibraryOpen(target?.packId ? target : "all")}
+            onFilesArrived={() => void lookForUsb()}
           />
         </View>
       )}
@@ -1015,9 +1069,12 @@ const styles = StyleSheet.create({
   // Lector de guías: capa a pantalla completa (también para Emergencia).
   // 0.1.95: Emergencia y biblioteca, una al lado de la otra bajo el asistente.
   setupEntries: {
-    flexDirection: "row",
     borderTopWidth: 1,
   },
+  setupRow: { flexDirection: "row" },
+  // Una fila para ella sola: en tercios, en un teléfono estrecho se partía en
+  // tres líneas. Sin `flex`: con él ocupaba media pantalla y tapaba las otras dos.
+  setupEntryAlone: { flex: 0, flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   setupEntry: {
     flex: 1,
     flexDirection: "row",

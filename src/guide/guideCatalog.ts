@@ -95,6 +95,7 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       { id: "research", routes: ["knowledge", "knowledge"] },
       { id: "documents", routes: ["knowledge"] },
       { id: "scanned", routes: ["knowledge"] },
+      { id: "paper" },
       { id: "multilingual" },
       // L-1 (S-4, decisión 7): analyze_table se declara con su paso.
       { id: "linksFiles", tools: ["open_app", "read_picked_file", "analyze_table"], routes: ["tool:openLink", "tool:pickFile"] },
@@ -121,6 +122,8 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       { id: "packShare" },
       // «Los míos»: pantalla propia, desde el menú y desde Emergencia.
       { id: "family" },
+      // «NIDO de mano en mano»: pantalla propia, desde el menú y al instalar.
+      { id: "handoff" },
       { id: "outside" },
       { id: "voice" },
       // 0.1.126 (etapa 3): preguntar sobre una foto.
