@@ -26,6 +26,23 @@ describe("los números dichos, en cifras", () => {
     expect(n("Chego às duas", "pt")).toBe("Chego às 2");
     expect(n("a hundred dollars", "en")).toBe("100 dollars");
   });
+  it("un oído que lo escribe todo con letras: teléfonos, decimales y horas", () => {
+    expect(n("My phone number is five two zero five five five zero one four eight.", "en")).toBe("My phone number is 5205550148.");
+    expect(n("Mi teléfono es quinientos veinte quinientos cincuenta y cinco cero uno cuatro ocho.", "es")).toBe("Mi teléfono es 520 555 0148.");
+    expect(n("meu telefone é cinco dois zero cinco cinco cinco zero um quatro oito", "pt")).toBe("meu telefone é 5205550148");
+    expect(n("Call nine hundred and eleven, and don't hang up.", "en")).toBe("Call 911, and don't hang up.");
+    expect(n("Necesito dos punto cinco metros", "es")).toBe("Necesito 2.5 metros");
+    expect(n("Preciso de dois vírgula cinco metros", "pt")).toBe("Preciso de 2,5 metros");
+    expect(n("two point five meters", "en")).toBe("2.5 meters");
+    expect(n("at three thirty in the afternoon", "en")).toBe("at 3:30 in the afternoon");
+    expect(n("Quedamos a las siete cuarenta", "es")).toBe("Quedamos a las 7:40");
+    expect(n("Chego às três quinze", "pt")).toBe("Chego às 3:15");
+    // Lo que no es una sola cifra se queda en varias.
+    expect(n("cero ganas", "es")).toBe("cero ganas");
+    expect(n("a las tres en punto cinco minutos antes", "es")).toBe("a las 3 en punto 5 minutos antes");
+    expect(n("dos o tres días", "es")).toBe("2 o 3 días");
+    expect(n("I live at twelve thirty Oak Street", "en")).toBe("I live at 12 30 Oak Street");
+  });
   it("lo que no cuenta se queda como está", () => {
     for (const [s, l] of [
       ["Vinieron los dos", "es"],
