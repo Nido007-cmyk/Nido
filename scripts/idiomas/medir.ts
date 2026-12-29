@@ -28,6 +28,26 @@ const RULE: Record<string, string> = {
 };
 const REPLY: Record<string, string> = { es: "Responde en español.", pt: "Responda em português.", en: "" };
 
+/** Tres ejemplos cortos delante de la pregunta, en la lengua del turno. */
+const SHOTS: Record<string, [string, string][]> = {
+  es: [
+    ["Mi jefe me debe dos días de paga. ¿Quién le debe a quién?", "Tu jefe te debe a ti dos días de paga."],
+    ["Le presté mi bicicleta a mi primo. ¿Quién tiene la bicicleta?", "Tu primo: tú le prestaste tu bicicleta."],
+    ["Escribe un mensaje para mi prima: no puedo ir a su fiesta porque trabajo.", "Hola, prima. No puedo ir a tu fiesta porque trabajo. ¡Pásalo muy bien!"],
+  ],
+  pt: [
+    ["Meu chefe me deve dois dias de pagamento. Quem deve para quem?", "Seu chefe deve a você dois dias de pagamento."],
+    ["Emprestei minha bicicleta para o meu primo. Quem está com a bicicleta?", "Seu primo: você emprestou a sua bicicleta para ele."],
+    ["Escreva uma mensagem para a minha prima: não posso ir à festa dela porque trabalho.", "Oi, prima. Não posso ir à sua festa porque trabalho. Aproveite muito!"],
+  ],
+  en: [
+    ["My boss owes me two days of pay. Who owes whom?", "Your boss owes you two days of pay."],
+    ["I lent my bike to my cousin. Who has the bike?", "Your cousin: you lent them your bike."],
+    ["Write a message to my cousin: I can't go to her party because I'm working.", "Hi! I can't go to your party because I'm working. Have a great time!"],
+  ],
+};
+const withShots = (m: Msg[], l: string): Msg[] => [m[0], ...SHOTS[l].flatMap(([q, a]) => [{ role: "user", content: q }, { role: "assistant", content: a }]), m[1]];
+
 const VARIANTS: Record<string, (c: ChatCase) => Msg[]> = {
   app,
   // La regla de las personas, pegada a la orden del idioma.
@@ -37,6 +57,8 @@ const VARIANTS: Record<string, (c: ChatCase) => Msg[]> = {
   },
   // Todo el prompt en la lengua del turno.
   lengua: (c) => [{ role: "system", content: SYS[c.lang] }, { role: "user", content: c.ask }],
+  ejemplos: (c) => withShots(app(c), c.lang),
+  "lengua-ejemplos": (c) => withShots([{ role: "system", content: SYS[c.lang] }, { role: "user", content: c.ask }], c.lang),
   "lengua-regla": (c) => [{ role: "system", content: SYS[c.lang] }, { role: "user", content: `${c.ask}\n\n(${RULE[c.lang]})` }],
 };
 
