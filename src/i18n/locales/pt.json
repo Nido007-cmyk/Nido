@@ -208,9 +208,9 @@
       "confirm": "Confirmar a exclusão de todos os dados"
     },
     "wipeRecovery": {
-      "recovering": "A concluir a eliminação de dados interrompida…",
-      "blockedTitle": "Eliminação de dados incompleta",
-      "blockedBody": "A eliminação total de dados foi interrompida e não pôde ser concluída com segurança. O app não será iniciado com dados parcialmente eliminados. Você pode tentar novamente ou reinstalar o app.",
+      "recovering": "Concluindo a exclusão de dados que foi interrompida…",
+      "blockedTitle": "Exclusão de dados incompleta",
+      "blockedBody": "A exclusão total dos dados foi interrompida e não pôde ser concluída com segurança. O app não será iniciado com dados parcialmente excluídos. Você pode tentar novamente ou reinstalar o app.",
       "retry": "Tentar novamente"
     },
     "startupError": {
@@ -528,7 +528,7 @@
     "proposeButton": "+ Propor colaboração",
     "selectContactAndDescribe": "Selecione um contato e escreva a proposta.",
     "sendFailed": "Não foi possível enviar.",
-    "contactNotVerified": "Vocês ainda não compararam a impressão digital com este contato. Façam isso na conversa dele ou na aba Contatos e tentem de novo.",
+    "contactNotVerified": "Você ainda não comparou a impressão digital com este contato. Faça isso na conversa dele ou na aba Contatos e tente de novo.",
     "proposePlaceholder": "O que você quer propor?",
     "contactLabel": "Contato:",
     "proposalLabel": "Proposta:",
@@ -992,7 +992,7 @@
     "verifyConfirm": "Coincidem",
     "verifiedNotice": "{{name}} verificado.",
     "verifyFailed": "Não foi possível verificar este contato.",
-    "unverifiedBanner": "Vocês ainda não compararam a impressão digital com {{name}}. Até que o façam, as negociações, as tarefas delegadas e os pacotes com este contato ficam em pausa.",
+    "unverifiedBanner": "Você ainda não comparou a impressão digital com {{name}}. Até fazer isso, as negociações, as tarefas delegadas e os pacotes com este contato ficam em pausa.",
     "linkActive": "Ligação ativa",
     "linkStopped": "Ligação parada",
     "tabChats": "Conversas",
@@ -1206,8 +1206,8 @@
       "insecure-http": "é um link http sem criptografia; a que se deve abrir é a versão https"
     },
     "pairDisambiguationTitle": "Esclarecer emparelhamento",
-    "pairAmbiguousAsk_one": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contato ativo com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “replace” (a mesma pessoa com um dispositivo novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “different person” (outra pessoa): dê um nome único para o novo contato;\n• “cancel”: não fazer nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
-    "pairAmbiguousAsk_other": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contatos ativos com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “replace” (a mesma pessoa com um dispositivo novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “different person” (outra pessoa): dê um nome único para o novo contato;\n• “cancel”: não fazer nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
+    "pairAmbiguousAsk_one": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contato ativo com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “é a mesma pessoa” (com um telefone novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “é outra pessoa”: dê um nome único para o novo contato;\n• “cancele”: não faço nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
+    "pairAmbiguousAsk_other": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contatos ativos com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “é a mesma pessoa” (com um telefone novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “é outra pessoa”: dê um nome único para o novo contato;\n• “cancele”: não faço nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
     "pairReplaceConfirmMessage": "SUBSTITUIR a identidade de “{{name}}”?\nImpressão digital: {{fingerprint}}\n\nIsso retira a identidade antiga EM TODOS OS LUGARES: suas rotas, sessões e mensagens pendentes são perdidas, e a caixa de saída pendente é marcada como falha. As mensagens antigas continuam legíveis. Não pode ser desfeito. Confirme apenas se verificou este código pessoalmente.",
     "pairDifferentPersonConfirmMessage": "Emparelhar “{{name}}” como uma PESSOA DIFERENTE chamada “{{newName}}”?\nImpressão digital: {{fingerprint}}\n\nAmbas as identidades continuam ativas. Confirme apenas se escaneou este código pessoalmente.",
     "pairCancelled": "Emparelhamento cancelado: nada foi gravado.",
@@ -1443,7 +1443,7 @@
     "languageHeldSuspendedMessage": "Você já tem o ditado do NIDO, mas ele falhou duas vezes seguidas e está pausado até a próxima versão do app, e falta o seu idioma no reconhecedor do telefone. Você pode digitar a sua pergunta.",
     "languageHeldFailedMessage": "O ditado do NIDO falhou desta vez e falta o seu idioma no reconhecedor do telefone. Toque no microfone de novo.",
     "micDeniedTitle": "Falta a permissão de microfone",
-    "micDeniedMessage": "O NIDO não consegue ouvir sem o microfone. Você pode ativá-la nas configurações do app.",
+    "micDeniedMessage": "O NIDO não consegue ouvir sem o microfone. Você pode ativá-lo nas configurações do app.",
     "silence": "Não ouvi nada. Toque no microfone e fale em seguida.",
     "busyTitle": "O microfone está ocupado",
     "busyMessage": "Outro app está ditando ou gravando. Feche-o e toque no microfone de novo.",
@@ -1455,7 +1455,7 @@
   },
   "tasks": {
     "approvalTitle": "Solicitação de tarefa",
-    "contactNotVerified": "Vocês ainda não compararam a impressão digital com este contato. Façam isso na conversa dele ou na aba Contatos e tentem de novo.",
+    "contactNotVerified": "Você ainda não comparou a impressão digital com este contato. Faça isso na conversa dele ou na aba Contatos e tente de novo.",
     "fromPeer": "De {{name}} ({{pk}})",
     "untrustedLabel": "Mensagem deles (não confiável):",
     "scopesLabel": "Será permitido:",
@@ -1463,7 +1463,7 @@
     "documentLabel": "Documento anexado (não confiável):",
     "documentMeta": "{{bytes}} bytes · SHA-512 {{hash}}",
     "scope": {
-      "task:answer": "Responder uma pergunta com conhecimento local",
+      "task:answer": "Responder uma pergunta ",
       "task:summarize": "Resumir um documento anexado",
       "task:remember": "Salvar um fato em área isolada"
     },
@@ -1487,7 +1487,7 @@
     "screenCaptureOn": "Capturas permitidas. A chave do backup e o código de emparelhamento continuam protegidos.",
     "screenCaptureOff": "Capturas bloqueadas de novo.",
     "npuAccelTitle": "Aceleração por NPU (experimental)",
-    "npuAccelDesc": "Passa o modelo de conversa para o chip de IA do seu telefone (o NPU Hexagon) em vez do processador comum. É experimental: pode falhar, e se falhar o app continua no processador de sempre sem cortar a sua conversa. Só aparece em telefones que têm esse chip.",
+    "npuAccelDesc": "Passa o modelo de conversa para o chip de IA do seu telefone (a NPU Hexagon) em vez do processador comum. É experimental: pode falhar, e se falhar o app continua no processador de sempre sem cortar a sua conversa. Só aparece em telefones que têm esse chip.",
     "npuAccelModels": "Com este chip, acelera de verdade: {{models}}.",
     "npuAccelOthers": "Os outros modelos do catálogo ({{models}}) usam um formato que esse chip não aproveita (Q4_K_M): com eles nem é tentado e tudo segue como sempre.",
     "gpuAccelTitle": "Aceleração por GPU (automática)",
@@ -1645,7 +1645,7 @@
     "kind": {
       "download_start": "Transferência iniciada",
       "download_complete": "Transferência concluída",
-      "download_failed": "Transferência com falha",
+      "download_failed": "A transferência falhou",
       "lan_connect": "Conexão por Wi-Fi local",
       "bt_connect": "Conexão por Bluetooth",
       "discovery": "Descoberta iniciada"
@@ -2455,7 +2455,7 @@
           {
             "id": "accel",
             "title": "Aceleração: GPU e NPU",
-            "what": "Seu telefone pode dividir o trabalho do modelo entre três lugares: o processador de sempre, o chip gráfico (a GPU) e, em alguns telefones, um chip de IA (o NPU). A GPU entra sozinha quando pode: não tem botão. A NPU é um interruptor experimental que só aparece se o seu telefone tiver esse chip.",
+            "what": "Seu telefone pode dividir o trabalho do modelo entre três lugares: o processador de sempre, o chip gráfico (a GPU) e, em alguns telefones, um chip de IA (a NPU). A GPU entra sozinha quando pode: não tem botão. A NPU é um interruptor experimental que só aparece se o seu telefone tiver esse chip.",
             "steps": [
               "Na GPU você não toca: se o seu telefone tem um chip gráfico Adreno 700 ou mais novo (exceto o Adreno 730) e o modelo usa o formato Q4_0, o NIDO usa a GPU ao carregar o modelo. Se não, tudo roda no processador, como sempre.",
               "A NPU fica em $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models): se o seu telefone tem um chip Hexagon da série v73 ou mais novo, você verá ali o interruptor «Aceleração por NPU (experimental)», desligado de fábrica. Se você não o vê, seu telefone não tem esse chip.",

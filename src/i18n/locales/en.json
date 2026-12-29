@@ -2744,7 +2744,7 @@
       "good": "Good rate, keep going."
     },
     "practice": {
-      "open": "Practise CPR",
+      "open": "Practice CPR",
       "openHint": "On a cushion or a manikin; NIDO can measure your rate with the camera",
       "title": "CPR practice",
       "banner": "Practice mode: do it on a firm cushion or a manikin, never on a person. If someone does not respond and is not breathing, close this and call your emergency number."
@@ -3434,11 +3434,11 @@
     }
   },
   "packLicence": {
-    "open": "Licence and sources",
-    "close": "Hide licence and sources",
-    "none": "This pack carries no licence details.",
-    "license": "Licence",
-    "licenseUrl": "Licence text",
+    "open": "License and sources",
+    "close": "Hide license and sources",
+    "none": "This pack carries no license details.",
+    "license": "License",
+    "licenseUrl": "License text",
     "attribution": "Who to credit",
     "source": "Where it comes from",
     "built": "Built on",
