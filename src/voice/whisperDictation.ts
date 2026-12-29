@@ -250,11 +250,49 @@ export class WhisperTimeoutError extends Error {
 /** Lo que se le da para parar cuando se le pide. */
 const WHISPER_STOP_MS = 5_000;
 
+interface WhisperContext {
+  transcribe: (path: string, o: Record<string, unknown>) => { stop: () => Promise<void>; promise: Promise<{ result: string; language?: string }> };
+  release: () => Promise<void>;
+}
 export interface WhisperRuntime {
-  initWhisper: (o: { filePath: string }) => Promise<{
-    transcribe: (path: string, o: Record<string, unknown>) => { stop: () => Promise<void>; promise: Promise<{ result: string }> };
-    release: () => Promise<void>;
-  }>;
+  initWhisper: (o: { filePath: string }) => Promise<WhisperContext>;
+}
+
+/**
+ * En una charla se habla cada pocos segundos: abrir el modelo en cada frase
+ * hacía esperar a las dos personas. Se abre mientras alguien habla y se queda
+ * abierto hasta coolWhisper(), que llama quien lo pidió al cerrar.
+ */
+let warm: { id: string; context: Promise<WhisperContext> } | null = null;
+let warmBusy: Promise<unknown> = Promise.resolve();
+
+export const warmWhisperId = (): string | null => warm?.id ?? null;
+
+async function openWhisper(asset: CatalogModel, given?: WhisperRuntime): Promise<WhisperContext> {
+  const { assertTrustedModelFile } = await import("../models/modelTrust");
+  await assertTrustedModelFile(asset);
+  const runtime: WhisperRuntime = given ?? ((await import("whisper.rn/index")) as unknown as WhisperRuntime);
+  return runtime.initWhisper({ filePath: `${FileSystem.documentDirectory}${asset.filename}` });
+}
+
+export function warmWhisper(asset: CatalogModel, runtime?: WhisperRuntime): void {
+  if (warm?.id === asset.id) return;
+  void coolWhisper();
+  const mine = { id: asset.id, context: openWhisper(asset, runtime) };
+  warm = mine;
+  mine.context.catch(() => { // silencio-justificado: si no abre, transcribeWithWhisper lo intenta de nuevo y ahí el error se dice
+    if (warm === mine) warm = null;
+  });
+}
+
+/** Suelta el modelo que quedó abierto, cuando acabe lo que esté haciendo. */
+export async function coolWhisper(): Promise<void> {
+  const old = warm;
+  warm = null;
+  if (!old) return;
+  await within(warmBusy, WHISPER_MAX_TRANSCRIBE_MS);
+  const context = await old.context.catch(() => null); // silencio-justificado: no llegó a abrirse, no hay nada que soltar
+  if (context) await within(context.release(), WHISPER_STOP_MS);
 }
 
 /** Espera a que acabe, bien o mal, pero no más de `ms`. */
@@ -262,6 +300,20 @@ async function within(p: Promise<unknown>, ms: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([p.then(() => {}, () => {}), new Promise<void>((r) => (timer = setTimeout(r, ms)))]); // silencio-justificado: aquí solo cuenta que haya acabado
   clearTimeout(timer);
+}
+
+/** Lenguas que Whisper confunde con el español y el portugués en una frase corta. */
+const LIKE_SPANISH: ReadonlySet<string> = new Set(["es", "pt", "gl", "ca", "it", "oc", "la", "ro", "fr", "eu"]);
+
+/**
+ * Whisper elige entre un centenar de lenguas, y en una frase corta el español le
+ * suena a gallego. En una charla solo hay dos: gana la única de su familia. Con
+ * español y portugués a la vez no se sabe (null).
+ */
+export function closestLang(heard: string, among: readonly string[]): string | null {
+  if (!heard || heard === "auto") return null;
+  const family = among.filter((l) => LIKE_SPANISH.has(l) === LIKE_SPANISH.has(heard));
+  return family.length === 1 ? family[0]! : null;
 }
 
 /** Espera a Whisper hasta que acaba, hasta que lo cortan (null) o hasta su tope (lanza). */
@@ -295,28 +347,59 @@ async function finishOrStop<T>(promise: Promise<T>, stop: () => Promise<void>, s
 export async function transcribeWithWhisper(
   wavPath: string,
   asset: CatalogModel,
-  opts: { uiLanguage?: string | null; threads?: number; runtime?: WhisperRuntime; signal?: AbortSignal; peak?: number; keepWav?: boolean } = {},
+  opts: {
+    uiLanguage?: string | null;
+    threads?: number;
+    runtime?: WhisperRuntime;
+    signal?: AbortSignal;
+    peak?: number;
+    keepWav?: boolean;
+    /** Las lenguas de la charla: Whisper dice cuál oyó, y si no es ninguna se vuelve a oír en la que más se le parece. */
+    among?: readonly string[];
+    onLanguage?: (language: string) => void;
+  } = {},
 ): Promise<string> {
   try {
-    const { assertTrustedModelFile } = await import("../models/modelTrust");
-    await assertTrustedModelFile(asset);
-    const runtime: WhisperRuntime = opts.runtime ?? ((await import("whisper.rn/index")) as unknown as WhisperRuntime);
-    const ctx = await runtime.initWhisper({ filePath: `${FileSystem.documentDirectory}${asset.filename}` });
-    try {
+    // El que quedó abierto de la frase anterior, si es el mismo; si no abrió, uno nuevo.
+    const kept = warm?.id === asset.id ? await warm.context.catch(() => null) : null; // silencio-justificado: se abre otro justo debajo, y si tampoco puede, lanza
+    const ctx = kept ?? (await openWhisper(asset, opts.runtime));
+    let failed = true;
+    const work = (async () => {
       const lang = whisperLanguageFor(opts.uiLanguage);
       // whisper.cpp abre una ruta del sistema de ficheros, sin «file://».
+      const path = wavPath.replace(/^file:\/\//, "");
+      const hear = (l: typeof lang) => {
+        const { stop, promise } = ctx.transcribe(path, {
+          language: l,
+          translate: false,
+          ...(l === "auto" ? {} : { prompt: WHISPER_GUIDE[l] }),
+          ...(WHISPER_BEAM[l] > 1 ? { beamSize: WHISPER_BEAM[l] } : {}),
+          maxThreads: Math.max(1, Math.min(4, opts.threads ?? 4)),
+        });
+        return finishOrStop(promise, stop, opts.signal);
+      };
       if (opts.signal?.aborted) return "";
-      const { stop, promise } = ctx.transcribe(wavPath.replace(/^file:\/\//, ""), {
-        language: lang,
-        translate: false,
-        ...(lang === "auto" ? {} : { prompt: WHISPER_GUIDE[lang] }),
-        ...(WHISPER_BEAM[lang] > 1 ? { beamSize: WHISPER_BEAM[lang] } : {}),
-        maxThreads: Math.max(1, Math.min(4, opts.threads ?? 4)),
-      });
-      const result = await finishOrStop(promise, stop, opts.signal);
+      let result = await hear(opts.among ? "auto" : lang);
+      if (opts.among && result && !opts.signal?.aborted) {
+        const heard = (result.language ?? "").slice(0, 2).toLowerCase();
+        if (opts.among.includes(heard)) opts.onLanguage?.(heard);
+        else {
+          // Ni una ni otra: se vuelve a oír en la de las dos que más se le parece.
+          const near = closestLang(heard, opts.among) ?? opts.uiLanguage;
+          result = await hear(whisperLanguageFor(near));
+          opts.onLanguage?.(whisperLanguageFor(near));
+        }
+      }
+      failed = false;
       return opts.signal?.aborted ? "" : cleanWhisperText(result?.result, { peak: opts.peak });
+    })();
+    if (kept) warmBusy = work.catch(() => {}); // silencio-justificado: el error lo recibe quien espera a `work`; aquí solo se espera a que acabe
+    try {
+      return await work;
     } finally {
-      await within(ctx.release(), WHISPER_STOP_MS);
+      // Uno que falló o se colgó no se guarda para la frase siguiente.
+      if (!kept) await within(ctx.release(), WHISPER_STOP_MS);
+      else if (failed) await coolWhisper();
     }
   } finally {
     // deleteAsync de expo solo acepta URIs: una ruta desnuda fallaría en

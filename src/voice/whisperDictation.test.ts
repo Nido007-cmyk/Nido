@@ -28,6 +28,9 @@ import {
   cleanWhisperText,
   dictationWavPath,
   transcribeWithWhisper,
+  closestLang, coolWhisper,
+  warmWhisper,
+  warmWhisperId,
   WHISPER_ECHO_MAX_PEAK,
   WHISPER_GUIDE,
   whisperAssets,
@@ -219,6 +222,59 @@ describe("0.1.125 — transcribeWithWhisper", () => {
     await expect(transcribeWithWhisper("file:///cache/e.wav", base, { runtime: r.rt })).rejects.toThrow("boom");
     expect(r.released()).toBe(1);
     expect(fs.deleted).toEqual(["file:///cache/e.wav"]);
+  });
+
+  describe("en una charla", () => {
+    /** Un Whisper que oye `heard` cuando se le deja elegir la lengua. */
+    const ears = (heard: string) => {
+      const log: string[] = [];
+      const rt: WhisperRuntime = {
+        initWhisper: async () => {
+          log.push("abre");
+          return {
+            transcribe: (_p, o) => (log.push(`oye ${String(o.language)}`), { stop: async () => {}, promise: Promise.resolve({ result: `en ${String(o.language)}`, language: heard }) }),
+            release: async () => void log.push("suelta"),
+          };
+        },
+      };
+      return { rt, log };
+    };
+    it("el modelo queda abierto de una frase a la siguiente, y se suelta al acabar", async () => {
+      const w = ears("es");
+      warmWhisper(base, w.rt);
+      expect(warmWhisperId()).toBe(base.id);
+      for (const n of [1, 2]) await transcribeWithWhisper(`file:///cache/${n}.wav`, base, { uiLanguage: "es", runtime: w.rt });
+      expect(w.log).toEqual(["abre", "oye es", "oye es"]);
+      await coolWhisper();
+      expect(w.log.at(-1)).toBe("suelta");
+      expect(warmWhisperId()).toBeNull();
+    });
+    it("dice cuál de las lenguas oyó, sin volver a oír", async () => {
+      const w = ears("en");
+      const said: string[] = [];
+      await expect(transcribeWithWhisper("file:///cache/a.wav", base, { uiLanguage: "es", among: ["es", "en"], onLanguage: (l) => said.push(l), runtime: w.rt })).resolves.toBe("en auto");
+      expect([said, w.log]).toEqual([["en"], ["abre", "oye auto", "suelta"]]);
+    });
+    it("si oye otra que no está en la charla, vuelve a oír en la de siempre", async () => {
+      const w = ears("gl");
+      const said: string[] = [];
+      await expect(transcribeWithWhisper("file:///cache/a.wav", base, { uiLanguage: "es", among: ["es", "en"], onLanguage: (l) => said.push(l), runtime: w.rt })).resolves.toBe("en es");
+      expect(said).toEqual(["es"]);
+    });
+    it("entre inglés y español, lo que le suena a gallego es español aunque NIDO esté en inglés", async () => {
+      const w = ears("gl");
+      const said: string[] = [];
+      await expect(transcribeWithWhisper("file:///cache/a.wav", base, { uiLanguage: "en", among: ["en", "es"], onLanguage: (l) => said.push(l), runtime: w.rt })).resolves.toBe("en es");
+      expect(said).toEqual(["es"]);
+      expect([closestLang("de", ["en", "pt"]), closestLang("gl", ["es", "pt"]), closestLang("", ["en", "es"])]).toEqual(["en", null, null]);
+    });
+    it("uno que falla no se guarda para la frase siguiente", async () => {
+      const r = runtime(new Error("boom"));
+      warmWhisper(base, r.rt);
+      await expect(transcribeWithWhisper("file:///cache/a.wav", base, { runtime: r.rt })).rejects.toThrow("boom");
+      expect(warmWhisperId()).toBeNull();
+      expect(r.released()).toBe(1);
+    });
   });
 
   describe("nunca se queda transcribiendo para siempre", () => {

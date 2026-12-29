@@ -344,6 +344,8 @@ export const getStyles = (colors: Colors, typography: Typography) => {
   bubbleMetaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 4, marginTop: 2 },
   bubbleMeta: { ...typography.ui.caption, color: colors.text.muted, textAlign: "right" },
   bubbleMetaOut: { color: k.textOnAccent, opacity: 0.85 },
+  translated: { marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border.default },
+  translatedNote: { ...typography.ui.caption, color: colors.text.muted },
   // N6 §10: acción explícita de reintento en mensajes 'failed'.
   retryAction: {
     marginTop: calmSpacing.tight,

@@ -267,7 +267,7 @@ const DISABLED_TOOL_TEXT: Record<"es" | "en" | "pt", (name: string) => string> =
   en: (name) =>
     `The "${name}" tool is turned off by the user in the agent permissions. Do not use it; tell the user they can turn it on in Settings, in the agent permissions.`,
   pt: (name) =>
-    `A ferramenta "${name}" está desativada pelo usuário nas permissões do agente. Não a uses; diz ao usuário que pode ativá-la nos Ajustes, nas permissões do agente.`,
+    `A ferramenta "${name}" está desativada pelo usuário nas permissões do agente. Não a use; diga ao usuário que pode ativá-la nos Ajustes, nas permissões do agente.`,
 };
 
 /**
@@ -285,7 +285,7 @@ const PERMISSIONS_NOT_READ_TEXT: Record<
     en: (name) =>
       `The "${name}" tool is not available yet: the agent permissions are still loading. Do not use it; tell the user to try again in a moment.`,
     pt: (name) =>
-      `A ferramenta "${name}" ainda não está disponível: as permissões do agente ainda estão carregando. Não a uses; diz ao usuário que tente de novo em um momento.`,
+      `A ferramenta "${name}" ainda não está disponível: as permissões do agente ainda estão carregando. Não a use; diga ao usuário que tente de novo em um momento.`,
   },
   unreadable: {
     es: (name) =>
@@ -293,7 +293,7 @@ const PERMISSIONS_NOT_READ_TEXT: Record<
     en: (name) =>
       `The "${name}" tool is off for safety: the agent permissions could not be read, so every tool stays off. Do not use it; tell the user they can retry in Settings, in the agent permissions, or by closing and reopening the app.`,
     pt: (name) =>
-      `A ferramenta "${name}" está desligada por segurança: não foi possível ler as permissões do agente, então todas as ferramentas ficam desligadas. Não a uses; diz ao usuário que pode tentar de novo nos Ajustes, nas permissões do agente, ou fechando e abrindo o app.`,
+      `A ferramenta "${name}" está desligada por segurança: não foi possível ler as permissões do agente, então todas as ferramentas ficam desligadas. Não a use; diga ao usuário que pode tentar de novo nos Ajustes, nas permissões do agente, ou fechando e abrindo o app.`,
   },
 };
 
@@ -312,7 +312,7 @@ const PERMISSIONS_DAMAGED_TEXT: Record<"es" | "en" | "pt", (name: string) => str
   en: (name) =>
     `The "${name}" tool is off for safety: the settings are damaged and the agent permissions could not be read, so every tool stays off. Do not use it; tell the user that retrying will not fix it, and that the way out is to start with every tool off in Settings, in the agent permissions.`,
   pt: (name) =>
-    `A ferramenta "${name}" está desligada por segurança: as configurações estão danificadas e não foi possível ler as permissões do agente, então todas as ferramentas ficam desligadas. Não a uses; diz ao usuário que tentar de novo não resolve, e que a saída é começar com todas desligadas nos Ajustes, nas permissões do agente.`,
+    `A ferramenta "${name}" está desligada por segurança: as configurações estão danificadas e não foi possível ler as permissões do agente, então todas as ferramentas ficam desligadas. Não a use; diga ao usuário que tentar de novo não resolve, e que a saída é começar com todas desligadas nos Ajustes, nas permissões do agente.`,
 };
 
 export async function dispatchToolCallDetailed(

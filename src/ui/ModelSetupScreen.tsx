@@ -99,6 +99,8 @@ const BACKUP_FAILED = {
   restore: "backup.restoreFailed",
 } as const;
 const LLM_EMBEDDING_KINDS: AssetKind[] = ["llm", "embedding"];
+/** Los modelos hechos para traducir que ofrece el catálogo (ninguno hasta que la casa firme el suyo). */
+const TRANSLATORS = MODEL_CATALOG.filter((m) => m.kind === "translator");
 
 // VEL-5 (0.1.110, acto 3): las dos mitades de la letra honesta de la
 // opción de NPU, calculadas del DATO del catálogo (su campo quant),
@@ -936,7 +938,7 @@ export function ModelSetupScreen(props: Props) {
   const namesOf = (...kinds: AssetKind[]) => MODEL_CATALOG.filter((m) => kinds.includes(m.kind)).map((m) => catalogName(t, m)).join(" ");
   /**
    * Auditoría IN-7 (2026-12-23): cada interruptor de las herramientas del agente
-   * («Mandar en el teléfono», «Preparar una llamada»…) se busca por su nombre.
+   * («Controlar el teléfono», «Preparar una llamada»…) se busca por su nombre.
    * Sus etiquetas se leen con una clave dinámica y no entraban en la lista.
    */
   const agentToolNames = AGENT_SWITCHES.map((name) => agentToolLabel(t, name)).join(" ");
@@ -1008,7 +1010,7 @@ export function ModelSetupScreen(props: Props) {
           )}
         </SettingsGroup>
         <SettingsGroup heading={searching ? null : t("settingsGroups.models")}>
-          {match(t("modelSetupScreen.sections.models"), t("settingsSearch.words.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), t("modelSetupScreen.benchRun"), namesOf("llm", "embedding"), specDeviceOk ? t("settings.specTitle") : "") && (
+          {match(t("modelSetupScreen.sections.models"), t("settingsSearch.words.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), TRANSLATORS.length > 0 ? t("modelSetupScreen.translatorTitle") : "", t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), t("modelSetupScreen.benchRun"), namesOf("llm", "embedding"), specDeviceOk ? t("settings.specTitle") : "") && (
             <AccordionSection key={`4-${searchKey}`} defaultOpen={searching} icon="models" title={t("modelSetupScreen.sections.models")}>
               <ListRow title={t("settings.gpuAccelTitle")} subtitle={t("settings.gpuAccelDesc")} />
               {npuDevice !== null && (
@@ -1086,6 +1088,35 @@ export function ModelSetupScreen(props: Props) {
                   />
                 )}
               />
+              {/* El modelo de traducir: descarga aparte, como las demás. */}
+              {TRANSLATORS.length > 0 && (
+                <>
+                  <Text style={styles.sectionHeading}>{t("modelSetupScreen.translatorTitle")}</Text>
+                  <Text style={styles.note}>{t("modelSetupScreen.translatorDesc")}</Text>
+                  <FlatList
+                    data={TRANSLATORS.filter((m) => isListedModel(m, presence[m.id] ?? false, (outdatedIds[m.id] ?? false) || (partialById[m.id] ?? 0) > 0))}
+                    keyExtractor={(m) => m.id}
+                    scrollEnabled={false}
+                    contentContainerStyle={styles.list}
+                    renderItem={({ item }) => (
+                      <CatalogItemCard
+                        item={item}
+                        row={getRow(item)}
+                        isActive={false}
+                        onDownload={download}
+                        onUse={useModel}
+                        onRemove={remove}
+                        onDiscardPartial={discardPartial}
+                        activating={false}
+                        busy={activatingId !== null}
+                        residentLoad={residentLoad}
+                        residentLoaded={residentInfo != null}
+                        crashSafety={crashSafety}
+                      />
+                    )}
+                  />
+                </>
+              )}
               <Text style={styles.sectionHeading}>{t("modelSetupScreen.benchTitle")}</Text>
               <Text style={styles.note}>{t("modelSetupScreen.benchDesc")}</Text>
               <Pressable
