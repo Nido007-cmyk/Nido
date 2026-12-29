@@ -935,6 +935,7 @@ function AppContent() {
       )}
       {screen === "required-setup" && !libraryOpen && !emergencyOpen && (
         <View style={[styles.setupEntries, { borderTopColor: kit.c.borderDefault, backgroundColor: kit.c.bgPage }]}>
+          <View style={styles.setupRow}>
           <Pressable
             onPress={() => setEmergencyOpen(true)}
             accessibilityRole="button"
@@ -954,6 +955,7 @@ function AppContent() {
             <NidoIcon name="library" size={20} color={kit.c.accentText} />
             <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("guideLibrary.open")}</Text>
           </Pressable>
+          </View>
           <Pressable
             onPress={() => setReceiveOpen(true)}
             accessibilityRole="button"
@@ -1064,12 +1066,14 @@ const styles = StyleSheet.create({
   // Lector de guías: capa a pantalla completa (también para Emergencia).
   // 0.1.95: Emergencia y biblioteca, una al lado de la otra bajo el asistente.
   setupEntries: {
-    flexDirection: "row",
-    flexWrap: "wrap",
     borderTopWidth: 1,
   },
+  setupRow: {
+    flexDirection: "row",
+  },
   // Una fila para ella sola: en tercios, en un teléfono estrecho se partía en tres líneas.
-  setupEntryWide: { flexBasis: "100%" },
+  // Fuera de la fila: con flexBasis «100%» crecía hasta media pantalla y tapaba Emergencia y las guías.
+  setupEntryWide: { flex: 0 },
   setupEntry: {
     flex: 1,
     flexDirection: "row",
