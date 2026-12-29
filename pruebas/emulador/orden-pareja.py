@@ -5,6 +5,7 @@ from casos import *
 import casos, lib
 open('/tmp/t/dos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo6:pruebas/emulador/dos.py'], capture_output=True, text=True).stdout)
 from dos import *
+for s in (UNO, DOS): en(s); actualiza(); capturas()
 en(DOS); abre(); entra(); quita_avisos(); print('== hacer sitio en el 2: quitar un modelo o paquete')
 pestana('library'); toca(T('library.tabPacks')); arriba(5); recorre('paquetes', 5, fotos=False)
 R = T('catalogItemCard.removeAssetButton')
