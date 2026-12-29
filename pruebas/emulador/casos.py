@@ -377,7 +377,7 @@ def arreglos():
          'en': ['schedule dentist on Friday 10am', 'add lunch with Ana tomorrow at noon', 'my mom’s name is Carmen', 'what’s my mom’s name?', 'how do plants make their food?', 'explain in two sentences why the sky is blue', 'what do I do for a burn?'],
          'pt': ['agende dentista sexta as dez', 'marque reuniao na quinta as 16h', 'como as plantas fazem sua comida?', 'explique em duas frases por que o ceu e azul', 'o que faco com uma queimadura?']}[LANG]
     for i, q in enumerate(A):
-        nuevo(); di(q, 240, n=8, ancho=600); foto(f'arr{i}'); si(calla=True) if i < 2 else None; ve(200, 14) if i < 2 else None
+        quita_avisos() if not caja() else None; nuevo(); di(q, 240, n=8, ancho=600); foto(f'arr{i}'); si(calla=True) if i < 2 else None; ve(200, 14) if i < 2 else None
         if i < 2 and 'nido' not in app(): foto(f'arr{i}-fuera'); atras(); atras(); abre(1.5)
 def seguridad():
     print('== un PIN en NIDO y lo que llega con la puerta cerrada'); grupo('security'); recorre('seguridad', 4)
