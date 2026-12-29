@@ -3474,6 +3474,8 @@
     },
     "doubts": {
       "title": "This may be translated wrong",
+      "person": "It may have changed who it is about: you, me or someone else.",
+      "whose": "It isn't clear whose it is. Say whose: yours, his or hers.",
       "numbers": "The numbers don't match.",
       "negation": "A “not” may have been lost or added.",
       "question": "It was a question and doesn't look like one, or the other way around.",
@@ -3482,6 +3484,9 @@
       "speaker": "Say it in a shorter sentence.",
       "listener": "Ask them to say it again."
     },
+    "back": "They will understand: “{{text}}”",
+    "backChecking": "Checking what will be understood…",
+    "backDiffers": "What is understood is not the same as what you said.",
     "hear": {
       "silence": "I heard nothing. Tap the microphone and talk close to the phone.",
       "permission": "NIDO has no permission to use the microphone.",
@@ -3523,6 +3528,7 @@
     "allTitle": "What we've said",
     "notSaved": "It isn't saved: closing the translator deletes it.",
     "nothingYet": "Nothing has been said yet.",
-    "noTranslation": "No translation"
+    "noTranslation": "No translation",
+    "smallModel": "Your model is one of the smallest and gets many sentences wrong. For anything important, use the ready-made phrases or pick a larger model."
   }
 }

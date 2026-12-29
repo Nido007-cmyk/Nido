@@ -3474,6 +3474,8 @@
     },
     "doubts": {
       "title": "A tradução pode estar errada",
+      "person": "Pode ter mudado de quem se fala: você, eu ou outra pessoa.",
+      "whose": "«Seu» pode ser de você, dele ou dela. Diga «de você», «dele» ou «dela».",
       "numbers": "Os números não batem.",
       "negation": "Um “não” pode ter sumido ou aparecido.",
       "question": "Era uma pergunta e não parece, ou o contrário.",
@@ -3482,6 +3484,9 @@
       "speaker": "Diga com uma frase mais curta.",
       "listener": "Peça para repetir."
     },
+    "back": "Vai entender: «{{text}}»",
+    "backChecking": "Conferindo o que se entende…",
+    "backDiffers": "O que se entende não é o mesmo que você disse.",
     "hear": {
       "silence": "Não ouvi nada. Toque no microfone e fale perto do telefone.",
       "permission": "O NIDO não tem permissão para usar o microfone.",
@@ -3523,6 +3528,7 @@
     "allTitle": "O que falamos",
     "notSaved": "Não fica guardado: ao fechar o tradutor, tudo é apagado.",
     "nothingYet": "Ainda não se falou nada.",
-    "noTranslation": "Sem tradução"
+    "noTranslation": "Sem tradução",
+    "smallModel": "Seu modelo é um dos menores e erra muitas frases. Para o que importa, use as frases prontas ou escolha um modelo maior."
   }
 }

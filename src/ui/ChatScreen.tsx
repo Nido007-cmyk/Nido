@@ -24,6 +24,7 @@ import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
+import { SMALL_TRANSLATOR_BYTES } from "../translate/translate";
 import { TalkScreen } from "./TalkScreen";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
@@ -1723,6 +1724,7 @@ export function ChatScreen({
       <TalkScreen
         onClose={() => setShowTalk(false)}
         ensureModel={ensureChatModel}
+        smallModel={activeModel !== null && activeModel.sizeBytes < SMALL_TRANSLATOR_BYTES}
         onOpenVoiceSettings={() => {
           setShowTalk(false);
           composerActions.openVoiceSettings();

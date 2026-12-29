@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { makeRoomToListen } from "../translate/talkRoom";
-import { TALK_LANGS, translateTalk, TranslatorBusyError, writtenTranslation, type Doubt, type TalkLang } from "../translate/translate";
+import { TALK_LANGS, translateBack, translateTalk, TranslatorBusyError, writtenTranslation, type Doubt, type RoundTrip, type TalkLang } from "../translate/translate";
 import { URGENT_GROUPS, URGENT_PHRASES, type UrgentGroup, type UrgentPhrase } from "../translate/urgentPhrases";
 import { displayLang } from "../utils/safeFormat";
 import { openAndExpectReturn } from "../utils/systemDialogs";
@@ -50,6 +50,8 @@ interface Turn {
   state: "translating" | "done" | "failed";
   by?: "phrase" | "model";
   doubts: Doubt[];
+  /** Lo que se entendió, de vuelta en la lengua de quien habló: es lo único que puede juzgar. */
+  back?: RoundTrip | "checking";
   /** Por qué no se tradujo. */
   why?: "noModel" | "busy" | "failed";
 }
@@ -60,6 +62,8 @@ type HearProblem = { side: Side; key: string; settings?: boolean } | null;
 export interface TalkScreenProps {
   onClose: () => void;
   ensureModel: () => Promise<boolean>;
+  /** El modelo del chat es de los más pequeños: se equivoca en muchas frases y se avisa. */
+  smallModel?: boolean;
   /** Lleva a Ajustes › Voz: ahí se descarga el dictado de NIDO. */
   onOpenVoiceSettings?: () => void;
 }
@@ -69,7 +73,7 @@ const GROUP_ICON: Record<UrgentGroup, IconName> = { help: "warning", health: "he
 /** La lengua que más probablemente habla la otra persona. */
 const PARTNER: Record<TalkLang, TalkLang> = { es: "en", en: "es", pt: "en" };
 
-export function TalkScreen({ onClose, ensureModel, onOpenVoiceSettings }: TalkScreenProps) {
+export function TalkScreen({ onClose, ensureModel, smallModel, onOpenVoiceSettings }: TalkScreenProps) {
   const kit = useKit();
   const { i18n } = useTranslation();
   const mine = displayLang(i18n.language);
@@ -87,6 +91,8 @@ export function TalkScreen({ onClose, ensureModel, onOpenVoiceSettings }: TalkSc
   const alive = useRef(true);
   const nextId = useRef(1);
   const abort = useRef<AbortController | null>(null);
+  /** La vuelta en marcha: hay que dejar que el modelo pare antes de pedirle otra cosa. */
+  const backing = useRef<Promise<unknown> | null>(null);
   const stopped = useRef(false);
 
   useEffect(() => {
@@ -114,6 +120,12 @@ export function TalkScreen({ onClose, ensureModel, onOpenVoiceSettings }: TalkSc
     if (alive.current) setTurns((all) => all.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   }, []);
 
+  const dropBack = useCallback(async () => {
+    if (!backing.current) return;
+    abort.current?.abort();
+    await backing.current;
+  }, []);
+
   /** Una intervención: lo dicho, su traducción y la voz para la otra persona. */
   const add = useCallback(
     async (side: Side, said: string, ready?: UrgentPhrase) => {
@@ -132,20 +144,31 @@ export function TalkScreen({ onClose, ensureModel, onOpenVoiceSettings }: TalkSc
         return;
       }
       setTurns((all) => [...all, { ...base, text: { [from]: text }, state: "translating" }]);
+      await dropBack();
       const control = new AbortController();
       abort.current = control;
       try {
         if (!(await ensureModel())) return update(id, { state: "failed", why: "noModel" });
         const r = await translateTalk(llamaEngine, text, from, to, control.signal);
         if (control.signal.aborted || !alive.current) return;
-        update(id, { text: { [from]: text, [to]: r.text }, state: "done", by: r.by, doubts: r.doubts });
+        update(id, { text: { [from]: text, [to]: r.text }, state: "done", by: r.by, doubts: r.doubts, ...(r.by === "model" ? { back: "checking" as const } : {}) });
         // Con dudas no se lee sola en voz alta: primero se mira.
         if (r.doubts.length === 0) say(r.text, to, other(side));
+        if (r.by !== "model") return;
+        // La vuelta va después: quien escucha ya tiene su traducción. Si alguien habla antes, se deja.
+        const going = translateBack(llamaEngine, text, r.text, from, to, control.signal).catch((e: unknown) => {
+          if (!control.signal.aborted) console.warn(`[traductor] sin vuelta: ${e instanceof Error ? e.message : String(e)}`);
+          return undefined;
+        });
+        backing.current = going;
+        const back = await going;
+        if (backing.current === going) backing.current = null;
+        update(id, { back: control.signal.aborted ? undefined : back });
       } catch (e) {
         update(id, { state: "failed", why: e instanceof TranslatorBusyError ? "busy" : "failed" });
       }
     },
-    [langs, ensureModel, say, update],
+    [langs, ensureModel, say, update, dropBack],
   );
 
   const listen = useCallback(
@@ -165,6 +188,7 @@ export function TalkScreen({ onClose, ensureModel, onOpenVoiceSettings }: TalkSc
       let said: string | null = null;
       let trouble: HearProblem = null;
       try {
+        await dropBack();
         await makeRoomToListen(llamaEngine);
         if (!alive.current) return;
         setHearing({ side, phase: "listening" });
@@ -190,7 +214,7 @@ export function TalkScreen({ onClose, ensureModel, onOpenVoiceSettings }: TalkSc
       if (said?.trim()) await add(side, said);
       else setProblem(trouble);
     },
-    [hearing, busy, langs, add],
+    [hearing, busy, langs, add, dropBack],
   );
 
   const stopTranslating = useCallback(() => {
@@ -228,7 +252,10 @@ export function TalkScreen({ onClose, ensureModel, onOpenVoiceSettings }: TalkSc
         </View>
         <ScrollView style={styles.flex} contentContainerStyle={styles.words} accessibilityLiveRegion="polite">
           {last === null ? (
-            <Text style={[kit.text("title"), { color: kit.c.textSecondary }]}>{tr("translate.welcome")}</Text>
+            <>
+              <Text style={[kit.text("title"), { color: kit.c.textSecondary }]}>{tr("translate.welcome")}</Text>
+              {smallModel && side === "near" ? <Banner tone="warning" message={tr("translate.smallModel")} testID="talk-small-model" /> : null}
+            </>
           ) : incoming && last.state === "translating" ? (
             <View style={styles.row}>
               <ActivityIndicator color={kit.c.accent} />
@@ -246,6 +273,16 @@ export function TalkScreen({ onClose, ensureModel, onOpenVoiceSettings }: TalkSc
                   message={`${last.doubts.map((d) => tr(`translate.doubts.${d}`)).join(" ")} ${tr(incoming ? "translate.doubts.listener" : "translate.doubts.speaker")}`}
                   testID={`talk-doubt-${side}`}
                 />
+              ) : null}
+              {last.back && !incoming ? (
+                last.back === "checking" ? (
+                  <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{tr("translate.backChecking")}</Text>
+                ) : (
+                  <>
+                    <Text style={[kit.text("body"), { color: last.back.same ? kit.c.textSecondary : kit.c.warningText }]} testID={`talk-back-${side}`}>{tr("translate.back", { text: last.back.text })}</Text>
+                    {last.back.same ? null : <Text style={[kit.text("caption"), { color: kit.c.warningText }]} testID={`talk-back-differs-${side}`}>{`${tr("translate.backDiffers")} ${tr("translate.doubts.speaker")}`}</Text>}
+                  </>
+                )
               ) : null}
               {shown?.state === "done" && shown.by === "phrase" && incoming ? <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{tr("translate.written")}</Text> : null}
             </>

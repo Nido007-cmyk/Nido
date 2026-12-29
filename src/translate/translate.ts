@@ -57,6 +57,11 @@ const TAG = /,?\s*(?:¿\s*no|¿\s*verdad|no e|nao e|right|isnt it|ok)\s*\?*\s*$/
 /** Vale en cualquier sitio: «¿Dónde le duele? Señálelo» sigue preguntando. */
 const asks = (s: string): boolean => s.includes("?");
 
+/** «15h30», «3:30 PM» y «3 de la tarde» son la misma hora: se comparan en doce horas y sin los minutos en cero. */
+const sameClock = (s: string): string =>
+  s
+    .replace(/\b([01]?\d|2[0-3])(?::|h)([0-5]\d)\b/gi, (_a, h: string, m: string) => `${Number(h) % 12 || 12}${m === "00" ? "" : ` ${m}`}`)
+    .replace(/\b(1\d|2[0-3])\s?h(?:oras|rs|s)?\b/gi, (_a, h: string) => String(Number(h) % 12 || 12));
 const digits = (s: string): string[] => (s.match(/\d+/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
 
 /** ¿Está ese número en el texto, en cifra o en letra? */
@@ -73,8 +78,8 @@ function says(n: string, text: string, runs: ReadonlySet<string>, lang: TalkLang
 
 export function doubtsOf(source: string, target: string, from: TalkLang, to: TalkLang): Doubt[] {
   const out: Doubt[] = [];
-  const src = new Set(digits(source));
-  const dst = new Set(digits(target));
+  const src = new Set(digits(sameClock(source)));
+  const dst = new Set(digits(sameClock(target)));
   if (![...src].every((n) => says(n, target, dst, to)) || ![...dst].every((n) => says(n, source, src, from))) out.push("numbers");
 
   const negates = (s: string, l: TalkLang) => NOT[l].test(fold(s).replace(/['’]/g, "").replace(TAG, ""));
@@ -148,6 +153,12 @@ export interface TranslatorEngine {
 }
 
 export class TranslatorBusyError extends Error {}
+
+/**
+ * Los modelos de menos de 700 MB no dan para traducir: medido el 2026-12-29,
+ * el de 0,5B acertó 139 de 240 frases. Se deja usar, pero se dice.
+ */
+export const SMALL_TRANSLATOR_BYTES = 700_000_000;
 
 /** Lo que cabe en un turno de palabra. */
 export const MAX_TALK_CHARS = 600;

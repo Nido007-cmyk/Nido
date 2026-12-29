@@ -61,6 +61,28 @@ describe("hablar", () => {
     expect(mockSay).toHaveBeenCalledWith("My sister arrives at noon.", expect.anything(), { language: "en" });
   });
 
+  it("quien habló ve lo que se entendió, y si no es lo mismo se le dice", async () => {
+    mockGenerate.mockResolvedValueOnce("My landlord wants me to pay him.").mockResolvedValueOnce("Mi casero quiere que le pague.");
+    await show();
+    await talk("near", "Mi casero quiere que le pague.");
+    expect(screen.getByTestId("talk-back-near")).toBeTruthy();
+    expect(screen.queryByTestId("talk-back-far")).toBeNull();
+    expect(screen.queryByTestId("talk-back-differs-near")).toBeNull();
+    mockGenerate.mockResolvedValueOnce("My landlord wants to pay me.").mockResolvedValueOnce("Mi casero quiere pagarme.");
+    await talk("near", "Mi casero quiere que le pague.");
+    expect(screen.getByTestId("talk-back-differs-near")).toBeTruthy();
+  });
+
+  it("si alguien habla antes de la vuelta, la vuelta se deja y se traduce lo nuevo", async () => {
+    let free!: () => void;
+    mockGenerate.mockResolvedValueOnce("My sister arrives at noon.").mockImplementationOnce(({ signal }) => new Promise((_ok, no) => { free = () => no(new Error("aborted")); signal.addEventListener("abort", () => free()); }));
+    await show();
+    await talk("near", "Mi hermana llega al mediodía.");
+    mockGenerate.mockResolvedValueOnce("Llega en tren.").mockResolvedValueOnce("She is coming by train.");
+    await talk("far", "She is coming by train.");
+    expect(text("talk-main-near")).toBe("Llega en tren.");
+  });
+
   it("cada micrófono oye su lengua, y deja sitio antes", async () => {
     mockGenerate.mockResolvedValue("Mi hermana llega al mediodía.");
     await show();
