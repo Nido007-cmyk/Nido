@@ -20,9 +20,10 @@ const post = async (messages: unknown, n: number, o: { temperature?: number; top
 const engine: TranslatorEngine = { hasEmbeddedChatTemplate: () => true, isGenerating: () => false, generate: (o) => post(o.messages, o.nPredict, o) };
 const signal = new AbortController().signal;
 const app = async (t: string, a: TalkLang, b: TalkLang, before?: TranslatorHints["before"]) => (await translateTalk(engine, t, a, b, signal, "translator", { before })).text;
+const chat = async (t: string, a: TalkLang, b: TalkLang) => (await translateTalk(engine, t, a, b, signal, "chat")).text;
 const alone = async (t: string, a: TalkLang, b: TalkLang) => (await post([{ role: "user", content: `Translate the following text into ${L[b]}. Note that you should only output the translated result without any additional explanation:\n\n${t}` }], 60 + Math.ceil(t.length * 0.9))).trim().split(/\n{2,}/)[0]!;
 it("la nota final", async () => {
-  for (const [who, tr] of ([["app", app], ["solo", alone]] as const).filter(([w]) => (process.env.QUIEN ?? "app,solo").split(",").includes(w))) {
+  for (const [who, tr] of ([["app", app], ["solo", alone], ["chat", chat]] as const).filter(([w]) => (process.env.QUIEN ?? "app,solo").split(",").includes(w))) {
     for (const [name, cases, holds] of [["charla", TALK_CASES, caseHolds], ["seguridad", SAFETY_CASES, safetyHolds], ["nueva", FRESH_CASES, freshHolds], ["final", FINAL_CASES, safetyHolds]] as const) {
       const tally: Record<string, [number, number]> = {}; let badWarned = 0, warned = 0; const t0 = Date.now(); calls = readT = wrote = ms = 0; let n = 0;
       for (const c of cases) for (const a of TALK_LANGS) for (const b of TALK_LANGS) {
