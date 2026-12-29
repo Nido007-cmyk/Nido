@@ -191,6 +191,12 @@ describe("auditoría 2026-12-15 (MF14): una lista de voces vacía no se queda gu
 });
 
 describe("voz Kokoro primero, la del sistema de respaldo", () => {
+  it("con la lengua ya sabida (traductor cara a cara) no la adivina por el texto", async () => {
+    kokoro.speak.mockResolvedValueOnce({ started: true });
+    await speakAloud("No.", undefined, { language: "en" });
+    expect(kokoro.speak.mock.calls[0][1]).toBe("en");
+  });
+
   it("con Kokoro listo, lee con Kokoro en el idioma de la app y no toca la voz del sistema", async () => {
     const speak = Speech.speak as unknown as ReturnType<typeof vi.fn>;
     speak.mockReset();

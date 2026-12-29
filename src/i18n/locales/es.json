@@ -131,6 +131,7 @@
     "shareCode": "Compartir",
     "deepResearchBanner": "Investigación profunda · Descomponiendo → Buscando sin conexión → Sintetizando",
     "drawerItems": {
+      "talk": "Traductor cara a cara",
       "about": "Acerca de NIDO",
       "memory": "Mi memoria",
       "myDocuments": "Mis documentos",
@@ -2339,6 +2340,18 @@
             ]
           },
           {
+            "id": "talk",
+            "title": "Traductor cara a cara",
+            "what": "Dos personas y un teléfono en medio. Cada una habla en su idioma y la otra lo lee y lo oye en el suyo: español, inglés y portugués, sin internet.",
+            "steps": [
+              "En el menú, toca «$t(chatScreen.drawerItems.talk)». Pon el teléfono entre los dos: la mitad de arriba va del revés para quien está enfrente.",
+              "Quien habla toca su micrófono y habla. Para solo al terminar la frase.",
+              "Mira los dos textos. Si NIDO avisa de que algo no cuadra, dilo otra vez con una frase más corta.",
+              "Para lo urgente, toca «$t(translate.phrases)»: ya están escritas y no dependen del modelo."
+            ],
+            "tip": "Las frases hechas funcionan sin modelo. Para hablar libremente hace falta un modelo descargado, y el dictado de NIDO si tu teléfono no entiende los dos idiomas. En un hospital o ante un juez, pide un intérprete."
+          },
+          {
             "id": "voice",
             "title": "Voz",
             "what": "Dicta tus mensajes y, si quieres, escucha las respuestas.",
@@ -3443,5 +3456,73 @@
     "source": "De dónde sale",
     "built": "Construido el",
     "failed": "No se pudo leer el paquete. Inténtalo de nuevo."
+  },
+  "translate": {
+    "names": {
+      "es": "Español",
+      "en": "English",
+      "pt": "Português"
+    },
+    "hint": "Toca el micrófono y habla. Lo leerás y lo oirás en tu idioma.",
+    "welcome": "Hola. Este teléfono traduce lo que hablemos. Toca el micrófono cuando quieras hablar.",
+    "translating": "Traduciendo…",
+    "written": "Frase ya escrita: no la tradujo el modelo.",
+    "failed": {
+      "noModel": "Para traducir lo que se habla hace falta un modelo descargado. Las frases hechas funcionan sin él.",
+      "busy": "El modelo está ocupado con otra cosa. Prueba en un momento.",
+      "failed": "No se pudo traducir. Dilo otra vez con otras palabras."
+    },
+    "doubts": {
+      "title": "Puede estar mal traducido",
+      "numbers": "Los números no coinciden.",
+      "negation": "Un «no» puede haberse perdido o añadido.",
+      "question": "Era una pregunta y no lo parece, o al revés.",
+      "language": "No salió en el idioma que tocaba.",
+      "length": "Falta o sobra texto.",
+      "speaker": "Dilo con una frase más corta.",
+      "listener": "Pide que te lo repitan."
+    },
+    "hear": {
+      "silence": "No oí nada. Toca el micrófono y habla cerca del teléfono.",
+      "permission": "NIDO no tiene permiso para usar el micrófono.",
+      "language": "Este teléfono no tiene el dictado de este idioma. El dictado de NIDO entiende los tres.",
+      "busy": "El micrófono está ocupado con otra aplicación.",
+      "failed": "No se pudo escuchar. Prueba otra vez, o usa las frases hechas."
+    },
+    "openSettings": "Abrir los ajustes",
+    "openVoice": "Ir a los ajustes de voz",
+    "phrases": "Frases",
+    "phrasesTitle": "Frases para tocar",
+    "phrasesNote": "Estas frases ya están escritas en los tres idiomas. Salen al momento y siempre igual.",
+    "groups": {
+      "help": "Ayuda",
+      "health": "Mi salud",
+      "ask": "Preguntar a un herido",
+      "officer": "Policía y papeles",
+      "talk": "Entenderse"
+    },
+    "micStart": "Hablar",
+    "micStop": "Ya terminé de hablar",
+    "listenAgain": "Oír",
+    "silence": "Callar",
+    "phase": {
+      "preparing": "Un momento…",
+      "listening": "Te escucho. Habla ahora.",
+      "writing": "Escribiendo lo que dijiste…"
+    },
+    "close": "Cerrar el traductor",
+    "swap": "Cambiar los idiomas de lado",
+    "sameSide": "Estamos del mismo lado",
+    "faceToFace": "Estamos cara a cara",
+    "stop": "Parar la traducción",
+    "type": "Escribir en vez de hablar",
+    "all": "Ver todo lo hablado",
+    "chooseLang": "¿En qué idioma hablas?",
+    "typeTitle": "Escribe lo que quieres decir",
+    "translate": "Traducir",
+    "allTitle": "Lo que hemos hablado",
+    "notSaved": "No se guarda: al cerrar el traductor se borra.",
+    "nothingYet": "Todavía no se ha hablado nada.",
+    "noTranslation": "Sin traducción"
   }
 }
