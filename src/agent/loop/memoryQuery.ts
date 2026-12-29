@@ -1383,6 +1383,26 @@ const ES_FEM_COUNT_WORDS = new Set([
   "filhas", "irmas", "netas", "amigas", "sobrinhas", "pessoas",
 ]);
 
+/**
+ * Preguntas que solo la memoria puede contestar: ninguna fuente sabe cuál es
+ * tu color favorito ni dónde vives. Sin el dato guardado iban al modelo, que
+ * recitaba el artículo «Color» (teléfono emulado, 2026-12-29, tras olvidar el
+ * recuerdo). Ahora se dice que no está en lo contado.
+ */
+const ONLY_YOU_KNOW_RES = [
+  /^[¿¡]?(?:sabes |dime )?cu[aá]l(?:es)? (?:es|son|era) mis? (?:[\p{L}]+ ){1,3}(?:favorit|preferid)[oa]s?[?!.]*$/iu,
+  /^[¿¡]?(?:sabes |dime )?(?:d[oó]nde vivo|cu[aá]ntos a[nñ]os tengo|qu[eé] edad tengo|en qu[eé] trabajo|d[oó]nde trabajo)[?!.]*$/iu,
+  /^(?:do you know |tell me )?what(?:'?s|’s| is| are| was) my favou?rite (?:[\p{L}]+ ?){1,3}[?!.]*$/iu,
+  /^(?:do you know |tell me )?(?:where do i (?:live|work)|how old am i)[?!.]*$/iu,
+  /^(?:sabe |me diga )?qua(?:l|is) (?:[ée]|s[aã]o|era) (?:[oa]s? )?(?:meus?|minhas?) (?:[\p{L}]+ ){1,3}(?:favorit|preferid)[oa]s?[?!.]*$/iu,
+  /^(?:sabe )?(?:onde (?:eu )?(?:moro|trabalho)|quantos anos (?:eu )?tenho|que idade (?:eu )?tenho)[?!.]*$/iu,
+];
+
+export function onlyYouKnow(userText: string): boolean {
+  const t = (userText ?? "").trim();
+  return ONLY_YOU_KNOW_RES.some((re) => re.test(t));
+}
+
 export function isMemoryStyleQuery(userText: string): boolean {
   const t = unfuseMi((userText ?? "").trim()).replace(/(?<!\s)\s+([?!.]+)$/, "$1").replace(/(?<![.!])[.!]+$/, "");
   if (!t) return false;
@@ -1615,6 +1635,7 @@ export function answerMemoryQuery(
     const { fact } = scoreMemoryFacts(mem, t);
     if (fact) return factAnswer(fact, lang);
   }
+  if (ONLY_YOU_KNOW_RES.some((re) => re.test(t))) return msg("notKnown", lang);
 
   return null;
 }
