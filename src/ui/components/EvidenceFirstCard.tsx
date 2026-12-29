@@ -50,9 +50,12 @@ export function EvidenceFirstCard({ card }: Props) {
   // El pasaje con su frase en negrita: texto real partido en tres, no
   // un color solo (la negrita también la percibe quien no distingue
   // el acento).
-  const at = card.excerpt.indexOf(card.highlight);
-  const before = at >= 0 ? card.excerpt.slice(0, at) : card.excerpt;
-  const after = at >= 0 ? card.excerpt.slice(at + card.highlight.length) : "";
+  // Las guías marcan lo importante con **: aquí ya va en negrita y salían los asteriscos.
+  const excerpt = card.excerpt.replace(/\*\*/g, "");
+  const highlight = card.highlight.replace(/\*\*/g, "");
+  const at = excerpt.indexOf(highlight);
+  const before = at >= 0 ? excerpt.slice(0, at) : excerpt;
+  const after = at >= 0 ? excerpt.slice(at + highlight.length) : "";
 
   const body = (
     <>
@@ -69,7 +72,7 @@ export function EvidenceFirstCard({ card }: Props) {
       </View>
       <Text style={styles.excerpt}>
         {before}
-        {at >= 0 ? <Text style={styles.highlight}>{card.highlight}</Text> : null}
+        {at >= 0 ? <Text style={styles.highlight}>{highlight}</Text> : null}
         {after}
       </Text>
       {canRead ? <Text style={styles.readWhole}>{t("sourceFootnotes.readWhole")}</Text> : null}
