@@ -150,7 +150,8 @@ describe("E-2 y E-3: docs/NETWORK_AUDIT.md (en y es) dice lo que trae el catálo
  */
 describe("K-6: PRIVACY.md nombra cada modelo que no baja de Hugging Face", () => {
   const privacy = readFileSync(join(REPO_ROOT, "PRIVACY.md"), "utf8");
-  const notHf = MODEL_CATALOG.filter((m) => m.kind !== "corpus" && m.kind !== "map" && new URL(m.sourceUrl).host !== "huggingface.co");
+  // Los complementos de la mascota no son un modelo: la política los nombra con los paquetes y los mapas.
+  const notHf = MODEL_CATALOG.filter((m) => m.kind !== "corpus" && m.kind !== "map" && m.kind !== "mascot" && new URL(m.sourceUrl).host !== "huggingface.co");
 
   it("los modelos fuera de Hugging Face son los que la política nombra", () => {
     expect(notHf.map((m) => m.id).sort()).toEqual(["kokoro-82m-fp16", "multilingual-e5-small-q8"]);
@@ -160,9 +161,10 @@ describe("K-6: PRIVACY.md nombra cada modelo que no baja de Hugging Face", () =>
     for (const name of ["kokoro-onnx", "multilingual e5", "e5 multilingüe"]) expect(privacy).toContain(name);
   });
 
-  it("los mapas sin red también se nombran entre las descargas de GitHub", () => {
+  it("los mapas sin red y los complementos de NIDO también se nombran entre las descargas de GitHub", () => {
     expect(MODEL_CATALOG.some((m) => m.kind === "map")).toBe(true);
-    expect(privacy).toContain("Knowledge packs, offline maps and the built-in corpus");
-    expect(privacy).toContain("Paquetes de conocimiento, mapas sin red y el corpus integrado");
+    expect(MODEL_CATALOG.some((m) => m.kind === "mascot")).toBe(true);
+    expect(privacy).toContain("Knowledge packs, offline maps, NIDO's add-ons and the built-in corpus");
+    expect(privacy).toContain("Paquetes de conocimiento, mapas sin red, los complementos de NIDO y el corpus integrado");
   });
 });

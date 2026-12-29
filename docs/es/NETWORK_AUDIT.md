@@ -37,7 +37,7 @@ Hay exactamente **un embudo de descarga**:
 de expo-file-system (dos sitios), conducido por
 `src/services/downloadManager.ts`. Toda descarga de la app pasa
 por él, y todo destino sale del catálogo firmado de
-`src/models/manifest.ts`: hoy, 45 entradas, cada una con su `sha256`,
+`src/models/manifest.ts`: hoy, 46 entradas, cada una con su `sha256`,
 y 21 de ellas fijadas a una `revision` de commit
 (`src/models/networkCensus.test.ts` comprueba estas cifras y los
 orígenes de abajo contra el catálogo).
@@ -51,6 +51,7 @@ orígenes de abajo contra el catálogo).
 | Paquetes de conocimiento | `github.com/Nido007-cmyk/Nido/releases` (`knowledge-packs-v6`, `knowledge-packs-v7`, `knowledge-packs-v9`, `knowledge-packs-v17`, `knowledge-packs-v18`) | El toque de la persona sobre un paquete en Ajustes | SHA-256 por fichero en el catálogo |
 | Voz de lectura (Kokoro) | El modelo: `github.com/thewh1teagle/kokoro-onnx/releases` (`model-files-v1.0`, el fichero fp16). Las tres voces: `huggingface.co` (onnx-community/Kokoro-82M-v1.0-ONNX) | El toque de la persona sobre su tarjeta en Ajustes › Voz | SHA-256 y tamaño por fichero en el catálogo; revisión fijada para las voces |
 | Packs de mapa sin red | `github.com/Nido007-cmyk/Nido/releases` (`map-packs-v2`: Tucson; `map-packs-v4`: San Diego) | El toque de la persona sobre un mapa en Mapa y brújula | SHA-256 por fichero en el catálogo, comprobado otra vez antes de abrir el pack; enseñar el mapa, la posición del GPS y la brújula no hace ninguna llamada de red |
+| Complementos de NIDO (sombreros, cosas para la mano y lugares de la mascota) | `github.com/Nido007-cmyk/Nido/releases` (`mascot-extras-v1`) | El toque de la persona en Descargar complementos, en el editor de NIDO | SHA-256 en el catálogo; al instalarlos, cada imagen se comprueba contra los recuadros que espera esta versión de la app, y no se descarga nada más |
 | Índices de corpus | `raw.githubusercontent.com/Nido007-cmyk/Nido` (`corpus-standard.json`, `corpus-full.json`) | El toque de la persona sobre una descarga de corpus en Ajustes | SHA-256 por entrada en el catálogo |
 | Un modelo que la persona añade desde Hugging Face | `huggingface.co`, en la dirección que la persona aporta | Sus propios gestos de añadir y descargar | La puerta de confianza: la descarga se comprueba contra el SHA-256 que la persona confirma para ese origen antes de que el modelo pueda cargar |
 | Abrir un enlace | El navegador del sistema, fuera de la app | El toque de la persona, tras la tarjeta de confirmación | No es una llamada de la app: la app entrega un esquema de la lista permitida al sistema y no trae nada por sí misma |
