@@ -36,5 +36,5 @@ def manda_mensaje(s):
     escribe(s); d = dump(); B = [x for x in d if x['c'] and x['t'] in (T('nido.sendMessage'),)]
     pulsa(*centro(B[-1]['b']), e=2) if B else print('  (sin enviar)')
 def conversa(nombre='NIDO'):
-    toca(T('nido.tabChats'), espera=2); X = [x for x in dump() if x['c'] and nombre.lower() in x['t'].lower() and x['b'][1] > H * .15 and x['b'][3] < H * .9]
+    toca(T('nido.tabChats'), espera=2); X = [x for x in dump() if x['c'] and x['t'].startswith(nombre + ',') and x['b'][3] < H * .95]
     print('   chats:', [(x['t'][:60], x['b']) for x in X]); X and pulsa(*centro(X[0]['b']), e=2)
