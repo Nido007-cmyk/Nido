@@ -6,8 +6,6 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
-## Unreleased
-
 ### My people
 
 - **"I'm OK" to several contacts at once.** Choose who, add a note if you
