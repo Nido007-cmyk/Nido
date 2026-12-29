@@ -336,6 +336,7 @@ def panico():
     x, y = centro(X[0]['b']); sh('input', 'swipe', *map(str, map(int, (x, y, x, y))), '3600'); foto('borrando'); time.sleep(12); foto('borrado'); ve(200, 14); abre(6); foto('de-cero'); ve(120, 14)
 def lista():
     """Deja la app instalada y en el chat, montándola solo si hace falta."""
+    trae()
     if P in sh('pm', 'list', 'packages'):
         abre(4); entra(); quita_avisos()
         if hay(T('tabs.library')): return True
@@ -344,11 +345,16 @@ IME = 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinI
 def corrector(si_):
     """Sin el teclado de Google, lo tecleado llega tal cual (con él, corrige «Bom» en «Bon»)."""
     print('   teclado:', sh('ime', 'enable' if si_ else 'disable', IME)[-80:].strip()); si_ and sh('ime', 'set', IME); time.sleep(1.5)
-def actualiza(run='52598791534'):
+def trae(run='52610063049'):
+    """Baja la última construcción y la deja lista también para el primer arranque."""
+    import lib
+    f = '/tmp/u' + run + '/app-release.apk'
+    if not os.path.exists(f):
+        r = subprocess.run(['gh', 'run', 'download', run, '-R', os.environ['GITHUB_REPOSITORY'], '-n', 'apk-nueva', '-D', '/tmp/u' + run], capture_output=True, text=True); print((r.stdout + r.stderr)[-200:])
+    lib.ULTIMA = f if os.path.exists(f) else None; return lib.ULTIMA
+def actualiza():
     """Pone encima la última construcción, sin perder nada de lo que hay en la app."""
-    if not os.path.exists('/tmp/u'+run+'/app-release.apk'):
-        r = subprocess.run(['gh', 'run', 'download', run, '-R', os.environ['GITHUB_REPOSITORY'], '-n', 'apk-nueva', '-D', '/tmp/u'+run], capture_output=True, text=True); print((r.stdout + r.stderr)[-200:])
-    r = subprocess.run(['adb', 'install', '-r', '-g', '/tmp/u'+run+'/app-release.apk'], capture_output=True, text=True); print('   actualiza:', (r.stdout + r.stderr)[-120:].strip()); abre(5); entra(); quita_avisos()
+    r = subprocess.run(['adb', 'install', '-r', '-g', trae()], capture_output=True, text=True); print('   actualiza:', (r.stdout + r.stderr)[-120:].strip()); abre(5); entra(); quita_avisos()
 def arreglos():
     """Lo arreglado que se ve en el chat: horas de las citas, fuentes que no vienen a cuento, apóstrofo curvo, memoria."""
     print('== lo arreglado, en el chat')
