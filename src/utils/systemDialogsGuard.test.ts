@@ -95,7 +95,9 @@ describe("las pantallas del sistema tienen una sola puerta", () => {
     //                   no espera la vuelta: quien se va a YouTube encuentra NIDO con llave al volver.
     //  AskNidoTile      abre NIDO desde los ajustes rápidos; no sale de NIDO
     //  NidoLaunchModule reinicia NIDO tras borrar todo o restaurar (relaunchApp); no sale de NIDO
+    //  NidoOcrModule    la cámara de «Explícame este papel» (capturePhoto)
     expect(found).toEqual({
+      "NidoOcrModule.kt": 1,
       "NidoP2PModule.kt": 3,
       "VoiceInputModule.kt": 2,
       "NidoNotifyModule.kt": 1,
