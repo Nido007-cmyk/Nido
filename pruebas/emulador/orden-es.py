@@ -1,6 +1,6 @@
-# puertas-papel-c | tope=3300
+# papeles-es | tope=3500
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo4:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
 import casos, lib
-print("lista:", lista()); capturas(); amano(); papel(('desalojo','escuela')); aviso_papel(); corrector(True)
+print('lista:', lista()); actualiza(); capturas(); papel(('desalojo', 'seguro', 'escuela')); aviso_papel(); amano(); respaldo(); arreglos(); documentos()
