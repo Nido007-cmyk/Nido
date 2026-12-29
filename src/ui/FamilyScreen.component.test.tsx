@@ -29,7 +29,8 @@ jest.mock("../family/familyStore", () => ({
 }));
 jest.mock("../p2p/store", () => ({ listContacts: () => mockContacts() }));
 jest.mock("../services/nidoMessenger", () => ({ getSharedNidoMessenger: () => ({ ensureIdentity: async () => {}, sendChat: (c: { name: string }, t: string) => mockSend(c, t) }) }));
-jest.mock("../agent/memory/memoryStore", () => ({ saveReminderWithStatus: async (r: { text: string }) => ({ reminder: { id: "r9", text: r.text } }), deleteReminder: async () => {} }));
+let mockNoReminder = false;
+jest.mock("../agent/memory/memoryStore", () => ({ saveReminderWithStatus: async (r: { text: string }) => mockNoReminder ? Promise.reject(new Error("no cabe")) : ({ reminder: { id: "r9", text: r.text } }), deleteReminder: async () => {} }));
 jest.mock("../notify/notifications", () => ({ scheduleReminderNotification: (...a: unknown[]) => mockRing(...a), cancelReminderNotification: (id: string) => mockCancel(id) }));
 jest.mock("../agent/loop/toolRouter", () => ({ formatDay: (d: Date) => `${d.getDate()}/${d.getMonth() + 1}` }));
 jest.mock("../utils/systemDialogs", () => ({ openAndExpectReturn: async (f: () => unknown) => void (await f()) }));
@@ -154,6 +155,25 @@ describe("la mochila", () => {
     await press("item-save");
     expect(mockStored.kit).toMatchObject([{ name: "Atún", expires: `${year}-06-30`, reminderId: "r9" }]);
     expect(mockRing.mock.calls[0]![2]).toEqual(new Date(year, 5, 16, 9));
+  });
+
+  it("si el recordatorio no se pone, lo dice; y el viejo solo se quita cuando ya se guardó", async () => {
+    mockStored = parseFamily({ kit: [{ id: "k1", name: "Agua", expires: "2090-01-01", reminderId: "r1" }] });
+    mockNoReminder = true;
+    await go("kit");
+    expect(screen.getByText(/2090|1 de enero|good/)).toBeTruthy();
+    await press("kit-item-0");
+    await press("item-save");
+    mockNoReminder = false;
+    expect(screen.getByText(/family.kit.savedNoReminder/)).toBeTruthy();
+    expect(mockCancel).toHaveBeenCalledWith("r1");
+    expect(mockStored.kit[0]!.reminderId).toBeNull();
+
+    mockCancel.mockClear();
+    mockSave.mockImplementationOnce(() => { throw new Error("sin sitio"); });
+    await press("kit-item-0");
+    await press("item-save");
+    expect(mockCancel).not.toHaveBeenCalledWith("r1");
   });
 
   it("al quitar algo se quita también su aviso; la lista de base se añade de un toque", async () => {

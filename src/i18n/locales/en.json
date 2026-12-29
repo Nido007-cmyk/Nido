@@ -2706,6 +2706,7 @@
     "kit": {
       "title": "The go bag",
       "hint": "What you carry and what expires.",
+      "countOne": "1 item",
       "count": "{{n}} things",
       "attention": "Expired: {{old}} · Expiring soon: {{soon}}",
       "intro": "Write down what you have ready. With a date, NIDO reminds you before it expires.",
@@ -2753,6 +2754,7 @@
       },
       "state": {
         "expired": "Expired on {{day}}",
+        "tomorrow": "Expires tomorrow",
         "today": "Expires today",
         "soon": "{{n}} days left, until {{day}}",
         "good": "Good until {{day}}",
@@ -2761,6 +2763,7 @@
       "deleted": "Removed from the list",
       "reminderText": "Check the go bag: {{name}} expires on {{day}}",
       "savedRings": "Saved. I'll remind you on {{day}}.",
+      "savedNoReminder": "Saved, but the reminder couldn't be set. Try again.",
       "savedSilent": "Saved, with a reminder for {{day}}. NIDO's notifications are off, so it won't ring."
     },
     "item": {
