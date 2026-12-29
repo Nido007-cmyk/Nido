@@ -40,6 +40,7 @@ import {
   type SafeState,
 } from "../family/family";
 import { loadFamily, saveFamily } from "../family/familyStore";
+import { KIT_DAYS, KIT_SOURCE, MAX_PEOPLE, starterKit, type Household } from "../family/starterKit";
 import { sendToMany, type SafeResult } from "../family/safeNotice";
 import { cancelReminderNotification, scheduleReminderNotification } from "../notify/notifications";
 import type { P2PContact } from "../p2p/store";
@@ -153,10 +154,15 @@ export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
             family={f}
             lang={lang}
             onOpen={(k) => { setItem(k); setView("item"); }}
-            onBasics={() => {
-              const have = new Set(f.kit.map((k) => k.name.toLowerCase()));
-              const names = (t("family.kit.basics", { returnObjects: true }) as unknown as string[]).filter((n) => !have.has(n.toLowerCase()));
-              void save({ ...f, kit: [...f.kit, ...names.map((name, i) => ({ id: `k${Date.now()}-${i}`, name, amount: "", expires: "", reminderId: null }))] });
+            onStart={(home) => {
+              const lines = starterKit(home).map(({ item: x, amount }, i) => ({
+                id: `k${Date.now()}-${i}`,
+                name: t(`family.kit.list.${x}`),
+                amount: amount ? t(`family.kit.amounts.${amount.unit}`, { n: amount.n, days: KIT_DAYS }) : "",
+                expires: "",
+                reminderId: null,
+              }));
+              void save({ ...f, kit: lines });
             }}
           />
         );
@@ -425,7 +431,7 @@ function PlanForm({ family, onSave }: { family: Family; onSave: (plan: Family["p
 
 // ---------------------------------------------------------------- mochila
 
-function Kit({ family, lang, onOpen, onBasics }: { family: Family; lang: DisplayLang; onOpen: (k: KitItem | null) => void; onBasics: () => void }) {
+function Kit({ family, lang, onOpen, onStart }: { family: Family; lang: DisplayLang; onOpen: (k: KitItem | null) => void; onStart: (h: Household) => void }) {
   const kit = useKit();
   const { t } = useTranslation();
   const now = new Date();
@@ -459,7 +465,27 @@ function Kit({ family, lang, onOpen, onBasics }: { family: Family; lang: Display
         </View>
       ) : null}
       {items.length < MAX_KIT_ITEMS ? <Button label={t("family.kit.add")} icon="add" onPress={() => onOpen(null)} fullWidth testID="kit-add" /> : <Banner tone="info" message={t("family.kit.full", { n: MAX_KIT_ITEMS })} />}
-      {items.length === 0 ? <Button label={t("family.kit.addBasics")} variant="secondary" onPress={onBasics} fullWidth testID="kit-basics" /> : null}
+      {items.length === 0 ? <Starter lang={lang} onStart={onStart} /> : null}
+    </>
+  );
+}
+
+/** Cuántos sois y quién va: con eso la lista sale con sus cantidades. */
+function Starter({ lang, onStart }: { lang: DisplayLang; onStart: (h: Household) => void }) {
+  const kit = useKit();
+  const { t } = useTranslation();
+  const [home, setHome] = useState<Omit<Household, "people">>({ baby: false, children: false, pets: false });
+  const [people, setPeople] = useState("2");
+  const n = Math.min(MAX_PEOPLE, Number(people) || 0);
+  return (
+    <>
+      <SectionHeader title={t("family.kit.starter")} />
+      <TextField label={t("family.kit.people")} value={people} onChangeText={(v) => setPeople(v.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={2} testID="kit-people" />
+      {(["baby", "children", "pets"] as const).map((k) => (
+        <Checkbox key={k} label={t(`family.kit.${k}`)} checked={home[k]} onChange={(on) => setHome((h) => ({ ...h, [k]: on }))} testID={`kit-${k}`} />
+      ))}
+      <Button label={t("family.kit.addBasics")} variant="secondary" disabled={n < 1} onPress={() => onStart({ ...home, people: n })} fullWidth testID="kit-basics" />
+      <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("family.kit.source", { page: KIT_SOURCE.page, day: longDay(KIT_SOURCE.read, lang), days: KIT_DAYS })}</Text>
     </>
   );
 }
