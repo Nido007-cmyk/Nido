@@ -12,6 +12,16 @@ All notable changes to NIDO are recorded here. Versions follow
   their language (Spanish, English or Portuguese) and the other reads it
   in large letters and hears it in theirs. The top half is upside down,
   for the person across from you, and written in their language.
+- **A model made only for translating**, as a separate, optional download
+  in Settings. It takes the chat model's place while the translator is
+  open and gives it back on closing. Without it, the chat model
+  translates, and the screen says what you would gain.
+- **"Conversation" needs one tap for the whole talk.** NIDO hears which
+  language each person speaks, translates, says it aloud and listens
+  again. It stops on a tap, or when nobody speaks twice in a row.
+- **Less waiting**: the listening model opens while someone is still
+  talking and stays open, and the translation appears as it is written.
+- **What was heard wrong can be fixed by hand** and is translated again.
 - **Both texts are always in view**: what was said and its translation.
   NIDO compares them and warns both people when a number doesn't match, a
   "not" may be lost, or a question stopped being one. A doubtful

@@ -17,7 +17,10 @@ const mockSay = jest.fn(async (_t: string, _end?: () => void, _o?: { language?: 
 const mockHush = jest.fn();
 const mockGenerate = jest.fn<(o: { signal: AbortSignal }) => Promise<string>>();
 const mockRoom = jest.fn(async () => false);
-jest.mock("../voice/VoiceInput", () => ({ startListening: (...a: Parameters<Hear>) => mockHear(...a), stopListening: jest.fn(async () => {}), cancelListening: () => mockCancel() }));
+jest.mock("../voice/VoiceInput", () => ({ startListening: (...a: Parameters<Hear>) => mockHear(...a), stopListening: jest.fn(async () => {}), cancelListening: () => mockCancel(), installedWhisper: async () => mockEars() }));
+const mockEars = jest.fn<() => unknown[]>();
+const mockCool = jest.fn(async () => {});
+jest.mock("../voice/whisperDictation", () => ({ coolWhisper: () => mockCool(), warmWhisperId: () => null }));
 jest.mock("../voice/tts", () => ({ speakAloud: (t: string, e?: () => void, o?: { language?: string }) => mockSay(t, e, o), stopSpeaking: () => mockHush() }));
 const mockInstalled = jest.fn<() => Promise<unknown>>();
 const mockOffered = jest.fn<() => unknown[]>();
@@ -51,7 +54,9 @@ const text = (id: string) => screen.getByTestId(id).props.children as string;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockEars.mockReturnValue([{ id: "whisper-base" }]);
   mockInstalled.mockResolvedValue(null);
+  mockSay.mockImplementation(async (_t, end) => end?.());
   mockOffered.mockReturnValue([]);
   mockLoad.mockResolvedValue(true);
   mockGenerate.mockResolvedValue("My sister arrives at noon.");
@@ -61,7 +66,7 @@ describe("hablar", () => {
   it("la otra persona lo lee grande en su lengua, con el original debajo, y lo oye", async () => {
     await show();
     await talk("near", "Mi hermana llega al mediodía.");
-    expect(mockHear.mock.calls[0]![1]).toEqual({ language: "es", handsFree: true });
+    expect(mockHear.mock.calls[0]![1]).toEqual({ language: "es", handsFree: true, keepOpen: true, silenceMs: 900 });
     expect(text("talk-main-far")).toBe("My sister arrives at noon.");
     expect(text("talk-other-far")).toBe("Mi hermana llega al mediodía.");
     expect(text("talk-main-near")).toBe("Mi hermana llega al mediodía.");
@@ -140,7 +145,8 @@ describe("la mesa", () => {
     await show();
     const turned = () => JSON.stringify(screen.getByTestId("talk-far").props.style).includes("180deg");
     expect(turned()).toBe(true);
-    await fireEvent.press(screen.getByTestId("talk-facing"));
+    await act(async () => void fireEvent.press(screen.getByTestId("talk-all")));
+    await act(async () => void fireEvent.press(screen.getByTestId("talk-facing")));
     expect(turned()).toBe(false);
   });
   it("elegir la lengua de la otra persona las cambia de lado: nunca hay dos iguales", async () => {
@@ -201,5 +207,95 @@ describe("el modelo hecho para traducir", () => {
     expect(screen.getByTestId("talk-offer")).toBeTruthy();
     await act(async () => void fireEvent.press(screen.getByText("es:translate.offerOpen")));
     expect(onOpenTranslators).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("conversar sin tocar", () => {
+  /** Lo que el dictado oye en cada turno: la lengua y la frase; null, nadie habló. */
+  const heard = (turns: ([string, string] | null)[]) => {
+    for (const x of turns)
+      mockHear.mockImplementationOnce(async (on) => {
+        if (!x) return on?.({ type: "noSpeech" }), null;
+        on?.({ type: "transcribing" });
+        on?.({ type: "language", language: x[0] });
+        return x[1];
+      });
+    mockHear.mockImplementation(async (on) => (on?.({ type: "noSpeech" }), null));
+  };
+  const start = () => act(async () => void fireEvent.press(screen.getByTestId("talk-converse")));
+
+  it("cada frase va a la otra persona según la lengua oída, y para si nadie habla dos veces", async () => {
+    heard([["es", "Mi hermana llega al mediodía."], ["en", "I will wait for her here."]]);
+    mockGenerate.mockResolvedValueOnce("My sister arrives at noon.").mockResolvedValueOnce("Mi hermana llega al mediodía.").mockResolvedValueOnce("La voy a esperar aquí.");
+    await show();
+    await start();
+    expect(mockHear.mock.calls[0]![1]).toMatchObject({ among: ["es", "en"], keepOpen: true, handsFree: true });
+    expect(mockSay.mock.calls.map((c) => [c[0], c[2]!.language])).toEqual([["My sister arrives at noon.", "en"], ["La voy a esperar aquí.", "es"]]);
+    expect(mockHear).toHaveBeenCalledTimes(4);
+    expect(screen.getByText("es:translate.converse")).toBeTruthy();
+  });
+
+  it("no escucha mientras habla: el turno siguiente espera a que acabe la voz", async () => {
+    heard([["es", "Mi hermana llega al mediodía."]]);
+    let quiet!: () => void;
+    mockSay.mockImplementationOnce(async (_t, end) => void (quiet = end!));
+    await show();
+    await start();
+    expect(mockHear).toHaveBeenCalledTimes(1);
+    await act(async () => quiet());
+    expect(mockHear.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it("otro toque la para, y deja de oír", async () => {
+    mockHear.mockImplementation(() => new Promise(() => {}));
+    await show();
+    await start();
+    expect(screen.getByText("es:translate.converseStop")).toBeTruthy();
+    await start();
+    expect(mockCancel).toHaveBeenCalled();
+    expect(screen.getByText("es:translate.converse")).toBeTruthy();
+  });
+
+  it("sin el dictado de NIDO no se sabe quién habla: se dice y no empieza", async () => {
+    mockEars.mockReturnValue([]);
+    await show();
+    await start();
+    expect(mockHear).not.toHaveBeenCalled();
+    expect(screen.getByText("es:translate.hear.needsEars")).toBeTruthy();
+  });
+});
+
+describe("que se sienta rápido y se pueda corregir", () => {
+  it("la traducción se ve según se escribe, en la mitad de quien escucha", async () => {
+    let finish!: (s: string) => void;
+    mockGenerate.mockImplementationOnce((o) => {
+      const { onToken } = o as unknown as { onToken: (p: string) => void };
+      onToken("My sister");
+      return new Promise((ok) => (finish = ok));
+    });
+    await show();
+    await talk("near", "Mi hermana llega al mediodía.");
+    expect(text("talk-main-far")).toBe("My sister");
+    expect(mockSay).not.toHaveBeenCalled();
+    await act(async () => finish("My sister arrives at noon."));
+    expect(text("talk-main-far")).toBe("My sister arrives at noon.");
+  });
+
+  it("lo que se oyó mal se corrige a mano y se traduce otra vez, sin dejar la frase vieja", async () => {
+    await show();
+    await talk("near", "Mi hermano llega al mediodía.");
+    await act(async () => void fireEvent.press(screen.getByTestId("talk-fix-near")));
+    expect(screen.getByTestId("talk-draft").props.value).toBe("Mi hermano llega al mediodía.");
+    await act(async () => void fireEvent.changeText(screen.getByTestId("talk-draft"), "Mi hermana llega al mediodía."));
+    await act(async () => void fireEvent.press(screen.getByTestId("talk-send")));
+    expect(text("talk-main-near")).toBe("Mi hermana llega al mediodía.");
+    await act(async () => void fireEvent.press(screen.getByTestId("talk-all")));
+    expect(screen.queryByText("Mi hermano llega al mediodía.")).toBeNull();
+  });
+
+  it("al salir suelta también el modelo de oír", async () => {
+    await show();
+    await screen.unmount();
+    expect(mockCool).toHaveBeenCalled();
   });
 });

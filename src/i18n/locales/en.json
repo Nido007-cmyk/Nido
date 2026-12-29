@@ -2348,8 +2348,8 @@
             "what": "Two people and one phone between them. Each talks in their language and the other reads and hears it in theirs: Spanish, English and Portuguese, with no internet.",
             "steps": [
               "In the menu, tap “$t(chatScreen.drawerItems.talk)”. Put the phone between you: the top half is upside down for the person across from you.",
-              "Whoever is talking taps their microphone and talks. It stops by itself at the end of the sentence.",
-              "Look at both texts. If NIDO warns that something doesn't match, say it again in a shorter sentence.",
+              "Tap “$t(translate.converse)” and take turns talking: NIDO hears which language each person speaks. Or each taps their own microphone; it stops by itself at the end of the sentence.",
+              "Look at both texts. If it heard wrong, tap “$t(translate.fix)”. If it warns that something doesn't match, say it again in a shorter sentence.",
               "For urgent things, tap “$t(translate.phrases)”: they are already written and don't depend on the model."
             ],
             "tip": "The ready-made phrases work without a model. Talking freely needs a downloaded model, and NIDO's own dictation if your phone doesn't understand both languages. In a hospital or before a judge, ask for an interpreter."
@@ -3490,7 +3490,8 @@
     "back": "They will understand: “{{text}}”",
     "backChecking": "Checking what will be understood…",
     "hear": {
-      "silence": "I heard nothing. Tap the microphone and talk close to the phone.",
+      "silence": "I didn't hear well. If it's noisy, bring the phone closer and talk again, or type it.",
+      "needsEars": "To know which language each person speaks, NIDO's own dictation is needed. You download it once. Meanwhile, each person can tap their microphone.",
       "permission": "NIDO has no permission to use the microphone.",
       "language": "This phone has no dictation for this language. NIDO's own dictation understands all three.",
       "busy": "Another app is using the microphone.",
@@ -3531,6 +3532,11 @@
     "notSaved": "It isn't saved: closing the translator deletes it.",
     "nothingYet": "Nothing has been said yet.",
     "noTranslation": "No translation",
+    "converse": "Conversation",
+    "converseStop": "Stop",
+    "converseHint": "Tap “Conversation” and take turns talking, with nothing else to tap: NIDO hears which language each person speaks.",
+    "fix": "Fix what I said",
+    "fixTitle": "Fix what was heard",
     "offer": "There is a model made only for translating, and it gets far more right than the chat one. You download it once ({{size}}) and then it works without internet.",
     "offerOpen": "See the download",
     "noRoom": "The translation model doesn't fit in memory right now, so the chat model is translating. For anything important, use the ready-made phrases.",

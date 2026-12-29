@@ -14,21 +14,13 @@
  *
  * Nada se guarda: al cerrar, la conversación se va.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { llamaEngine } from "../inference/LlamaEngine";
-import type { CatalogModel } from "../models/manifest";
-import { impact, ImpactFeedbackStyle } from "../services/haptics";
-import { makeRoomToListen } from "../translate/talkRoom";
-import { TALK_LANGS, translateBack, translateTalk, TranslatorBusyError, writtenTranslation, type Doubt, type TalkLang, type TranslatorStyle } from "../translate/translate";
-import { dropTranslator, installedTranslator, loadTranslator, translatorAssets } from "../translate/translatorModel";
+import { TALK_LANGS, type TalkLang } from "../translate/translate";
 import { URGENT_GROUPS, URGENT_PHRASES, type UrgentGroup, type UrgentPhrase } from "../translate/urgentPhrases";
 import { displayLang, formatBytes } from "../utils/safeFormat";
 import { openAndExpectReturn } from "../utils/systemDialogs";
-import { dictationProblem } from "../voice/speechLanguage";
-import { speakAloud, stopSpeaking } from "../voice/tts";
-import { cancelListening, startListening, stopListening } from "../voice/VoiceInput";
 import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 import { Pressable } from "./components/Pressable";
 import { Banner } from "./kit/Banner";
@@ -38,29 +30,8 @@ import { IconButton } from "./kit/IconButton";
 import { ListRow } from "./kit/ListRow";
 import { Sheet } from "./kit/Sheet";
 import { TextField } from "./kit/TextField";
-import { radius, space, TOUCH, useKit } from "./kit/theme";
-
-type Side = "near" | "far";
-const other = (s: Side): Side => (s === "near" ? "far" : "near");
-
-interface Turn {
-  id: number;
-  side: Side;
-  text: Partial<Record<TalkLang, string>>;
-  from: TalkLang;
-  to: TalkLang;
-  state: "translating" | "done" | "failed";
-  by?: "phrase" | "model";
-  doubts: Doubt[];
-  /** Lo que se entendió, de vuelta en la lengua de quien habló: es lo único que puede juzgar. */
-  back?: string;
-  checking?: boolean;
-  /** Por qué no se tradujo. */
-  why?: "noModel" | "busy" | "failed";
-}
-
-type Hearing = { side: Side; phase: "preparing" | "listening" | "writing" } | null;
-type HearProblem = { side: Side; key: string; settings?: boolean } | null;
+import { radius, space, TOUCH, useKit, type TypeRole } from "./kit/theme";
+import { other, useTalk, type Side, type Turn } from "./useTalk";
 
 export interface TalkScreenProps {
   onClose: () => void;
@@ -75,6 +46,9 @@ export interface TalkScreenProps {
 
 const GROUP_ICON: Record<UrgentGroup, IconName> = { help: "warning", health: "heart-pulse", ask: "eye", officer: "flag", talk: "chat" };
 
+/** Quien está enfrente lee de lejos: cuanto más corta la frase, más grande. */
+const bigFor = (text: string): TypeRole => (text.length <= 60 ? "display" : text.length <= 160 ? "titleLg" : "title");
+
 /** La lengua que más probablemente habla la otra persona. */
 const PARTNER: Record<TalkLang, TalkLang> = { es: "en", en: "es", pt: "en" };
 
@@ -84,194 +58,46 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
   const mine = displayLang(i18n.language);
   const [langs, setLangs] = useState<Record<Side, TalkLang>>({ near: mine, far: PARTNER[mine] });
   const [facing, setFacing] = useState(true);
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [hearing, setHearing] = useState<Hearing>(null);
-  const [problem, setProblem] = useState<HearProblem>(null);
-  const [speaking, setSpeaking] = useState<Side | null>(null);
+  const talk = useTalk({ langs, ensureModel });
+  const { turns, hearing, problem, setProblem, speaking, conversing, offer, noRoom, busy, translating, add, say, hush } = talk;
   const [phrasesFor, setPhrasesFor] = useState<Side | null>(null);
   const [typing, setTyping] = useState(false);
+  /** La frase que se corrige: el mismo papel de escribir, con lo que se oyó. */
+  const [fixing, setFixing] = useState<Turn | null>(null);
   const [draft, setDraft] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [langFor, setLangFor] = useState<Side | null>(null);
-  /** Si falta el modelo hecho para traducir, se ofrece; si no cabe ahora, se dice. */
-  const [offer, setOffer] = useState<CatalogModel | null>(null);
-  const [noRoom, setNoRoom] = useState(false);
-  const translator = useRef<Promise<CatalogModel | null> | null>(null);
-  const alive = useRef(true);
-  const nextId = useRef(1);
-  const abort = useRef<AbortController | null>(null);
-  /** La vuelta en marcha: hay que dejar que el modelo pare antes de pedirle otra cosa. */
-  const backing = useRef<Promise<unknown> | null>(null);
-  const stopped = useRef(false);
-
-  useEffect(() => {
-    alive.current = true;
-    translator.current = installedTranslator().catch((e: unknown) => {
-      console.warn(`[traductor] no se pudo mirar si está descargado: ${e instanceof Error ? e.message : String(e)}`);
-      return null;
-    });
-    void translator.current.then((found) => alive.current && !found && setOffer(translatorAssets()[0] ?? null));
-    return () => {
-      alive.current = false;
-      abort.current?.abort();
-      // El modelo de traducir no contesta en el chat: al salir deja su sitio.
-      void dropTranslator(llamaEngine).catch((e: unknown) => console.warn(`[traductor] sigue cargado: ${e instanceof Error ? e.message : String(e)}`));
-      void cancelListening();
-      stopSpeaking();
-    };
-  }, []);
 
   const t = useMemo(() => ({ near: i18n.getFixedT(langs.near), far: i18n.getFixedT(langs.far) }), [i18n, langs]);
   const last = turns[turns.length - 1] ?? null;
-  const translating = last?.state === "translating";
-  const busy = hearing !== null || translating;
-
-  /** Lo lee en voz alta, en la lengua de quien escucha. */
-  const say = useCallback((text: string, lang: TalkLang, side: Side) => {
-    setSpeaking(side);
-    void speakAloud(text, () => alive.current && setSpeaking((s) => (s === side ? null : s)), { language: lang });
-  }, []);
-
-  const update = useCallback((id: number, patch: Partial<Turn>) => {
-    if (alive.current) setTurns((all) => all.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-  }, []);
-
-  const dropBack = useCallback(async () => {
-    if (!backing.current) return;
-    abort.current?.abort();
-    await backing.current;
-  }, []);
-
-  /** Quién va a traducir, ya cargado. null: no hay modelo ninguno. */
-  const getReady = useCallback(async (): Promise<TranslatorStyle | null> => {
-    const own = await translator.current;
-    if (own) {
-      const fits = await loadTranslator(llamaEngine, own);
-      if (alive.current) setNoRoom(!fits);
-      if (fits) return "translator";
-    }
-    return (await ensureModel()) ? "chat" : null;
-  }, [ensureModel]);
-
-  /** Una intervención: lo dicho, su traducción y la voz para la otra persona. */
-  const add = useCallback(
-    async (side: Side, said: string, ready?: UrgentPhrase) => {
-      const text = said.trim();
-      if (!text) return;
-      stopSpeaking();
-      setProblem(null);
-      const from = langs[side];
-      const to = langs[other(side)];
-      const id = nextId.current++;
-      const written = ready ? ready.text[to] : writtenTranslation(text, from, to);
-      const base = { id, side, from, to, doubts: [] };
-      if (written) {
-        setTurns((all) => [...all, { ...base, text: { [from]: text, [to]: written }, state: "done", by: "phrase" }]);
-        say(written, to, other(side));
-        return;
-      }
-      setTurns((all) => [...all, { ...base, text: { [from]: text }, state: "translating" }]);
-      await dropBack();
-      const control = new AbortController();
-      abort.current = control;
-      try {
-        const style = await getReady();
-        if (!style) return update(id, { state: "failed", why: "noModel" });
-        const r = await translateTalk(llamaEngine, text, from, to, control.signal, style);
-        if (control.signal.aborted || !alive.current) return;
-        update(id, { text: { [from]: text, [to]: r.text }, state: "done", by: r.by, doubts: r.doubts, ...(r.by === "model" ? { checking: true } : {}) });
-        // Con dudas no se lee sola en voz alta: primero se mira.
-        if (r.doubts.length === 0) say(r.text, to, other(side));
-        if (r.by !== "model") return;
-        // La vuelta va después: quien escucha ya tiene su traducción. Si alguien habla antes, se deja.
-        const going = translateBack(llamaEngine, r.text, from, to, control.signal, style).catch((e: unknown) => {
-          if (!control.signal.aborted) console.warn(`[traductor] sin vuelta: ${e instanceof Error ? e.message : String(e)}`);
-          return undefined;
-        });
-        backing.current = going;
-        const back = await going;
-        if (backing.current === going) backing.current = null;
-        update(id, { checking: false, back: control.signal.aborted ? undefined : back });
-      } catch (e) {
-        update(id, { state: "failed", why: e instanceof TranslatorBusyError ? "busy" : "failed" });
-      }
-    },
-    [langs, getReady, say, update, dropBack],
-  );
-
-  const listen = useCallback(
-    async (side: Side) => {
-      if (hearing?.side === side && hearing.phase === "listening") {
-        stopped.current = true;
-        await stopListening();
-        return;
-      }
-      if (busy) return;
-      impact(ImpactFeedbackStyle.Light);
-      stopSpeaking();
-      setSpeaking(null);
-      setProblem(null);
-      stopped.current = false;
-      setHearing({ side, phase: "preparing" });
-      let said: string | null = null;
-      let trouble: HearProblem = null;
-      try {
-        await dropBack();
-        await makeRoomToListen(llamaEngine);
-        if (!alive.current) return;
-        setHearing({ side, phase: "listening" });
-        said = await startListening(
-          (e) => {
-            if (!alive.current) return;
-            if (e.type === "transcribing") setHearing({ side, phase: "writing" });
-            if (e.type === "fallback") setHearing({ side, phase: "listening" });
-            if (e.type === "noSpeech") trouble = { side, key: "silence" };
-            if (e.type === "error" && !stopped.current) {
-              const kind = dictationProblem(e.code);
-              trouble = { side, key: kind, settings: kind !== "silence" && kind !== "busy" };
-            }
-          },
-          { language: langs[side], handsFree: true },
-        );
-      } catch (e) {
-        console.warn(`[traductor] no se pudo escuchar: ${e instanceof Error ? e.message : String(e)}`);
-        trouble = { side, key: "failed", settings: true };
-      }
-      if (!alive.current) return;
-      setHearing(null);
-      if (said?.trim()) await add(side, said);
-      else setProblem(trouble);
-    },
-    [hearing, busy, langs, add, dropBack],
-  );
-
-  const stopTranslating = useCallback(() => {
-    abort.current?.abort();
-    setTurns((all) => all.filter((x) => x.state !== "translating"));
-  }, []);
+  const closeTyping = () => {
+    setTyping(false);
+    setFixing(null);
+    setDraft("");
+  };
 
   const setLang = useCallback((side: Side, lang: TalkLang) => {
     setLangs((l) => (l[other(side)] === lang ? { near: l.far, far: l.near } : { ...l, [side]: lang }));
     setLangFor(null);
     setProblem(null);
-  }, []);
+  }, [setProblem]);
 
   const openSettingsFor = useCallback(
     (key: string) => {
       if (key === "permission") openAndExpectReturn(() => Linking.openSettings()).catch(() => setProblem((p) => p && { ...p, settings: false }));
       else onOpenVoiceSettings?.();
     },
-    [onOpenVoiceSettings],
+    [onOpenVoiceSettings, setProblem],
   );
 
   const half = (side: Side) => {
     const tr = t[side];
     const lang = langs[side];
-    const hear = hearing?.side === side ? hearing.phase : null;
+    const hear = hearing?.side === side || hearing?.side === "both" ? hearing.phase : null;
     const shown = last && last.text[lang] !== undefined ? last : null;
     const original = shown && shown.from !== lang ? shown.text[shown.from] : shown?.state === "done" ? shown.text[shown.to] : undefined;
     const incoming = last !== null && last.side !== side;
-    const mineProblem = problem?.side === side ? problem : null;
+    const mineProblem = problem?.side === side || problem?.side === "both" ? problem : null;
     return (
       <View style={[styles.half, { backgroundColor: side === "far" ? kit.c.bgSunken : kit.c.bgPage }, side === "far" && facing && styles.turned]} testID={`talk-${side}`}>
         <View style={styles.head}>
@@ -282,6 +108,7 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
           {last === null ? (
             <>
               <Text style={[kit.text("title"), { color: kit.c.textSecondary }]}>{tr("translate.welcome")}</Text>
+              {side === "near" ? <Text style={[kit.text("body"), { color: kit.c.textSecondary }]}>{tr("translate.converseHint")}</Text> : null}
               {offer && side === "near" ? (
                 <Banner
                   tone={smallModel ? "warning" : "info"}
@@ -291,14 +118,14 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
                 />
               ) : smallModel && side === "near" && !noRoom ? <Banner tone="warning" message={tr("translate.smallModel")} testID="talk-small-model" /> : null}
             </>
-          ) : incoming && last.state === "translating" ? (
+          ) : incoming && last.state === "translating" && !shown ? (
             <View style={styles.row}>
               <ActivityIndicator color={kit.c.accent} />
               <Text style={[kit.text("body"), { color: kit.c.textSecondary }]}>{tr("translate.translating")}</Text>
             </View>
           ) : (
             <>
-              {shown ? <Text selectable style={[kit.text("titleLg"), { color: kit.c.textPrimary }]} testID={`talk-main-${side}`}>{shown.text[lang]}</Text> : null}
+              {shown ? <Text selectable style={[kit.text(bigFor(shown.text[lang]!)), { color: last.state === "translating" && incoming ? kit.c.textSecondary : kit.c.textPrimary }]} testID={`talk-main-${side}`}>{shown.text[lang]}</Text> : null}
               {original ? <Text selectable style={[kit.text("body"), { color: kit.c.textSecondary }]} testID={`talk-other-${side}`}>{original}</Text> : null}
               {last.state === "failed" ? <Banner tone="warning" message={tr(`translate.failed.${last.why ?? "failed"}`)} testID={`talk-failed-${side}`} /> : null}
               {last.doubts.length > 0 ? (
@@ -310,7 +137,22 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
                 />
               ) : null}
               {noRoom && !incoming ? <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]} testID="talk-no-room">{tr("translate.noRoom")}</Text> : null}
-              {last.checking && !incoming ? <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{tr("translate.backChecking")}</Text> : null}
+              {!incoming && last.by === "model" && last.state === "done" ? (
+                <Button
+                  label={tr("translate.fix")}
+                  icon="edit"
+                  variant="tertiary"
+                  disabled={busy || conversing}
+                  onPress={() => {
+                    setDraft(last.text[last.from] ?? "");
+                    setFixing(last);
+                    setTyping(true);
+                  }}
+                  style={styles.start}
+                  testID={`talk-fix-${side}`}
+                />
+              ) : null}
+              {last.checking && !incoming && speaking === null ? <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{tr("translate.backChecking")}</Text> : null}
               {last.back && !incoming ? <Text style={[kit.text("body"), { color: kit.c.textSecondary }]} testID={`talk-back-${side}`}>{tr("translate.back", { text: last.back })}</Text> : null}
               {shown?.state === "done" && shown.by === "phrase" && incoming ? <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{tr("translate.written")}</Text> : null}
             </>
@@ -325,15 +167,15 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
           ) : null}
         </ScrollView>
         <View style={styles.controls}>
-          <Button label={tr("translate.phrases")} icon="chat" variant="secondary" onPress={() => setPhrasesFor(side)} disabled={busy} style={styles.grow} testID={`talk-phrases-${side}`} />
+          <Button label={tr("translate.phrases")} icon="chat" variant="secondary" onPress={() => setPhrasesFor(side)} disabled={busy || conversing} style={styles.grow} testID={`talk-phrases-${side}`} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tr(hear === "listening" ? "translate.micStop" : "translate.micStart")}
-            accessibilityState={{ busy: hear !== null, disabled: busy && hear !== "listening" }}
-            disabled={busy && hear !== "listening"}
-            onPress={() => void listen(side)}
+            accessibilityState={{ busy: hear !== null, disabled: conversing || (busy && hear !== "listening") }}
+            disabled={conversing || (busy && hear !== "listening")}
+            onPress={() => void talk.listen(side)}
             testID={`talk-mic-${side}`}
-            style={[styles.mic, { backgroundColor: hear === "listening" ? kit.c.danger : kit.c.accent }, busy && hear === null && styles.dim]}
+            style={[styles.mic, { backgroundColor: hear === "listening" ? kit.c.danger : kit.c.accent }, (conversing || busy) && hear === null && styles.dim]}
           >
             {hear === "preparing" || hear === "writing" ? <ActivityIndicator color={kit.c.textOnAccent} /> : <NidoIcon name={hear === "listening" ? "stop" : "mic"} size={30} color={hear === "listening" ? kit.c.textOnDanger : kit.c.textOnAccent} />}
           </Pressable>
@@ -341,12 +183,10 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
             label={tr(speaking === side ? "translate.silence" : "translate.listenAgain")}
             icon={speaking === side ? "stop" : "speaker"}
             variant="secondary"
-            disabled={busy || !shown || shown.state !== "done"}
+            disabled={busy || conversing || !shown || shown.state !== "done"}
             onPress={() => {
-              if (speaking === side) {
-                stopSpeaking();
-                setSpeaking(null);
-              } else if (shown) say(shown.text[lang]!, lang, side);
+              if (speaking === side) hush();
+              else if (shown) void say(shown.text[lang]!, lang, side);
             }}
             style={styles.grow}
             testID={`talk-say-${side}`}
@@ -358,17 +198,28 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
   };
 
   const near = t.near;
+  // Quien corrige lee la hoja en su lengua, aunque sea la persona de enfrente.
+  const typeIn = fixing ? i18n.getFixedT(fixing.from) : near;
   return (
     <View style={[styles.flex, { backgroundColor: kit.c.bgPage }]} testID="talk-screen">
       {half("far")}
       <View style={[styles.bar, { backgroundColor: kit.c.cardBg, borderColor: kit.c.divider }]}>
         <IconButton icon="close" accessibilityLabel={near("translate.close")} onPress={onClose} testID="talk-close" />
-        <IconButton icon="swap" accessibilityLabel={near("translate.swap")} onPress={() => !busy && setLangs((l) => ({ near: l.far, far: l.near }))} testID="talk-swap" />
-        <Button label={near(facing ? "translate.sameSide" : "translate.faceToFace")} variant="tertiary" onPress={() => setFacing((f) => !f)} style={styles.grow} testID="talk-facing" />
-        {translating ? (
-          <IconButton icon="stop" accessibilityLabel={near("translate.stop")} onPress={stopTranslating} testID="talk-stop" />
+        <IconButton icon="swap" accessibilityLabel={near("translate.swap")} onPress={() => !busy && !conversing && setLangs((l) => ({ near: l.far, far: l.near }))} testID="talk-swap" />
+        <Button
+          label={near(conversing ? "translate.converseStop" : "translate.converse")}
+          icon={conversing ? "stop" : "chat"}
+          variant={conversing ? "danger" : "primary"}
+          onPress={() => void talk.converse()}
+          disabled={!conversing && busy}
+          accessibilityHint={near("translate.converseHint")}
+          style={styles.grow}
+          testID="talk-converse"
+        />
+        {translating && !conversing ? (
+          <IconButton icon="stop" accessibilityLabel={near("translate.stop")} onPress={talk.stopTranslating} testID="talk-stop" />
         ) : (
-          <IconButton icon="edit" accessibilityLabel={near("translate.type")} onPress={() => !busy && setTyping(true)} testID="talk-type" />
+          <IconButton icon="edit" accessibilityLabel={near("translate.type")} onPress={() => !busy && !conversing && setTyping(true)} testID="talk-type" />
         )}
         <IconButton icon="more" accessibilityLabel={near("translate.all")} onPress={() => setShowAll(true)} testID="talk-all" />
       </View>
@@ -392,22 +243,23 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
           <ListRow key={l} title={i18n.getFixedT(l)(`translate.names.${l}`)} icon={langFor && langs[langFor] === l ? "check" : "language"} divider={i < TALK_LANGS.length - 1} onPress={() => langFor && setLang(langFor, l)} testID={`talk-lang-${l}`} />
         ))}
       </Sheet>
-      <Sheet visible={typing} title={near("translate.typeTitle")} onDismiss={() => setTyping(false)} testID="talk-typing">
-        <TextField label={near(`translate.names.${langs.near}`)} value={draft} onChangeText={setDraft} variant="multi" testID="talk-draft" />
+      <Sheet visible={typing} title={typeIn(fixing ? "translate.fixTitle" : "translate.typeTitle")} onDismiss={closeTyping} testID="talk-typing">
+        <TextField label={typeIn(`translate.names.${fixing?.from ?? langs.near}`)} value={draft} onChangeText={setDraft} variant="multi" testID="talk-draft" />
         <Button
-          label={near("translate.translate")}
+          label={typeIn("translate.translate")}
           disabled={!draft.trim()}
           onPress={() => {
             const said = draft;
-            setDraft("");
-            setTyping(false);
-            void add("near", said);
+            const old = fixing;
+            closeTyping();
+            void (old ? talk.correct(old.id, said) : add("near", said));
           }}
           fullWidth
           testID="talk-send"
         />
       </Sheet>
       <Sheet visible={showAll} title={near("translate.allTitle")} onDismiss={() => setShowAll(false)} testID="talk-history">
+        <Button label={near(facing ? "translate.sameSide" : "translate.faceToFace")} icon="swap" variant="secondary" onPress={() => { setFacing((f) => !f); setShowAll(false); }} testID="talk-facing" />
         <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{near("translate.notSaved")}</Text>
         <ScrollView style={styles.sheetList}>
           {turns.length === 0 ? <Text style={[kit.text("body"), { color: kit.c.textSecondary }]}>{near("translate.nothingYet")}</Text> : null}
@@ -457,6 +309,7 @@ const styles = StyleSheet.create({
   controls: { flexDirection: "row", alignItems: "center", gap: space[3] },
   mic: { width: 72, height: 72, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   dim: { opacity: 0.45 },
+  start: { alignSelf: "flex-start" },
   centerText: { textAlign: "center" },
   bar: { flexDirection: "row", alignItems: "center", minHeight: TOUCH, borderTopWidth: 1, borderBottomWidth: 1, paddingHorizontal: space[2] },
   sheetList: { maxHeight: 360 },

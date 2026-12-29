@@ -2348,8 +2348,8 @@
             "what": "Dos personas y un teléfono en medio. Cada una habla en su idioma y la otra lo lee y lo oye en el suyo: español, inglés y portugués, sin internet.",
             "steps": [
               "En el menú, toca «$t(chatScreen.drawerItems.talk)». Pon el teléfono entre los dos: la mitad de arriba va del revés para quien está enfrente.",
-              "Quien habla toca su micrófono y habla. Para solo al terminar la frase.",
-              "Mira los dos textos. Si NIDO avisa de que algo no cuadra, dilo otra vez con una frase más corta.",
+              "Toca «$t(translate.converse)» y hablen por turnos: NIDO oye en qué idioma habla cada persona. O cada una toca su micrófono; para solo al terminar la frase.",
+              "Mira los dos textos. Si oyó mal, toca «$t(translate.fix)». Si avisa de que algo no cuadra, dilo otra vez con una frase más corta.",
               "Para lo urgente, toca «$t(translate.phrases)»: ya están escritas y no dependen del modelo."
             ],
             "tip": "Las frases hechas funcionan sin modelo. Para hablar libremente hace falta un modelo descargado, y el dictado de NIDO si tu teléfono no entiende los dos idiomas. En un hospital o ante un juez, pide un intérprete."
@@ -3490,7 +3490,8 @@
     "back": "Entenderá: «{{text}}»",
     "backChecking": "Comprobando qué se entiende…",
     "hear": {
-      "silence": "No oí nada. Toca el micrófono y habla cerca del teléfono.",
+      "silence": "No oí bien. Si hay ruido, acerca el teléfono y habla otra vez, o escríbelo.",
+      "needsEars": "Para saber en qué idioma habla cada persona hace falta el dictado de NIDO, que se descarga una vez. Mientras tanto, cada persona puede tocar su micrófono.",
       "permission": "NIDO no tiene permiso para usar el micrófono.",
       "language": "Este teléfono no tiene el dictado de este idioma. El dictado de NIDO entiende los tres.",
       "busy": "El micrófono está ocupado con otra aplicación.",
@@ -3531,6 +3532,11 @@
     "notSaved": "No se guarda: al cerrar el traductor se borra.",
     "nothingYet": "Todavía no se ha hablado nada.",
     "noTranslation": "Sin traducción",
+    "converse": "Conversar",
+    "converseStop": "Parar",
+    "converseHint": "Toca «Conversar» y hablen por turnos, sin tocar nada más: NIDO oye en qué idioma habla cada persona.",
+    "fix": "Corregir lo que dije",
+    "fixTitle": "Corrige lo que se oyó",
     "offer": "Hay un modelo hecho solo para traducir, y acierta mucho más que el del chat. Se descarga una vez ({{size}}) y después funciona sin internet.",
     "offerOpen": "Ver la descarga",
     "noRoom": "El modelo de traducir no cabe ahora en la memoria y está traduciendo el del chat. Para lo importante, usa las frases ya escritas.",
