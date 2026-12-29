@@ -21,6 +21,8 @@ export type OneHeading = { ok: true; deg: number; shaky: boolean } | { ok: false
 
 /** Cuánto se escucha al sensor: unas 20 lecturas por segundo, suavizadas. */
 const LISTEN_MS = 1200;
+/** BR-1: si la primera lectura llega tarde, con este poco más ya hay varias que suavizar. */
+const LATE_MS = 300;
 const SHAKY: ReadonlySet<CompassAccuracy> = new Set(["unreliable", "low"]);
 
 function readMagnetic(timeoutMs: number): Promise<{ deg: number; accuracy: CompassAccuracy } | null> {
@@ -28,11 +30,14 @@ function readMagnetic(timeoutMs: number): Promise<{ deg: number; accuracy: Compa
     let mag: number | null = null;
     let accuracy: CompassAccuracy = "unknown";
     let done = false;
+    let listened = false;
+    let late: ReturnType<typeof setTimeout> | undefined;
     const finish = () => {
       if (done) return;
       done = true;
       clearTimeout(listen);
       clearTimeout(giveUp);
+      clearTimeout(late);
       sub.remove();
       NidoGeo.stopHeading();
       resolve(mag === null ? null : { deg: mag, accuracy });
@@ -40,8 +45,13 @@ function readMagnetic(timeoutMs: number): Promise<{ deg: number; accuracy: Compa
     const sub = NidoGeo.addHeadingListener((r) => {
       mag = smoothHeading(mag, r.magneticDeg, 0.25);
       accuracy = r.accuracy;
+      // Antes esperaba hasta el tope de 4 segundos aunque ya tuviera el rumbo.
+      if (listened && !done) late ??= setTimeout(finish, LATE_MS);
     });
-    const listen = setTimeout(() => mag !== null && finish(), LISTEN_MS);
+    const listen = setTimeout(() => {
+      listened = true;
+      if (mag !== null) finish();
+    }, LISTEN_MS);
     const giveUp = setTimeout(finish, timeoutMs);
     if (NidoGeo.startHeading() !== "started") finish();
   });

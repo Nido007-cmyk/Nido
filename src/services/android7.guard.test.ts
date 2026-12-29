@@ -1,0 +1,30 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ *
+ * AN-1 (auditoría del móvil, 2026-12-29): NIDO se instala desde Android 7
+ * (API 24) y java.nio.file existe desde Android 8 (API 26). La copia de los
+ * paquetes que vienen con la app lo usaba, y en Android 7 habría fallado.
+ */
+import { readFileSync } from "node:fs";
+import { globSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const DIR = "modules/bundled-assets/android/src/main/java/expo/modules/bundledassets";
+
+describe("lo nativo que corre en Android 7 no usa java.nio.file", () => {
+  it("solo lo usa la carpeta USB", () => {
+    const users = globSync("modules/*/android/src/main/**/*.kt").filter((f) => /^\s*import\s+java\.nio\.file|java\.nio\.file\.\w+\(/m.test(readFileSync(f, "utf8")));
+    expect(users.map((f) => f.split("/").pop())).toEqual(["UsbFolderCore.kt"]);
+  });
+
+  it("y la carpeta USB está apagada antes de Android 11", () => {
+    const usb = readFileSync(`${DIR}/UsbImportModule.kt`, "utf8");
+    expect(usb).toMatch(/SDK_INT < Build\.VERSION_CODES\.R\) null/);
+    // Todo pasa por folder(): nadie le da otra carpeta al núcleo.
+    const calls = [...usb.matchAll(/UsbFolderCore\.(\w+)\(([^,)]*)/g)].map((m) => m[2]);
+    expect(calls.length).toBeGreaterThan(3);
+    expect(calls.every((a) => a === "requireFolder(" || a === "dir")).toBe(true);
+  });
+});

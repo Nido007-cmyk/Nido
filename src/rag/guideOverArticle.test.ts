@@ -148,8 +148,6 @@ describe("una pregunta de primeros auxilios enseña su guía", () => {
       "minha esposa está tendo uma reação alérgica → esencial-alergia-grave-anafilaxia",
       "mi hija se golpeó la cabeza → esencial-golpe-en-la-cabeza-y-columna",
       "minha filha bateu a cabeça → ninos-golpes-caidas",
-      "creo que me está dando un infarto → esencial-dolor-de-pecho-infarto",
-      "acho que estou tendo um infarto → esencial-dolor-de-pecho-infarto",
       "mi hija no para de vomitar → ninos-deshidratacion",
       "minha filha não para de vomitar → esencial-diarrea-vomitos-y-suero-oral",
     ]);

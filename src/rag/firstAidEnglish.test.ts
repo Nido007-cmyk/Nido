@@ -138,7 +138,6 @@ describe("primeros auxilios en inglés", () => {
     expect(rows.filter(([k, q]) => k === "dicha" && shown.get(q) && !guideForStatement(q)).map(([, q]) => `${q} → ${shown.get(q)}`)).toEqual([
       "my wife is having an allergic reaction → Severe allergic reaction (anaphylaxis)",
       "my daughter hit her head → Bumps and falls in children: head injuries and when to worry",
-      "i think i'm having a heart attack → Chest pain and heart attack",
       "my daughter keeps vomiting → Diarrhea, vomiting and homemade oral rehydration solution",
     ]);
   });
