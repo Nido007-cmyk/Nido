@@ -39,6 +39,7 @@ const HUMAN = /^(?:querer|amar|adorar|extrañar|echar|esperar|llamar|ver|recoger
 const THING_TOO = /^(?:esperar|ver|recoger|necesitar|buscar|cubrir|llevar|conocer|entender|recordar|cuidar)$/u;
 /** Lo que hace una persona, no una cosa: «me duele» se queda. */
 const DEED = /^(?:prestar|llamar|dar|decir|regalar|mandar|enviar|pedir|contar|ayudar|invitar|contestar|responder|escribir|esperar|traer|llevar|devolver|pagar|deber|enseñar|comprar|dejar|cobrar|prometer|hablar|avisar|recomendar|explicar|cuidar|visitar|apoyar|perdonar|mentir|gritar|ofrecer)$/u;
+const CHOSE = /^(?:comprar|pedir|dejar|olvidar|elegir|vender|mandar|enviar|traer|preparar|escribir|perder|hacer|encargar|recomendar|querer|guardar|prestar|regalar|pintar)$/u;
 const FIRST = new Set(["pres", "pret", "fut", "impf", "cond"]);
 const isFirst = (v: string): string | null => {
   const f = readVerb(v, "es");
@@ -64,7 +65,9 @@ export function toReader(clause: string, usted: boolean, reply = false, before =
     const rest = usted ? wish[4]! : reader(wish[4]!, reply, before);
     if (rest === null) return null;
     // «que no se le olvide llevar…»: quien olvida es quien lee.
-    if (clitics.includes("le") && !usted) return cap(`${wish[1] ?? ""}${clitics.map((x) => (x === "te" ? "se" : x === "le" ? "te" : x)).join(" ")} ${wish[3]!.toLowerCase()}${rest}`);
+    // «que no le diga nada a mi mamá»: ese «le» es mamá, y quien lee no dice.
+    const toThird = /^[^.,;]*?\sa(?:l|\s+(?:mis?|la|las|los|\p{Lu}\p{Ll}+))(?!\p{L})/u.test(wish[4]!);
+    if (clitics.includes("le") && !usted && !toThird) return cap(`${wish[1] ?? ""}${clitics.map((x) => (x === "te" ? "se" : x === "le" ? "te" : x)).join(" ")} ${wish[3]!.toLowerCase()}${rest}`);
     if (wish[1]) return cap(`${wish[1]}${clitics.length ? `${clitics.join(" ")} ` : ""}${usted ? wish[3]!.toLowerCase() : conjugate(inf, "subj", 1, "es")}${rest}`);
     return cap(`${attachEs(usted ? wish[3]!.toLowerCase() : conjugate(inf, "imper", 1, "es"), ...clitics)}${rest}, por favor`);
   }
@@ -117,10 +120,12 @@ function reader(text: string, reply = false, earlier = ""): string | null {
   });
   if (unclear) return null;
   // «paso a dejarle el pastel», «quiero decirle una cosa».
-  t = t.replace(/(?<!\p{L})(\p{L}+[aei]r)le(?!\p{L})(?!\s+a(?:l)?\s+(?!\p{L}+[aei]r(?!\p{L}))\p{L})/giu, "$1te");
+  t = t.replace(/(?<!\p{L})(\p{L}+[aei]r)le(?!\p{L})(?!\s+a(?:l)?\s+(?!\p{L}+[aei]r(?!\p{L})|sus?\s)\p{L})/giu, "$1te");
   // «el libro que me prestó», «no me llamó», «mamá pregunta si viene».
   if (!SOMEONE.test(t)) {
-    t = t.replace(/(?<!\p{L})((?:me|nos)\s+(?:lo\s+|la\s+|los\s+|las\s+|ha\s+|había\s+)?)(\p{L}+)(?!\p{L})(?!\s+(?:el|la|los|las|mis?|un|una|\p{Lu}\p{Ll}+)\s*(?:\p{L}+)?\s*$)/gu, (all, c: string, v: string) => {
+    t = t.replace(/(?<!\p{L})((?:me|nos)\s+(?:lo\s+|la\s+|los\s+|las\s+|ha\s+|había\s+)?)(\p{L}+)(?!\p{L})(?!\s+(?:el|la|los|las|mis?|un|una|\p{Lu}\p{Ll}+)\s*(?:\p{L}+)?\s*$)/gu, (all, c: string, v: string, at: number, whole: string) => {
+      // «su mamá me llamó»: llamó la mamá.
+      if (/(?<!\p{L})(?:sus?|tus?|el|la|los|las|un|una|nadie|alguien)\s+(?!que(?!\p{L}))\p{L}+(?:\s+de\s+(?:\p{L}+\s+)?\p{L}+|\s+(?!que(?!\p{L}))\p{L}+)?\s+(?:(?:ya|no|también|todavía no|siempre|nunca)\s+)?$|(?:^|[,;]\s*|\sy\s+)(?:nadie|alguien|eso|esto|todo)\s+$/iu.test(whole.slice(0, at))) return all;
       if (/ha\s|había\s/u.test(c)) return all.replace(/(?<=\s)ha(?=\s)/u, "has").replace(/había/u, "habías");
       const f = readVerb(v, "es").find((x) => x.person === 2 && FIRST.has(x.tense));
       return f && DEED.test(f.inf) ? `${c}${conjugate(f.inf, f.tense, 1, "es")}` : all;
@@ -138,6 +143,36 @@ function reader(text: string, reply = false, earlier = ""): string | null {
     const f = readVerb(v, "es").find((x) => x.person === 2);
     return f ? `${c}${mid}${conjugate(f.inf, f.tense, 1, "es")}` : all;
   });
+  // «la cama que compró» → «que compraste», si no se dice quién la compró.
+  if (!SOMEONE.test(t)) t = t.replace(/(?<!\p{L})((?:el|la|los|las|un|una)\s+\p{L}+\s+que\s+)(\p{L}+)(?!\p{L})(?!\s+(?:el|la|los|las|un|una|mis?|tus?|sus?|nuestr[oa]s?|\p{Lu}\p{Ll}+)(?!\p{L}))/gu, (all, head: string, v: string) => {
+    const f = readVerb(v, "es").find((x) => x.person === 2 && x.tense === "pret");
+    return f && CHOSE.test(f.inf) ? `${head}${conjugate(f.inf, "pret", 1, "es")}` : all;
+  });
+  // «estoy orgulloso de ti porque terminó la prepa»: ¿terminó quién?
+  if (/(?<!\p{L})(?:contigo|ti)(?!\p{L})/iu.test(t)) {
+    const why = /(?<!\p{L})(?:porque|ya que|desde que|cuando)\s+(?:(?:no|ya|lo|la|le)\s+)*(\p{L}+)(?!\p{L})/iu.exec(t)?.[1];
+    if (why && readVerb(why, "es").some((f) => f.person === 2 && FIRST.has(f.tense)) && !isFirst(why)) return null;
+  }
+  // «mi mamá quiere que venga el domingo»: quien viene es quien lee.
+  t = t.replace(/(?<!\p{L})((?:quiere|quieren|pide|piden|pidió|dice|dicen|dijo|necesita|necesitan|espera|esperan)\s+que\s+(?:no\s+|ya\s+no\s+)?)((?:(?:se|me|nos|lo|la|los|las|le|les)\s+){0,2})(\p{L}+)(?!\p{L})/giu, (all, head: string, clitics: string, v: string) => {
+    const f = readVerb(v, "es").find((x) => x.person === 2 && (x.tense === "subj" || x.tense === "subjImpf"));
+    return f ? `${head}${clitics.replace(/(?<!\p{L})se(?!\p{L})/iu, "te")}${conjugate(f.inf, f.tense, 1, "es")}` : all;
+  });
+  // «su tío y yo la queremos mucho».
+  t = t.replace(/(?<!\p{L})l[oa]\s+(\p{L}+mos)(?!\p{L})/giu, (all, v: string) => {
+    const f = readVerb(v, "es").find((x) => x.person === 3);
+    if (f && HUMAN.test(f.inf)) { if (THING_TOO.test(f.inf)) unclear = true; return `te ${v}`; }
+    return all;
+  });
+  // «mi papá y yo lo vamos a visitar».
+  t = t.replace(/(?<!\p{L})l[oa]\s+((?:vamos|íbamos|queremos|podemos|van|quieren)\s+(?:a\s+)?(?:visitar|llamar|invitar|ayudar|acompañar|felicitar|abrazar|extrañar|ver|esperar|recoger))(?!\p{L})/giu, "te $1");
+  if (unclear) return null;
+  const alone = !SOMEONE.test(t);
+  t = t.replace(/(?<!\p{L})(lo que|qué)\s+le(?=\s+\p{L})/giu, (all, c: string) => (alone ? `${c} te` : all));
+  // «si necesita dinero, que me diga», «le pasó»: queda alguien sin nombrar.
+  const wishes = [...t.matchAll(/(?<!\p{L})(?<!(?:para|sin|hasta|antes de)\s)que\s+(?:no\s+)?(?:(?:me|te|se|lo|la|le|nos|los|las|les)\s+)*(\p{L}+)(?!\p{L})/giu)];
+  if (wishes.some((m) => { const f = readVerb(m[1]!, "es"); return f.some((x) => x.person === 2 && x.tense === "subj") && f.every((x) => x.tense === "subj" || x.tense === "imper"); })) return null;
+  if (alone && [...t.matchAll(/(?<!\p{L})le\s+(\p{L}+)(?!\p{L})/giu)].some((m) => readVerb(m[1]!, "es").some((f) => f.person === 2 || f.person === 5) && !isFirst(m[1]!) && !toOther(m.index + m[0].length))) return null;
   t = t.replace(/(?<!\p{L})sus(?!\p{L})/giu, "tus").replace(/(?<!\p{L})su(?!\p{L})/giu, "tu");
   return t;
 }
@@ -145,12 +180,44 @@ function reader(text: string, reply = false, earlier = ""): string | null {
 /** «puede pasar mañana», «tiene que venir»: sin decir quién, es quien lee. */
 const DOES = /^((?:ya\s+|no\s+|ya\s+no\s+|también\s+)?(?:me\s+|se\s+)?)(puede|tiene|debe|necesita|podría|debería|olvidó|dejó|ganó|perdió)(?!\p{L})/iu;
 
+/** Lo que se pregunta a alguien es de él: «si puede», «cuándo viene». */
+const ASKABLE = /^(?:ir|venir|poder|querer|tener|saber|necesitar|recibir|vivir|trabajar|pensar|conocer|preferir|acordar|recordar|traer|llevar|comer|dormir|hacer|decir|volver|salir|regresar|seguir|estar)$/;
+/** «si puede cambiarme el turno» → «¿Puedes cambiarme el turno?» */
+export function askReader(ask: MessageAsk): string | null {
+  const m = /^(si|cu[aá]ndo|d[oó]nde|a qu[eé] hora|qu[eé]|c[oó]mo|por qu[eé]|cu[aá]nt[oa]s?|cu[aá]nto|con qui[eé]n)\s+(.{3,200})$/iu.exec(ask.content.trim());
+  if (!m || /(?<!\p{L})(?:él|ella|le)(?!\p{L})/iu.test(m[2]!)) return null;
+  const formal = ask.usted || FORMAL.test(ask.to) || MANY.test(ask.to);
+  const v = /^((?:(?:no|ya|todavía|también|me|se|lo|la|los|las|nos|hoy|mañana)\s+)*)(\p{L}+)(?!\p{L})(.*)$/isu.exec(m[2]!);
+  if (!v) return null;
+  const f = readVerb(v[2]!, "es");
+  if (f.length === 0) return null;
+  let said = m[2]!;
+  if (!isFirst(v[2]!) && !formal) {
+    const third = f.find((x) => x.person === 2 && FIRST.has(x.tense));
+    if (!third) { if (!f.some((x) => x.person === 5 || x.person === 3)) return null; }
+    // «si ya está listo mi carro», «cuándo sale el camión»: el sujeto va detrás.
+    else if (!/^\s+(?:list[oa]\s+|abiert[oa]\s+|bien\s+)?(?:mis?|el|los|las|un|una|nuestr[oa]s?)\s+\p{L}+/iu.test(v[3]!) || /^(?:poder|querer|tener|saber|necesitar|recibir|conocer|preferir|traer|llevar|hacer)$/.test(third.inf)) {
+      if (!ASKABLE.test(third.inf)) return null;
+      said = `${v[1]!.replace(/(?<!\p{L})se(?!\p{L})/iu, "te")}${conjugate(third.inf, third.tense, 1, "es")}${v[3]!}`;
+    }
+  }
+  if (!formal) said = said.replace(/(?<!\p{L})sus(?!\p{L})/giu, "tus").replace(/(?<!\p{L})su(?!\p{L})/giu, "tu").replace(/(?<!\p{L})(\p{L}+[aei]r)se(?!\p{L})/giu, "$1te").replace(/(?<!\p{L})con\s+(?:él|ella)(?!\p{L})/giu, "contigo");
+  if (SOMEONE.test(said) && /(?<!\p{L})(?:tus?|sus?)(?!\p{L})/iu.test(said)) return null;
+  const word = m[1]!.toLowerCase();
+  const tilde: Record<string, string> = { cuando: "cuándo", donde: "dónde", como: "cómo", que: "qué", "a que hora": "a qué hora", "por que": "por qué" };
+  const head = word === "si" ? "" : `${tilde[word] ?? word} `;
+  return `¿${cap(`${head}${said.trim()}`)}?`;
+}
+
 /** Lo que la persona quiere decir, ya hablándole a quien lo lee. */
 export function contentToReader(ask: MessageAsk): string | null {
   const formal = ask.usted || FORMAL.test(ask.to) || MANY.test(ask.to);
   const clauses = ask.content.split(/\s*,?\s+y\s+que\s+(?=\p{L})/iu);
   const out: string[] = [];
   for (const [i, c] of clauses.entries()) {
+    // «que se abrigue»: con un verbo que no conozco no sé si es un deseo.
+    const wish = /^(?:no\s+)?se\s+(\p{L}+[ea])(?!\p{L})/iu.exec(c);
+    if (wish && readVerb(wish[1]!, "es").length === 0) return null;
     let said = c;
     if (!formal) {
       const d = DOES.exec(c);

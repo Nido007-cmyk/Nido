@@ -24,6 +24,7 @@ import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
+import { HandoffScreen } from "./HandoffScreen";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
@@ -94,6 +95,7 @@ import { Drawer, DrawerItem } from "./Drawer";
 import { useStable } from "./useStable";
 import { AboutScreen } from "./AboutScreen";
 import { MascotScreen } from "./MascotScreen";
+import { PaperScreen } from "./PaperScreen";
 import { KnowledgeBaseScreen } from "./KnowledgeBaseScreen";
 import { MapScreen } from "./MapScreen";
 import type { Place } from "../maps/places";
@@ -153,11 +155,14 @@ function recordToMessage(r: ChatMessageRecord): Message {
 export function ChatScreen({
   onRelaunchWizard,
   onOpenLibrary,
+  onFilesArrived,
 }: {
   onRelaunchWizard?: () => void;
   /** 0.1.86: abre el lector de guías (la capa vive en App). */
   /** Abre el lector de guías: entero, en una colección o en una guía. */
   onOpenLibrary?: (target?: GuideTarget) => void;
+  /** Otro teléfono pasó modelos o paquetes: la app los comprueba y los guarda. */
+  onFilesArrived?: () => void;
 }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -202,6 +207,8 @@ export function ChatScreen({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showMascot, setShowMascot] = useState(false);
+  const [showPaper, setShowPaper] = useState(false);
+  const [showHandoff, setShowHandoff] = useState(false);
   const [showKnowledgeBase, setShowKnowledgeBase] = useState(false);
   /** El mapa abierto, y el punto que hay que enseñar si vino en un mensaje. */
   const [openMap, setOpenMap] = useState<{ at: Place | null } | null>(null);
@@ -906,7 +913,8 @@ export function ChatScreen({
     const EMBED_IDLE_MS = 600_000;
     const lowMemory = createLowMemoryWatch(getAvailableMemory);
     const tick = () => {
-      if (generatingRef.current) return;
+      // «Explícame este papel» también escribe con este modelo, fuera del chat.
+      if (generatingRef.current || llamaEngine.isGenerating()) return;
       const now = Date.now();
       if ((llamaEngine.isLoaded || embeddingEngine.isLoaded) && !isNativeGateTaken() && lowMemory()) {
         void handleMemoryPressure({ generating: false }, { llm: llamaEngine, embedding: embeddingEngine });
@@ -1550,7 +1558,7 @@ export function ChatScreen({
   // escuchando y enviando por detrás. Ahora se cierra al salir del chat.
   const chatOnScreen =
     effectiveTab === "chat" &&
-    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot);
+    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper || showHandoff);
   const endHandsFreeSession = handsFree.end;
   useEffect(() => {
     if (!chatOnScreen) endHandsFreeSession("unmount");
@@ -1570,6 +1578,8 @@ export function ChatScreen({
     setShowExecutionTelemetry(false);
     setShowAbout(false);
     setShowMascot(false);
+    setShowPaper(false);
+    setShowHandoff(false);
     setDrawerOpen(false);
     if (tab === "library" && activeTab !== "library") setLibrarySection("guides");
     setActiveTab(tab);
@@ -1602,6 +1612,7 @@ export function ChatScreen({
     cycleTone: useStable(cycleTone),
     toggleDeepResearch: useStable(toggleDeepResearch),
     pickPhoto: useStable(pickPhoto),
+    openPaper: useStable(() => setShowPaper(true)),
     handleEmergencySend: useStable(handleEmergencySend),
     startHandsFree: useStable(() => handsFree.start()),
     endHandsFree: useStable(() => handsFree.end()),
@@ -1620,7 +1631,7 @@ export function ChatScreen({
       setDrawerOpen(false);
       return true;
     }
-    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot) {
+    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper || showHandoff) {
       setShowGuide(false);
       setShowExecutionTelemetry(false);
       setShowKnowledgeBase(false);
@@ -1628,6 +1639,8 @@ export function ChatScreen({
       setShowMemoryManager(false);
       setShowAbout(false);
       setShowMascot(false);
+      setShowPaper(false);
+      setShowHandoff(false);
       return true;
     }
     if (showSettings || showNido || activeTab !== "chat") {
@@ -1647,6 +1660,7 @@ export function ChatScreen({
   const drawerItems: DrawerItem[] = useMemo(() => [
     { key: "emergency", icon: "warning", label: t("tabs.emergency"), onPress: () => openTab("emergency") },
     { key: "guide", icon: "compass", label: t("guide.drawer"), onPress: () => setShowGuide(true) },
+    { key: "paper", icon: "summary", label: t("chatScreen.drawerItems.paper"), onPress: () => setShowPaper(true) },
     { key: "map", icon: "map", label: t("chatScreen.drawerItems.map"), onPress: () => setOpenMap({ at: null }) },
     { key: "prompts", icon: "ideas", label: t("chatScreen.drawerItems.prompts"), onPress: () => setShowPromptIdeas(true) },
     { key: "knowledge", icon: "knowledge", label: t("chatScreen.drawerItems.myDocuments"), onPress: () => {
@@ -1658,6 +1672,7 @@ export function ChatScreen({
     { key: "settings", icon: "settings", label: t("chatScreen.drawerItems.settings"), onPress: () => openTab("settings") },
     { key: "telemetry", icon: "telemetry", label: t("chatScreen.drawerItems.telemetry"), onPress: () => setShowExecutionTelemetry(true) },
     { key: "nido", icon: "pairing", label: "NIDO", onPress: () => openTab("nido") },
+    { key: "handoff", icon: "devices", label: t("chatScreen.drawerItems.handoff"), onPress: () => setShowHandoff(true) },
     { key: "about", icon: "info", label: t("chatScreen.drawerItems.about"), onPress: () => setShowAbout(true) },
   ], [t, openTab]);
 
@@ -1710,6 +1725,22 @@ export function ChatScreen({
 
   if (showMascot) {
     return <MascotScreen onClose={() => setShowMascot(false)} />;
+  }
+
+  if (showPaper) {
+    return (
+      <ReadingColumn>
+        <PaperScreen onClose={() => setShowPaper(false)} ensureModel={ensureChatModel} modelBusy={generating} />
+      </ReadingColumn>
+    );
+  }
+
+  if (showHandoff) {
+    return (
+      <ReadingColumn>
+        <HandoffScreen onClose={() => setShowHandoff(false)} onReceived={() => { setShowHandoff(false); onFilesArrived?.(); }} />
+      </ReadingColumn>
+    );
   }
 
   if (showAbout) {

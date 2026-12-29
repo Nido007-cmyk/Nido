@@ -57,10 +57,67 @@ const verbOf = (w: string): string[] => [...new Set(readVerb(w, "es").filter((f)
 /** «compré» sin tilde es «compre»: aquí el texto llega sin tildes. */
 const accents = (told: string): Map<string, string> => new Map((told.toLowerCase().match(/\p{L}+/gu) ?? []).map((w) => [plain(w), w]));
 
+const partOfDay = (h: number, part: string): number => (part === "manana" || part === "madrugada" ? h % 12 : h < 12 && !(part === "noche" && h < 5) ? h + 12 : h % 24 === 12 && part === "noche" ? 0 : h);
+const hoursText = (d: number): string => `Son ${Math.floor(d / 60)} horas${d % 60 ? ` y ${d % 60} minutos` : ""}.`;
+
+const DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const LENGTH = [31, 0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const STEP: Array<[RegExp, (m: RegExpExecArray) => number]> = [
+  [/(?<!\S)(?:pasado manana)(?!\S)/, () => 2], [/(?<!\S)anteayer|antier(?!\S)/, () => -2], [/(?<!\S)manana(?!\S)/, () => 1], [/(?<!\S)ayer(?!\S)/, () => -1],
+  [/(?<!\S)(?:en|dentro de) (\d+) dias?(?!\S)/, (m) => Number(m[1])], [/(?<!\S)hace (\d+) dias?(?!\S)/, (m) => -Number(m[1])],
+  [/(?<!\S)(?:en|dentro de) (?:(\d+) semanas|una semana)(?!\S)/, (m) => 7 * Number(m[1] ?? 1)],
+];
+const step = (s: string): number | null => {
+  for (const [re, n] of STEP) { const m = re.exec(s); if (m) return n(m); }
+  return null;
+};
+/** «Si hoy es miércoles, ¿qué día fue anteayer?», «hoy es 28 de abril y la fiesta es en tres días». */
+function days(query: string): string | null {
+  const q = wordsToDigits(plain(query).replace(/[¿?¡!.,;]/g, " ").replace(/\s+/g, " ").trim(), "es");
+  const week = /^(?:si )?hoy es (\p{L}+) (?:y )?(?:entonces )?que dia (?:de la semana )?(?:fue|es|sera|era) (.{4,24})$/u.exec(q);
+  if (week) {
+    const from = DAYS.findIndex((d) => plain(d) === week[1]);
+    const by = step(week[2]!);
+    return from < 0 || by === null || by === 0 ? null : `${by < 0 ? "Fue" : "Será"} ${DAYS[(((from + by) % 7) + 7) % 7]}.`;
+  }
+  const date = /^(?:si )?hoy es (\d{1,2}) de (\p{L}+) y (.{3,40}?) (?:es|sera|empieza|sale|vence) (en \d+ dias|en una semana|en \d+ semanas|dentro de \d+ dias|manana|pasado manana) (?:que (?:fecha|dia) (?:es|sera|cae|empieza|sale|vence)|cuando es)(?: .{2,40})?$/u.exec(q);
+  if (!date) return null;
+  const month = MONTHS.indexOf(date[2]!);
+  const by = step(date[4]!);
+  if (month < 0 || by === null) return null;
+  const day = Number(date[1]) + by;
+  // El fin de febrero depende del año.
+  if (!LENGTH[month] ? day > 28 : day > LENGTH[month]! + 28) return null;
+  return LENGTH[month] && day > LENGTH[month]! ? `El ${day - LENGTH[month]!} de ${MONTHS[(month + 1) % 12]}.` : `El ${day} de ${MONTHS[month]}.`;
+}
+
+/** «Debo 600 y pago 100 al mes», «trae 30 y uso dos al día». */
+function lasts(told: string, ask: string): string | null {
+  if (/(?:pastilla|capsula|tableta|dosis|insulina|medicina|jarabe|gota)/.test(told) || (told.match(/\d+(?:[.,]\d+)?/g) ?? []).length !== 2) return null;
+  const m = /\$?(\d+)(?!\S*\d)(?: \p{L}+){0,5}? (?:y|,) ?(?:(?:me|le|les|nos) )?(?:pago|abono|doy|uso|gasto|como|tomo|usamos|gastamos|comemos|leo|ahorro) \$?(\d+)(?: \p{L}+)? (?:al|por|cada|a la) (dia|semana|mes|ano)$/u.exec(told.replace(/,/g, " , ").replace(/ +/g, " "));
+  if (!m) return null;
+  const unit = { dia: "dias", semana: "semanas", mes: "meses", ano: "anos" }[m[3]!]!;
+  if (!new RegExp(`^(?:en |para |por )?cuant[oa]s ${unit}(?= |$)`).test(ask)) return null;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  if (!b || a % b !== 0) return null;
+  const shown = { dias: "días", semanas: "semanas", meses: "meses", anos: "años" }[unit]!;
+  const n = a / b;
+  return `${/^(?:en|para)/.test(ask) ? cap(ask.split(" ")[0]!) : "Son"} ${n} ${n === 1 ? { dias: "día", semanas: "semana", meses: "mes", anos: "año" }[unit] : shown}: ${show(a)} ÷ ${show(b)}.`;
+}
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
 function times(told: string, ask: string): string | null {
   const clocks = [...told.matchAll(new RegExp(CLOCK, "g"))].filter((m) => /las? \d/.test(m[0]));
   if (HOURS.test(ask)) {
     const pair = clocks.length === 2 ? clocks : null;
+    // «de 11 de la noche a 6 de la mañana».
+    const said = /(?<!\S)(?:de|desde las?) (\d{1,2})(?::(\d{2}))?( y media)? de la (manana|tarde|noche|madrugada) (?:a|hasta) (?:las? )?(\d{1,2})(?::(\d{2}))?( y media)? de la (manana|tarde|noche|madrugada)$/.exec(told);
+    if (said) {
+      const from = partOfDay(Number(said[1]), said[4]!) * 60 + (said[3] ? 30 : Number(said[2] ?? 0));
+      const to = partOfDay(Number(said[5]), said[8]!) * 60 + (said[7] ? 30 : Number(said[6] ?? 0));
+      return hoursText((((to - from) % 1440) + 1440) % 1440);
+    }
     const bare = /(?<!\S)(?:de|desde las?) (\d{1,2})(?::(\d{2}))? (?:a|hasta las?) (\d{1,2})(?::(\d{2}))?$/.exec(told);
     let a: number | null = null;
     let b: number | null = null;
@@ -68,8 +125,7 @@ function times(told: string, ask: string): string | null {
     else if (bare) [a, b] = [Number(bare[1]) * 60 + Number(bare[2] ?? 0), Number(bare[3]) * 60 + Number(bare[4] ?? 0)];
     if (a === null || b === null) return null;
     if (b <= a) b += b + 720 > a && b < 720 && a < 780 ? 720 : 1440;
-    const d = b - a;
-    return `Son ${Math.floor(d / 60)} horas${d % 60 ? ` y ${d % 60} minutos` : ""}.`;
+    return hoursText(b - a);
   }
   if (clocks.length !== 1) return null;
   const at = minutesOf(clocks[0]!);
@@ -84,6 +140,8 @@ function times(told: string, ask: string): string | null {
 }
 
 export function sumAnswer(query: string): string | null {
+  const day = days(query);
+  if (day) return day;
   const s = splitTold(query);
   if (!s) return null;
   const raw = accents(s.told);
@@ -91,6 +149,8 @@ export function sumAnswer(query: string): string | null {
   const ask = plain(s.ask);
   const clock = times(told, ask);
   if (clock) return clock;
+  const runs = lasts(told, ask);
+  if (runs) return runs;
   if (/(?:mitad|tercio|%|por ciento|doble|triple|cada (?:dia|semana|mes|hora)|menos|mas de|casi|como \d)/.test(told)) return null;
 
   // «3 camisas a 12 dólares cada una».
@@ -142,5 +202,7 @@ export function sumAnswer(query: string): string | null {
   }
   if (total === null || line.length < 2 || total < 0) return null;
   const what = thing ? ` ${raw.get(thing) ?? thing}` : "";
+  // «me encontré 20: ¿cuánto tengo?»: nada se fue, así que nada «queda».
+  if (/(?:tengo|hay ahora)/.test(ask) && !line.some((x) => x.startsWith("−"))) return `Tienes ${show(total)}${what}: ${line.join(" ")}.`;
   return `Te ${total === 1 ? "queda" : "quedan"} ${show(total)}${total === 1 ? "" : what}: ${line.join(" ")}.`;
 }

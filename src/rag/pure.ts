@@ -1607,9 +1607,7 @@ export function assembleChatMessages(
   budget?: { nCtx: number; reserveGeneration: number },
   // Adversaria H-07: ver el mismo parámetro en assemblePrompt — la lista
   // ajustada que entró en el prompt, para quien juzga después.
-  onFitted?: (fitted: RetrievedChunk[]) => void,
-  /** Lo que hace falta viene en el mensaje (agent/told/ownWords.ts): sin las reglas de las fuentes. */
-  ownWords = false
+  onFitted?: (fitted: RetrievedChunk[]) => void
 ): ChatMessage[] {
   const instruction =
     systemPrompt && systemPrompt.trim().length > 0
@@ -1643,7 +1641,7 @@ export function assembleChatMessages(
       role: "system",
       content:
         // 0.1.61 (velocidad): ver assemblePrompt; prefijo estable primero.
-        ownWords ? `${instruction}${summarySection}` : `${instruction} ${GROUNDING_INSTRUCTION}${contextInstruction}${noSourcesInstruction}${summarySection}`,
+        `${instruction} ${GROUNDING_INSTRUCTION}${contextInstruction}${noSourcesInstruction}${summarySection}`,
     };
   };
 

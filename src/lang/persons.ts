@@ -61,6 +61,9 @@ export function readVerb(word: string, lang: "es" | "pt"): readonly VerbForm[] {
 export const conjugate = (inf: string, tense: VerbForm["tense"], person: number, lang: "es" | "pt"): string =>
   (lang === "es" ? conjugateEs(inf, tense as EsTense) : conjugatePt(inf, tense as PtTense))[person] ?? "";
 
+/** «creo» es de creer y de crear: las tres que comparten dos verbos, con el que se usa. */
+const USUAL: Record<string, string> = { creo: "creer", siento: "sentir", vengo: "venir" };
+
 const INDICATIVE = new Set(["pres", "pret", "impf", "fut", "cond"]);
 
 /**
@@ -71,7 +74,8 @@ const INDICATIVE = new Set(["pres", "pret", "impf", "fut", "cond"]);
 export function firstToSecond(word: string, lang: "es" | "pt", sure = false): string | null {
   const all = readVerb(word, lang).filter((f) => INDICATIVE.has(f.tense));
   if (!sure && all.some((f) => f.person === 2)) return null;
-  const mine = all.find((f) => f.person === 0);
+  const usual = lang === "es" ? USUAL[word.toLowerCase()] : undefined;
+  const mine = all.find((f) => f.person === 0 && (!usual || f.inf === usual)) ?? all.find((f) => f.person === 0);
   return mine ? conjugate(mine.inf, mine.tense, lang === "es" ? 1 : 2, lang) : null;
 }
 

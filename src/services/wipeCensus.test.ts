@@ -156,6 +156,7 @@ const DIR_SCOPED: Record<string, string> = {
   "pending.json": "eval/ (EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR)",
   "status.json": "eval/ (las *.status.json de deviceEvalRequest) y usb-import/ (usbImport.ts), que appReset vacía y verifica",
   "import.json": "usb-import/ (el recado de la instalación por USB, usbImport.ts: appReset vacía esa carpeta y lo verifica)",
+  "handoff.json": "usb-import/ (la marca de una entrega de otro teléfono a medias, handoffSession.ts: appReset vacía esa carpeta y lo verifica)",
   "status.json.tmp":
     "usb-import/ (el temporal de UsbFolderCore.write, que se renombra a status.json; appReset vacía esa carpeta entera con clear(), DN-2)",
   "embed-probes.pending.json":
@@ -242,6 +243,7 @@ const WIPED_DIRS: Record<string, string> = {
 /** Carpetas que no son de los datos de la app en el teléfono, o que cuelgan de otra borrada. */
 const EXCLUDED_DIRS: Record<string, string> = {
   DocumentPicker: "las copias del selector de archivos: cuelga de cacheDirectory, que el borrado quita entero",
+  papers: "las fotos de «Explícame este papel»: cuelga de cacheDirectory, que el borrado quita entero",
   requests: "eval/requests (EVAL_REQUESTS_DIR): cuelga de EVAL_DIR, que el borrado quita entero",
 };
 
