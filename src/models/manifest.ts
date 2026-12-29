@@ -316,6 +316,7 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "LiquidAI/LFM2-VL-450M-GGUF",
     // Voz Kokoro: las voces de lectura (una por idioma).
     "onnx-community/Kokoro-82M-v1.0-ONNX",
+    "tencent/Hy-MT3-1.8B-GGUF",
     // 0.1.159: el LFM3 para portugués de Brasil (GGUF de bartowski).
     "bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF",
   ],
@@ -472,6 +473,25 @@ export function assertImmutableSourcePreDownload(
  * for download via raw.githubusercontent.com — no separate server needed).
  */
 export const MODEL_CATALOG: CatalogModel[] = [
+  // SOLO EN ESTA RAMA DE PRUEBA (no se fusiona ni se publica): para ver el
+  // traductor en la tableta emulada antes de que la casa firme el catálogo.
+  {
+    id: "hy-mt3-1.8b-q4km",
+    kind: "translator",
+    label: "Hy-MT3 1.8B (translator)",
+    quant: "Q4_K_M",
+    filename: "models/hy-mt3-1.8b-q4km.gguf",
+    sizeBytes: 1348432160,
+    sha256: "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+    sourceUrl: "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf",
+    revision: "02969629feae5b30a9c084179517a5de188f8862",
+    license: "Apache-2.0",
+    description: "Made only for translating, for the face-to-face translator (~1.35GB).",
+    required: false,
+    defaultNCtx: 2048,
+    arch: { nLayer: 32, nKvHeads: 4, headDim: 128 },
+    capabilities: { roles: [], usesChatTemplate: true },
+  },
   {
     id: "phi-3.5-mini-instruct-q4km",
     kind: "llm",

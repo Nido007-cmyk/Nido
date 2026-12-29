@@ -42,7 +42,8 @@ import type { CatalogModel } from "./manifest";
 
 /** Ed25519 public key (32 bytes, base64). PUBLIC — safe to embed. */
 export const NIDO_MANIFEST_PUBLIC_KEY_BASE64 =
-  "C13ur7mfREYSjJKOE0RS5YISBVtupxxaHpmomeBa+Co=";
+  // SOLO EN ESTA RAMA DE PRUEBA: clave de usar y tirar, no la de la casa.
+  "e30P4vWJxrpkYB9DafqbaBhVK9VRxkVAh0KTsxfxpS0=";
 
 /** Fields the signature covers. Until the full audit of 2026-10-31
  *  (F5-01) this list stopped at the download integrity fields and
