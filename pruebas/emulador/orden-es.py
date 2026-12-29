@@ -1,11 +1,13 @@
-# gemma1 | tope=2400
+# gemma2 | tope=2400
 import sys; sys.path.insert(0, "/tmp/t")
 from lib import *
 N = {'es': 'Español', 'en': 'English', 'pt': 'Português'}
 def paso2(l, cual):
     """Del paso 1 al 2 en un idioma, y baja hasta la recomendación."""
-    X = esperar(lambda: [x for x in busca(N[l]) if x['b'][1] < x['b'][3] < H * .8], 25) or []
-    if X: pulsa(*centro(X[0]['b']), e=2)
+    for _ in range(8):
+        X = [x for x in busca(N[l]) if H * .06 < x['b'][1] < x['b'][3] < H * .72]
+        if X: pulsa(*centro(X[0]['b']), e=2.5); break
+        desliza(.55, .35)
     for _ in range(5):
         if toca(T('setupWizard.step1.continue', l), calla=True, espera=2): break
         desliza()
@@ -18,26 +20,48 @@ def paso2(l, cual):
     for _ in range(3): desliza(.62, .4)
     foto(cual + '-abajo'); toca(T('setupWizard.step2.back', l), calla=True, espera=2) or (arriba(4), toca(T('setupWizard.step2.back', l)))
     arriba(5)
-subprocess.run('adb install -r -g apks/app-release.apk', shell=True); raiz(); permisos()
-print(sh('getprop', 'ro.product.model'), sh('cat', '/proc/meminfo').split(chr(10))[0])
-sh('am', 'start', '-n', A); time.sleep(12); entra()
-for q in ('Allow', 'Permitir'): toca(q, calla=True)
-foto('inicio'); ve()
-for l in ('es', 'en', 'pt'): paso2(l, 'asistente-' + l)
-sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(4); abre(6); paso2('es', 'asistente-doble')
-sh('settings', 'put', 'system', 'font_scale', '1.0'); sh('pm', 'clear', P); time.sleep(2); monta('es')
+def ajuste(palabra, clave=None):
+    """Va a Ajustes, busca y deja a la vista."""
+    pestana('settings'); arriba(2)
+    c = caja()
+    if c and escribe(palabra): sh('input', 'keyevent', '111'); time.sleep(2)
+def interruptor(titulo, quiero=True):
+    sinteclado(); time.sleep(.8)
+    for _ in range(6):
+        N = [x for x in dump() if titulo.lower() in x['t'].lower() and x['b'][3] < H * .84]
+        if N: break
+        desliza(.7, .45)
+    else: print('  (sin interruptor: ' + titulo + ')'); return None
+    fila = N[0]['b']; S = [x for x in N if x['c']] or [x for x in dump() if x['cls'] == 'Switch' and x['b'][1] < fila[3] and x['b'][3] > fila[1]] or N
+    antes = S[0]['ck']
+    for i in range(3):
+        S = [x for x in busca(titulo, True) if x['c'] and x['b'][3] < H * .86]
+        if not S or S[0]['ck'] == quiero: break
+        pulsa(*centro(S[0]['b']), e=2.5)
+    print('   toques:', i, 'quedó:', S[0]['ck'] if S else '?', S[0]['b'] if S else '', 'teclado:', teclado()); return antes
+def capturas():
+    """La app no deja hacer capturas mientras no se permita: se permite para poder verla."""
+    ajuste(norm(T('settings.screenCaptureTitle')).split()[1]); print('capturas antes:', interruptor(T('settings.screenCaptureTitle')))
+    d = dump(); print('   diálogo:', textos(d, 120)[-6:])
+    B = [x for x in d if x['c'] and re.match(r'(?i)(permitir|allow|activar|turn on|ativar|s[ií]\b|yes|sim|confirm|aceptar|ok$)', x['t']) and x['cls'] == 'Button']
+    if B: pulsa(*centro(B[-1]['b']), e=2)
+    foto('capturas'); pestana('chat')
+
+sh('settings', 'put', 'system', 'font_scale', '1.0'); time.sleep(3); mata(); abre(6); entra(); quita_avisos()
+capturas()
 def modelos(l, cual):
-    pestana('settings'); arriba(6); G = I[l]['modelSetupScreen']['sections']['models']
-    for _ in range(9):
-        X = [x for x in busca(G) if 60 < x['b'][1] and x['b'][3] < H * .88]
-        if X: break
-        desliza(.7, .42)
-    if not X: print('sin sección'); foto(cual); return
-    pulsa(*centro(X[-1]['b']), e=2)
+    ajuste('gemma 4 e2b'); foto(cual + '-busca'); ve(60, 25)
     for _ in range(14):
-        X = [x for x in busca(T('recommendedModel.why', l)) if 100 < x['b'][1] < x['b'][3] < H * .86]
+        X = [x for x in busca(T('recommendedModel.why', l)) if H * .2 < x['b'][1] < x['b'][3] < H * .8]
         if X: break
-        desliza(.65, .45)
+        desliza(.6, .47)
     foto(cual); d = dump(); print(cual, bool(X)); ve(); revisa(d, cual)
 modelos('es', 'modelos-es')
-sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(4); mata(); abre(); entra(); quita_avisos(); modelos('es', 'modelos-doble'); sh('settings', 'put', 'system', 'font_scale', '1.0')
+sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(4); mata(); abre(6); entra(); quita_avisos(); modelos('es', 'modelos-doble')
+sh('settings', 'put', 'system', 'font_scale', '1.0'); mata()
+print(sh('find', '/data/data/' + P + '/files', '-iname', '*qwen*'))
+sh("for f in $(find /data/data/" + P + "/files -iname '*qwen*.gguf'); do mv $f /data/local/tmp/; done")
+sh('am', 'start', '-n', A); time.sleep(12); entra(); foto('inicio'); ve()
+for l in ('es', 'en', 'pt'): paso2(l, 'asistente-' + l)
+sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(4); abre(6); paso2('es', 'asistente-doble')
+sh('settings', 'put', 'system', 'font_scale', '1.0')
