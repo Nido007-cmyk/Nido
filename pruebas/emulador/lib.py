@@ -210,7 +210,7 @@ def monta(idioma=None, apk='nueva'):
     fin = esperado = None; t0 = time.time(); tapado = False
     while time.time() - t0 < 600:
         d = dump(); X = [x for x in d if x['c'] and x['en'] and x['t']]
-        if any(x['t'] == T('tabs.library', idioma) for x in d): break
+        if any(x['t'] in [I[l]['tabs']['library'] for l in I] and x['b'][1] > H * .8 for x in d): break
         B = [x for x in X if x['b'][3] > x['b'][1] and re.match(r'(?i)(empezar a chatear|start chatting|come[cç]ar a conversar|empezar descarga|start download|come[cç]ar (o )?download|iniciar|continuar|continue|siguiente|next|pr[oó]ximo|avan[cç]ar|empezar|start|come[cç]ar|reintentar|retry|tentar)', x['t'])]
         sig = [x['t'] for x in B]
         if sig != esperado: print('   asistente:', sig, round(time.time() - t0), 's'); esperado = sig; foto('asistente'); revisa(d, 'asistente')
