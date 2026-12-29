@@ -3873,6 +3873,50 @@
         "who": "Pregunta a quien firma el papel. Si te pide dinero o datos y no lo esperabas, enséñaselo antes a alguien de confianza."
       }
     },
+    "means": {
+      "title": "Lo que dice, en pocas palabras",
+      "hint": "Son textos escritos y revisados, no del modelo. Toca uno para ver la línea del papel.",
+      "payee": {
+        "landlord": "a quien te alquila",
+        "company": "a la empresa que te da el servicio",
+        "taxes": "a la oficina de impuestos",
+        "collector": "a la empresa que cobra la deuda",
+        "court": "al juzgado",
+        "clinic": "a la clínica o al hospital",
+        "insurer": "a la aseguradora",
+        "office": "a la oficina que firma el papel",
+        "sender": "a quien firma el papel"
+      },
+      "refund": "Habla de un reembolso: ese dinero es para ti.",
+      "notBill": "Dice que no es una factura.",
+      "pay": "Te piden que pagues {{amount}} {{payee}}.",
+      "payOrLeave": "Tienes que pagar o dejar la vivienda dentro del plazo.",
+      "leave": "Te piden que dejes la vivienda.",
+      "evictionCase": "Si no lo haces, quien te alquila puede llevar tu desalojo al juzgado.",
+      "goToCourt": "Tienes que presentarte en persona el día que dice.",
+      "answerCourt": "Tienes que contestar al juzgado por escrito.",
+      "sued": "Te han demandado, o pueden demandarte.",
+      "withoutYou": "Si no vas o no contestas, pueden decidir el caso sin ti y en tu contra.",
+      "arrest": "Si no te presentas, pueden ordenar que te detengan.",
+      "removal": "Es un caso para decidir si tienes que irte del país.",
+      "removalWithoutYou": "Si no vas a la audiencia, el juez puede ordenar tu expulsión sin que estés allí.",
+      "shutoff": "Si no pagas, te pueden cortar el servicio.",
+      "lateFee": "Si pagas tarde, te cobran más.",
+      "lateFeeAmount": "Si pagas tarde, te cobran un recargo de {{amount}}.",
+      "collections": "Pueden pasar tu deuda a una empresa de cobros.",
+      "credit": "Pueden avisar a las agencias de crédito, y eso puede dañar tu historial.",
+      "wages": "Pueden quitarte una parte del sueldo.",
+      "seize": "Pueden quitarte dinero o bienes para cobrar la deuda.",
+      "lien": "Pueden poner una carga legal sobre tu casa o tus bienes por la deuda.",
+      "license": "Te pueden suspender la licencia o el registro.",
+      "policyEnds": "Tu seguro puede quedar cancelado.",
+      "benefitsEnd": "Tus beneficios o tu cobertura se terminan, bajan o se niegan.",
+      "appeal": "Si no estás de acuerdo, puedes pedir que lo revisen (apelar). Mira el plazo.",
+      "dispute": "Si la deuda no es tuya o la cantidad está mal, puedes decirlo por escrito. Mira el plazo.",
+      "sendPapers": "Te piden que mandes documentos o un formulario.",
+      "bring": "Te piden que lleves algo. Mira qué en el papel.",
+      "tellBefore": "Si no puedes ir, avisa antes."
+    },
     "dates": {
       "title": "Para cuándo",
       "none": "No encontré ninguna fecha en el papel.",
@@ -3904,7 +3948,8 @@
       "title": "Qué te piden",
       "none": "No encontré una frase que te pida hacer algo. Mira el texto entero para asegurarte.",
       "copied": "Son frases del papel, copiadas tal cual.",
-      "copiedOther": "Son frases del papel, copiadas tal cual en su idioma. Para entenderlas en el tuyo, usa el botón de abajo."
+      "copiedOther": "Son frases del papel, copiadas tal cual en su idioma. Para entenderlas en el tuyo, usa el botón de abajo.",
+      "copiedAbove": "Son frases del papel, copiadas tal cual en su idioma. Lo importante lo tienes arriba en el tuyo."
     },
     "phone": {
       "title": "Teléfonos",

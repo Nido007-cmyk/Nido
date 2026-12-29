@@ -455,7 +455,9 @@ const KINDS: readonly (readonly [Exclude<PaperKind, "other">, readonly (readonly
     [/\b(?:tax (?:return|year|due|refund)|taxes|impuestos?|imposto de renda|declaracion de (?:la )?renta)\b/, 2],
   ]],
   ["debt", [
-    [/\b(?:debt collect\w+|collection agency|attempt to collect a debt|agencia de cobranza|cobranza|cobro de (?:una )?deuda)\b/, 3],
+    [/\b(?:debt collect\w+|attempt to collect a debt|cobranza extrajudicial|cobro de (?:una )?deuda)\b/, 3],
+    // Un hospital o una luz que amenaza con pasar la cuenta a cobros sigue siendo una factura.
+    [/\b(?:collection agency|agencia de cobranza|cobranza)\b/, 2],
     [/\b(?:creditor|acreedor|credor|past due|delinquent|deuda|divida|morosidad)\b/, 1],
   ]],
   ["benefits", [

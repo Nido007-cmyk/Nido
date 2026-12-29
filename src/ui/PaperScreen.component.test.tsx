@@ -45,6 +45,8 @@ import { PaperScreen } from "./PaperScreen";
 
 const year = new Date().getFullYear() + 1;
 const LETTER = `TUCSON ELECTRIC POWER\nStatement date 12/18/${year - 1}\nDue date 06/28/${year}\nAMOUNT DUE\n$142.75\nPlease return this portion with your payment by the due date.`;
+/** Un papel que NIDO no conoce. */
+const UNKNOWN = `RIVERSIDE GARDEN CLUB\nDear neighbors,\nThe garden club meets in the park every Tuesday evening\nand everyone is welcome to join us with their plants.`;
 const EVICTION = `NOTICE TO PAY OR QUIT\nTenant and landlord\nYou must pay the total of $1,225.00 or vacate the property.`;
 
 const show = async (over: Partial<React.ComponentProps<typeof PaperScreen>> = {}) => {
@@ -175,24 +177,32 @@ describe("el recordatorio", () => {
 });
 
 describe("el modelo", () => {
+  it("en un papel conocido no se ofrece: lo importante sale de texto fijo", async () => {
+    await show();
+    await shoot(EVICTION);
+    expect(screen.getByTestId("paper-means-payOrLeave")).toBeTruthy();
+    expect(screen.queryByTestId("paper-explain")).toBeNull();
+    await fireEvent.press(screen.getByTestId("paper-means-payOrLeave"));
+    expect(screen.getByTestId("paper-text")).toBeTruthy();
+  });
   it("se pide aparte y se marca como suyo", async () => {
     await show();
-    await shoot();
+    await shoot(UNKNOWN);
     await act(async () => void fireEvent.press(screen.getByTestId("paper-explain")));
     await waitFor(() => expect(screen.getByTestId("paper-explained")).toBeTruthy());
-    expect(screen.getByText("Debes 142.75 dólares.")).toBeTruthy();
+    expect(screen.getByText("Los vecinos se reúnen los martes.")).toBeTruthy();
     expect(screen.getByText("paper.model.byModelOther")).toBeTruthy();
   });
   it("sin modelo lo dice y lo demás sigue", async () => {
     await show({ ensureModel: jest.fn(async () => false) });
-    await shoot();
+    await shoot(UNKNOWN);
     await act(async () => void fireEvent.press(screen.getByTestId("paper-explain")));
     expect(screen.getByText("paper.model.noModel")).toBeTruthy();
-    expect(screen.getByText("$142.75")).toBeTruthy();
+    expect(screen.getByTestId("paper-kind")).toBeTruthy();
   });
   it("con el chat escribiendo, espera", async () => {
     await show({ modelBusy: true });
-    await shoot();
+    await shoot(UNKNOWN);
     await fireEvent.press(screen.getByTestId("paper-explain"));
     expect(mockGenerate).not.toHaveBeenCalled();
     expect(screen.getByText("paper.model.busy")).toBeTruthy();
@@ -201,10 +211,10 @@ describe("el modelo", () => {
     let signal: AbortSignal | undefined;
     mockGenerate.mockImplementation((o) => new Promise((done) => {
       signal = o.signal;
-      o.signal.addEventListener("abort", () => done("Debes 142.75 dólares."));
+      o.signal.addEventListener("abort", () => done("Los vecinos se reúnen los martes."));
     }));
     await show();
-    await shoot();
+    await shoot(UNKNOWN);
     await act(async () => void fireEvent.press(screen.getByTestId("paper-explain")));
     await act(async () => void fireEvent.press(screen.getByTestId("paper-stop")));
     expect(signal!.aborted).toBe(true);
