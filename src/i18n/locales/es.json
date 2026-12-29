@@ -133,6 +133,7 @@
     "shareCode": "Compartir",
     "deepResearchBanner": "Investigación profunda · Descomponiendo → Buscando sin conexión → Sintetizando",
     "drawerItems": {
+      "family": "Los míos",
       "about": "Acerca de NIDO",
       "memory": "Mi memoria",
       "myDocuments": "Mis documentos",
@@ -2414,6 +2415,18 @@
             "tip": "Tus chats y documentos no se pasan. Deja las dos pantallas abiertas."
           },
           {
+            "id": "family",
+            "title": "Los míos",
+            "what": "Avisa a tu familia de que estás bien, lleva tu ficha con alergias y contactos, y guarda el plan y la mochila de emergencia.",
+            "steps": [
+              "Abre «$t(chatScreen.drawerItems.family)» en el menú, o desde Emergencia.",
+              "En «$t(family.safe.title)» elige a quién avisar. Ves el mensaje entero antes de enviarlo.",
+              "En «$t(family.card.title)» escribe solo lo que quieras. Si enciendes «$t(family.card.open)», sale en Emergencia aunque NIDO esté bloqueado.",
+              "En «$t(family.kit.title)» pon la fecha de lo que caduca y NIDO te avisa dos semanas antes."
+            ],
+            "tip": "Los mensajes entre NIDO llegan cuando los teléfonos están cerca. Para avisar lejos, usa el SMS mientras haya cobertura."
+          },
+          {
             "id": "outside",
             "title": "NIDO desde cualquier app",
             "what": "Usa NIDO sin abrirlo primero.",
@@ -2581,6 +2594,173 @@
       }
     ]
   },
+  "family": {
+    "title": "Los míos",
+    "intro": "Para cuando algo pasa: avisar a los tuyos, tener tu ficha a mano y saber dónde encontrarse.",
+    "private": "Todo esto se guarda cifrado en tu teléfono y va en tu respaldo. No sale de aquí si tú no lo envías.",
+    "unreadable": "No se pudo abrir lo guardado. Cierra NIDO y vuelve a entrar. No se ha borrado nada.",
+    "saveFailed": "No se pudo guardar. Prueba otra vez.",
+    "saved": "Guardado",
+    "save": "Guardar",
+    "contactName": "Nombre",
+    "contactPhone": "Teléfono",
+    "safe": {
+      "title": "Estoy bien",
+      "hint": "Avisa a varios contactos NIDO a la vez.",
+      "ok": "Estoy bien",
+      "help": "Necesito ayuda",
+      "helpWarning": "Esto avisa a los tuyos, no a emergencias. Si hay peligro, llama primero al número de emergencias.",
+      "note": "Añadir algo (si quieres)",
+      "noteHint": "Dónde estás, con quién, qué necesitas.",
+      "preview": "Esto es lo que se envía:",
+      "who": "¿A quién?",
+      "noList": "No se pudieron leer tus contactos NIDO.",
+      "nobody": "Aún no tienes contactos NIDO. Empareja los teléfonos de tu familia antes de que haga falta.",
+      "openNido": "Abrir NIDO",
+      "reach": "Va cifrado de NIDO a NIDO, sin internet. Llega si su teléfono está cerca o en el mismo Wi-Fi. Si no, espera y sale cuando lo esté, o por un amigo de los dos si lo tienes activado.",
+      "send": "Enviar a {{n}}",
+      "pickSomeone": "Elige a quién avisar",
+      "sendOne": "Enviar a {{name}}",
+      "failed": "No se pudo enviar. Abre NIDO una vez, acepta sus condiciones y prueba de nuevo.",
+      "result": {
+        "sent": "{{name}}: salió hacia su teléfono",
+        "waiting": "{{name}}: en espera, su teléfono no está cerca",
+        "failed": "{{name}}: no se pudo enviar"
+      },
+      "sms": "Avisar por SMS",
+      "smsHint": "Abre Mensajes con el texto escrito, para los contactos de tu ficha y de tu plan. Lo envías tú y necesita cobertura.",
+      "smsFailed": "No se pudo abrir Mensajes."
+    },
+    "card": {
+      "title": "Mi ficha",
+      "shown": "Ficha de la persona de este teléfono",
+      "hint": "Alergias, medicinas y a quién llamar.",
+      "isOpen": "Se ve sin desbloquear NIDO",
+      "isClosed": "Solo la ves tú",
+      "intro": "Rellena solo lo que quieras. NIDO no comprueba estos datos: enseña lo que tú escribas.",
+      "people": "A quién llamar",
+      "callMine": "Llamar a",
+      "fields": {
+        "name": "Nombre",
+        "birth": "Nacimiento",
+        "blood": "Grupo sanguíneo",
+        "allergies": "Alergias",
+        "conditions": "Enfermedades",
+        "medicines": "Medicinas que tomo",
+        "notes": "Algo más"
+      },
+      "hints": {
+        "allergies": "Medicinas, alimentos, picaduras, látex.",
+        "medicines": "Nombre y dosis, como en la caja."
+      },
+      "openTitle": "Con NIDO bloqueado",
+      "open": "Enseñar mi ficha sin desbloquear NIDO",
+      "openHint": "Cualquiera que tenga tu teléfono desbloqueado podrá verla en Emergencia.",
+      "looksLike": "Desmarca lo que no quieras enseñar. Se verá así:",
+      "nothingShown": "No hay nada que enseñar todavía.",
+      "openFailed": "Se guardó, pero no se pudo cambiar lo que se ve sin desbloquear. Vuelve a intentarlo."
+    },
+    "plan": {
+      "title": "Nuestro plan",
+      "hint": "Dónde encontrarse si no hay teléfono.",
+      "ready": "Punto de encuentro y quién recoge a quién",
+      "intro": "Acuérdenlo juntos y que todos lo sepan de memoria. Un plan escrito solo en un teléfono no sirve si ese teléfono no está.",
+      "fields": {
+        "near": "Punto de encuentro cerca de casa",
+        "far": "Punto de encuentro lejos",
+        "pickUp": "Quién recoge a quién",
+        "notes": "Algo más"
+      },
+      "hints": {
+        "near": "Si hay que salir de golpe: un árbol, la casa de un vecino.",
+        "far": "Si no se puede volver al barrio.",
+        "pickUp": "Niños, mayores, mascotas.",
+        "notes": "Dónde están las llaves del agua y del gas, los papeles, las copias."
+      },
+      "outside": "Contacto de fuera",
+      "outsideHint": "Alguien que viva lejos. Cuando las líneas se llenan, a veces se llega antes a otra ciudad."
+    },
+    "kit": {
+      "title": "La mochila",
+      "hint": "Qué llevan y qué caduca.",
+      "countOne": "1 cosa",
+      "count": "{{n}} cosas",
+      "attention": "Caducado: {{old}} · Caduca pronto: {{soon}}",
+      "intro": "Apunta lo que tienen preparado. Con una fecha, NIDO te avisa antes de que caduque.",
+      "add": "Añadir algo",
+      "addBasics": "Añadir la lista",
+      "full": "La lista llega a {{n}} cosas.",
+      "starter": "Empezar con una lista",
+      "people": "¿Cuántas personas son?",
+      "baby": "Hay un bebé",
+      "children": "Hay niños",
+      "pets": "Hay mascotas",
+      "source": "Es la lista oficial de {{page}}, leída el {{day}}. Agua: un galón (casi 4 litros) por persona y día. NIDO cuenta {{days}} días, hasta 12 personas. Quita lo que no haga falta.",
+      "amounts": {
+        "litres": "{{n}} litros",
+        "meals": "{{days}} días para {{n}}",
+        "each": "{{n}}"
+      },
+      "list": {
+        "water": "Agua para beber y asearse",
+        "food": "Comida que no haya que cocinar",
+        "opener": "Abrelatas de mano",
+        "medicines": "Medicinas de cada persona",
+        "firstAid": "Botiquín",
+        "flashlight": "Linterna",
+        "batteries": "Pilas",
+        "radio": "Radio de pilas o de manivela",
+        "charger": "Cargador y batería para el teléfono",
+        "whistle": "Silbato para pedir ayuda",
+        "documents": "Copias de documentos, en bolsa impermeable",
+        "cash": "Dinero en efectivo",
+        "blanket": "Mantas o sacos de dormir",
+        "clothes": "Muda de ropa y calzado fuerte",
+        "masks": "Mascarillas contra el polvo",
+        "wipes": "Toallitas húmedas y bolsas de basura",
+        "hygiene": "Jabón, gel de manos e higiene personal",
+        "glasses": "Gafas de repuesto",
+        "sheeting": "Plástico, tijeras y cinta adhesiva",
+        "tool": "Llave o alicates para cerrar el gas y el agua",
+        "map": "Mapa de la zona",
+        "paper": "Papel y lápiz",
+        "formula": "Leche de fórmula y biberones",
+        "diapers": "Pañales y crema",
+        "games": "Libros y juegos para los niños",
+        "petFood": "Comida y agua para las mascotas"
+      },
+      "state": {
+        "expired": "Caducó el {{day}}",
+        "tomorrow": "Caduca mañana",
+        "today": "Caduca hoy",
+        "soon": "Quedan {{n}} días, hasta el {{day}}",
+        "good": "Bueno hasta el {{day}}",
+        "undated": "Sin fecha"
+      },
+      "deleted": "Quitado de la lista",
+      "reminderText": "Revisa la mochila: {{name}} caduca el {{day}}",
+      "savedRings": "Guardado. Te aviso el {{day}}.",
+      "savedNoReminder": "Guardado, pero el recordatorio no se pudo poner. Prueba otra vez.",
+      "savedSilent": "Guardado, con un recordatorio para el {{day}}. Las notificaciones de NIDO están apagadas, así que no sonará."
+    },
+    "item": {
+      "title": "Una cosa de la mochila",
+      "name": "Qué es",
+      "nameMissing": "Escribe qué es.",
+      "amount": "Cuánto",
+      "amountHint": "6 litros, 2 latas, 1 caja.",
+      "expires": "Caduca",
+      "day": "Día",
+      "month": "Mes",
+      "year": "Año",
+      "dateHint": "Como viene en el envase. Si solo pone mes y año, deja el día vacío.",
+      "badDate": "Esa fecha no existe. Pon al menos el mes y el año.",
+      "remind": "Avisarme antes",
+      "remindOn": "El {{day}}, a las 9",
+      "tooLate": "Ya no da tiempo a avisar antes.",
+      "delete": "Quitar de la lista"
+    }
+  },
   "exactAlarm": {
     "title": "Recordatorios a la hora exacta",
     "ok": "Los recordatorios llegan a la hora exacta.",
@@ -2637,6 +2817,7 @@
     "settings": "Ajustes"
   },
   "emergency": {
+    "familyHint": "Avisar, tu ficha y el plan de tu familia",
     "title": "Emergencia",
     "changeCountry": "Cambiar de país: {{name}}",
     "chooseCountry": "Elige tu país",

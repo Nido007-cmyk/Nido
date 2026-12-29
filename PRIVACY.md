@@ -14,6 +14,7 @@ NIDO runs on your phone. It has no accounts, no analytics, no advertising and no
 - The AI models and knowledge packs you download.
 - Your NIDO identity keys and the list of phones you paired with.
 - The network log (see below).
+- "My people": your card (allergies, medicines, who to call), your family plan and your go bag list. Only what you write. The card can be seen by you alone unless you turn on "Show my card without unlocking NIDO": then the parts you leave ticked, and only those, are copied to the phone's encrypted store and shown under Emergency while NIDO is locked. Turning it off deletes that copy. "I'm OK" sends nothing until you tap Send.
 - On-device measurements for the Execution Telemetry screen: timings, and which path each message took (handled by NIDO's router or by the AI model, and which tool). They contain no message text.
 - Only if you turn it on (it is off by default): the last 50 commands NIDO's router did not recognize, so you can review them. Turning the option off deletes them.
 
@@ -116,6 +117,7 @@ NIDO funciona en tu teléfono. No tiene cuentas, ni analítica, ni publicidad, n
 - Mediciones en el teléfono para la pantalla de Telemetría de ejecución: tiempos, y por qué camino fue cada mensaje (lo resolvió el enrutador de NIDO o el modelo de IA, y con qué herramienta). No contienen el texto de los mensajes.
 - Solo si lo activas (viene apagado): las últimas 50 órdenes que el enrutador de NIDO no reconoció, para que puedas revisarlas. Al apagar la opción se borran.
 - El registro de red (ver más abajo).
+- «Los míos»: tu ficha (alergias, medicinas, a quién llamar), el plan de tu familia y la lista de la mochila. Solo lo que tú escribas. La ficha la ves solo tú, salvo que enciendas «Enseñar mi ficha sin desbloquear NIDO»: entonces las partes que dejes marcadas, y solo esas, se copian al almacén cifrado del teléfono y se ven en Emergencia con NIDO bloqueado. Al apagarlo se borra esa copia. «Estoy bien» no envía nada hasta que tocas Enviar.
 
 Tus chats, tu memoria, tus documentos y tus ajustes se guardan en una base de datos cifrada (SQLCipher), y la clave de cifrado se guarda en el Keystore de Android. Los modelos de IA y los packs de conocimiento descargados son otra cosa: son archivos públicos, no datos tuyos, así que se guardan sin cifrar en el almacenamiento privado de la app, donde ninguna otra app puede leerlos. Antes de usar un pack o un modelo, su integridad se comprueba contra un pin: el del catálogo firmado, o el asiento que se escribió cuando la puerta de importación firmada lo verificó. El respaldo automático en la nube de Android está desactivado para la app.
 

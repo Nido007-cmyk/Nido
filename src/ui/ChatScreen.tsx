@@ -24,6 +24,7 @@ import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
+import { FamilyScreen } from "./FamilyScreen";
 import { HandoffScreen } from "./HandoffScreen";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
@@ -216,6 +217,7 @@ export function ChatScreen({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showMascot, setShowMascot] = useState(false);
+  const [showFamily, setShowFamily] = useState(false);
   const [showPaper, setShowPaper] = useState(false);
   /** Lo que otra app compartió, a la espera de que la persona diga qué hacer. */
   const [incoming, setIncoming] = useState<Incoming | null>(null);
@@ -1636,7 +1638,7 @@ export function ChatScreen({
   // escuchando y enviando por detrás. Ahora se cierra al salir del chat.
   const chatOnScreen =
     effectiveTab === "chat" &&
-    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper || showHandoff);
+    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showFamily || showPaper || showHandoff);
   const endHandsFreeSession = handsFree.end;
   useEffect(() => {
     if (!chatOnScreen) endHandsFreeSession("unmount");
@@ -1666,6 +1668,7 @@ export function ChatScreen({
     setShowExecutionTelemetry(false);
     setShowAbout(false);
     setShowMascot(false);
+    setShowFamily(false);
     setShowPaper(false);
     setShowHandoff(false);
     setDrawerOpen(false);
@@ -1719,7 +1722,7 @@ export function ChatScreen({
       setDrawerOpen(false);
       return true;
     }
-    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper || showHandoff) {
+    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showFamily || showPaper || showHandoff) {
       setShowGuide(false);
       setShowExecutionTelemetry(false);
       setShowKnowledgeBase(false);
@@ -1727,6 +1730,7 @@ export function ChatScreen({
       setShowMemoryManager(false);
       setShowAbout(false);
       setShowMascot(false);
+      setShowFamily(false);
       setShowPaper(false);
       setShowHandoff(false);
       return true;
@@ -1748,6 +1752,7 @@ export function ChatScreen({
   const drawerItems: DrawerItem[] = useMemo(() => [
     { key: "emergency", icon: "warning", label: t("tabs.emergency"), onPress: () => openTab("emergency") },
     { key: "guide", icon: "compass", label: t("guide.drawer"), onPress: () => setShowGuide(true) },
+    { key: "family", icon: "nest", label: t("chatScreen.drawerItems.family"), onPress: () => setShowFamily(true) },
     { key: "paper", icon: "summary", label: t("chatScreen.drawerItems.paper"), onPress: () => setShowPaper(true) },
     { key: "map", icon: "map", label: t("chatScreen.drawerItems.map"), onPress: () => setOpenMap({ at: null }) },
     { key: "prompts", icon: "ideas", label: t("chatScreen.drawerItems.prompts"), onPress: () => setShowPromptIdeas(true) },
@@ -1813,6 +1818,14 @@ export function ChatScreen({
 
   if (showMascot) {
     return <MascotScreen onClose={() => setShowMascot(false)} />;
+  }
+
+  if (showFamily) {
+    return (
+      <ReadingColumn>
+        <FamilyScreen onClose={() => setShowFamily(false)} onOpenNido={() => openTab("nido")} />
+      </ReadingColumn>
+    );
   }
 
   if (showPaper) {
@@ -1890,6 +1903,7 @@ export function ChatScreen({
           selectTab("library");
           setLibrarySection("packs");
         }}
+        onOpenFamily={() => setShowFamily(true)}
       />
     );
   }
