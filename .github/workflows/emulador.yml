@@ -1,39 +1,34 @@
-# Pruebas en un Android de verdad (emulado), 2026-12-21.
-#
-# Orden del dueño: «si consigues emular Android prueba nido también».
-# Vive solo en la rama pruebas/emulador: no se fusiona ni publica nada.
-# Levanta una tablet emulada, instala el APK de una release y va
-# ejecutando pruebas/emulador/orden.sh cada vez que cambia en la rama.
-# Lo que sale (texto y una captura) se deja como «check» del commit.
+# Prueba de extremo a extremo en aparatos emulados (Aldo, 2026-12-29: «Prueba todas
+# las pantallas nuevas… que los loop del app funciona de extremo a extremo»).
+# Vive solo en esta rama: no se fusiona ni publica nada. Compila la app para el
+# procesador del emulador, levanta varios aparatos y ejecuta en cada uno
+# pruebas/emulador/orden-<aparato>.py cada vez que cambia en la rama.
 name: Emulador
 
 on:
   push:
-    branches: [pruebas/emulador-ideas2]
+    branches: [pruebas/emulador-extremo]
     paths: ['.github/workflows/emulador.yml']
-
-concurrency:
-  group: emulador-${{ github.sha }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
   checks: write
-
-env:
-  VERSION: 637618ad33616c03b712d378a9babc8385d6a5e2
+  actions: read
 
 jobs:
-  # El APK publicado es solo arm64. Traducido a x86_64 por el emulador, ONNX
-  # Runtime se cae al cargarse (no pasa en un teléfono): se compila el mismo
-  # código para el procesador de esta tablet.
   compilar:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nombre: nueva, ref: 19890385f621896e9e870f78efae4b4f7a0bd641 }
+          - { nombre: vieja, ref: v0.1.160-alpha }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ env.VERSION }}
+          ref: ${{ matrix.ref }}
       - run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL" || true
           docker system prune -af > /dev/null || true
@@ -55,132 +50,67 @@ jobs:
         run: |
           set -o pipefail
           G() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PrnllamaBuildFromSource=false --console=plain | tail -60; }
-          # El repositorio de Gradle falla a ratos: se insiste durante unos veinte minutos.
-          for i in 1 2 3 4 5 6 7 8; do G && exit 0; echo "intento $i sin suerte"; sleep 90; done; exit 1
+          for i in 1 2 3 4 5 6; do G && exit 0; echo "intento $i sin suerte"; sleep 60; done; exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: apk-x86_64
+          name: apk-${{ matrix.nombre }}
           path: android/app/build/outputs/apk/release/app-release.apk
-          retention-days: 3
+          retention-days: 2
           compression-level: 0
 
-  tablet:
+  aparato:
     needs: compilar
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nombre: es, api: 35, ancho: 720, alto: 1560, dens: 280, ram: 6144, cuantos: 1 }
+          - { nombre: en, api: 34, ancho: 720, alto: 1280, dens: 320, ram: 3584, cuantos: 1 }
+          - { nombre: pt, api: 36, ancho: 1200, alto: 1920, dens: 240, ram: 6144, cuantos: 1 }
+          - { nombre: siete, api: 24, ancho: 720, alto: 1280, dens: 280, ram: 4096, cuantos: 1 }
+          - { nombre: pareja, api: 35, ancho: 720, alto: 1560, dens: 280, ram: 3584, cuantos: 2 }
     env:
       GH_TOKEN: ${{ github.token }}
-      IMAGEN: system-images;android-35;google_apis;x86_64
-      PAQUETE: team.nido.app
+      IMAGEN: system-images;android-${{ matrix.api }};google_apis;x86_64
+      APARATO: ${{ matrix.nombre }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: pruebas/emulador-ideas2
-      - name: Aceleración, sitio en el disco y herramientas
+      - name: Textos de la app
+        run: |
+          git fetch -q --depth=1 origin 19890385f621896e9e870f78efae4b4f7a0bd641
+          for l in es en pt; do git show FETCH_HEAD:src/i18n/locales/$l.json > /tmp/i18n-$l.json; done
+      - name: Aceleración, sitio y herramientas
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL || true
-          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q imagemagick sqlite3 ffmpeg python3-pil pulseaudio > /dev/null
-          df -h / | tail -1; ls -l /dev/kvm; nproc; free -g | head -2
-      - name: Tablet
+          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q imagemagick sqlite3 ffmpeg python3-pil pulseaudio espeak-ng fonts-dejavu > /dev/null
+          df -h / | tail -1; nproc; free -g | head -2
+      - name: Aparato
         run: |
           set -euo pipefail
-          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; ADB="$ANDROID_HOME/platform-tools/adb"
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           (yes || true) | "$SDK/sdkmanager" "emulator" "platform-tools" "$IMAGEN" > /dev/null
-          echo no | "$SDK/avdmanager" create avd -n tablet -k "$IMAGEN" --force
-          cat >> "$HOME/.android/avd/tablet.avd/config.ini" <<'INI'
-          hw.lcd.width=1200
-          hw.lcd.height=1920
-          hw.lcd.density=240
-          hw.ramSize=6144
-          hw.cpu.ncore=4
-          disk.dataPartition.size=12G
-          hw.keyboard=yes
-          hw.gps=yes
-          hw.sensors.magnetic_field=yes
-          INI
-          # Con sonido el micrófono de la tablet da señal; sin él, silencio digital, y la app lo toma por mudo.
+          "$ANDROID_HOME/emulator/emulator" -version | head -1
           pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=altavoz > /dev/null; pactl load-module module-null-sink sink_name=voz > /dev/null
           pactl load-module module-remap-source master=voz.monitor source_name=micro > /dev/null; pactl set-default-sink altavoz; pactl set-default-source micro
-          nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -audio pa -allow-host-audio -no-boot-anim -gpu swiftshader_indirect \
-            -no-snapshot -camera-back emulated -camera-front none > emulador.log 2>&1 &
-          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulador.log; exit 1; }
+          for n in $(seq 1 ${{ matrix.cuantos }}); do
+            echo no | "$SDK/avdmanager" create avd -n ap$n -k "$IMAGEN" --force
+            printf '%s\n' hw.lcd.width=${{ matrix.ancho }} hw.lcd.height=${{ matrix.alto }} hw.lcd.density=${{ matrix.dens }} hw.ramSize=${{ matrix.ram }} hw.cpu.ncore=4 disk.dataPartition.size=12G hw.keyboard=yes hw.gps=yes hw.sensors.magnetic_field=yes >> "$ANDROID_AVD_HOME/ap$n.avd/config.ini"
+            nohup "$ANDROID_HOME/emulator/emulator" -avd ap$n -port $((5552+2*n)) -no-window -audio pa -allow-host-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -camera-back emulated -camera-front none > emulador$n.log 2>&1 &
+            sleep 5
+          done
+          for n in $(seq 1 ${{ matrix.cuantos }}); do
+            timeout 900 "$ADB" -s emulator-$((5552+2*n)) wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulador$n.log; exit 1; }
+          done
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: apk-x86_64
-      - name: Instalar la app
-        run: |
-          set -euo pipefail
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          adb install -r app-release.apk
+          path: apks
       - name: Órdenes
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           python3 pruebas/emulador/puente.py
-# Tue Dec 22 12:16:00 MST 2026
-# usb limpio
-# 14:05 dictado sin búsqueda ancha y todo lo de hoy
-# 14:27 interfaz: diálogos y cabeceras
-# construcción: 15:32 guías en su variante, interfaz, dictado
-# 16:15 búsqueda ancha, corte del dictado, y con sonido
-# construcción: 17:58 todo junto, tableta en español
-# construcción: 17:58 todo junto, tableta en inglés
-# construcción: 17:58 todo junto, tableta en portugués
-# construcción: 18:02 todo junto, tableta para mirar la interfaz
-# construcción: 20:17 todo junto tras las fusiones, tableta en español
-# construcción: 20:17 todo junto tras las fusiones, segunda tableta
-# construcción: 22:29 main entero y el respaldo en una carpeta
-# construcción: 22:29 main entero, segunda tablet
-# construcción: 23:02 respaldo: restaurar en el mismo telefono
-# construcción: 23:02 respaldo: restaurar en otro telefono con la clave
-# construcción: 23:22 la 0.1.157 completa: pasada final
-# construcción: 23:48 la 0.1.157 completa: pasada final en español
-# construcción: 23:48 la 0.1.157 completa: pasada final en ingles
-# construcción: 00:07 la 0.1.157: restaurar en el mismo telefono y rotar la clave
-# construcción: 00:07 la 0.1.157: restaurar en otro telefono con la clave
-# construcción: 01:12 la 0.1.157: borrar todo y boton de panico
-# construcción: 01:12 la 0.1.157: repaso final
-# construcción: 01:49 la 0.1.157: reinicio tras borrar y tras restaurar
-# construcción: 01:49 la 0.1.157: repaso final en ingles
-# construcción: 03:04 urgencias en ingles, cancelar el borrado
-# construcción: 03:05 urgencias en espanol y portugues, y cancelar el borrado
-# construcción: 03:28 molestias de todos los dias
-# construcción: 04:04 molestias sin guia, y repaso final
-# construcción: 04:10 la version tal como sale
-# construcción: 04:50 final con lo que se dice al pasar
-# construcción: 06:07 la palabra sola abre su guia
-# construcción: 08:37 la mascota con guardarropa, el inicio y la caja nuevos
-# construcción: 08:56 el recorrido en ingles para el video
-# construcción: 09:27 la 0.1.158 entera, con Emergencia y Biblioteca nuevas
-# construcción: 09:40 la 0.1.158 con todas las pantallas nuevas
-# construcción: 10:09 la 0.1.158 final, con las pausas largas
-# construcción: 11:28 la 0.1.158: las guias de Emergencia, desde su primer paso
-# construcción: 11:35 el anuncio en ingles, con la 0.1.158
-# construcción: 12:05 la 0.1.158 final, en espanol
-# construcción: 12:05 la 0.1.158 final, en ingles, para el anuncio
-# construcción: 12:16 la 0.1.158, con el chat nuevo sin boton
-# construcción: 12:47 letras enteras a tamaño de teléfono y buscar hospital
-# construcción: 13:00 0.1.158 final en español: brazo, letras y capturas
-# construcción: 13:00 0.1.158 final en inglés: anuncio
-# construcción: 13:17 los textos se miden de nuevo con otra pantalla
-# construcción: 13:36 guías seguidas: el aviso que se adelanta
-# construcción: 13:39 el saludo espera al brazo entero
-# construcción: 13:43 la flecha en la columna de NIDO y la guía sin repetir
-# construcción: 13:46 la onda dentro de la forma del botón
-# construcción: 14:33 guías sin esperar y cada una arriba
-# construcción: 14:33 lo mismo, para teléfono
-# construcción: 14:35 guías sin esperar y cada una arriba
-# construcción: 14:35 lo mismo, para teléfono
-# construcción: 15:15 la letra al doble
-# construcción: 03:15 video con la 0.1.159 publicada
-# construcción: 10:24 pruebas de la 0.1.159: fotos, voz, giro, pantalla partida
-# construcción: 14:57 main c48115d con los tres arreglos, pasada en inglés
-# construcción: 14:58 main c48115d con los tres arreglos, pasada en español
-# construcción: 18:10 main 498e571 para la auditoría de la 0.1.160
-# construcción: 19:25 0.1.159 para regrabar inicio y avión del video 2
-# construcción: 20:48 PR 868 aviso sin voz del sistema
-# construcción: 03:48 0.1.159 para regrabar inicio y avion con una sola señal
-# construcción: 03:49 v0.1.160-alpha para regrabar el video largo
-# construcción: ideas, explícame este papel
