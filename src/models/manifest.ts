@@ -316,8 +316,10 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "LiquidAI/LFM2-VL-450M-GGUF",
     // Voz Kokoro: las voces de lectura (una por idioma).
     "onnx-community/Kokoro-82M-v1.0-ONNX",
+    // 2026-12-29: el LFM3 1.7B de Liquid AI, de su propio repositorio.
+    "LiquidAI/LFM3-1.7B-GGUF",
+    // 2026-12-29: el modelo de traducir, del repositorio de Tencent.
     "tencent/Hy-MT3-1.8B-GGUF",
-    "ggml-org/parakeet-GGUF",
     // 0.1.159: el LFM3 para portugués de Brasil (GGUF de bartowski).
     "bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF",
   ],
@@ -474,64 +476,6 @@ export function assertImmutableSourcePreDownload(
  * for download via raw.githubusercontent.com — no separate server needed).
  */
 export const MODEL_CATALOG: CatalogModel[] = [
-  // SOLO EN ESTA RAMA DE PRUEBA (no se fusiona ni se publica): para ver el
-  // traductor en la tableta emulada antes de que la casa firme el catálogo.
-  {
-    id: "hy-mt3-1.8b-q4km",
-    kind: "translator",
-    label: "Hy-MT3 1.8B (translator)",
-    quant: "Q4_K_M",
-    filename: "models/hy-mt3-1.8b-q4km.gguf",
-    sizeBytes: 1348432160,
-    sha256: "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
-    sourceUrl: "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf",
-    revision: "02969629feae5b30a9c084179517a5de188f8862",
-    license: "Apache-2.0",
-    description: "Made only for translating, for the face-to-face translator (~1.35GB).",
-    required: false,
-    defaultNCtx: 2048,
-    arch: { nLayer: 32, nKvHeads: 4, headDim: 128 },
-    capabilities: { roles: [], usesChatTemplate: true },
-  },
-  {
-    id: "parakeet-tdt-0.6b-v3-q4_0",
-    kind: "speech",
-    label: "Parakeet v3 (q4_0)",
-    filename: "models/ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
-    sizeBytes: 355615679,
-    sha256: "aa7fe2f5fb47d863ca23e8b1d490632d63a2599f515268b6d6bd656158dad45e",
-    sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
-    revision: "35156454d1a39de06863303dd209fd2bed6ee079",
-    license: "CC-BY-4.0 (NVIDIA)",
-    description: "Listens faster and makes fewer mistakes.",
-    required: false,
-  },
-  {
-    id: "parakeet-tdt-0.6b-v3-q4_k",
-    kind: "speech",
-    label: "Parakeet v3 (q4_k)",
-    filename: "models/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
-    sizeBytes: 415611879,
-    sha256: "8b205b8b39c6535e153de6fb11c51db46125d45c4f16ba496fe41a0fe71b885e",
-    sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
-    revision: "35156454d1a39de06863303dd209fd2bed6ee079",
-    license: "CC-BY-4.0 (NVIDIA)",
-    description: "Listens faster and makes fewer mistakes.",
-    required: false,
-  },
-  {
-    id: "parakeet-tdt-0.6b-v3-q8_0",
-    kind: "speech",
-    label: "Parakeet v3 (q8_0)",
-    filename: "models/ggml-parakeet-tdt-0.6b-v3-q8_0.bin",
-    sizeBytes: 668757119,
-    sha256: "4d64e9e96c2792186d072fde0034df0ad670cf680a2f53069052ead827fd600e",
-    sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q8_0.bin",
-    revision: "35156454d1a39de06863303dd209fd2bed6ee079",
-    license: "CC-BY-4.0 (NVIDIA)",
-    description: "Listens faster and makes fewer mistakes.",
-    required: false,
-  },
   {
     id: "phi-3.5-mini-instruct-q4km",
     kind: "llm",
@@ -651,6 +595,45 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
     license: "MIT",
     description: "Optional, for phones with 6 GB of memory or more. Writes down what you dictate with fewer mistakes, but takes about five times longer. If memory is short, NIDO uses the normal one.",
+    required: false,
+  },
+  {
+    id: "parakeet-tdt-0.6b-v3-q4_0",
+    kind: "speech",
+    label: "Parakeet v3 (q4_0)",
+    filename: "models/ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
+    sizeBytes: 355615679,
+    sha256: "aa7fe2f5fb47d863ca23e8b1d490632d63a2599f515268b6d6bd656158dad45e",
+    sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
+    revision: "35156454d1a39de06863303dd209fd2bed6ee079",
+    license: "CC-BY-4.0 (NVIDIA)",
+    description: "Listens faster and makes fewer mistakes.",
+    required: false,
+  },
+  {
+    id: "parakeet-tdt-0.6b-v3-q4_k",
+    kind: "speech",
+    label: "Parakeet v3 (q4_k)",
+    filename: "models/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
+    sizeBytes: 415611879,
+    sha256: "8b205b8b39c6535e153de6fb11c51db46125d45c4f16ba496fe41a0fe71b885e",
+    sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
+    revision: "35156454d1a39de06863303dd209fd2bed6ee079",
+    license: "CC-BY-4.0 (NVIDIA)",
+    description: "Listens faster and makes fewer mistakes.",
+    required: false,
+  },
+  {
+    id: "parakeet-tdt-0.6b-v3-q8_0",
+    kind: "speech",
+    label: "Parakeet v3 (q8_0)",
+    filename: "models/ggml-parakeet-tdt-0.6b-v3-q8_0.bin",
+    sizeBytes: 668757119,
+    sha256: "4d64e9e96c2792186d072fde0034df0ad670cf680a2f53069052ead827fd600e",
+    sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q8_0.bin",
+    revision: "35156454d1a39de06863303dd209fd2bed6ee079",
+    license: "CC-BY-4.0 (NVIDIA)",
+    description: "Listens faster and makes fewer mistakes.",
     required: false,
   },
   {
@@ -1002,6 +985,65 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // 4 cabezas KV y head_dim 128. Contar las 24 como si guardaran KV
     // sobrestima la memoria: el lado seguro, como en LFM2.5.
     arch: { nLayer: 24, nKvHeads: 4, headDim: 128 },
+    capabilities: { roles: [], usesChatTemplate: true },
+  },
+  // 2026-12-29: el LFM3 1.7B de Liquid AI en sus dieciséis idiomas (español,
+  // inglés y portugués entre ellos). Candidato a sustituir al Qwen2.5 1.5B en
+  // teléfonos modestos; NO es el de fábrica: lo será si gana en la medida del
+  // dueño en su tableta (Mediciones, Evaluación, «Rápida»). Tamaño y sha256
+  // leídos del puntero LFS de la revisión fijada. Sin firmar todavía: la casa
+  // abre el archivo, casa los bytes y firma.
+  //
+  // Licencia: LFM Open License v1.0, la misma del LFM2.5 y del LFM2-VL. Deja
+  // usarlo y repartirlo a quien ingrese menos de 10 millones de dólares al año.
+  {
+    id: "lfm3-1.7b-q4km",
+    kind: "llm",
+    label: "LFM3-1.7B (Q4_K_M)",
+    quant: "Q4_K_M",
+    filename: "models/lfm3-1.7b-q4km.gguf",
+    sizeBytes: 1099627808,
+    sha256: "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4",
+    sourceUrl:
+      "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf/LFM3-1.7B-Q4_K_M.gguf",
+    revision: "b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf",
+    license: "LFM Open License v1.0",
+    description:
+      "A newer model of the same size as the recommended one, for Spanish, English and Portuguese. Optional while we check it on phones (~1.1GB).",
+    required: false,
+    // Perfil de RAM (config.json): 24 capas, 4 cabezas KV y head_dim 128, pero
+    // solo doce son de atención y guardan KV; las demás son convoluciones.
+    // Se cuentan las doce enteras, aunque la mitad solo guarda una ventana:
+    // sigue siendo el lado seguro, y en 4 GB contar 24 le quitaría contexto.
+    arch: { nLayer: 12, nKvHeads: 4, headDim: 128 },
+    // Piensa por defecto: noThink manda enable_thinking=false y quita lo que
+    // se escape. Muestreo de su ficha (top_k 50); la temperatura la pone cada
+    // tarea, como en el Gemma 4.
+    capabilities: { roles: [], usesChatTemplate: true, noThink: true, sampling: { topK: 50 } },
+  },
+  // 2026-12-29: el modelo del traductor cara a cara. Solo traduce: no chatea
+  // ni entra en la búsqueda (src/translate/translatorModel.ts). Elegido
+  // midiendo ocho modelos abiertos con las mismas frases en los tres idiomas
+  // (docs/MODELS.md). Tamaño y sha256 leídos del puntero LFS de la revisión
+  // fijada y cotejados con el archivo entero en la medida. Sin firmar todavía.
+  // Licencia Apache-2.0, leída en su repositorio.
+  {
+    id: "hy-mt3-1.8b-q4km",
+    kind: "translator",
+    label: "Hy-MT3 1.8B (translator)",
+    quant: "Q4_K_M",
+    filename: "models/hy-mt3-1.8b-q4km.gguf",
+    sizeBytes: 1348432160,
+    sha256: "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+    sourceUrl:
+      "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf",
+    revision: "02969629feae5b30a9c084179517a5de188f8862",
+    license: "Apache-2.0",
+    description: "Made only for translating between Spanish, English and Portuguese, face to face and in messages. Optional (~1.35GB).",
+    required: false,
+    // Una frase y lo último que se dijo: no hace falta más contexto.
+    defaultNCtx: 2048,
+    arch: { nLayer: 32, nKvHeads: 4, headDim: 128 },
     capabilities: { roles: [], usesChatTemplate: true },
   },
   {

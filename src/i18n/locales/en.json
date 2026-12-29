@@ -581,7 +581,7 @@
     "toneChanged": "Tone: {{tone}}",
     "modelDownloadComplete": "\"{{label}}\" download complete",
     "drawerItems": {
-      "family": "My people",
+      "talk": "Face-to-face translator",
       "prompts": "Prompt ideas",
       "myDocuments": "My documents",
       "memory": "My memory",
@@ -591,7 +591,7 @@
       "map": "Map and compass",
       "handoff": "Give NIDO to another phone",
       "paper": "Explain a paper",
-      "talk": "Face-to-face translator"
+      "family": "My people"
     },
     "inputPlaceholder": "Ask anything…",
     "scrollToBottom": "Go to the end of the conversation",
@@ -2722,6 +2722,7 @@
     "kit": {
       "title": "The go bag",
       "hint": "What you carry and what expires.",
+      "countOne": "1 item",
       "count": "{{n}} things",
       "attention": "Expired: {{old}} · Expiring soon: {{soon}}",
       "intro": "Write down what you have ready. With a date, NIDO reminds you before it expires.",
@@ -2769,6 +2770,7 @@
       },
       "state": {
         "expired": "Expired on {{day}}",
+        "tomorrow": "Expires tomorrow",
         "today": "Expires today",
         "soon": "{{n}} days left, until {{day}}",
         "good": "Good until {{day}}",
@@ -2777,6 +2779,7 @@
       "deleted": "Removed from the list",
       "reminderText": "Check the go bag: {{name}} expires on {{day}}",
       "savedRings": "Saved. I'll remind you on {{day}}.",
+      "savedNoReminder": "Saved, but the reminder couldn't be set. Try again.",
       "savedSilent": "Saved, with a reminder for {{day}}. NIDO's notifications are off, so it won't ring."
     },
     "item": {
@@ -2853,7 +2856,6 @@
     "settings": "Settings"
   },
   "emergency": {
-    "familyHint": "Tell them, your card and your family plan",
     "title": "Emergency",
     "changeCountry": "Change country: {{name}}",
     "chooseCountry": "Choose your country",
@@ -2897,7 +2899,8 @@
     "callFailed": "The dialer couldn't be opened. Dial {{number}} yourself.",
     "searchCountry": "Search for a country",
     "phoneCountry": "This phone’s country",
-    "noCountry": "Not in the list."
+    "noCountry": "Not in the list.",
+    "familyHint": "Tell them, your card and your family plan"
   },
   "library": {
     "title": "Library",
@@ -3079,6 +3082,7 @@
     "multilingual-e5-small-q8": "Search in English, Spanish and Portuguese (e5-small)",
     "whisper-base": "Voice dictation (Whisper)",
     "whisper-small-q5": "More accurate, slower dictation (Whisper)",
+    "hy-mt3-1_8b-q4km": "Translator (Hy-MT3)",
     "kokoro-82m-fp16": "Natural voice (Kokoro)",
     "kokoro-voice-es": "Spanish voice",
     "kokoro-voice-en": "English voice",
@@ -3135,7 +3139,8 @@
     "corpus-standard": "1,000 more topics from Wikipedia, to answer without internet.",
     "corpus-full": "4,000 more topics from Wikipedia, to answer without internet.",
     "lfm3-1_7b-br-q4km": "Made for questions in Brazilian Portuguese: light and quick, for everyday questions (~1.1GB).",
-    "lfm3-1_7b-q4km": "A newer model of the same size as the recommended one, for Spanish, English and Portuguese. Optional while we check it on phones (~1.1GB)."
+    "lfm3-1_7b-q4km": "A newer model of the same size as the recommended one, for Spanish, English and Portuguese. Optional while we check it on phones (~1.1GB).",
+    "hy-mt3-1_8b-q4km": "Made only for translating between Spanish, English and Portuguese, face to face and in messages. Optional (~1.35GB)."
   },
   "groundingBadge": {
     "verified": "Checked against the sources",
@@ -3787,7 +3792,7 @@
       "waiting": "Waiting for the other phone",
       "sending": "Sending: {{name}}",
       "sent": "Sent: {{name}}",
-      "keepOpen": "Keep this screen open. When you leave it, the Wi-Fi turns off.",
+      "keepOpen": "Keep this screen open. When you leave it, this phone stops giving NIDO.",
       "stop": "Finish"
     },
     "receive": {
@@ -3842,89 +3847,6 @@
       "trouble": "Some phones need internet to check who made an app. If yours doesn't let you install it, go online for a moment and open the file again."
     },
     "setup": "Receive from another NIDO"
-  },
-  "translate": {
-    "names": {
-      "es": "Español",
-      "en": "English",
-      "pt": "Português"
-    },
-    "hint": "Tap the microphone and talk. You'll read and hear the answer in your language.",
-    "welcome": "Hello. This phone translates what we say. Tap the microphone when you want to talk.",
-    "translating": "Translating…",
-    "written": "A ready-made phrase: the model didn't translate it.",
-    "failed": {
-      "noModel": "Translating what is said needs a downloaded model. The ready-made phrases work without one.",
-      "busy": "The model is busy with something else. Try in a moment.",
-      "failed": "It couldn't be translated. Say it again in other words."
-    },
-    "doubts": {
-      "title": "This may be translated wrong",
-      "person": "It may have changed who it is about: you, me or someone else.",
-      "whose": "It isn't clear whose it is. Say whose: yours, his or hers.",
-      "numbers": "The numbers don't match.",
-      "date": "The day or the month doesn't match.",
-      "negation": "A “not” may have been lost or added.",
-      "question": "It was a question and doesn't look like one, or the other way around.",
-      "language": "It didn't come out in the right language.",
-      "length": "Some text is missing or extra.",
-      "speaker": "Say it in a shorter sentence.",
-      "listener": "Ask them to say it again."
-    },
-    "back": "They will understand: “{{text}}”",
-    "backChecking": "Checking what will be understood…",
-    "hear": {
-      "silence": "I didn't hear well. If it's noisy, bring the phone closer and talk again, or type it.",
-      "needsEars": "To know which language each person speaks, NIDO's own dictation is needed. You download it once. Meanwhile, each person can tap their microphone.",
-      "permission": "NIDO has no permission to use the microphone.",
-      "language": "This phone has no dictation for this language. NIDO's own dictation understands all three.",
-      "busy": "Another app is using the microphone.",
-      "failed": "It couldn't listen. Try again, or use the ready-made phrases."
-    },
-    "openSettings": "Open Android settings",
-    "openVoice": "Go to voice settings",
-    "phrases": "Phrases",
-    "phrasesTitle": "Phrases to tap",
-    "phrasesNote": "These phrases are already written in the three languages. They come out at once and always the same.",
-    "groups": {
-      "help": "Help",
-      "health": "My health",
-      "ask": "Asking someone hurt",
-      "officer": "Police and papers",
-      "talk": "Understanding each other"
-    },
-    "micStart": "Talk",
-    "micStop": "I'm done talking",
-    "listenAgain": "Listen",
-    "silence": "Mute",
-    "phase": {
-      "preparing": "One moment…",
-      "listening": "I'm listening. Talk now.",
-      "writing": "Writing down what you said…"
-    },
-    "close": "Close the translator",
-    "swap": "Swap the languages",
-    "sameSide": "We're on the same side",
-    "faceToFace": "We're face to face",
-    "stop": "Stop translating",
-    "type": "Type instead of talking",
-    "all": "See everything we've said",
-    "chooseLang": "What language do you speak?",
-    "typeTitle": "Type what you want to say",
-    "translate": "Translate",
-    "allTitle": "What we've said",
-    "notSaved": "It isn't saved: closing the translator deletes it.",
-    "nothingYet": "Nothing has been said yet.",
-    "noTranslation": "No translation",
-    "converse": "Conversation",
-    "converseStop": "Stop",
-    "converseHint": "Tap “Conversation” and take turns talking, with nothing else to tap: NIDO hears which language each person speaks.",
-    "fix": "Fix what I said",
-    "fixTitle": "Fix what was heard",
-    "offer": "There is a model made only for translating, and it gets far more right than the chat one. You download it once ({{size}}) and then it works without internet.",
-    "offerOpen": "See the download",
-    "noRoom": "The translation model doesn't fit in memory right now, so the chat model is translating. For anything important, use the ready-made phrases.",
-    "smallModel": "Your model is one of the smallest and gets many sentences wrong. For anything important, use the ready-made phrases or pick a larger model."
   },
   "paper": {
     "title": "Explain this paper",
@@ -4185,5 +4107,90 @@
       "condusef": "CONDUSEF gives guidance on banks, insurance and debt collectors.",
       "incibe": "017 is free and helps if you think it is an online or phone scam."
     }
+  },
+  "translate": {
+    "names": {
+      "es": "Español",
+      "en": "English",
+      "pt": "Português"
+    },
+    "hint": "Tap the microphone and talk. You'll read and hear the answer in your language.",
+    "welcome": "Hello. This phone translates what we say. Tap the microphone when you want to talk.",
+    "translating": "Translating…",
+    "written": "A ready-made phrase: the model didn't translate it.",
+    "failed": {
+      "noModel": "Translating what is said needs a downloaded model. The ready-made phrases work without one.",
+      "busy": "The model is busy with something else. Try in a moment.",
+      "failed": "It couldn't be translated. Say it again in other words."
+    },
+    "doubts": {
+      "title": "This may be translated wrong",
+      "person": "It may have changed who it is about: you, me or someone else.",
+      "whose": "It isn't clear whose it is. Say whose: yours, his or hers.",
+      "numbers": "The numbers or the time don't match.",
+      "side": "Left and right may have been swapped.",
+      "date": "The day or the month doesn't match.",
+      "negation": "A “not” may have been lost or added.",
+      "question": "It was a question and doesn't look like one, or the other way around.",
+      "language": "It didn't come out in the right language.",
+      "length": "Some text is missing or extra.",
+      "speaker": "Say it in a shorter sentence.",
+      "listener": "Ask them to say it again."
+    },
+    "back": "They will understand: “{{text}}”",
+    "backChecking": "Checking what will be understood…",
+    "hear": {
+      "silence": "I didn't hear well. If it's noisy, bring the phone closer and talk again, or type it.",
+      "nobody": "I stopped listening because no one was talking. Tap “Conversation” to go on.",
+      "needsEars": "To know which language each person speaks, NIDO's own dictation is needed. You download it once. Meanwhile, each person can tap their microphone.",
+      "permission": "NIDO has no permission to use the microphone.",
+      "language": "This phone has no dictation for this language. NIDO's own dictation understands all three.",
+      "busy": "Another app is using the microphone.",
+      "failed": "It couldn't listen. Try again, or use the ready-made phrases."
+    },
+    "openSettings": "Open Android settings",
+    "openVoice": "Go to voice settings",
+    "phrases": "Phrases",
+    "phrasesTitle": "Phrases to tap",
+    "phrasesNote": "These phrases are already written in the three languages. They come out at once and always the same.",
+    "groups": {
+      "help": "Help",
+      "health": "My health",
+      "ask": "Asking someone hurt",
+      "officer": "Police and papers",
+      "talk": "Understanding each other"
+    },
+    "micStart": "Talk",
+    "micStop": "I'm done talking",
+    "listenAgain": "Listen",
+    "silence": "Mute",
+    "phase": {
+      "preparing": "One moment…",
+      "listening": "I'm listening. Talk now.",
+      "writing": "Writing down what you said…"
+    },
+    "close": "Close the translator",
+    "swap": "Swap the languages",
+    "sameSide": "We're on the same side",
+    "faceToFace": "We're face to face",
+    "stop": "Stop translating",
+    "type": "Type instead of talking",
+    "all": "See everything we've said",
+    "chooseLang": "What language do you speak?",
+    "typeTitle": "Type what you want to say",
+    "translate": "Translate",
+    "allTitle": "What we've said",
+    "notSaved": "It isn't saved: closing the translator deletes it.",
+    "nothingYet": "Nothing has been said yet.",
+    "noTranslation": "No translation",
+    "converse": "Conversation",
+    "converseStop": "Stop",
+    "converseHint": "Tap “Conversation” and take turns talking, with nothing else to tap: NIDO hears which language each person speaks.",
+    "fix": "Fix what I said",
+    "fixTitle": "Fix what was heard",
+    "offer": "There is a model made only for translating, and it gets far more right than the chat one. You download it once ({{size}}) and then it works without internet.",
+    "offerOpen": "See the download",
+    "noRoom": "The translation model doesn't fit in memory right now, so the chat model is translating. For anything important, use the ready-made phrases.",
+    "smallModel": "Your model is one of the smallest and gets many sentences wrong. For anything important, use the ready-made phrases or pick a larger model."
   }
 }

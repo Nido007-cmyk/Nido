@@ -890,7 +890,10 @@ export function ChatScreen({
     // cargado (se fijan al cargar). Solo se recarga para APRETAR: al
     // aflojar la presión, el modelo se queda como está.
     // El modelo de traducir no sabe contestar: si sigue cargado, entra el del chat.
-    if (llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap && !isTranslatorFile(llamaEngine.getModelInfo()?.filename)) return true;
+    // El de traducir no sabe contestar: con él cargado, el chat carga el suyo.
+    if (!isTranslatorFile(llamaEngine.getModelInfo()?.filename)) {
+      if (llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap) return true;
+    }
     if (!modelLoadingRef.current) {
       modelLoadingRef.current = (async () => {
         try {

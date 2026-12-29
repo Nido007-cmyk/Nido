@@ -35,14 +35,15 @@ There is exactly **one download funnel**: `src/models/ModelManager.ts`
 calls `createDownloadResumable` from expo-file-system (two call
 sites), driven by `src/services/downloadManager.ts`. Every
 download in the app goes through it, and every destination comes
-from the signed catalog in `src/models/manifest.ts`: today 46 entries,
-each with its `sha256`, and 22 of them pinned to a commit `revision`
+from the signed catalog in `src/models/manifest.ts`: today 47 entries,
+each with its `sha256`, and 23 of them pinned to a commit `revision`
 (`src/models/networkCensus.test.ts` checks these numbers and the origins
 below against the catalog).
 
 | Surface | Destination | Trigger | Verification |
 |---|---|---|---|
 | Chat models (LLM) | `huggingface.co`, the catalog's repos: bartowski, unsloth, LiquidAI, google and ggml-org (Gemma 4 E2B) | The person's tap: the setup wizard's required downloads, or a model's download button in Settings | SHA-256 per file in the catalog; Hugging Face downloads resolve a **pinned commit revision**, never the mutable branch |
+| Translator model | `huggingface.co`: tencent (Hy-MT3) | The person's tap on its card in Settings, or on the one the face-to-face translator offers | SHA-256 per file in the catalog; pinned commit revision |
 | Photo models | `huggingface.co`: LiquidAI (LFM2-VL and its projector) and google (the Gemma 4 E4B projector) | The person's tap on its card in Settings | SHA-256 per file in the catalog; pinned commit revision |
 | Dictation (speech to text) | `huggingface.co`: ggerganov/whisper.cpp (Whisper base and the optional Whisper small) | The person's tap on its card in Settings › Voice | SHA-256 per file in the catalog; pinned commit revision |
 | Embedding models | `huggingface.co` (CompendiumLabs bge-small) and the project's GitHub releases (multilingual e5, `knowledge-packs-v2`) | The person's tap: turning on a search feature, or its card in Settings | SHA-256 per file in the catalog; pinned revision where the source is Hugging Face |

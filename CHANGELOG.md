@@ -6,33 +6,6 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
-### Explain this paper
-
-- **A letter, a bill or a notice you don't understand: take a photo.**
-  NIDO reads it on the phone and tells you what it looks like, what they
-  ask for, how much and by when. Every date and amount shows the line of
-  the paper it comes from, so you can check it. It is in the "+" of the
-  chat and in the menu, in Spanish, English and Portuguese.
-- **It says when it isn't sure.** "03/04" can be March or April, so NIDO
-  shows both. "Within 30 days" is worked out from the date of the letter
-  and marked as worked out; if the letter has no date, or they are
-  business days, NIDO says it can't work out the day. A blurry photo is
-  not guessed at.
-- **One tap sets the reminder**, a week before, the day before or that
-  same day.
-- **What matters is said in fixed, reviewed words, not by a model.** NIDO
-  recognises the sentences these papers repeat: pay or leave, go to court,
-  they may cut the service, you can appeal, and more than twenty others.
-  Each one shows its line on the paper. Only a paper with none of them
-  offers the model, and its whole answer is dropped if a number, a date or
-  who pays whom doesn't match the paper.
-- **Who to ask, from official pages.** For papers from the United States,
-  and some from Mexico and Spain, NIDO shows the official phone or page,
-  where it comes from and the day it was read. It needs no internet.
-- **It warns of a likely scam** when a paper that claims to be from an
-  office asks for gift cards, wire transfers or cryptocurrency.
-- **The paper isn't kept.** The photo is deleted as soon as it is read and
-  the text goes when you close the screen.
 ### New in the catalog
 
 - **LFM3 1.7B**, a newer model of the same size as the recommended one,
@@ -83,24 +56,19 @@ All notable changes to NIDO are recorded here. Versions follow
 - **Phones with little memory take turns**: if the dictation doesn't fit
   beside the chat model, the chat model steps out while NIDO listens.
 - Nothing said is saved. Closing the translator deletes it.
+### Understanding what you mean
 
-### NIDO at hand
-
-- **Share photos and PDFs with NIDO** from any app. NIDO asks what you
-  want: explain the paper, ask about the photo, or save it to your
-  documents. Until now only text could be shared.
-- **Select a text in any app and pick NIDO** in Android's menu, next to
-  Copy. It explains it in plain words, sums it up or translates it. The
-  text is written in the chat for you to review; nothing is sent on its
-  own.
-- **A widget for the home screen**: ask, talk, explain a paper and SOS.
-  SOS opens the emergency screen even if NIDO is locked. The widget shows
-  nothing of yours.
-- **NIDO as the phone's assistant**, if you choose it in Android: press
-  and hold the home or power button and it listens. NIDO doesn't see what
-  is on your screen.
-- The widget and the assistant are set up in Settings, under "NIDO at
-  hand".
+- **You don't have to use the right words.** "My chest feels like someone
+  is sitting on it" doesn't say "heart attack", and NIDO's word lists
+  didn't know it. When no guide answers, NIDO now looks at the meaning and
+  offers up to three first aid guides below its answer, with the emergency
+  numbers next to them. You choose; a tap opens the guide at the first step.
+- In a test with 120 sentences written without the usual words, the right
+  guide was opened in 5 before. Now it is among the three offered in 97
+  with the multilingual search model and in 50 with the default one.
+- **It adds to what was there.** The word lists, the crisis text and the
+  emergency numbers answer first, as before. It runs on the phone, with the
+  search model you already have, and downloads nothing.
 ### My people
 
 - **"I'm OK" to several contacts at once.** Choose who, add a note if you
@@ -121,6 +89,33 @@ All notable changes to NIDO are recorded here. Versions follow
 - It is in the menu and under Emergency, in Spanish, English and
   Portuguese. All of it is kept encrypted on the phone and goes in your
   backup.
+### Explain this paper
+
+- **A letter, a bill or a notice you don't understand: take a photo.**
+  NIDO reads it on the phone and tells you what it looks like, what they
+  ask for, how much and by when. Every date and amount shows the line of
+  the paper it comes from, so you can check it. It is in the "+" of the
+  chat and in the menu, in Spanish, English and Portuguese.
+- **It says when it isn't sure.** "03/04" can be March or April, so NIDO
+  shows both. "Within 30 days" is worked out from the date of the letter
+  and marked as worked out; if the letter has no date, or they are
+  business days, NIDO says it can't work out the day. A blurry photo is
+  not guessed at.
+- **One tap sets the reminder**, a week before, the day before or that
+  same day.
+- **What matters is said in fixed, reviewed words, not by a model.** NIDO
+  recognises the sentences these papers repeat: pay or leave, go to court,
+  they may cut the service, you can appeal, and more than twenty others.
+  Each one shows its line on the paper. Only a paper with none of them
+  offers the model, and its whole answer is dropped if a number, a date or
+  who pays whom doesn't match the paper.
+- **Who to ask, from official pages.** For papers from the United States,
+  and some from Mexico and Spain, NIDO shows the official phone or page,
+  where it comes from and the day it was read. It needs no internet.
+- **It warns of a likely scam** when a paper that claims to be from an
+  office asks for gift cards, wire transfers or cryptocurrency.
+- **The paper isn't kept.** The photo is deleted as soon as it is read and
+  the text goes when you close the screen.
 ### Hand to hand
 
 - **Give NIDO to a phone next to yours, without internet.** Your phone
@@ -135,19 +130,24 @@ All notable changes to NIDO are recorded here. Versions follow
   leave the screen the Wi-Fi turns off.
 - Some phones need internet to check who made an app before installing it.
   The page says so; the models and guides don't need it.
-### Understanding what you mean
 
-- **You don't have to use the right words.** "My chest feels like someone
-  is sitting on it" doesn't say "heart attack", and NIDO's word lists
-  didn't know it. When no guide answers, NIDO now looks at the meaning and
-  offers up to three first aid guides below its answer, with the emergency
-  numbers next to them. You choose; a tap opens the guide at the first step.
-- In a test with 120 sentences written without the usual words, the right
-  guide was opened in 5 before. Now it is among the three offered in 97
-  with the multilingual search model and in 50 with the default one.
-- **It adds to what was there.** The word lists, the crisis text and the
-  emergency numbers answer first, as before. It runs on the phone, with the
-  search model you already have, and downloads nothing.
+### NIDO at hand
+
+- **Share photos and PDFs with NIDO** from any app. NIDO asks what you
+  want: explain the paper, ask about the photo, or save it to your
+  documents. Until now only text could be shared.
+- **Select a text in any app and pick NIDO** in Android's menu, next to
+  Copy. It explains it in plain words, sums it up or translates it. The
+  text is written in the chat for you to review; nothing is sent on its
+  own.
+- **A widget for the home screen**: ask, talk, explain a paper and SOS.
+  SOS opens the emergency screen even if NIDO is locked. The widget shows
+  nothing of yours.
+- **NIDO as the phone's assistant**, if you choose it in Android: press
+  and hold the home or power button and it listens. NIDO doesn't see what
+  is on your screen.
+- The widget and the assistant are set up in Settings, under "NIDO at
+  hand".
 
 ## 0.1.160-alpha - 2026-12-24
 

@@ -39,7 +39,7 @@ jest.mock("./theme/ThemeContext", () => {
   const { daylightTheme } = jest.requireActual("./theme/colors") as typeof import("./theme/colors");
   return { useTheme: () => ({ themeId: "daylight", fontScale: "standard", colors: daylightTheme }) };
 });
-jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock("react-native-safe-area-context", () => ({ SafeAreaInsetsContext: jest.requireActual<typeof import("react")>("react").createContext(null), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 import { PaperSourceError } from "../papers/paperSource";
 import { PaperScreen } from "./PaperScreen";

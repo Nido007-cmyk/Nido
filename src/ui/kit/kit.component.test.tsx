@@ -246,11 +246,12 @@ describe("la hoja y el teclado", () => {
     const { Keyboard, StyleSheet, Text } = require("react-native") as typeof import("react-native");
     const on: Record<string, (e: unknown) => void> = {};
     const spy = jest.spyOn(Keyboard, "addListener").mockImplementation(((name: string, f: (e: unknown) => void) => { on[name] = f; return { remove: () => {} }; }) as never);
-    await render(<kit.Sheet visible title="Escribir" onDismiss={() => {}} testID="hoja"><Text>dentro</Text></kit.Sheet>);
+    const { SafeAreaInsetsContext } = require("react-native-safe-area-context") as typeof import("react-native-safe-area-context");
+    await render(<SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 24, left: 0, right: 0 }}><kit.Sheet visible title="Escribir" onDismiss={() => {}} testID="hoja"><Text>dentro</Text></kit.Sheet></SafeAreaInsetsContext.Provider>);
     const low = () => StyleSheet.flatten(screen.getByTestId("hoja-root").props.style).paddingBottom;
     expect(low()).toBe(0);
     await act(async () => on.keyboardDidShow({ endCoordinates: { height: 320 } }));
-    expect(low()).toBe(320);
+    expect(low()).toBe(344);
     await act(async () => on.keyboardDidHide({}));
     expect(low()).toBe(0);
     spy.mockRestore();

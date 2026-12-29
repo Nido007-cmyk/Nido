@@ -80,3 +80,17 @@ export function meaningOf(vector: ArrayLike<number>, sha: string | null | undefi
   scored.sort((a, b) => b.z - a.z);
   return { danger: true, guides: scored.slice(0, MAX_OFFERED).map((x) => x.key) };
 }
+
+/** La guía que vale para cualquier cosa. Sale cuando el buscador no encuentra una propia. */
+const GENERAL_GUIDE = "esencial-como-actuar-en-una-emergencia";
+
+/**
+ * Las que se ofrecen debajo de una guía que salió por parecido, no por decir sus
+ * palabras. Con la general, todas: «se puso morado comiendo» necesita la del
+ * atragantamiento. Con otra, solo si el significado no la pone entre las suyas.
+ */
+export function guidesBeside(answered: string | null | undefined, guides: readonly string[]): readonly string[] {
+  if (!answered) return [];
+  if (answered !== GENERAL_GUIDE && guides.includes(answered)) return [];
+  return guides.filter((g) => g !== answered);
+}
