@@ -48,7 +48,7 @@ export function writtenTranslation(text: string, from: TalkLang, to: TalkLang): 
 
 const NOT: Record<TalkLang, RegExp> = {
   es: /\b(?:no|nunca|jamas|sin|ni|nadie|ningun\w*|tampoco)\b/,
-  en: /\b(?:no|not|never|without|nor|neither|nobody|none|cannot|cant|dont|doesnt|didnt|isnt|arent|wasnt|werent|wont|wouldnt|shouldnt|couldnt|havent|hasnt|hadnt|nothing)\b/,
+  en: /\b(?:no|not|non|nonrefundable|unable|never|without|nor|neither|nobody|none|cannot|cant|dont|doesnt|didnt|isnt|arent|wasnt|werent|wont|wouldnt|shouldnt|couldnt|havent|hasnt|hadnt|nothing)\b/,
   pt: /\b(?:nao|nunca|jamais|sem|nem|ninguem|nenhum\w*|tampouco)\b/,
 };
 /** «¿no?», «right?» al final no niega nada. */

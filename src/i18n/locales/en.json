@@ -3493,7 +3493,7 @@
       "busy": "Another app is using the microphone.",
       "failed": "It couldn't listen. Try again, or use the ready-made phrases."
     },
-    "openSettings": "Open settings",
+    "openSettings": "Open Android settings",
     "openVoice": "Go to voice settings",
     "phrases": "Phrases",
     "phrasesTitle": "Phrases to tap",

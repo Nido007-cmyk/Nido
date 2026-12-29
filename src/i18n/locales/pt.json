@@ -3493,8 +3493,8 @@
       "busy": "Outro aplicativo está usando o microfone.",
       "failed": "Não foi possível ouvir. Tente de novo ou use as frases prontas."
     },
-    "openSettings": "Abrir as configurações",
-    "openVoice": "Ir para as configurações de voz",
+    "openSettings": "Abrir as configurações do Android",
+    "openVoice": "Ir para a voz, em Ajustes",
     "phrases": "Frases",
     "phrasesTitle": "Frases para tocar",
     "phrasesNote": "Estas frases já estão escritas nos três idiomas. Saem na hora e sempre iguais.",
