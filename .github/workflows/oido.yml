@@ -1,0 +1,35 @@
+name: Oido
+on:
+  push:
+    branches: [pruebas/medida-oido]
+permissions:
+  contents: read
+jobs:
+  oido:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.11" }
+      - run: npm ci --ignore-scripts
+      - run: sudo apt-get update -q > /dev/null; sudo apt-get install -y -q ffmpeg time > /dev/null; pip -q install onnxruntime numpy
+      - run: PASO=casos npx vitest run pruebas/cadena/cadena.test.ts
+      - run: python pruebas/cadena/oido.py
+      - run: npx vitest run pruebas/cadena/oido.test.ts --disableConsoleIntercept
+      - run: |
+          set -eu
+          mkdir -p /tmp/l; cd /tmp/l; git clone --depth 1 https://github.com/ggml-org/llama.cpp .
+          cmake -B build -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release > /dev/null
+          cmake --build build -j4 --target llama-server > /dev/null
+          curl -fL --retry 5 -sS -o m.gguf "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf"
+          nohup build/bin/llama-server -m m.gguf -c 2048 -np 1 -t 4 --port 8080 --jinja > srv.log 2>&1 &
+          for i in $(seq 90); do curl -sf http://127.0.0.1:8080/health && break; sleep 2; done
+      - run: PASO=traduce npx vitest run pruebas/cadena/cadena.test.ts --disableConsoleIntercept
+      - run: |
+          pkill llama-server || true
+          pip -q install torch --index-url https://download.pytorch.org/whl/cpu
+          pip -q install unbabel-comet sacrebleu
+          python pruebas/medida/nota.py
