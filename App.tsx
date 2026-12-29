@@ -17,6 +17,7 @@ import { ModelSetupScreen } from "./src/ui/ModelSetupScreen";
 import { EmergencyScreen } from "./src/ui/EmergencyScreen";
 import { GuideLibraryScreen } from "./src/ui/GuideLibraryScreen";
 import type { GuideTarget } from "./src/ui/library/useGuideSections";
+import { HandoffScreen } from "./src/ui/HandoffScreen";
 import { UsbImportScreen } from "./src/ui/UsbImportScreen";
 import { usbWaiting } from "./src/models/usbSession";
 import type { UsbNote } from "./src/models/usbImport";
@@ -358,6 +359,8 @@ function AppContent() {
   // (números comprobados del país, llamar, práctica de RCP) se abre como capa
   // propia, igual que la biblioteca: no monta ChatScreen ni carga el modelo.
   const [emergencyOpen, setEmergencyOpen] = useState(false);
+  /** «Recibir de otro NIDO» desde el asistente de inicio. */
+  const [receiveOpen, setReceiveOpen] = useState(false);
   // Al salir de las pantallas desbloqueadas (re-bloqueo, pérdida de
   // clave, error de arranque) la biblioteca se cierra de verdad, no
   // solo se deja de pintar: sin este reseteo, al desbloquear de nuevo
@@ -408,7 +411,7 @@ function AppContent() {
   const insets = useSafeAreaInsets();
   // Lo que queda debajo de una capa tampoco se lee: sin esto, el lector de
   // pantalla seguía recorriendo el asistente por detrás de Emergencia.
-  const under = libraryOpen !== null || emergencyOpen ? ("no-hide-descendants" as const) : ("auto" as const);
+  const under = libraryOpen !== null || emergencyOpen || (receiveOpen && screen === "required-setup") ? ("no-hide-descendants" as const) : ("auto" as const);
   const screenRef = useRef(screen);
   screenRef.current = screen;
   // C1-2026-10-06: timestamp del último "inactive" para la ventana de gracia
@@ -948,6 +951,28 @@ function AppContent() {
             <NidoIcon name="library" size={20} color={kit.c.accentText} />
             <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("guideLibrary.open")}</Text>
           </Pressable>
+          <Pressable
+            onPress={() => setReceiveOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t("handoff.setup")}
+            style={[styles.setupEntry, styles.setupEntryWide]}
+            testID="setup-open-receive"
+          >
+            <NidoIcon name="devices" size={20} color={kit.c.accentText} />
+            <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("handoff.setup")}</Text>
+          </Pressable>
+        </View>
+      )}
+      {receiveOpen && !emergencyOpen && !libraryOpen && screen === "required-setup" && (
+        <View style={[styles.libraryOverlay, { backgroundColor: kit.c.bgPage, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+          <HandoffScreen
+            receiveOnly
+            onClose={() => setReceiveOpen(false)}
+            onReceived={() => {
+              setReceiveOpen(false);
+              void lookForUsb();
+            }}
+          />
         </View>
       )}
       {emergencyOpen && !libraryOpen && (screen === "required-setup" || isLocked) && (
@@ -980,6 +1005,7 @@ function AppContent() {
           <ChatScreen
             onRelaunchWizard={() => void afterWipe()}
             onOpenLibrary={(target) => setLibraryOpen(target?.packId ? target : "all")}
+            onFilesArrived={() => void lookForUsb()}
           />
         </View>
       )}
@@ -1036,8 +1062,11 @@ const styles = StyleSheet.create({
   // 0.1.95: Emergencia y biblioteca, una al lado de la otra bajo el asistente.
   setupEntries: {
     flexDirection: "row",
+    flexWrap: "wrap",
     borderTopWidth: 1,
   },
+  // Una fila para ella sola: en tercios, en un teléfono estrecho se partía en tres líneas.
+  setupEntryWide: { flexBasis: "100%" },
   setupEntry: {
     flex: 1,
     flexDirection: "row",

@@ -142,7 +142,8 @@
       "telemetry": "Mediciones",
       "map": "Mapa y brújula",
       "paper": "Explícame un papel",
-      "talk": "Traductor cara a cara"
+      "talk": "Traductor cara a cara",
+      "handoff": "Pasar NIDO a otro teléfono"
     },
     "hideReasoning": "Ocultar razonamiento",
     "indexingKnowledgeBase": "Indexando conocimiento nuevo para buscar sin internet…",
@@ -2444,6 +2445,17 @@
             "tip": "Los mensajes entre NIDO llegan cuando los teléfonos están cerca. Para avisar lejos, usa el SMS mientras haya cobertura."
           },
           {
+            "id": "handoff",
+            "title": "Pasar NIDO a otro teléfono",
+            "what": "Pasa la app, los modelos y las guías a un teléfono que esté al lado, sin internet.",
+            "steps": [
+              "Abre «$t(chatScreen.drawerItems.handoff)» en el menú y toca «$t(handoff.give.open)».",
+              "El otro teléfono se conecta a la Wi-Fi que crea el tuyo y abre la página.",
+              "Con NIDO instalado allí, toca «$t(handoff.receive.title)» y elige qué recibir."
+            ],
+            "tip": "Tus chats y documentos no se pasan. Deja las dos pantallas abiertas."
+          },
+          {
             "id": "outside",
             "title": "NIDO desde cualquier app",
             "what": "Usa NIDO sin abrirlo primero.",
@@ -3537,7 +3549,12 @@
     "failedTitle": "No se pudo terminar",
     "noSpace": "No hay sitio: hacen falta {{size}} libres. Borra algo del teléfono y vuelve a intentarlo.",
     "retry": "Intentar otra vez",
-    "later": "Dejarlo para luego"
+    "later": "Dejarlo para luego",
+    "fromPhone": {
+      "title": "Recibiendo del otro teléfono",
+      "body": "NIDO revisa cada archivo antes de guardarlo. Deja esta pantalla abierta.",
+      "doneBody": "NIDO ya guardó lo que te pasaron. Puedes salir de esa Wi-Fi: no va a pedir internet."
+    }
   },
   "mascot": {
     "title": "Tu mascota",
@@ -3972,5 +3989,94 @@
     "notSaved": "No se guarda: al cerrar el traductor se borra.",
     "nothingYet": "Todavía no se ha hablado nada.",
     "noTranslation": "Sin traducción"
+  },
+  "handoff": {
+    "title": "De mano en mano",
+    "intro": "Pasa NIDO a un teléfono que esté al lado, sin internet: la app, los modelos y las guías.",
+    "nothingYours": "Solo se pasan la app y archivos públicos. Tus chats, documentos, contactos y ajustes no se pasan.",
+    "give": {
+      "title": "Pasar NIDO a otro teléfono",
+      "short": "Este teléfono crea una Wi-Fi solo para esto y el otro se lo descarga.",
+      "open": "Pasar NIDO",
+      "looking": "Mirando qué puedes pasar",
+      "body": "Pon los dos teléfonos juntos. Este crea una Wi-Fi sin internet, y el otro se conecta y elige qué se lleva.",
+      "has": "Lo que puedes pasar",
+      "app": "La app NIDO {{version}} ({{size}})",
+      "noApp": "La app no se puede pasar desde este teléfono, porque está instalada por partes. Los modelos y las guías sí.",
+      "files_one": "{{count}} modelo o paquete ({{size}})",
+      "files_other": "{{count}} modelos y paquetes ({{size}})",
+      "start": "Crear la Wi-Fi",
+      "same": "Ya estamos en la misma Wi-Fi",
+      "permission": "Android te pedirá permiso para usar los aparatos Wi-Fi cercanos o la ubicación. NIDO solo lo usa para crear esta red, y no mira dónde estás.",
+      "settings": "Abrir ajustes",
+      "step1": "Conecta el otro teléfono a esta Wi-Fi",
+      "step1Same": "Los dos en la misma Wi-Fi",
+      "sameBody": "Comprueba que el otro teléfono está en la misma Wi-Fi que este.",
+      "byHand": "Que apunte aquí con la cámara. Si no la lee, que busque esta red en sus ajustes de Wi-Fi:",
+      "wifi": "Red: {{name}}\nClave: {{password}}",
+      "wifiOpen": "Red: {{name}}\nSin clave",
+      "step2": "Abre esta página en el otro teléfono",
+      "byHandPage": "Otra vez con la cámara, o escrito en el navegador:",
+      "step3": "Recibe los modelos y las guías",
+      "step3Body": "Con NIDO ya instalado, toca «Recibir de otro NIDO» en el otro teléfono, sin salir de esta Wi-Fi.",
+      "theApp": "NIDO",
+      "waiting": "Esperando al otro teléfono",
+      "sending": "Enviando: {{name}}",
+      "sent": "Enviado: {{name}}",
+      "keepOpen": "Deja esta pantalla abierta. Al salir, la Wi-Fi se apaga.",
+      "stop": "Terminar"
+    },
+    "receive": {
+      "title": "Recibir de otro NIDO",
+      "short": "Otro teléfono con NIDO te pasa modelos y guías sin gastar datos.",
+      "open": "Recibir",
+      "step1": "En el otro teléfono",
+      "step1Body": "Abre NIDO, el menú y «{{menu}}», y toca «{{button}}».",
+      "step2": "Conéctate a su Wi-Fi",
+      "step2Body": "Apunta con la cámara al primer código que enseña. Si Android dice que esa red no tiene internet, elige seguir conectado.",
+      "step3": "Busca el otro NIDO",
+      "look": "Buscar",
+      "address": "Dirección (si no lo encuentra)",
+      "addressHelp": "Es la que sale debajo del segundo código, por ejemplo 192.168.1.20.",
+      "looking": "Conectando",
+      "pick": "Elige qué quieres recibir. Lo que le va bien a este teléfono ya está marcado.",
+      "nothing": "Ya tienes todo lo que ofrece ese teléfono.",
+      "have_one": "{{count}} ya lo tienes.",
+      "have_other": "{{count}} ya los tienes.",
+      "other_one": "{{count}} es de otra versión de NIDO y no sale en la lista.",
+      "other_other": "{{count}} son de otra versión de NIDO y no salen en la lista.",
+      "noRoom": "No caben: hacen falta {{needed}} libres mientras se guardan, y tienes {{free}}. Marca menos cosas.",
+      "get_one": "Recibir {{count}} ({{size}})",
+      "get_other": "Recibir {{count}} ({{size}})",
+      "again": "Buscar otra vez",
+      "keepOpen": "Deja los dos teléfonos juntos y esta pantalla abierta. Al terminar, NIDO comprueba cada archivo antes de guardarlo.",
+      "pause": "Pausar",
+      "cutTitle": "Se cortó",
+      "cut": "Comprueba que sigues en la Wi-Fi del otro teléfono. Lo que ya llegó no se pierde.",
+      "go": "Seguir",
+      "drop": "Dejarlo y borrar lo que llegó"
+    },
+    "errors": {
+      "unsupported": "Este Android no puede crear la Wi-Fi. Conecta los dos teléfonos a la misma y toca «Ya estamos en la misma Wi-Fi».",
+      "permission": "Sin ese permiso Android no deja crear la Wi-Fi. También puedes conectar los dos teléfonos a la misma y tocar «Ya estamos en la misma Wi-Fi».",
+      "settings": "Android ya no pregunta por ese permiso. Actívalo en los ajustes de NIDO y vuelve a intentarlo.",
+      "location-off": "Enciende la ubicación del teléfono y vuelve a intentarlo. Hasta Android 12 hace falta para crear la Wi-Fi. NIDO no mira dónde estás.",
+      "busy": "El teléfono ya comparte su internet o usa la Wi-Fi para otra cosa. Apágalo y vuelve a intentarlo.",
+      "failed": "La Wi-Fi no se pudo crear, o se apagó. Vuelve a intentarlo, o conecta los dos teléfonos a la misma.",
+      "no-wifi": "Este teléfono no está conectado a ninguna Wi-Fi.",
+      "not-found": "No encuentro el otro NIDO. Comprueba que estás en su Wi-Fi y que su pantalla sigue abierta.",
+      "bad-address": "Esa dirección no es de una red local. Cópiala tal como sale en el otro teléfono."
+    },
+    "page": {
+      "title": "NIDO, de mano en mano",
+      "intro": "NIDO es un asistente que funciona sin internet. Lo estás recibiendo del teléfono que tienes al lado.",
+      "download": "Descargar NIDO {{version}} ({{size}})",
+      "noApp": "Ese teléfono no puede pasarte la app. Si ya tienes NIDO, sigue en el paso 3.",
+      "step1": "Descarga NIDO y abre el archivo.",
+      "step2": "Si Android pregunta, permite que tu navegador instale apps. Instálala solo si conoces a quien te la pasa.",
+      "step3": "Abre NIDO sin salir de esta Wi-Fi y toca «{{button}}».",
+      "trouble": "Algunos teléfonos piden internet para comprobar quién hizo una app. Si el tuyo no la deja instalar, conéctate un momento y abre otra vez el archivo."
+    },
+    "setup": "Recibir de otro NIDO"
   }
 }
