@@ -9,7 +9,7 @@
  */
 import { retrieve, activeRetrievalProfile } from "./retrieve";
 import { knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
-import { isAllAboutIt, mayAnswerLiterally } from "./guideFit";
+import { hasNothingToDoWithIt, isAllAboutIt, mayAnswerLiterally } from "./guideFit";
 import { guideTitleOf, parsePackChunkId } from "./packSource";
 import { crisisGuideFor, guideForStatement, namesChild, withoutGuide } from "./saidGuide";
 import { ANSWER_CONTEXT_CHUNKS, buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
@@ -299,10 +299,17 @@ export async function answerFromGuide(
         }
       }
     }
-    // Nadie nombra a un niño: la de adultos sobre lo mismo, desde su primer paso.
+    // Nadie nombra a un niño: la de adultos sobre lo mismo, desde su primer paso. Si ninguna
+    // de las dos nombra nada de lo que se pregunta, no: «por que o céu é azul» se parecía a la
+    // de caídas de niños y abría la de golpes en la cabeza.
     const adults = short ? null : adultGuideFor(pick, candidates, query, lang);
-    const forAdults = adults ? await answerFromGuideKey(adults, lang) : null;
-    if (forAdults) return { answer: forAdults, retrieved };
+    const adultChunk = adults ? await chunkOfGuide(adults, lang) : null;
+    if (adults && adultChunk) {
+      const both = [...((await namesOfGuide(adultChunk)) ?? []), ...((await namesOfGuide(pick.chunkId)) ?? [])];
+      if (both.length > 0 && !guideForStatement(query) && [query, searchedQuery].every((q) => hasNothingToDoWithIt(q, both))) return { answer: null, retrieved };
+      const forAdults = await answerFromGuideKey(adults, lang);
+      if (forAdults) return { answer: forAdults, retrieved };
+    }
     // Parecerse no basta para enseñarla tal cual (guideFit.ts). Con arrastre, vale el tema que se trae.
     const chosen = pick;
     const names = !short && isEssentialsChunk(chosen.chunkId) ? await namesOfGuide(chosen.chunkId) : null;
