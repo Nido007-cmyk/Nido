@@ -1,0 +1,23 @@
+name: Vectores
+on:
+  push:
+    branches: [pruebas/guia-por-significado]
+    paths: ['pruebas/guia/phrases.py', 'pruebas/guia/embed.py', '.github/workflows/vectores.yml']
+permissions:
+  contents: write
+jobs:
+  vectores:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: |
+          set -eu
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/bge.gguf" https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/main/bge-small-en-v1.5-q8_0.gguf
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/e5.gguf" https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf
+          sha256sum "$RUNNER_TEMP"/*.gguf
+          python3 -m pip install -q numpy llama-cpp-python==0.3.16
+          python3 pruebas/guia/embed.py "$RUNNER_TEMP"
+          git add pruebas/guia/*.npz
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Vectores"
+          git push -q
