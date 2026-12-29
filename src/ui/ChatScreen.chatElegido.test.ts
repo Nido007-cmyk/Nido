@@ -12,6 +12,7 @@
  * La pantalla entera no se monta en vitest (patrón de la casa): se lee su código.
  */
 import { describe, expect, it } from "vitest";
+import { at, atLast } from "../testing/at";
 import { readChatScreenSource } from "./chatScreenSource.testkit";
 
 const chat = readChatScreenSource();
@@ -25,16 +26,14 @@ describe("la conversación elegida gana a la que se reabre al arrancar", () => {
   it("la nueva y la del cajón se anotan antes de esperar a nada", () => {
     for (const name of ["resetToNewChat", "selectSession"]) {
       const code = body(`const ${name} = useCallback(`, "\n  }, [");
-      const chosen = code.indexOf("chatChosen.current = true");
-      expect(chosen).toBeGreaterThan(-1);
-      expect(chosen).toBeLessThan(code.indexOf("await "));
+      expect(at(code, "chatChosen.current = true")).toBeLessThan(at(code, "await "));
     }
   });
 
   it("al arrancar se mira antes de leer la última y otra vez antes de ponerla", () => {
     const code = body("const ss = await listSessions();\n        const latest", "setActiveSessionId(latest.id)");
     expect(code).toContain("!chatChosen.current ? await getMessagesPage(latest.id)");
-    expect(code.lastIndexOf("!chatChosen.current")).toBeGreaterThan(code.indexOf("await getMessagesPage"));
-    expect(code.lastIndexOf("!chatChosen.current")).toBeLessThan(code.indexOf("setMessages("));
+    expect(atLast(code, "!chatChosen.current")).toBeGreaterThan(at(code, "await getMessagesPage"));
+    expect(atLast(code, "!chatChosen.current")).toBeLessThan(at(code, "setMessages("));
   });
 });

@@ -166,13 +166,63 @@ describe("un NIDO que aparece en la Wi-Fi", () => {
     expect(wire(f.sent[0].base64)).not.toContain(ME);
   });
 
-  it("una vez por anuncio; si vuelve con otro puerto, otra", async () => {
+  it("el mismo anuncio no llama dos veces seguidas; si vuelve con otro puerto, otra", async () => {
     await aparece(LAN);
     f.emit("onDisconnected", { address: LAN } as never);
     await aparece(LAN);
     expect(f.sent).toHaveLength(1);
     await aparece("LAN:192.168.1.20:50000");
     expect(f.sent).toHaveLength(2);
+  });
+
+  it("si el otro aún no nos tenía de contacto, se le vuelve a llamar, cada vez más espaciado", async () => {
+    vi.useFakeTimers();
+    try {
+      f.emit("onDeviceFound", { address: LAN, name: "NIDO Wi-Fi" } as never);
+      const cuelga = async (ms: number) => {
+        await vi.advanceTimersByTimeAsync(ms);
+        f.emit("onDisconnected", { address: LAN } as never);
+        await vi.advanceTimersByTimeAsync(0);
+      };
+      await cuelga(100);
+      expect(f.sent).toHaveLength(1);
+      await cuelga(9_000);
+      expect(f.sent).toHaveLength(2);
+      await cuelga(9_000);
+      expect(f.sent).toHaveLength(2);
+      await cuelga(9_000);
+      expect(f.sent).toHaveLength(3);
+      await cuelga(3_600_000);
+      expect(f.sent.length).toBeLessThanOrEqual(7);
+      expect(ev.errors).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("al emparejar se llama a quien ya se veía, sin esperar otro anuncio", async () => {
+    keys.state.capable = false; // todavía no es contacto
+    await aparece(LAN);
+    expect(f.sent).toHaveLength(0);
+    keys.state.capable = true;
+    t.contactsChanged();
+    await tick();
+    expect(f.sent).toHaveLength(1);
+  });
+
+  it("si la persona corta la conexión, NIDO no insiste por su cuenta", async () => {
+    vi.useFakeTimers();
+    try {
+      f.emit("onDeviceFound", { address: LAN, name: "NIDO Wi-Fi" } as never);
+      await vi.advanceTimersByTimeAsync(100);
+      f.emit("onDisconnected", { address: LAN } as never);
+      await vi.advanceTimersByTimeAsync(0);
+      await t.disconnect(PEER);
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(f.sent).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("si no era ese contacto, no se enseña ningún error: nadie había pedido conectar", async () => {

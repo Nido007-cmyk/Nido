@@ -181,6 +181,8 @@ class NotForMeError extends Error {}
 /** Dirección Wi-Fi local que emite el módulo nativo: "LAN:<ipv4>:<puerto>". */
 const LAN_RE = /LAN:(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})/i;
 const HELLO_TIMEOUT_MS = 15_000;
+/** Esperas entre llamadas a un NIDO que se ve en la Wi-Fi y aún no contesta como contacto. */
+const LAN_REDIAL_MS = [8_000, 15_000, 30_000, 60_000, 120_000, 300_000];
 /**
  * Cooldown anti-spam: si ya hay una ruta viva con el peer y su handshake
  * se completó hace menos de esto, un HELLO nuevo se rechaza. Un HELLO
@@ -1106,7 +1108,8 @@ export class NidoBluetoothTransport implements P2PTransport {
 
   /** Direcciones que marcó este teléfono por su cuenta: si fallan, nadie pidió nada y no hay error que enseñar. */
   private selfDialed = new Set<string>();
-  private lanRedialed = new Set<string>();
+  /** NIDO vistos en la Wi-Fi: cuántas veces se les ha llamado y cuándo toca otra vez. */
+  private lanSeen = new Map<string, { tries: number; timer: ReturnType<typeof setTimeout> | null }>();
   private lanRedialChain: Promise<void> = Promise.resolve();
 
   private linkError(message: string, mac: string): void {
@@ -1122,12 +1125,47 @@ export class NidoBluetoothTransport implements P2PTransport {
    * contactos que faltan, con estas reglas:
    *   - solo contactos que ya abren el saludo sellado: a un extraño no le dice nada;
    *   - llama solo el que tiene ese papel (la clave menor): el otro escucha;
-   *   - de uno en uno, y una vez por cada anuncio.
+   *   - de uno en uno, y cada vez más espaciado (LAN_REDIAL_MS). El anuncio llega
+   *     una sola vez, y a menudo antes de que los dos se hayan emparejado: con una
+   *     sola llamada, el primer mensaje a quien estaba al lado se quedaba en cola.
    */
-  private queueLanRedial(address: string): void {
-    this.lanRedialChain = this.lanRedialChain.then(() => this.redialLan(address)).catch(() => {
-      /* sin poder leer los contactos queda el botón «Conectar» */
-    });
+  private queueLanRedial(address: string, again = false): void {
+    let seen = this.lanSeen.get(address);
+    if (seen && !again) return;
+    if (seen?.timer) clearTimeout(seen.timer);
+    seen = { tries: 0, timer: null };
+    this.lanSeen.set(address, seen);
+    this.runLanRedial(address, seen);
+  }
+
+  private runLanRedial(address: string, seen: { tries: number; timer: ReturnType<typeof setTimeout> | null }): void {
+    this.lanRedialChain = this.lanRedialChain
+      .then(() => this.redialLan(address))
+      .catch(() => {
+        /* sin poder leer los contactos queda el botón «Conectar» */
+      })
+      .then(() => {
+        const wait = LAN_REDIAL_MS[seen.tries++];
+        if (wait === undefined || this.stopped || this.lanSeen.get(address) !== seen || this.macToPk.has(address)) return;
+        seen.timer = setTimeout(() => {
+          seen.timer = null;
+          this.runLanRedial(address, seen);
+        }, wait);
+      });
+  }
+
+  /** Hay un contacto nuevo: a los NIDO que ya se veían en la Wi-Fi se les llama otra vez. */
+  contactsChanged(): void {
+    for (const address of [...this.lanSeen.keys()]) this.queueLanRedial(address, true);
+  }
+
+  /** Sin más llamadas por su cuenta: la persona cortó, o el enlace se paró. */
+  private hushLan(): void {
+    for (const seen of this.lanSeen.values()) {
+      if (seen.timer) clearTimeout(seen.timer);
+      seen.timer = null;
+      seen.tries = LAN_REDIAL_MS.length;
+    }
   }
 
   private async redialLan(address: string): Promise<void> {
@@ -1137,11 +1175,9 @@ export class NidoBluetoothTransport implements P2PTransport {
     const me = toHex(identity.publicKey).toLowerCase();
     for (const c of await listContacts()) {
       const pk = c.pkHex.toLowerCase();
-      const key = `${address}|${pk}`;
       if (this.stopped || this.macToPk.has(address)) return;
-      if (me >= pk || c.blockedAt || this.revokedPks.has(pk) || this.pkToMac.has(pk) || this.lanRedialed.has(key)) continue;
+      if (me >= pk || c.blockedAt || this.revokedPks.has(pk) || this.pkToMac.has(pk)) continue;
       if (!(await isContactV4Capable(pk)) || (await this.sealTargetFor(pk)) === undefined) continue;
-      this.lanRedialed.add(key);
       this.selfDialed.add(address);
       try {
         await this.connect(address, { targetPkHex: pk });
@@ -1199,6 +1235,8 @@ export class NidoBluetoothTransport implements P2PTransport {
   async stopDiscovery(): Promise<void> {
     // H3: detener los reinicios programados.
     this.stopped = true;
+    this.hushLan();
+    this.lanSeen.clear();
     if (this.discoveryRestartTimer) {
       clearTimeout(this.discoveryRestartTimer);
       this.discoveryRestartTimer = null;
@@ -1451,6 +1489,7 @@ export class NidoBluetoothTransport implements P2PTransport {
       this.reconnectAttempts.delete(mac);
     }
     this.forgetRoute(peerPkHex);
+    this.hushLan();
     if (mac) await this.bt().disconnect(mac).catch(() => {});
   }
 
