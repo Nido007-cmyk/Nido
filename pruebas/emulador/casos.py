@@ -328,3 +328,9 @@ def panico():
     print('== botón de pánico'); pestana('chat'); X = busca(T('panic.buttonLabel')); foto('antes-panico')
     if not X: print('   (sin botón)'); return
     x, y = centro(X[0]['b']); sh('input', 'swipe', *map(str, map(int, (x, y, x, y))), '3600'); foto('borrando'); time.sleep(12); foto('borrado'); ve(200, 14); abre(6); foto('de-cero'); ve(120, 14)
+def lista():
+    """Deja la app instalada y en el chat, montándola solo si hace falta."""
+    if P in sh('pm', 'list', 'packages'):
+        abre(4); entra(); quita_avisos()
+        if hay(T('tabs.library')): return True
+    atras(); atras(); mata(); monta(); return hay(T('tabs.library'))
