@@ -153,11 +153,14 @@ function recordToMessage(r: ChatMessageRecord): Message {
 export function ChatScreen({
   onRelaunchWizard,
   onOpenLibrary,
+  startInEmergency = false,
 }: {
   onRelaunchWizard?: () => void;
   /** 0.1.86: abre el lector de guías (la capa vive en App). */
   /** Abre el lector de guías: entero, en una colección o en una guía. */
   onOpenLibrary?: (target?: GuideTarget) => void;
+  /** Se desbloqueó con Emergencia delante: se sigue en ella. */
+  startInEmergency?: boolean;
 }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -197,7 +200,13 @@ export function ChatScreen({
   };
   const [showPromptIdeas, setShowPromptIdeas] = useState(false);
   /** Entraron con algo en la mano (un texto compartido, un atajo): las ideas de inicio lo taparían. */
-  const cameWithAction = useRef(false);
+  const cameWithAction = useRef(startInEmergency);
+  /**
+   * Ya hay conversación elegida (nueva u otra del cajón). La última se reabre al
+   * montar leyendo la base, y llegaba después: el «Chat nuevo» del icono o el
+   * texto de otra app acababan en la charla de antes.
+   */
+  const chatChosen = useRef(false);
   // 0.1.14: guía de usuario y onboarding de primera vez.
   const [showGuide, setShowGuide] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -217,7 +226,7 @@ export function ChatScreen({
   // 0.1.55: barra inferior. Ajustes y NIDO siguen siendo showSettings /
   // showNido (sus efectos dependen de ellos); Emergencia y Biblioteca son
   // pestañas nuevas. La pestaña visible sale de effectiveTab, más abajo.
-  const [activeTab, setActiveTab] = useState<MainTab>("chat");
+  const [activeTab, setActiveTab] = useState<MainTab>(startInEmergency ? "emergency" : "chat");
   // Auditoría 0.1.55: «Mis documentos» del menú abre la Biblioteca en Mis documentos.
   const [librarySection, setLibrarySection] = useState<LibrarySection>("guides");
   // 0.1.46: botón de pánico (opt-in en Ajustes). Se relee al cerrar Ajustes.
@@ -599,9 +608,9 @@ export function ChatScreen({
       let restoredMessages = 0;
       try {
         const ss = await listSessions();
-        if (ss.length > 0) {
-          const latest = ss[0];
-          const page = await getMessagesPage(latest.id);
+        const latest = ss[0];
+        const page = latest && !chatChosen.current ? await getMessagesPage(latest.id) : null;
+        if (page && !chatChosen.current) {
           restoredMessages = page.messages.length;
           chatScroll.opened();
           setMessages(page.messages.map(recordToMessage));
@@ -1136,6 +1145,7 @@ export function ChatScreen({
   }, []);
 
   const resetToNewChat = useCallback(async () => {
+    chatChosen.current = true;
     await stopAndAwaitGeneration();
     background.drop();
     if (messagesRef.current.length > 0) setListKey((n) => n + 1);
@@ -1198,6 +1208,7 @@ export function ChatScreen({
   }, [t]);
 
   const selectSession = useCallback(async (id: string) => {
+    chatChosen.current = true;
     await stopAndAwaitGeneration();
     background.drop();
     const page = await getMessagesPage(id);
