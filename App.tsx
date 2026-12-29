@@ -912,30 +912,32 @@ function AppContent() {
       )}
       {screen === "required-setup" && !libraryOpen && !emergencyOpen && (
         <View style={[styles.setupEntries, { borderTopColor: kit.c.borderDefault, backgroundColor: kit.c.bgPage }]}>
-          <Pressable
-            onPress={() => setEmergencyOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={t("emergency.title")}
-            style={styles.setupEntry}
-            testID="setup-open-emergency"
-          >
-            <NidoIcon name="emergency" size={20} color={kit.c.dangerText} />
-            <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.dangerText }]}>{t("emergency.title")}</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setLibraryOpen("all")}
-            accessibilityRole="button"
-            accessibilityLabel={t("guideLibrary.open")}
-            style={styles.setupEntry}
-          >
-            <NidoIcon name="library" size={20} color={kit.c.accentText} />
-            <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("guideLibrary.open")}</Text>
-          </Pressable>
+          <View style={styles.setupRow}>
+            <Pressable
+              onPress={() => setEmergencyOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t("emergency.title")}
+              style={styles.setupEntry}
+              testID="setup-open-emergency"
+            >
+              <NidoIcon name="emergency" size={20} color={kit.c.dangerText} />
+              <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.dangerText }]}>{t("emergency.title")}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setLibraryOpen("all")}
+              accessibilityRole="button"
+              accessibilityLabel={t("guideLibrary.open")}
+              style={styles.setupEntry}
+            >
+              <NidoIcon name="library" size={20} color={kit.c.accentText} />
+              <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("guideLibrary.open")}</Text>
+            </Pressable>
+          </View>
           <Pressable
             onPress={() => setReceiveOpen(true)}
             accessibilityRole="button"
             accessibilityLabel={t("handoff.setup")}
-            style={[styles.setupEntry, styles.setupEntryWide]}
+            style={[styles.setupEntry, styles.setupEntryAlone]}
             testID="setup-open-receive"
           >
             <NidoIcon name="devices" size={20} color={kit.c.accentText} />
@@ -1041,12 +1043,12 @@ const styles = StyleSheet.create({
   // Lector de guías: capa a pantalla completa (también para Emergencia).
   // 0.1.95: Emergencia y biblioteca, una al lado de la otra bajo el asistente.
   setupEntries: {
-    flexDirection: "row",
-    flexWrap: "wrap",
     borderTopWidth: 1,
   },
-  // Una fila para ella sola: en tercios, en un teléfono estrecho se partía en tres líneas.
-  setupEntryWide: { flexBasis: "100%" },
+  setupRow: { flexDirection: "row" },
+  // Una fila para ella sola: en tercios, en un teléfono estrecho se partía en
+  // tres líneas. Sin `flex`: con él ocupaba media pantalla y tapaba las otras dos.
+  setupEntryAlone: { flex: 0, flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   setupEntry: {
     flex: 1,
     flexDirection: "row",
