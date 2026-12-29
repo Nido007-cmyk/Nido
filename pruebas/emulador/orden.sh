@@ -1,4 +1,4 @@
-# e2-charla2
+# e2-micro
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,95 +166,19 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
-sh('am','force-stop','team.nido.app')
-def sin_ideas():
-    # La hoja de ideas sale al abrir en frío sobre un chat vacío: se quita para siempre.
-    for _ in range(8):
-        d=[x['t'] for x in dump()]
-        if 'Ideas para preguntar' in d:
-            toca('No mostrar de nuevo',calla=True,espera=1); toca('Cerrar',calla=True,espera=1.5); return
-        time.sleep(1.5)
-sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(3); vuelve(); sin_ideas()
-for q in('Ahora no','Entendido'): toca(q,calla=True,espera=1)
-toca('Historial de chats y atajos',espera=2.5); print(todo(50)); toca('Traductor cara a cara',True,espera=3); foto('30-traductor'); print(todo(120))
-# Una charla entera con «Conversar»: voz sintética al micrófono, video de la pantalla y sonido del altavoz.
-MARCA='charla'
-import base64, json, re, threading
-def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
 R=lambda c,t=300: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-P='https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e'
-if not os.path.exists('/tmp/piper'): print(R('python3 -m pip install -q --target /tmp/piper piper-tts==1.9.2')[-300:])
-VOZ={'es':'es/es_MX/claude/high/es_MX-claude-high','en':'en/en_US/ljspeech/medium/en_US-ljspeech-medium'}
-for v in VOZ.values():
-    f='/tmp/'+v.split('/')[-1]+'.onnx'
-    if not os.path.exists(f): R(f'curl -fsSL --retry 5 -o {f} {P}/{v}.onnx && curl -fsSL --retry 5 -o {f}.json {P}/{v}.onnx.json')
-CHARLA=[('es','Buenos días. Me duele el pecho desde hace dos horas.'),('en','Are you taking any medicine right now?'),('es','Sí, tomo una pastilla para la presión todas las mañanas.'),('en','Please sit down here. The doctor will see you in ten minutes.'),('es','¿Cuánto cuesta la consulta? No tengo seguro.'),('en','It costs forty dollars, but you can pay next week.')]
-for i,(l,t) in enumerate(CHARLA):
-    w=f'/tmp/c{i}.wav'
-    if not os.path.exists(w):
-        subprocess.run(['python3','-m','piper','-m','/tmp/'+VOZ[l].split('/')[-1]+'.onnx','-f','/tmp/_v.wav'],input=t,capture_output=True,text=True,env={**os.environ,'PYTHONPATH':'/tmp/piper'})
-        R(f'ffmpeg -y -v error -i /tmp/_v.wav -af volume=-3dB -ar 48000 -ac 2 {w}')
-    print(i,os.path.getsize(w) if os.path.exists(w) else 'SIN VOZ')
-def altavoz_calla(f,seg=1.6,tope=90):
-    """Espera a que la tablet hable y vuelva a callar, mirando lo que se graba del altavoz."""
-    t0=time.time(); sonó=None; quieto=0; pos=os.path.getsize(f)
-    while time.time()-t0<tope:
-        time.sleep(.2); n=os.path.getsize(f)
-        with open(f,'rb') as h: h.seek(pos); b=h.read(n-pos)
-        pos=n; m=max((abs(int.from_bytes(b[k:k+2],'little',signed=True)) for k in range(0,len(b)-1,64)),default=0)
-        if m>500: sonó=sonó or time.time(); quieto=time.time()
-        elif sonó and time.time()-quieto>seg: return sonó-t0,quieto-t0
-    return (sonó-t0 if sonó else None),None
-print(todo(60))
-R('adb logcat -c'); alt='/tmp/alt.wav'; R('rm -f '+alt)
-g=subprocess.Popen(['parecord','--device=altavoz.monitor','--rate=48000','--channels=1','--format=s16le','--file-format=wav',alt]); ga=time.time(); time.sleep(.5)
-gv=subprocess.Popen(['adb','shell','screenrecord --bit-rate 3000000 --size 720x1560 --time-limit 175 /sdcard/charla.mp4']); vt=time.time(); time.sleep(1.5)
-mic=[]
-assert toca('Conversar',espera=2.5), 'sin Conversar'
-for i,(l,t) in enumerate(CHARLA):
-    # Sin mirar la pantalla: con el micrófono animado, leerla tarda más que el turno.
-    time.sleep(1.6 if i==0 else .9)
-    mic.append((time.time(),i)); subprocess.run(['paplay','--device=voz',f'/tmp/c{i}.wav']); fin=time.time()
-    a,b=altavoz_calla(alt); print(f'{i} {l} «{t}»: la voz empezó a los {a and round(a,1)} s y acabó a los {b and round(b,1)} s',flush=True)
-    foto(f'c{i}-'+('mudo' if a is None else 'turno'))
-toca('Parar',calla=True,espera=2); foto('charla-final'); print(todo(300))
-gv.terminate(); R("adb shell pkill -2 screenrecord"); time.sleep(3); g.terminate(); g.wait()
-print(R("adb logcat -d | grep -E 'traductor|whisper|ReactNativeJS' | cut -c1-260 | tail -80"))
-R('adb pull /sdcard/charla.mp4 /tmp/charla.mp4')
-# Junta pantalla, voz de la tablet y las voces de las dos personas, cada cosa en su sitio.
-ent=['-i','/tmp/charla.mp4','-ss',str(round(vt-ga,2)),'-i',alt]; fil='[1:a]volume=1[a0];'; et='[a0]'
-for t,i in mic: ent+=['-i',f'/tmp/c{i}.wav']; d=int(max(0,t-vt)*1000); k=len(mic) and mic.index((t,i))+2; fil+=f'[{k}:a]adelay={d}|{d}[a{k}];'; et+=f'[a{k}]'
-fil+=f'{et}amix=inputs={len(mic)+1}:normalize=0[o]'
-r=subprocess.run(['ffmpeg','-y','-v','error',*ent,'-filter_complex',fil,'-map','0:v','-map','[o]','-vf','fps=12,scale=480:-2','-c:v','libx264','-crf','30','-preset','slow','-pix_fmt','yuv420p','-c:a','aac','-b:a','48k','-shortest','-movflags','+faststart','/tmp/charla-lista.mp4'],capture_output=True,text=True); print(r.stderr[-600:])
-b=base64.b64encode(open('/tmp/charla-lista.mp4','rb').read()).decode(); N=60000; T=[b[k:k+N] for k in range(0,len(b),N)]; print('video',len(b)*3//4,'bytes en',len(T),'trozos')
-for k,x in enumerate(T):
-    c={"name":f"VIDEO{MARCA}#{k:03d}/{len(T)}","head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":"video","summary":"trozo","text":x}}
-    for _ in range(4):
-        if subprocess.run(['gh','api','-X','POST',f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs",'--input','-'],input=json.dumps(c),capture_output=True,text=True).returncode==0: break
-        time.sleep(2)
-def dilo(n,lado,texto,pre):
-    B=[x for x in dump() if x['t']=='Escribir en vez de hablar' or 'instead' in x['t'].lower() or 'vez de falar' in x['t'].lower()]
-    if not B: print('  sin botón de escribir',[x['t'] for x in dump() if x['c']]); return
-    pulsa(*centro(sorted(B,key=lambda x:x['b'][1])[lado]['b']),e=2)
-    c=caja()
-    if not c: print('  sin caja'); return
-    pulsa(*centro(c['b']),e=.6); sh('input','text',"'"+texto.replace(' ','%s').replace("'","")+"'"); time.sleep(1); foto(pre+'-escribe')
-    t0=time.time()
-    if not (toca('Traducir',calla=True,espera=1) or toca('Translate',calla=True,espera=1)): print('  sin Traducir',todo(60))
-    while time.time()-t0<120:
-        T=[x['t'] for x in dump()]
-        if T and not any(x.startswith(('Traduciendo','Translating')) for x in T): break
-        time.sleep(1)
-    print(n,round(time.time()-t0),'s:',todo(200)); foto(pre)
-dilo('es→en',-1,'Me duele el pecho desde hace 2 horas','31')
-dilo('en→es',0,'Take one pill every 8 hours and do not drive','32')
-dilo('es→en',-1,'Cuanto cuesta la consulta?','33')
-toca('Frases',espera=2); foto('34-frases'); print(todo(60)); toca('Mi salud',calla=True,espera=1.5); foto('35-salud'); print(todo(60))
-T=[x for x in dump() if x['c'] and 'alerg' in x['t'].lower()]
-if T: pulsa(*centro(T[0]['b']),e=3); foto('36-frase'); print(todo(200))
-toca('Estamos cara a cara',calla=True,espera=2) or toca('Estamos del mismo lado',calla=True,espera=2); foto('37-mismo-lado')
-errores()
+print(R('pactl info | grep -i default; pactl list short sources; pactl list short sinks; pactl list short source-outputs; grep -i audio $HOME/.android/avd/tablet.avd/config.ini $HOME/.android/avd/tablet.avd/hardware-qemu.ini; adb shell dumpsys audio | grep -iE "record|mic" | head -20'))
+vuelve(); print(textos()[:20]); foto('m0')
+R('adb logcat -c')
+g=subprocess.Popen(['parecord','--device=micro','--rate=16000','--channels=1','--format=s16le','--file-format=wav','/tmp/m.wav'])
+toca('Conversar',espera=2.5)
+print('GRABANDO', R('pactl list source-outputs | grep -E "Source:|Corked|Mute|Volume|application.name|Sample"'))
+print(R('adb shell dumpsys media.audio_flinger | grep -iE -A25 "input thread" | head -60'))
+for i in (0,1): R(f'paplay --device=voz /tmp/c{i}.wav'); time.sleep(.5)
+foto('m1')
+g.terminate(); g.wait(); print(R('ffmpeg -i /tmp/m.wav -af volumedetect -f null - 2>&1 | grep vol'))
+time.sleep(25); foto('m2')
+print(R("adb logcat -d | grep -iE 'traductor|whisper|audiorecord|ReactNativeJS|audio_hw|AudioIn|dictado' | cut -c1-240 | tail -60"))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla2')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-micro')" 2>&1 | tail -3
