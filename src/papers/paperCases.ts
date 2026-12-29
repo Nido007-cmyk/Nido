@@ -280,4 +280,206 @@ Você deve pagar o total de R$ 3.200,00 ou desocupar o
 imóvel em 15 dias.
 Se não pagar, o locador vai entrar com ação de despejo.`,
   },
+  // Escritos después que las reglas, para medirlas: la primera vez salieron bien 4 de 10, y con las reglas corregidas, 9 de otros 10.
+  {
+    id: "desalojo-3dias-en", lang: "en", kind: "eviction", amount: "$2,310.00",
+    says: ["pay", "payOrLeave", "evictionCase"], never: ["withoutYou"],
+    text: `3-DAY NOTICE TO PAY RENT OR VACATE
+TO: Maria Example and all other occupants
+PLEASE TAKE NOTICE that the rent is now due and payable on the
+above premises in the total sum of $2,310.00.
+Within three days you are required to pay the rent in full or to
+quit the premises and deliver up possession.
+If you fail to do so, legal proceedings will be started against you
+to recover possession and the rent owed.`,
+  },
+  {
+    id: "luz-atrasada-en", lang: "en", kind: "bill", amount: "$204.77",
+    says: ["pay", "shutoff"],
+    text: `Your electric bill
+Service address 88 Example Rd
+Past due balance $131.02
+Current charges $73.75
+Total due $204.77
+Your account is past due. To keep your lights on, please pay
+$204.77 by 01/22/2027. We may turn off your power after that
+date without further notice.`,
+  },
+  {
+    id: "jurado-en", lang: "en", kind: "court", amount: null,
+    says: ["goToCourt"],
+    text: `UNITED STATES DISTRICT COURT
+SUMMONS FOR JURY SERVICE
+Juror number 100200300
+You are hereby summoned to serve as a juror and must report to
+the courthouse on February 16, 2027 at 8:00 a.m.
+Failure to respond may result in a fine.`,
+  },
+  {
+    id: "irs-cp504-en", lang: "en", kind: "tax", amount: "$3,402.11",
+    says: ["pay", "seize"],
+    text: `Department of the Treasury
+Internal Revenue Service
+Notice CP504
+Notice of intent to levy
+Amount due immediately: $3,402.11
+As we notified you before, our records show you have unpaid
+taxes. If you do not call us immediately or pay the amount due,
+we may seize your property, including your state tax refund.`,
+  },
+  {
+    id: "medicaid-negado-en", lang: "en", kind: "benefits", amount: null,
+    says: ["benefitsEnd", "appeal"],
+    text: `Arizona Health Care Cost Containment System (AHCCCS)
+Notice of decision
+Your medical assistance has been denied because your income is
+over the limit.
+You can ask for a hearing if you think this decision is wrong.
+We must get your request by March 1, 2027.`,
+  },
+  {
+    id: "deuda-abogados-en", lang: "en", kind: "debt", amount: "$1,980.00",
+    says: ["pay", "sued"], never: ["withoutYou", "evictionCase"],
+    text: `LAW OFFICES OF EXAMPLE & EXAMPLE
+RE: Account ending 4432
+Our client has placed this account with our office for collection.
+We are debt collectors.
+The balance is $1,980.00. Unless we receive payment in full, our
+client may file a lawsuit against you.`,
+  },
+  {
+    id: "excursion-en", lang: "en", kind: "school", amount: null,
+    says: ["sendPapers"],
+    text: `Example Elementary School
+Dear parents,
+Our second grade students will visit the science museum on
+February 4. Please sign and return the permission form by
+January 29. Students need to bring a lunch.`,
+  },
+  {
+    id: "deuda-despacho-es", lang: "es", kind: "debt", amount: "$14,300.00",
+    says: ["pay", "sued"], never: ["withoutYou", "evictionCase"],
+    text: `DESPACHO JURÍDICO EJEMPLO
+Asunto: cobro de deuda
+Le informamos que presenta un adeudo vencido con Banco Ejemplo.
+Saldo total: $14,300.00
+Debe liquidar el saldo total en 72 horas. De lo contrario
+procederemos legalmente en su contra.`,
+  },
+  {
+    id: "cedula-es", lang: "es", kind: "court", amount: null,
+    says: ["goToCourt"], never: ["lateFee"],
+    text: `TRIBUNAL SUPERIOR DE JUSTICIA
+CÉDULA DE NOTIFICACIÓN
+Expediente 88/2027
+Se le cita para que se presente en este juzgado el día 9 de
+febrero de 2027 a las 10:00 horas, con identificación oficial.
+En caso de no asistir se le impondrá una multa.`,
+  },
+  {
+    id: "inss-pt", lang: "pt", kind: "benefits", amount: null,
+    says: ["benefitsEnd", "sendPapers"],
+    text: `INSS - Instituto Nacional do Seguro Social
+Comunicado
+O seu benefício será suspenso se você não fizer a prova de vida.
+Apresente um documento com foto até 28 de fevereiro de 2027.`,
+  },
+  {
+    id: "agua-en", lang: "en", kind: "bill", amount: "$86.40",
+    says: ["pay", "shutoff", "lateFee"],
+    text: `CITY OF EXAMPLE WATER DEPARTMENT
+WATER BILL
+Service period 12/01 - 12/31
+Total amount due $86.40
+Due by 01/25/2027
+A 10% penalty will be added after the due date. Service will be
+turned off if the bill is not paid within 30 days.`,
+  },
+  {
+    id: "demanda-citation-en", lang: "en", kind: "court", amount: null,
+    says: ["answerCourt", "withoutYou"],
+    text: `IN THE JUSTICE COURT, PRECINCT 4
+CITATION
+Plaintiff: Example Finance LLC   Defendant: John Example
+You have been sued. You may employ an attorney.
+If you or your attorney do not file a written answer with the
+clerk by 10:00 a.m. on the Monday after 14 days, a default
+judgment may be taken against you.`,
+  },
+  {
+    id: "dentista-en", lang: "en", kind: "medical", amount: null,
+    says: ["tellBefore", "bring"],
+    text: `Example Family Dental
+Appointment reminder
+Patient: Ana Example
+Your cleaning is on January 28, 2027 at 3:15 PM.
+Please bring your insurance card and arrive 10 minutes early.
+If you need to cancel, call us 24 hours before.`,
+  },
+  {
+    id: "seguro-cancelado-en", lang: "en", kind: "insurance", amount: "$148.00",
+    says: ["pay", "policyEnds"],
+    text: `EXAMPLE MUTUAL AUTO INSURANCE COMPANY
+NOTICE OF CANCELLATION FOR NONPAYMENT
+Policy number 55-1020
+Premium due: $148.00
+Your policy will be cancelled on February 2, 2027 unless we
+receive your payment before that date.`,
+  },
+  {
+    id: "expulsion-audiencia-en", lang: "en", kind: "immigration", amount: null,
+    says: ["removal", "removalWithoutYou"],
+    text: `EXECUTIVE OFFICE FOR IMMIGRATION REVIEW
+NOTICE OF HEARING IN REMOVAL PROCEEDINGS
+Your case has been scheduled for a master hearing before the
+immigration court on March 3, 2027 at 9:00 AM.
+If you fail to appear at your hearing, you may be ordered
+removed from the United States in your absence.`,
+  },
+  {
+    id: "luz-es", lang: "es", kind: "bill", amount: "$1,204.00",
+    says: ["pay", "shutoff"],
+    text: `COMPAÑÍA DE ELECTRICIDAD EJEMPLO
+Recibo de luz
+Total a pagar: $1,204.00
+Fecha límite de pago: 18 ENE 2027
+Corte a partir: 19 ENE 2027
+Evite el corte de su servicio pagando a tiempo.`,
+  },
+  {
+    id: "desocupar-es", lang: "es", kind: "eviction", amount: "$18,600.00",
+    says: ["pay", "leave"],
+    text: `NOTIFICACIÓN AL INQUILINO
+Por medio de la presente, el arrendador le informa que debe
+tres meses de renta, por un total de $18,600.00.
+Deberá desocupar el inmueble a más tardar el 31 de enero de
+2027 si no cubre la cantidad.`,
+  },
+  {
+    id: "devolucion-es", lang: "es", kind: "tax", amount: null,
+    says: ["refund"], never: ["pay"],
+    text: `Agencia Tributaria
+Notificación
+Su declaración de la renta ha sido revisada.
+Le devolveremos 312,40 € en su cuenta bancaria antes del
+15 de febrero de 2027. No tiene que hacer nada.`,
+  },
+  {
+    id: "intimacao-pt", lang: "pt", kind: "court", amount: null,
+    says: ["goToCourt"],
+    text: `PODER JUDICIÁRIO
+2ª VARA CÍVEL
+MANDADO DE INTIMAÇÃO
+Fica Vossa Senhoria intimada a comparecer à audiência de
+conciliação no dia 10 de fevereiro de 2027, às 14h.`,
+  },
+  {
+    id: "luz-pt", lang: "pt", kind: "bill", amount: "R$ 187,35",
+    says: ["pay", "shutoff"],
+    text: `COMPANHIA DE ENERGIA EXEMPLO
+Conta de luz - referência 12/2026
+Total a pagar R$ 187,35
+Vencimento 20/01/2027
+O não pagamento poderá causar a suspensão do fornecimento.`,
+  },
 ];

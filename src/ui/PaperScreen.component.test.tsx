@@ -28,6 +28,7 @@ jest.mock("../papers/paperSource", () => {
 });
 jest.mock("../utils/systemDialogs", () => ({ pickFiles: () => mockPick(), openAndExpectReturn: async (f: () => unknown) => void f() }));
 jest.mock("../agent/memory/memoryStore", () => ({ saveReminderWithStatus: (r: { text: string; dueAt: string }) => mockSave(r) }));
+jest.mock("../models/settings", () => ({ getEmergencyRegion: async () => "US" }));
 jest.mock("../notify/notifications", () => ({ scheduleReminderNotification: (...a: unknown[]) => mockRing(...a) }));
 jest.mock("../inference/LlamaEngine", () => ({ llamaEngine: { isGenerating: () => false, hasEmbeddedChatTemplate: () => true, generate: (o: { signal: AbortSignal }) => mockGenerate(o) } }));
 jest.mock("../agent/loop/toolRouter", () => ({ reminderWhen: () => " pronto", formatDay: (d: Date) => `${d.getDate()}/${d.getMonth() + 1}` }));
@@ -62,7 +63,7 @@ const shoot = async (text = LETTER) => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockCamera.mockResolvedValue({ uri: "file:///cache/papers/p.jpg", name: "" });
-  mockGenerate.mockResolvedValue("Debes 142.75 dólares.");
+  mockGenerate.mockResolvedValue("Los vecinos se reúnen en el parque.");
 });
 
 describe("un papel", () => {
@@ -106,6 +107,21 @@ describe("un papel", () => {
     await shoot(EVICTION);
     expect(screen.getByTestId("paper-serious")).toBeTruthy();
     expect(screen.getByText("paper.kinds.eviction.who")).toBeTruthy();
+  });
+
+  it("la ayuda oficial del país sale con su teléfono y su fuente", async () => {
+    await show();
+    await shoot(EVICTION);
+    await waitFor(() => expect(screen.getByTestId("paper-help-hud")).toBeTruthy());
+    expect(screen.getByText("1-800-569-4287")).toBeTruthy();
+    expect(screen.getAllByText(/paper\.help\.from consumerfinance\.gov/).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("paper-scam")).toBeNull();
+  });
+
+  it("un papel «oficial» que pide tarjetas de regalo avisa de estafa", async () => {
+    await show();
+    await shoot("INTERNAL REVENUE SERVICE\nFINAL NOTICE\nYou owe taxes. A warrant will be issued today.\nPay $2,400 with gift cards to avoid arrest.");
+    expect(screen.getByTestId("paper-scam")).toBeTruthy();
   });
 
   it("otra página se suma; otro papel empieza de cero", async () => {
@@ -190,7 +206,7 @@ describe("el modelo", () => {
     await shoot(UNKNOWN);
     await act(async () => void fireEvent.press(screen.getByTestId("paper-explain")));
     await waitFor(() => expect(screen.getByTestId("paper-explained")).toBeTruthy());
-    expect(screen.getByText("Los vecinos se reúnen los martes.")).toBeTruthy();
+    expect(screen.getByText("Los vecinos se reúnen en el parque.")).toBeTruthy();
     expect(screen.getByText("paper.model.byModelOther")).toBeTruthy();
   });
   it("sin modelo lo dice y lo demás sigue", async () => {
@@ -211,7 +227,7 @@ describe("el modelo", () => {
     let signal: AbortSignal | undefined;
     mockGenerate.mockImplementation((o) => new Promise((done) => {
       signal = o.signal;
-      o.signal.addEventListener("abort", () => done("Los vecinos se reúnen los martes."));
+      o.signal.addEventListener("abort", () => done("Los vecinos se reúnen en el parque."));
     }));
     await show();
     await shoot(UNKNOWN);

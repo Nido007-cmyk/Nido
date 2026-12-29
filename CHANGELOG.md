@@ -20,10 +20,17 @@ All notable changes to NIDO are recorded here. Versions follow
   not guessed at.
 - **One tap sets the reminder**, a week before, the day before or that
   same day.
-- **None of that needs a model.** If you have one, a button asks it to
-  explain the paper in plain words and in your language. NIDO removes any
-  sentence with a number or a date that isn't on the paper, and marks the
-  rest as written by the model.
+- **What matters is said in fixed, reviewed words, not by a model.** NIDO
+  recognises the sentences these papers repeat: pay or leave, go to court,
+  they may cut the service, you can appeal, and more than twenty others.
+  Each one shows its line on the paper. Only a paper with none of them
+  offers the model, and its whole answer is dropped if a number, a date or
+  who pays whom doesn't match the paper.
+- **Who to ask, from official pages.** For papers from the United States,
+  and some from Mexico and Spain, NIDO shows the official phone or page,
+  where it comes from and the day it was read. It needs no internet.
+- **It warns of a likely scam** when a paper that claims to be from an
+  office asks for gift cards, wire transfers or cryptocurrency.
 - **The paper isn't kept.** The photo is deleted as soon as it is read and
   the text goes when you close the screen.
 ### New in the catalog

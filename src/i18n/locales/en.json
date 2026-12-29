@@ -3903,7 +3903,7 @@
       "cameraBlocked": "The camera is blocked for NIDO. Allow it in Android's settings or choose a photo you already have.",
       "noCamera": "No camera app was found. Choose a photo you already have.",
       "failed": "It couldn't be read. Try another photo, with more light and the paper flat.",
-      "openSettings": "Open settings"
+      "openSettings": "Open Android settings"
     },
     "poor": {
       "title": "Hard to read",
@@ -4004,6 +4004,7 @@
       "sued": "You have been sued, or you may be sued.",
       "withoutYou": "If you don't go or don't answer, they can decide the case without you and against you.",
       "arrest": "If you don't appear, they can order your arrest.",
+      "fine": "If you don't go or don't answer, you may be fined.",
       "removal": "It is a case to decide whether you have to leave the country.",
       "removalWithoutYou": "If you don't go to the hearing, the judge can order your removal without you there.",
       "shutoff": "If you don't pay, your service can be cut off.",
@@ -4110,6 +4111,28 @@
       "files": "Add a file",
       "other": "Explain another paper"
     },
-    "footer": "NIDO reads printed text and can make mistakes. Before you pay or sign, compare the figures with the paper. When you close this screen, the text is gone."
+    "footer": "NIDO reads printed text and can make mistakes. Before you pay or sign, compare the figures with the paper. When you close this screen, the text is gone.",
+    "help": {
+      "title": "Official help",
+      "from": "Source: {{source}}, read on {{day}}",
+      "scamTitle": "Careful: this may be a scam",
+      "scam": "This paper asks for payment in a way no government office uses: gift cards, wire transfers, cryptocurrency or a payment app. Don't pay or give your details. Look up the office's number yourself and ask. The FTC says so (consumer.ftc.gov).",
+      "cp14": "CP14 is the first notice that you owe taxes. They usually give 21 days; go by the date on your letter. If you can't pay it all, you can ask for a payment plan.",
+      "cp2000": "CP2000 is not a bill. The details on your return don't match what the IRS received, and they ask you to answer by the date it gives.",
+      "goToCourt": "The government's advice is not to give up before going to court: answer in writing and ask there for help.",
+      "hud": "A government-approved housing counselor can help you with rent and eviction.",
+      "legalAid": "On this site you can look for free legal help near you.",
+      "debtRights": "You have 30 days to dispute the debt in writing. Until they answer you, they must stop collecting the part you dispute.",
+      "irs": "If the letter looks odd, call the IRS at this number, the one on its official page.",
+      "taxAdvocate": "The Taxpayer Advocate helps for free when you can't sort it out with the IRS.",
+      "eoir": "The immigration court's automated line to check your hearing date. Have your A-number at hand.",
+      "moved": "If you change address, you have to tell the immigration court so that its letters reach you.",
+      "medicalBill": "Government help with medical bills you didn't expect or don't understand.",
+      "ssa": "Social Security. They answer Monday to Friday.",
+      "energy": "LIHEAP helps pay for electricity, gas and heating, depending on your income. Look for it on this site.",
+      "line211": "211 tells you what help there is near you for rent, utilities and food.",
+      "condusef": "CONDUSEF gives guidance on banks, insurance and debt collectors.",
+      "incibe": "017 is free and helps if you think it is an online or phone scam."
+    }
   }
 }
