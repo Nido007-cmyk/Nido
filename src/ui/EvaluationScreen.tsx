@@ -9,13 +9,14 @@ import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from "react-nat
 import { Alert } from "./kit/alert";
 import { TopBar } from "./kit/TopBar";
 import { Pressable } from "./components/Pressable";
-import { type DisplayLang, displayLang, formatDurationMs, formatDecimal } from "../utils/safeFormat";
+import { type DisplayLang, displayLang, formatBytes, formatDurationMs, formatDecimal } from "../utils/safeFormat";
 import { useTranslation } from "react-i18next";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { getRoutingPreset } from "../models/settings";
 import type { CatalogModel } from "../models/manifest";
 import { EVAL_SET, EVAL_SET_VERSION } from "../eval/evalSet";
+import { quickEvalSet, summarizeEval, type EvalSummary } from "../eval/quickSet";
 import { EvalConfig, evalConfigId, EvalResultRow } from "../eval/evalHarness.pure";
 import { exportEvalResults, listInstalledEvalModels, runEvaluation, EvalProgress, EvaluationRun } from "../eval/evalHarness";
 import { runDeviceEvalRequest } from "../eval/deviceEvalRequest";
@@ -28,6 +29,7 @@ import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { NidoIcon } from "./components/icons/NidoIcon";
 import { Checkbox } from "./kit/Checkbox";
+import { SegmentedControl } from "./kit/SegmentedControl";
 import { taskTypeLabel, residencyLabel } from "./telemetryLabels";
 import { scaledFont } from "./theme/scaledFont";
 import { TOUCH } from "./kit/theme";
@@ -77,13 +79,16 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
   const [benchProgress, setBenchProgress] = useState<string | null>(null);
   const [benchResult, setBenchResult] = useState<{ savedPath: string; provisionalVerdict: string } | null>(null);
   const stopRef = useRef(false);
+  /** «quick»: cinco preguntas en el idioma de la persona, para comparar modelos en unos minutos. */
+  const [size, setSize] = useState<"quick" | "full">(deviceRequest ? "full" : "quick");
+  const queries = useMemo(() => (size === "quick" ? quickEvalSet(lang) : EVAL_SET), [size, lang]);
 
   useEffect(() => {
     (async () => {
       const [installed, p] = await Promise.all([listInstalledEvalModels(), getRoutingPreset()]);
       setModels(installed);
       setPreset(p);
-      setSelected(new Set([...installed.map((m) => `model:${m.id}`), "adaptive"]));
+      setSelected(new Set(installed.map((m) => `model:${m.id}`)));
     })();
   }, []);
 
@@ -119,7 +124,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
     try {
       const result = deviceRequest
         ? await runDeviceEvalRequest(deviceRequest, (p) => t("evaluation.adaptiveConfig", { preset: p }), callbacks)
-        : await runEvaluation({ configs: chosen, ...callbacks });
+        : await runEvaluation({ configs: chosen, queries, ...callbacks });
       setRun(result);
     } catch (e: any) {
       Alert.alert(t("evaluation.runFailedTitle"), t("evaluation.runFailedBody"));
@@ -196,7 +201,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
     <View style={styles.container}>
       <TopBar
         title={t("evaluation.title")}
-        subtitle={t("evaluation.subtitle", { version: EVAL_SET_VERSION, count: EVAL_SET.length })}
+        subtitle={size === "quick" ? t("evaluation.quickSubtitle", { count: queries.length }) : t("evaluation.subtitle", { version: EVAL_SET_VERSION, count: queries.length })}
         onBack={running ? undefined : onClose}
       />
 
@@ -204,6 +209,20 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
         {deviceRequest && (
           <Text style={styles.note}>{t("evaluation.deviceRequest", { id: deviceRequest.requestId })}</Text>
         )}
+        {!deviceRequest && !running ? (
+          <>
+            <SegmentedControl
+              options={[
+                { value: "quick", label: t("evaluation.quick"), testID: "eval-quick" },
+                { value: "full", label: t("evaluation.full"), testID: "eval-full" },
+              ]}
+              value={size}
+              onChange={setSize}
+              accessibilityLabel={t("evaluation.sizeLabel")}
+            />
+            <Text style={styles.note}>{t(size === "quick" ? "evaluation.quickBody" : "evaluation.fullBody")}</Text>
+          </>
+        ) : null}
         <Text accessibilityRole="header" style={styles.sectionTitle}>{t("evaluation.configsTitle")}</Text>
         {deviceRequest ? null : models === null ? (
           <ActivityIndicator color={kc.accent} />
@@ -224,7 +243,7 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
 
         {!deviceRequest && (
           <Text style={styles.note}>
-            {t("evaluation.summary", { queries: EVAL_SET.length, configs: chosen.length, total: EVAL_SET.length * chosen.length })}
+            {t("evaluation.summary", { queries: queries.length, configs: chosen.length, total: queries.length * chosen.length })}
           </Text>
         )}
         <Text style={styles.note}>{chatBusy ? t("evaluation.chatBusy") : t("evaluation.keepScreenOn")}</Text>
@@ -294,6 +313,8 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
             </Text>
           </View>
         )}
+
+        {rows.length > 0 && !running ? <Comparison summaries={summarizeEval(rows)} lang={lang} styles={styles} /> : null}
 
         {run && (
           <Text style={styles.note} selectable>
@@ -380,6 +401,35 @@ export function EvaluationScreen({ onClose, chatBusy, deviceRequest }: Props) {
   );
 }
 
+/** Los modelos medidos, uno debajo de otro con las mismas cifras: se comparan de un vistazo. */
+function Comparison({ summaries, lang, styles }: { summaries: EvalSummary[]; lang: DisplayLang; styles: ReturnType<typeof getStyles> }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>{t("evaluation.compareTitle")}</Text>
+      {summaries.map((s) => (
+        <View key={s.configId} style={styles.row} testID={`eval-summary-${s.configId}`}>
+          <Text style={styles.rowTitle}>{s.label}</Text>
+          {[
+            [t("evaluation.compareFirst"), formatMs(s.ttftMs, lang)],
+            [t("evaluation.compareTotal"), formatMs(s.totalMs, lang)],
+            [t("evaluation.compareSpeed"), s.tokPerSec == null ? "—" : `${formatDecimal(s.tokPerSec, lang, 1)} tok/s`],
+            [t("evaluation.compareLoad"), formatMs(s.loadMs, lang)],
+            [t("evaluation.compareMemory"), s.peakRssBytes == null ? "—" : formatBytes(s.peakRssBytes, lang)],
+            [t("evaluation.compareAnswered"), t("evaluation.compareAnsweredOf", { done: s.answered, total: s.asked })],
+          ].map(([name, value]) => (
+            <View key={name} style={styles.rowHeader} accessible accessibilityLabel={`${name}: ${value}`}>
+              <Text style={styles.compareName}>{name}</Text>
+              <Text style={styles.compareValue}>{value}</Text>
+            </View>
+          ))}
+        </View>
+      ))}
+      <Text style={styles.note}>{t("evaluation.compareNote")}</Text>
+    </>
+  );
+}
+
 const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
@@ -437,6 +487,8 @@ const getStyles = (colors: Colors, typography: Typography) => {
     gap: calmSpacing.tight,
     ...calmShadows.none,
   },
+  compareName: { ...typography.ui.subtext, color: colors.text.dim, flex: 1 },
+  compareValue: { ...typography.ui.subtext, color: colors.text.primary, fontWeight: "600" },
   rowHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: calmSpacing.cozy },
   rowTitle: { ...typography.ui.subtext, color: colors.text.heading, fontWeight: "700", flex: 1 },
   outcome: { ...typography.mono.xs, fontSize: scaledFont(typography, 12), fontWeight: "600" },

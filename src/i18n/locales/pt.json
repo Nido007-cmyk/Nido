@@ -908,6 +908,22 @@
     "unexpectedNoDetail": "Algo deu errado. Tente novamente."
   },
   "evaluation": {
+    "quick": "Rápida",
+    "full": "Completa",
+    "sizeLabel": "O que medir",
+    "quickSubtitle_one": "{{count}} pergunta do dia a dia",
+    "quickSubtitle_other": "{{count}} perguntas do dia a dia",
+    "quickBody": "As mesmas cinco perguntas para cada modelo, no seu idioma. Marque os que quer comparar: você vê quanto cada um demora e o que responde.",
+    "fullBody": "O conjunto completo de perguntas, em inglês. Em um telefone modesto pode levar mais de quinze minutos por modelo.",
+    "compareTitle": "Comparação",
+    "compareFirst": "Começa a responder",
+    "compareTotal": "Termina de responder",
+    "compareSpeed": "Velocidade",
+    "compareLoad": "Demora para carregar",
+    "compareMemory": "Memória máxima",
+    "compareAnswered": "Respondeu",
+    "compareAnsweredOf": "{{done}} de {{total}}",
+    "compareNote": "São medianas, sem contar a carga do modelo. A rapidez não é tudo: leia abaixo as respostas e veja qual explica melhor.",
     "title": "Avaliação",
     "subtitle_one": "Conjunto v{{version}} · {{count}} pergunta",
     "subtitle_other": "Conjunto v{{version}} · {{count}} perguntas",
@@ -2846,7 +2862,8 @@
     "map-san-diego": "Mapa sem conexão de San Diego e Tijuana: ruas, lugares pelo nome, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro que cruzam a fronteira, e zooms de 10 a 16. ~642 MB.",
     "corpus-standard": "Mais 1.000 temas tirados da Wikipédia, para responder sem internet.",
     "corpus-full": "Mais 4.000 temas tirados da Wikipédia, para responder sem internet.",
-    "lfm3-1_7b-br-q4km": "Feito para perguntas em português do Brasil: leve e rápido, para as perguntas do dia a dia (~1,1 GB)."
+    "lfm3-1_7b-br-q4km": "Feito para perguntas em português do Brasil: leve e rápido, para as perguntas do dia a dia (~1,1 GB).",
+    "lfm3-1_7b-q4km": "Um modelo mais novo, do mesmo tamanho do recomendado, para português, espanhol e inglês. Opcional enquanto o medimos em telefones (~1,1 GB)."
   },
   "groundingBadge": {
     "verified": "Conferida com as fontes",

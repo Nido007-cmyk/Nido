@@ -908,6 +908,22 @@
     "unexpectedNoDetail": "Something went wrong. Please try again."
   },
   "evaluation": {
+    "quick": "Quick",
+    "full": "Full",
+    "sizeLabel": "What to measure",
+    "quickSubtitle_one": "{{count}} everyday question",
+    "quickSubtitle_other": "{{count}} everyday questions",
+    "quickBody": "The same five questions for each model, in your language. Tick the ones you want to compare: you'll see how long each one takes and what it answers.",
+    "fullBody": "The full set of questions, in English. On a modest phone it can take more than fifteen minutes per model.",
+    "compareTitle": "Comparison",
+    "compareFirst": "Starts answering",
+    "compareTotal": "Finishes answering",
+    "compareSpeed": "Speed",
+    "compareLoad": "Time to load",
+    "compareMemory": "Peak memory",
+    "compareAnswered": "Answered",
+    "compareAnsweredOf": "{{done}} of {{total}}",
+    "compareNote": "These are medians, without counting the time to load the model. Speed isn't everything: read the answers below and see which one explains better.",
     "title": "Evaluation",
     "subtitle_one": "Set v{{version}} · {{count}} query",
     "subtitle_other": "Set v{{version}} · {{count}} queries",
@@ -2846,7 +2862,8 @@
     "map-san-diego": "Offline map of San Diego and Tijuana: streets, places by name, drinking water, hospitals and other help points, with offline routes on foot and by car that cross the border, zooms 10 to 16. ~642MB.",
     "corpus-standard": "1,000 more topics from Wikipedia, to answer without internet.",
     "corpus-full": "4,000 more topics from Wikipedia, to answer without internet.",
-    "lfm3-1_7b-br-q4km": "Made for questions in Brazilian Portuguese: light and quick, for everyday questions (~1.1GB)."
+    "lfm3-1_7b-br-q4km": "Made for questions in Brazilian Portuguese: light and quick, for everyday questions (~1.1GB).",
+    "lfm3-1_7b-q4km": "A newer model of the same size as the recommended one, for Spanish, English and Portuguese. Optional while we check it on phones (~1.1GB)."
   },
   "groundingBadge": {
     "verified": "Checked against the sources",
