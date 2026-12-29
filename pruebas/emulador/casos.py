@@ -38,7 +38,7 @@ def capturas():
     foto('capturas'); pestana('chat')
 def cajon(item, espera=3):
     pestana('chat')
-    M = {'es': 'Historial de chats y atajos', 'en': 'Chat history and shortcuts', 'pt': 'Histórico de conversas e atalhos'}[LANG]; dentro = lambda: hay(T('chatScreen.drawerItems.myDocuments')) or hay(T('chatScreen.drawerItems.about'))
+    M = {'es': 'Historial de chats y atajos', 'en': 'Chat history and shortcuts', 'pt': 'Histórico de conversas e atalhos'}[LANG]; dentro = lambda: hay('drawer-scroll', id=True)
     for _ in range(4):
         if toca(M, calla=True, espera=2) and dentro(): break
         atras(1) if dentro() or not hay(M) else None; abre(2.5); entra(); pestana('chat')

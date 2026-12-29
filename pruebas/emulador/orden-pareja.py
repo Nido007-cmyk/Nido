@@ -1,32 +1,38 @@
-# mano5 | tope=3000
+# tras-mano | tope=3500
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo6:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
 import casos, lib
 open('/tmp/t/dos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo6:pruebas/emulador/dos.py'], capture_output=True, text=True).stdout)
 from dos import *
-en(UNO); actualiza(); capturas(); print('== pasar'); cajon(T('chatScreen.drawerItems.handoff')); foto('mano'); tocaid('handoff-give', espera=6); foto('que-paso'); baja_a('handoff-same', id=True); tocaid('handoff-same', espera=6); si(calla=True); foto('dando')
-u = ''
-for _ in range(6):
-    X = busca('handoff-url', id=True)
-    if X: u = X[0]['tx'] or X[0]['t']; break
-    desliza(.6, .4)
-print('  dirección:', u); ip = (re.search(r'\d+\.\d+\.\d+\.\d+', u) or ['10.0.2.16'])[0]
-en(DOS); print('== teléfono sin NIDO: la página, la descarga y la instalación'); sh('pm', 'uninstall', P); sh('am', 'start', '-a', 'android.intent.action.VIEW', '-d', u); time.sleep(8)
-for _ in range(4): toca('Use without an account', calla=True, espera=3) or toca('No thanks', calla=True, espera=3) or toca('Got it', calla=True, espera=2)
-toca('Download NIDO', True, espera=5); foto('descarga'); ve(200, 25)
-for q in ('Download anyway', 'Keep', 'Download', 'Allow'): toca(q, calla=True, espera=3)
-t0 = time.time(); esperar(lambda: 'NIDO' in sh('ls', '/sdcard/Download/') and 'crdownload' not in sh('ls', '-a', '/sdcard/Download/'), 240, 4); print('  descargado', round(time.time() - t0), 's', sh('ls', '-la', '/sdcard/Download/')[-300:])
-f = [x for x in sh('ls', '/sdcard/Download/').split('\n') if x.endswith('.apk')]
-if f: print('  instala:', sh('pm', 'install', '-g', '/sdcard/Download/' + f[-1].strip())[-200:])
-if P not in sh('pm', 'list', 'packages'): print('  instala la mía:', subprocess.run(['adb', 'install', '-g', trae()], capture_output=True, text=True).stdout[-100:])
-permisos(); print('== primer arranque: recibir de otro NIDO'); abre(8); entra(); foto('primer-arranque'); ve(); tocaid('setup-open-receive', espera=3); foto('recibir'); baja_a('handoff-look', id=True); tocaid('handoff-look', espera=12)
-if not baja_a('handoff-get', id=True): baja_a('handoff-address', id=True); escribe(ip, 'handoff-address'); sinteclado(); tocaid('handoff-look', espera=12); foto('por-direccion'); ve()
-for x in [x for x in dump() if 'handoff-pick' in x['id']][:14]: print('   ofrece', x['id'], x['t'][:80])
-baja_a('handoff-get', id=True); foto('elegir'); tocaid('handoff-get', espera=6); foto('recibiendo'); ve()
-t0 = time.time(); esperar(lambda: not hay('handoff-pause', id=True), 700, 5); print('  tardó', round(time.time() - t0), 's'); foto('recibido'); ve(200, 30); time.sleep(6); foto('despues'); ve(200, 30)
-for _ in range(14):
-    if hay(T('tabs.library')) or hay('Library') or hay('Biblioteca'): break
-    if not any(toca(q, calla=True, espera=4) for q in ('Add', 'Save', 'Guardar', 'Continue', 'Continuar', 'Done', 'Listo', 'Start download', 'Iniciar descarga', 'Start chatting', 'Empezar a chatear', 'Next', 'Siguiente', 'Start', 'Empezar', 'Close', 'Cerrar')): desliza(.42, .2, ms=700)
-    ve(120, 14)
-foto('en-el-chat'); ve(); en(UNO); foto('enviado'); ve(200, 20)
+en(DOS); print('== tras recibir'); foto('recibido'); toca('Get started', espera=6)
+for _ in range(10):
+    if hay('Library') or hay('Biblioteca'): break
+    if not any(toca(q, calla=True, espera=4) for q in ('Get started', 'Empezar', 'Start chatting', 'Next', 'Siguiente', 'Start', 'Continue')): break
+foto('chat'); ve()
+print('== chat del recién llegado'); LANG2 = [l for l in I if hay(I[l]['tabs']['library'])]; print(LANG2)
+
+
+C = {}
+for s in (UNO, DOS): en(s); print('lista', lista()); capturas(); aceptar_nido(); toca(T('nido.batteryHintLater'), calla=True); C[s] = mi_codigo()
+for s, o in ((UNO, DOS), (DOS, UNO)): en(s); empareja(C[o]); print('  ', si()); time.sleep(4); foto('emparejado'); toca(T('nido.batteryHintLater'), calla=True); ve(200)
+def estado():
+    for s in (UNO, DOS): en(s); print('   ', [t for t in textos(ancho=110) if re.search('alcance|cola|entregado|confirmar|Este espera|conect|Conect', t)][:7])
+print('== se conectan solos por Wi-Fi'); t0 = time.time()
+for i in range(8):
+    time.sleep(8); en(UNO); pestana('nido'); toca(T('nido.tabChats'), calla=True)
+    if hay('al alcance', True): print('   AL ALCANCE SOLOS a los', round(time.time() - t0), 's'); break
+estado(); en(UNO); foto('solos')
+if not hay('al alcance', True): toca(T('nido.tabContacts')); x = baja_a('Conectar con NIDO'); x and pulsa(*centro(x['b']), e=14); foto('a-mano'); ve(120)
+for s in (UNO, DOS): en(s); toca(T('nido.tabContacts'), espera=1.5); x = baja_a('Verificar la huella de NIDO'); x and pulsa(*centro(x['b']), e=2); foto('verificar'); print('  ', si())
+print('== mensajes'); en(UNO); conversa(); foto('conversacion'); manda_mensaje('Hola desde el uno'); time.sleep(9); foto('entregado-sin-salir'); ve(120, 14)
+en(DOS); conversa(); foto('recibido'); manda_mensaje('Recibido, estoy en casa'); time.sleep(9); foto('respuesta'); ve(120, 14)
+print('== el dos se cierra y vuelve'); mata(); en(UNO); time.sleep(20); manda_mensaje('Este espera a que vuelvas'); time.sleep(8); foto('en-cola'); ve(120, 14)
+en(DOS); abre(6); entra(); quita_avisos(); t0 = time.time(); print('   avisos:', avisos_del_telefono())
+for i in range(14):
+    time.sleep(8)
+    if any('Este espera' in q or 'NIDO' in q for q in avisos_del_telefono()): print('   AVISO a los', round(time.time() - t0), 's', avisos_del_telefono()[:6])
+    pestana('nido'); conversa() if not caja() else None
+    if hay('Este espera', True): print('   LLEGÓ SOLO a los', round(time.time() - t0), 's'); break
+foto('llego'); ve(120, 14); en(UNO); time.sleep(5); foto('entregado'); ve(120, 14)
+print('== aviso con la app detrás'); en(DOS); sh('input', 'keyevent', '3'); time.sleep(3); en(UNO); manda_mensaje('Mira el aviso'); time.sleep(8); en(DOS); print('   avisos:', avisos_del_telefono()); sh('cmd', 'statusbar', 'expand-notifications'); time.sleep(2); foto('cortina'); sh('cmd', 'statusbar', 'collapse')
