@@ -149,6 +149,12 @@ def baja_id(i, espera=1.5, veces=8, calla=False):
         desliza(.62, .4)
     if not calla: print('  (no encuentro ' + i + ')')
     return False
+def en_los_mios():
+    if hay('family-kit', id=True) or hay('family-safe', id=True): return True
+    atras(1.2); B = [x for x in dump() if x['c'] and re.search(r'(?i)^(salir sin guardar|leave without saving|sair sem salvar|descartar|discard)', x['t'].strip())]
+    if B: pulsa(*centro(B[-1]['b']), e=1.5)
+    if hay('family-kit', id=True) or hay('family-safe', id=True): return True
+    abre(2.5); entra(); return cajon(T('chatScreen.drawerItems.family'))
 def familia():
     print('== los míos')
     if not cajon(T('chatScreen.drawerItems.family')): return
@@ -172,9 +178,11 @@ def familia():
     recorre('ficha-abierta', 4)
     baja_id('card-save')
     foto('ficha-guardada'); ve()
+    en_los_mios()
     baja_id('family-plan'); recorre('plan', 5); arriba(5); escribe('El arbol de la esquina', 'plan-near'); sinteclado()
     baja_id('plan-save')
     foto('plan-guardado'); ve()
+    en_los_mios()
     baja_id('family-kit'); foto('mochila'); ve(); baja_id('kit-basics'); foto('mochila-lista'); ve()
     import datetime
     hoy = datetime.date.fromisoformat(sh('date', '+%F').strip())
@@ -189,6 +197,7 @@ def familia():
         baja_id('item-save', espera=.8)
         foto(f'cosa{dias}'); print('   tras guardar', dias, ':', textos(ancho=90)[-3:]); time.sleep(1); arriba(2)
     recorre('mochila-llena', 5); atras(1.5); foto('los-mios-lleno'); ve()
+    en_los_mios()
     arriba(2); baja_id('family-safe', espera=2); recorre('estoy-bien', 3); arriba(3); tocaid('safe-help', calla=True) or toca(T('family.safe.help')); foto('ayuda'); ve(); revisa(dump(), 'ayuda')
     baja_id('safe-sms', espera=4)
     foto('sms'); print('   SMS →', app(), textos(ancho=60)[:8]); abre(2)

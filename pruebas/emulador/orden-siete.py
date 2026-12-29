@@ -1,6 +1,6 @@
-# todo-7e | tope=3500
+# los-mios-7 | tope=2400
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-siete:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
 import casos, lib
-print('lista:', lista()); capturas(); pantallas(); familia(); arreglos(); varios()
+print('lista:', lista()); actualiza(); corrector(False); familia(); doble()
