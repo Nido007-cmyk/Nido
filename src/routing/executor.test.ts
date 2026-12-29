@@ -170,7 +170,7 @@ describe("executeRoutingPlan", () => {
     expect(generateMock.mock.calls[0][0].samplingPreset).toBe("chat");
     // Y si la biblioteca no trae ni el nombre, lo lee al lado de la pregunta.
     await executeRoutingPlan(p, { query: "¿Quién fue Zorbinho?", uiLang: "pt" }, resolveModel);
-    expect(generateMock.mock.calls[1][0].prompt as string).toMatch(/Question: ¿Quién fue Zorbinho\?\n\n\(pt: nada sobre «Zorbinho»\)\n\nAnswer:$/);
+    expect(generateMock.mock.calls[1][0].prompt as string).toMatch(/Question: ¿Quién fue Zorbinho\?\n\n\(Answer in Spanish\.\)\n\n\(pt: nada sobre «Zorbinho»\)\n\nAnswer:$/);
     // Con el muestreo sobrio: con el de charla se inventaba más.
     expect(generateMock.mock.calls[1][0].samplingPreset).toBe("factual");
   });
