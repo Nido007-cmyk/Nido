@@ -30,6 +30,8 @@ def empareja(cod):
     if c['tx']: sh('input', 'keycombination', '113', '29'); sh('input', 'keyevent', '67')
     for k in range(0, len(cod), 80): sh('input', 'text', "'" + cod[k:k + 80] + "'")
     time.sleep(1); print('   pegado igual:', (caja() or {}).get('tx') == cod); sinteclado(); toca(T('nido.pairButton'), espera=5); foto('emparejar'); ve(260, 20)
+    if hay(T('nido.pairReplaceAction')):
+        toca(T('nido.pairReplaceAction'), espera=2); ve(260, 20); toca(T('nido.pairReplaceAction'), espera=5); print('   REEMPLAZADO'); ve(260, 20)
 def manda_mensaje(s):
     c = caja(); 
     if not c: print('  (sin caja de mensaje)', textos(ancho=60)[:8]); return
