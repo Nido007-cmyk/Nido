@@ -60,7 +60,7 @@ export function toTu(text: string): string | null {
   });
   if (bad) return null;
   out = out.replace(/(?<!\p{L})con usted(?!\p{L})/giu, (x) => like(x, "contigo")).replace(/(?<!\p{L})(a|para|de|por|sin|en) usted(?!\p{L})/giu, "$1 ti");
-  if (/(?<!\p{L})usted(?!\p{L})/iu.test(out)) { changed = true; out = out.replace(/\s+usted(?!\p{L})/giu, "").replace(/(?<!\p{L})usted\s+/giu, ""); }
+  if (/(?<!\p{L})usted(?!\p{L})/iu.test(out)) { changed = true; out = out.replace(/^([¿¡]?)usted(?!\p{L})/iu, "$1Tú").replace(/\s+usted(?!\p{L})/giu, "").replace(/(?<!\p{L})usted\s+/giu, ""); }
   const s = out.replace(/(?<!\p{L})sus(?!\p{L})/giu, (x) => like(x, "tus")).replace(/(?<!\p{L})su(?!\p{L})/giu, (x) => like(x, "tu"))
     .replace(/(?<!\p{L})(\p{L}+[aeií]r)(?:se|le)(?!\p{L})/giu, "$1te").replace(/(?<!\p{L})(?:le|se)(?=\s+\p{L}+)/giu, (x) => like(x, "te"));
   return changed || s !== out ? s.replace(/^([¿¡]?)(\p{L})/u, (_m, a: string, b: string) => a + b.toUpperCase()) : null;
