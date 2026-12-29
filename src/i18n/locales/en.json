@@ -584,7 +584,8 @@
       "telemetry": "Measurements",
       "about": "About NIDO",
       "map": "Map and compass",
-      "paper": "Explain a paper"
+      "paper": "Explain a paper",
+      "talk": "Face-to-face translator"
     },
     "inputPlaceholder": "Ask anything…",
     "scrollToBottom": "Go to the end of the conversation",
@@ -2371,6 +2372,18 @@
             ]
           },
           {
+            "id": "talk",
+            "title": "Face-to-face translator",
+            "what": "Two people and one phone between them. Each talks in their language and the other reads and hears it in theirs: Spanish, English and Portuguese, with no internet.",
+            "steps": [
+              "In the menu, tap “$t(chatScreen.drawerItems.talk)”. Put the phone between you: the top half is upside down for the person across from you.",
+              "Whoever is talking taps their microphone and talks. It stops by itself at the end of the sentence.",
+              "Look at both texts. If NIDO warns that something doesn't match, say it again in a shorter sentence.",
+              "For urgent things, tap “$t(translate.phrases)”: they are already written and don't depend on the model."
+            ],
+            "tip": "The ready-made phrases work without a model. Talking freely needs a downloaded model, and NIDO's own dictation if your phone doesn't understand both languages. In a hospital or before a judge, ask for an interpreter."
+          },
+          {
             "id": "voice",
             "title": "Voice",
             "what": "Dictate your messages and, if you like, hear the answers.",
@@ -3476,6 +3489,74 @@
     "source": "Where it comes from",
     "built": "Built on",
     "failed": "The pack couldn't be read. Try again."
+  },
+  "translate": {
+    "names": {
+      "es": "Español",
+      "en": "English",
+      "pt": "Português"
+    },
+    "hint": "Tap the microphone and talk. You'll read and hear the answer in your language.",
+    "welcome": "Hello. This phone translates what we say. Tap the microphone when you want to talk.",
+    "translating": "Translating…",
+    "written": "A ready-made phrase: the model didn't translate it.",
+    "failed": {
+      "noModel": "Translating what is said needs a downloaded model. The ready-made phrases work without one.",
+      "busy": "The model is busy with something else. Try in a moment.",
+      "failed": "It couldn't be translated. Say it again in other words."
+    },
+    "doubts": {
+      "title": "This may be translated wrong",
+      "numbers": "The numbers don't match.",
+      "negation": "A “not” may have been lost or added.",
+      "question": "It was a question and doesn't look like one, or the other way around.",
+      "language": "It didn't come out in the right language.",
+      "length": "Some text is missing or extra.",
+      "speaker": "Say it in a shorter sentence.",
+      "listener": "Ask them to say it again."
+    },
+    "hear": {
+      "silence": "I heard nothing. Tap the microphone and talk close to the phone.",
+      "permission": "NIDO has no permission to use the microphone.",
+      "language": "This phone has no dictation for this language. NIDO's own dictation understands all three.",
+      "busy": "Another app is using the microphone.",
+      "failed": "It couldn't listen. Try again, or use the ready-made phrases."
+    },
+    "openSettings": "Open settings",
+    "openVoice": "Go to voice settings",
+    "phrases": "Phrases",
+    "phrasesTitle": "Phrases to tap",
+    "phrasesNote": "These phrases are already written in the three languages. They come out at once and always the same.",
+    "groups": {
+      "help": "Help",
+      "health": "My health",
+      "ask": "Asking someone hurt",
+      "officer": "Police and papers",
+      "talk": "Understanding each other"
+    },
+    "micStart": "Talk",
+    "micStop": "I'm done talking",
+    "listenAgain": "Listen",
+    "silence": "Mute",
+    "phase": {
+      "preparing": "One moment…",
+      "listening": "I'm listening. Talk now.",
+      "writing": "Writing down what you said…"
+    },
+    "close": "Close the translator",
+    "swap": "Swap the languages",
+    "sameSide": "We're on the same side",
+    "faceToFace": "We're face to face",
+    "stop": "Stop translating",
+    "type": "Type instead of talking",
+    "all": "See everything we've said",
+    "chooseLang": "What language do you speak?",
+    "typeTitle": "Type what you want to say",
+    "translate": "Translate",
+    "allTitle": "What we've said",
+    "notSaved": "It isn't saved: closing the translator deletes it.",
+    "nothingYet": "Nothing has been said yet.",
+    "noTranslation": "No translation"
   },
   "paper": {
     "title": "Explain this paper",

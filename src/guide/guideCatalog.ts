@@ -121,6 +121,7 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       // contacto. Sin tools: es función de superficie.
       { id: "packShare" },
       { id: "outside" },
+      { id: "talk" },
       { id: "voice" },
       // 0.1.126 (etapa 3): preguntar sobre una foto.
       { id: "photos" },

@@ -1,0 +1,142 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ */
+
+/** Cara a cara: cada mitad en su lengua, siempre los dos textos, y la duda a la vista. */
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import React from "react";
+import type { ListenOptions, VoiceEvent } from "../voice/VoiceInput";
+
+type Hear = (on?: (e: VoiceEvent) => void, o?: ListenOptions) => Promise<string | null>;
+const mockHear = jest.fn<Hear>();
+const mockCancel = jest.fn(async () => {});
+const mockSay = jest.fn(async (_t: string, _end?: () => void, _o?: { language?: string }) => {});
+const mockHush = jest.fn();
+const mockGenerate = jest.fn<(o: { signal: AbortSignal }) => Promise<string>>();
+const mockRoom = jest.fn(async () => false);
+jest.mock("../voice/VoiceInput", () => ({ startListening: (...a: Parameters<Hear>) => mockHear(...a), stopListening: jest.fn(async () => {}), cancelListening: () => mockCancel() }));
+jest.mock("../voice/tts", () => ({ speakAloud: (t: string, e?: () => void, o?: { language?: string }) => mockSay(t, e, o), stopSpeaking: () => mockHush() }));
+jest.mock("../translate/talkRoom", () => ({ makeRoomToListen: () => mockRoom() }));
+jest.mock("../inference/LlamaEngine", () => ({ llamaEngine: { isGenerating: () => false, hasEmbeddedChatTemplate: () => true, generate: (o: { signal: AbortSignal }) => mockGenerate(o) } }));
+jest.mock("../services/haptics", () => ({ impact: jest.fn(), ImpactFeedbackStyle: { Light: "l" } }));
+jest.mock("../utils/systemDialogs", () => ({ openAndExpectReturn: jest.fn(async () => {}) }));
+jest.mock("react-i18next", () => {
+  const i18n = { language: "es", getFixedT: (l: string) => (k: string) => `${l}:${k}` };
+  return { useTranslation: () => ({ t: (k: string) => k, i18n }) };
+});
+jest.mock("./theme/ThemeContext", () => {
+  const { daylightTheme } = jest.requireActual("./theme/colors") as typeof import("./theme/colors");
+  return { useTheme: () => ({ themeId: "daylight", fontScale: "standard", colors: daylightTheme }) };
+});
+jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+
+import { TalkScreen } from "./TalkScreen";
+
+const show = async (over: Partial<React.ComponentProps<typeof TalkScreen>> = {}) => {
+  await render(<TalkScreen onClose={jest.fn()} ensureModel={async () => true} onOpenVoiceSettings={jest.fn()} {...over} />);
+};
+const talk = async (side: "near" | "far", said: string | null) => {
+  mockHear.mockResolvedValueOnce(said);
+  await act(async () => void fireEvent.press(screen.getByTestId(`talk-mic-${side}`)));
+};
+const text = (id: string) => screen.getByTestId(id).props.children as string;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockGenerate.mockResolvedValue("My sister arrives at noon.");
+});
+
+describe("hablar", () => {
+  it("la otra persona lo lee grande en su lengua, con el original debajo, y lo oye", async () => {
+    await show();
+    await talk("near", "Mi hermana llega al mediodía.");
+    expect(mockHear.mock.calls[0]![1]).toEqual({ language: "es", handsFree: true });
+    expect(text("talk-main-far")).toBe("My sister arrives at noon.");
+    expect(text("talk-other-far")).toBe("Mi hermana llega al mediodía.");
+    expect(text("talk-main-near")).toBe("Mi hermana llega al mediodía.");
+    expect(text("talk-other-near")).toBe("My sister arrives at noon.");
+    expect(mockSay).toHaveBeenCalledWith("My sister arrives at noon.", expect.anything(), { language: "en" });
+  });
+
+  it("cada micrófono oye su lengua, y deja sitio antes", async () => {
+    mockGenerate.mockResolvedValue("Mi hermana llega al mediodía.");
+    await show();
+    await talk("far", "My sister arrives at noon.");
+    expect(mockRoom).toHaveBeenCalled();
+    expect(mockHear.mock.calls[0]![1]?.language).toBe("en");
+    expect(text("talk-main-near")).toBe("Mi hermana llega al mediodía.");
+  });
+
+  it("si un número no cuadra se avisa en las dos mitades y no se lee sola", async () => {
+    mockGenerate.mockResolvedValue("I can pay you 50 dollars.");
+    await show();
+    await talk("near", "Le puedo pagar 15 dólares.");
+    expect(screen.getByTestId("talk-doubt-near")).toBeTruthy();
+    expect(screen.getByTestId("talk-doubt-far")).toBeTruthy();
+    expect(mockSay).not.toHaveBeenCalled();
+  });
+
+  it("sin modelo lo dice en las dos mitades", async () => {
+    await show({ ensureModel: async () => false });
+    await talk("near", "Mi hermana llega al mediodía.");
+    expect(screen.getByText("es:translate.failed.noModel")).toBeTruthy();
+    expect(screen.getByText("en:translate.failed.noModel")).toBeTruthy();
+  });
+
+  it("si no se oye nada o falta el idioma, se dice a quien habló", async () => {
+    await show();
+    mockHear.mockImplementationOnce(async (on) => (on?.({ type: "error", code: "E_LANGUAGE_NOT_INSTALLED", message: "" }), null));
+    await act(async () => void fireEvent.press(screen.getByTestId("talk-mic-far")));
+    expect(screen.getByText("en:translate.hear.language")).toBeTruthy();
+    expect(screen.queryByText("es:translate.hear.language")).toBeNull();
+    expect(screen.getByRole("button", { name: "en:translate.openVoice" })).toBeTruthy();
+  });
+});
+
+describe("frases hechas", () => {
+  it("salen sin modelo ni micrófono, en la lengua de la otra persona", async () => {
+    const ensureModel = jest.fn(async () => true);
+    await show({ ensureModel });
+    await fireEvent.press(screen.getByTestId("talk-phrases-near"));
+    await fireEvent.press(screen.getByRole("button", { name: "es:translate.groups.health" }));
+    await act(async () => void fireEvent.press(screen.getByRole("button", { name: "Me cuesta respirar." })));
+    expect(text("talk-main-far")).toBe("I'm having trouble breathing.");
+    expect(ensureModel).not.toHaveBeenCalled();
+    expect(mockSay).toHaveBeenCalledWith("I'm having trouble breathing.", expect.anything(), { language: "en" });
+  });
+});
+
+describe("la mesa", () => {
+  it("la mitad de enfrente va del revés, salvo si están del mismo lado", async () => {
+    await show();
+    const turned = () => JSON.stringify(screen.getByTestId("talk-far").props.style).includes("180deg");
+    expect(turned()).toBe(true);
+    await fireEvent.press(screen.getByTestId("talk-facing"));
+    expect(turned()).toBe(false);
+  });
+  it("elegir la lengua de la otra persona las cambia de lado: nunca hay dos iguales", async () => {
+    await show();
+    await fireEvent.press(screen.getByRole("button", { name: "es:translate.names.es" }));
+    await fireEvent.press(screen.getByTestId("talk-lang-en"));
+    await talk("near", null);
+    expect(mockHear.mock.calls[0]![1]?.language).toBe("en");
+    await talk("far", null);
+    expect(mockHear.mock.calls[1]![1]?.language).toBe("es");
+  });
+  it("al cerrar calla, deja de oír y para la traducción", async () => {
+    let signal: AbortSignal | undefined;
+    mockGenerate.mockImplementation((o) => new Promise((done) => {
+      signal = o.signal;
+      o.signal.addEventListener("abort", () => done(""));
+    }));
+    await show();
+    await talk("near", "Mi hermana llega al mediodía.");
+    await screen.unmount();
+    expect(signal!.aborted).toBe(true);
+    expect(mockHush).toHaveBeenCalled();
+    expect(mockCancel).toHaveBeenCalled();
+  });
+});

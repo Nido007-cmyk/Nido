@@ -24,6 +24,7 @@ import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
+import { TalkScreen } from "./TalkScreen";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
@@ -204,6 +205,7 @@ export function ChatScreen({
   const [showAbout, setShowAbout] = useState(false);
   const [showMascot, setShowMascot] = useState(false);
   const [showPaper, setShowPaper] = useState(false);
+  const [showTalk, setShowTalk] = useState(false);
   const [showKnowledgeBase, setShowKnowledgeBase] = useState(false);
   /** El mapa abierto, y el punto que hay que enseñar si vino en un mensaje. */
   const [openMap, setOpenMap] = useState<{ at: Place | null } | null>(null);
@@ -909,6 +911,7 @@ export function ChatScreen({
     const lowMemory = createLowMemoryWatch(getAvailableMemory);
     const tick = () => {
       // «Explícame este papel» también escribe con este modelo, fuera del chat.
+      // El traductor también escribe con este modelo, fuera del chat.
       if (generatingRef.current || llamaEngine.isGenerating()) return;
       const now = Date.now();
       if ((llamaEngine.isLoaded || embeddingEngine.isLoaded) && !isNativeGateTaken() && lowMemory()) {
@@ -1553,7 +1556,7 @@ export function ChatScreen({
   // escuchando y enviando por detrás. Ahora se cierra al salir del chat.
   const chatOnScreen =
     effectiveTab === "chat" &&
-    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper);
+    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper || showTalk);
   const endHandsFreeSession = handsFree.end;
   useEffect(() => {
     if (!chatOnScreen) endHandsFreeSession("unmount");
@@ -1574,6 +1577,7 @@ export function ChatScreen({
     setShowAbout(false);
     setShowMascot(false);
     setShowPaper(false);
+    setShowTalk(false);
     setDrawerOpen(false);
     if (tab === "library" && activeTab !== "library") setLibrarySection("guides");
     setActiveTab(tab);
@@ -1625,7 +1629,7 @@ export function ChatScreen({
       setDrawerOpen(false);
       return true;
     }
-    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper) {
+    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper || showTalk) {
       setShowGuide(false);
       setShowExecutionTelemetry(false);
       setShowKnowledgeBase(false);
@@ -1634,6 +1638,7 @@ export function ChatScreen({
       setShowAbout(false);
       setShowMascot(false);
       setShowPaper(false);
+      setShowTalk(false);
       return true;
     }
     if (showSettings || showNido || activeTab !== "chat") {
@@ -1654,6 +1659,7 @@ export function ChatScreen({
     { key: "emergency", icon: "warning", label: t("tabs.emergency"), onPress: () => openTab("emergency") },
     { key: "guide", icon: "compass", label: t("guide.drawer"), onPress: () => setShowGuide(true) },
     { key: "paper", icon: "summary", label: t("chatScreen.drawerItems.paper"), onPress: () => setShowPaper(true) },
+    { key: "talk", icon: "voice", label: t("chatScreen.drawerItems.talk"), onPress: () => setShowTalk(true) },
     { key: "map", icon: "map", label: t("chatScreen.drawerItems.map"), onPress: () => setOpenMap({ at: null }) },
     { key: "prompts", icon: "ideas", label: t("chatScreen.drawerItems.prompts"), onPress: () => setShowPromptIdeas(true) },
     { key: "knowledge", icon: "knowledge", label: t("chatScreen.drawerItems.myDocuments"), onPress: () => {
@@ -1724,6 +1730,19 @@ export function ChatScreen({
       <ReadingColumn>
         <PaperScreen onClose={() => setShowPaper(false)} ensureModel={ensureChatModel} modelBusy={generating} />
       </ReadingColumn>
+    );
+  }
+
+  if (showTalk) {
+    return (
+      <TalkScreen
+        onClose={() => setShowTalk(false)}
+        ensureModel={ensureChatModel}
+        onOpenVoiceSettings={() => {
+          setShowTalk(false);
+          composerActions.openVoiceSettings();
+        }}
+      />
     );
   }
 

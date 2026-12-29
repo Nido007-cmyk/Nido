@@ -163,6 +163,11 @@ export interface ListenOptions {
    * acabas la frase o cuando nadie habla, sin ningún toque.
    */
   handsFree?: boolean;
+  /**
+   * El idioma de quien va a hablar (es, en o pt). Sin él, el de NIDO: en el
+   * traductor cara a cara cada persona habla el suyo.
+   */
+  language?: string;
 }
 
 /** Modo conversación: silencio tras la frase que da la frase por terminada. */
@@ -488,7 +493,7 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
         // de expo solo acepta URIs file://).
         // VN-11: el pico de la grabación dice si hubo voz (eco de la guía o no).
         const path = wavPath ?? rec.path;
-        const options = { uiLanguage: i18n.language, signal: abort.signal, peak: rec.peak };
+        const options = { uiLanguage: opts.language ?? i18n.language, signal: abort.signal, peak: rec.peak };
         let text: string;
         try {
           text = await transcribeWithWhisper(path, asset, { ...options, keepWav: lighter !== null });
@@ -573,12 +578,12 @@ function listenWithWhisper(onEvent: ((event: VoiceEvent) => void) | undefined, o
 }
 
 /** La variante del idioma de NIDO que el reconocedor de este teléfono puede escuchar. */
-async function listeningLanguage(): Promise<SpeechLanguage> {
+async function listeningLanguage(asked?: string): Promise<SpeechLanguage> {
   const [installed, { default: i18n }] = await Promise.all([
     Promise.resolve(VoiceInputNative?.installedLanguages?.() ?? null).catch(() => null), // silencio-justificado: sin saber qué hay descargado se pide la variante preferida y, si falta, Android lo dice con su error
     import("../i18n"),
   ]);
-  return chooseSpeechLanguage(i18n.language, Intl.DateTimeFormat().resolvedOptions().locale, installed);
+  return chooseSpeechLanguage(asked ?? i18n.language, Intl.DateTimeFormat().resolvedOptions().locale, installed);
 }
 
 function listenWithAndroid(
@@ -631,7 +636,7 @@ function listenWithAndroid(
       .catch(() => true)
       .then(async (onDeviceOnly) => {
         if (cancelPending) return finish(null);
-        const language = await listeningLanguage();
+        const language = await listeningLanguage(opts.language);
         if (cancelPending) return finish(null);
         if (language.missing && onDeviceOnly) {
           throw Object.assign(new Error(`On-device recognizer has no ${language.tag}`), { code: LANGUAGE_NOT_INSTALLED });

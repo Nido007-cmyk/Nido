@@ -243,6 +243,14 @@ describe("el reconocedor del teléfono escucha en el idioma de NIDO (0.1.157)", 
     await expect(p).resolves.toBe("olá");
   });
 
+  it("en el traductor cara a cara escucha en la lengua de quien habla", async () => {
+    nativeFake.installedLanguages.mockImplementation(async () => ["es-US", "en-US"]);
+    const p = startListening(undefined, { language: "en" });
+    await vi.waitFor(() => expect(nativeFake.startListening).toHaveBeenCalledWith(true, "en-US", false));
+    nativeFake.emit("onResults", { text: "hello" });
+    await expect(p).resolves.toBe("hello");
+  });
+
   it("si no la tiene, lo dice con su código y no abre el micrófono", async () => {
     nativeFake.installedLanguages.mockImplementation(async () => ["en-US"]);
     const events: VoiceEvent[] = [];
