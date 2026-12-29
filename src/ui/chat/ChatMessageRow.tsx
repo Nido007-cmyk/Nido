@@ -151,6 +151,39 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
     : item.text;
   const reasoningShown = shownReasoning.has(item.id);
 
+  const offered =
+    item.offeredGuides && item.offeredGuides.length > 0 ? (
+      <View style={{ marginTop: item.guideChunkId ? 0 : 12, marginBottom: item.guideChunkId ? 16 : 0, gap: 8, alignItems: "flex-start" }} testID="chat-offered-guides">
+        <Text style={[styles.callBtnText, { color: colors.text.primary }]} accessibilityRole="header">{t("chatScreen.offered.title")}</Text>
+        {item.offeredGuides.map((g) => (
+          <Pressable
+            key={g.key}
+            accessibilityRole="button"
+            accessibilityHint={t("chatScreen.offered.hint")}
+            onPress={() => {
+              impact(ImpactFeedbackStyle.Light);
+              setGuideReaderChunkId(g.chunkId);
+            }}
+            testID={`offered-${g.key}`}
+            style={[styles.callBtn, { backgroundColor: colors.bg.surface, borderColor: k.accent }]}
+          >
+            <Text style={[styles.callBtnText, { color: k.accentText }]}>{g.title}</Text>
+          </Pressable>
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            impact(ImpactFeedbackStyle.Medium);
+            openEmergency();
+          }}
+          testID="offered-emergency"
+          style={[styles.callBtn, { backgroundColor: k.buttonDangerBg, borderColor: k.buttonDangerBg }]}
+        >
+          <Text style={[styles.callBtnText, { color: k.buttonDangerText }]}>{t(item.offerCrisisHelp ? "chatScreen.offered.crisis" : "chatScreen.offered.emergency")}</Text>
+        </Pressable>
+      </View>
+    ) : null;
+
   return (
     <Pressable
       // Auditoría 2026-12-15 (MA6): solo la burbuja de la persona tiene
@@ -206,6 +239,8 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
         />
       ) : (
         <>
+          {/* Con una guía larga, las que se ofrecen van delante: debajo no las vería nadie con prisa. */}
+          {item.guideChunkId ? offered : null}
           {/* Programa bounty, tanda 1: evidencia primero — la
               fuente principal encima de la respuesta. Solo
               existe al cerrar (se calcula con las citas), así
@@ -312,37 +347,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
         </Pressable>
       ) : null}
 
-      {item.offeredGuides && item.offeredGuides.length > 0 ? (
-        <View style={{ marginTop: 12, gap: 8, alignItems: "flex-start" }} testID="chat-offered-guides">
-          <Text style={[styles.callBtnText, { color: colors.text.primary }]} accessibilityRole="header">{t("chatScreen.offered.title")}</Text>
-          {item.offeredGuides.map((g) => (
-            <Pressable
-              key={g.key}
-              accessibilityRole="button"
-              accessibilityHint={t("chatScreen.offered.hint")}
-              onPress={() => {
-                impact(ImpactFeedbackStyle.Light);
-                setGuideReaderChunkId(g.chunkId);
-              }}
-              testID={`offered-${g.key}`}
-              style={[styles.callBtn, { backgroundColor: colors.bg.surface, borderColor: k.accent }]}
-            >
-              <Text style={[styles.callBtnText, { color: k.accentText }]}>{g.title}</Text>
-            </Pressable>
-          ))}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              impact(ImpactFeedbackStyle.Medium);
-              openEmergency();
-            }}
-            testID="offered-emergency"
-            style={[styles.callBtn, { backgroundColor: k.buttonDangerBg, borderColor: k.buttonDangerBg }]}
-          >
-            <Text style={[styles.callBtnText, { color: k.buttonDangerText }]}>{t(item.offerCrisisHelp ? "chatScreen.offered.crisis" : "chatScreen.offered.emergency")}</Text>
-          </Pressable>
-        </View>
-      ) : null}
+      {item.guideChunkId ? null : offered}
 
       {/* 0.1.117 (UI nueva): la franja dice lo que la
           comprobación de fundamentación dio (groundingBadge.ts).

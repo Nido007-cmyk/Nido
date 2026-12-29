@@ -59,4 +59,12 @@ describe("una guía, al reabrir el chat", () => {
     expect(emergency).toHaveBeenCalled();
     expect(screen.getByText("chatScreen.offered.emergency")).toBeTruthy();
   });
+
+  it("con una guía larga, las que se ofrecen van delante del texto", async () => {
+    const offeredGuides = [{ key: "esencial-atragantamiento", title: "Atragantamiento", chunkId: "pack:x:2" }];
+    await render(<>{renderChatMessage({ id: "a", role: "assistant", text, guideChunkId: "pack:x:9", offeredGuides }, { ...ctx, setGuideReaderChunkId: jest.fn(), openEmergency: jest.fn() })}</>);
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.split("chat-offered-guides")).toHaveLength(2);
+    expect(tree.indexOf("chat-offered-guides")).toBeLessThan(tree.indexOf("chatScreen.openFullGuide"));
+  });
 });
