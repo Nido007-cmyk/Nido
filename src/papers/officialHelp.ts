@@ -14,7 +14,7 @@
  * Y dos cosas que se buscan en el propio papel: el código de una carta del IRS y
  * las señales de estafa que describe la FTC.
  */
-import type { PaperKind, PaperReading } from "./readPaper";
+import { paperSentences, type PaperKind, type PaperReading } from "./readPaper";
 
 export type HelpId =
   | "scam" | "cp14" | "cp2000" | "hud" | "goToCourt" | "legalAid" | "debtRights" | "irs" | "taxAdvocate" | "eoir" | "moved"
@@ -39,9 +39,26 @@ interface Entry extends OfficialHelp {
 const READ = "2026-12-29";
 const US = ["US", "PR"] as const;
 
-/** Pagar por estos medios, según la FTC, no lo pide ninguna oficina del gobierno. */
-const SCAM_PAY =
-  /\b(?:gift ?cards?|tarjetas? de regalo|cart(?:ao|oes) presente|vale presente|wire transfer|western union|moneygram|bitcoin|crypto\w*|criptomonedas?|criptomoedas?|zelle|cash ?app|venmo|apple pay|google play card|itunes|gold bars?)\b/;
+/**
+ * Tarjetas de regalo, criptomonedas y oro: en un papel que se dice oficial,
+ * con que los pida basta. La FTC avisa de que el gobierno nunca lo exige.
+ */
+const SCAM_STRONG =
+  /\b(?:(?:gift|google play|itunes|steam|prepaid|reload\w*) ?cards?|tarjetas? (?:de regalo|google play|itunes|steam|prepago)|cart(?:ao|oes) (?:de )?presente|cart(?:ao|oes) pre-?pagos?|vales? presente|bitcoins?|crypto\w*|criptomonedas?|criptomoedas?|gold bars?|lingotes?)\b/;
+/**
+ * Estos los aceptan también oficinas de verdad (el IRS, PayPal y Venmo, con sus
+ * procesadores: irs.gov, leída el 2026-12-29). Solo cuentan si el papel los
+ * exige y no da ninguna forma corriente de pagar.
+ */
+const SCAM_WEAK =
+  /\b(?:wire transfer|wire (?:the|your|this)|western union|money ?gram|zelle|cash ?app|venmo|apple pay|google pay|paypal|payment app|transferencias? (?:bancaria|electronica|inmediata|imediata)s?|aplicacion de pago|app de pagos?|aplicativo de pagamento)\b/;
+const DEMANDS =
+  /\b(?:must|only|exclusively|immediately|right away|at once|today|now|debe(?:ra)?n?|tiene que|solo|solamente|unicamente|exclusivamente|de inmediato|inmediatamente|hoy|ahora|deve(?:ra)?|tem que|somente|apenas|imediatamente|hoje|agora)\b/;
+const ORDINARY =
+  /\b(?:checks?|cheques?|money orders?|giro postal|(?:credit|debit|bank) cards?|tarjetas? de (?:credito|debito)|cart(?:ao|oes) de (?:credito|debito)|direct (?:debit|pay)|bank account|debito automatico|domiciliacion|cash(?! ?app)|efectivo|dinheiro|boleto|in person|en persona|en ventanilla|pessoalmente|by mail|por correo|payment plan|plan de pagos)\b/;
+/** «Nunca pedimos…», «no aceptamos…», «cuidado con…»: avisa de la estafa, no la hace. */
+const WARNS =
+  /\b(?:never|nunca|jamas|jamais|(?:do|does|will|would|can)(?: not|n't|n.t) (?:\w+ ){0,2}(?:ask|accept|demand|request|require|take|call)|no (?:\w+ ){0,2}(?:pid|acept|exig|solicit)\w*|nao (?:\w+ ){0,2}(?:ped|aceit|exig|solicit)\w*|beware|scams?|scammers?|fraud|estafas?|fraudes?|golpes?|cuidado con|cuidado com)\b/;
 const OFFICE = /\b(?:irs|internal revenue|social security|seguro social|uscis|immigration|inmigracion|court|sheriff|police|policia|juzgado|tribunal|government|gobierno|governo|medicare|treasury|hacienda|sat|receita federal|warrant)\b/;
 
 const ENTRIES: readonly Entry[] = [
@@ -65,12 +82,21 @@ const ENTRIES: readonly Entry[] = [
 
 const fold = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-/** ¿Un papel que se dice oficial pide pagar de una forma que ninguna oficina pide? La línea donde lo dice, o null. */
+/** ¿Un papel que se dice oficial pide pagar como piden los estafadores? La línea donde lo dice, o null. */
 export function scamLine(r: PaperReading): number | null {
   const lines = r.lines.map(fold);
   if (!lines.some((l) => OFFICE.test(l))) return null;
-  const at = lines.findIndex((l) => SCAM_PAY.test(l) && !/\b(?:never|not|nunca|no|nao)\b/.test(l));
-  return at < 0 ? null : at;
+  const ordinary = lines.some((l) => ORDINARY.test(l));
+  for (const s of paperSentences(r.lines)) {
+    const t = fold(s.text);
+    if (WARNS.test(t)) continue;
+    const re = SCAM_STRONG.test(t) ? SCAM_STRONG : !ordinary && SCAM_WEAK.test(t) && DEMANDS.test(t) ? SCAM_WEAK : null;
+    if (!re) continue;
+    // La frase puede ocupar varias líneas: se señala la que nombra el medio de pago.
+    const at = lines.findIndex((l, i) => i >= s.line && re.test(l));
+    return at < 0 ? s.line : at;
+  }
+  return null;
 }
 
 export function officialHelp(r: PaperReading, country: string | null): OfficialHelp[] {
