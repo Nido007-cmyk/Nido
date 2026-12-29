@@ -937,7 +937,7 @@ export function ModelSetupScreen(props: Props) {
   const namesOf = (...kinds: AssetKind[]) => MODEL_CATALOG.filter((m) => kinds.includes(m.kind)).map((m) => catalogName(t, m)).join(" ");
   /**
    * Auditoría IN-7 (2026-12-23): cada interruptor de las herramientas del agente
-   * («Mandar en el teléfono», «Preparar una llamada»…) se busca por su nombre.
+   * («Controlar el teléfono», «Preparar una llamada»…) se busca por su nombre.
    * Sus etiquetas se leen con una clave dinámica y no entraban en la lista.
    */
   const agentToolNames = AGENT_SWITCHES.map((name) => agentToolLabel(t, name)).join(" ");
