@@ -1,4 +1,4 @@
-# c6-mano-mios
+# c7-mano9
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,8 +165,6 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
 def sin_ideas():
     # La hoja de ideas sale al abrir en frío sobre un chat vacío: se quita para siempre.
     for _ in range(8):
@@ -176,95 +174,46 @@ def sin_ideas():
         time.sleep(1.5)
 sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(3); vuelve(); sin_ideas()
 for q in('Ahora no','Entendido'): toca(q,calla=True,espera=1)
-for _ in range(3): atras(.8)
-vuelve(); time.sleep(2)
-for q in("No mostrar más",'Cerrar','Ahora no','Entendido'): toca(q,calla=True,espera=1)
-toca('Ajustes',espera=3)
-if escribe('capturas'): sh('input','keyevent','111'); time.sleep(1.5)
-for _ in range(9):
-    F=[x for x in dump() if 'capturas de pantalla' in x['t'].lower() and x['b'][3]<1450]
-    if F: break
-    sh('input','swipe','360','1100','360','600','400'); time.sleep(1.2)
-print([(x['t'][:60],x['c'],x['ck'],x['b']) for x in F])
-S=[x for x in F if x['c']] or F
-if S and not S[0]['ck']:
-    pulsa(*centro(S[0]['b']),e=2); print([x['t'][:80] for x in dump() if x['c'] and x['t']][-6:]); si()
-print([(x['t'][:60],x['ck']) for x in dump() if 'capturas' in x['t'].lower()]); foto('cap'); toca('Chat',espera=2)
-from PIL import Image, ImageDraw, ImageFont
-def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
+def todo(ancho=170): return textos(desde=0,hasta=1560,ancho=ancho)
 def baja(y1=1250,y2=450,e=1.4): sh('input','swipe','360',str(y1),'360',str(y2),'500'); time.sleep(e)
-F='/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf'; FB='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
-im=Image.new('RGB',(1700,2200),(250,248,243)); d=ImageDraw.Draw(im); y=170
-for l in ['#DESERT ELECTRIC COMPANY','','Statement date 12/18/2026','','New charges $142.75','','#AMOUNT DUE $142.75','#Due date 01/18/2027','','A late fee of $5.00 applies if payment is not','received by the due date.','','Questions? Call 1-800-555-0142']:
-    g=l.startswith('#'); d.text((150,y),l.lstrip('#'),fill=(30,30,34),font=ImageFont.truetype(FB if g else F,50 if g else 38)); y+=88 if g else 64
-im.save('/tmp/luz.jpg',quality=88); subprocess.run(['adb','push','/tmp/luz.jpg','/sdcard/Pictures/luz.jpg'],capture_output=True)
-sh('content','call','--uri','content://media','--method','scan_volume','--arg','external_primary'); time.sleep(3)
-sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(4); P='team.nido.app'; A=P+'/.MainActivity'
-def am(*a):
-    r=subprocess.run(['adb','shell','am start '+' '.join(a)],capture_output=True,text=True); return (r.stdout+r.stderr).strip().replace('\n',' | ')[:400]
-print('== texto seleccionado')
-print(am('-a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT "\'Your coverage ends on January 31 unless you renew it. Send a message to Ana.\'"','-n',A)); time.sleep(4); foto('10-seleccion'); print(todo())
-toca('Traducirlo al español',espera=3); foto('11-en-el-chat'); print(todo(200)[-8:])
-print('== compartir foto')
-ids=sh('content','query','--uri','content://media/external/images/media','--projection','_id:_display_name'); print(ids[-200:])
-m=re.search(r'_id=(\d+), _display_name=luz',ids)
-if m: print(am('-a android.intent.action.SEND -t image/jpeg --grant-read-uri-permission --eu android.intent.extra.STREAM content://media/external/images/media/'+m[1],'-n',A)); time.sleep(5); foto('12-foto'); print(todo())
-if toca('Explicarme este papel',calla=True,espera=6): foto('13-papel'); print(todo(120)[:12]); atras(2)
-print('== puertas')
-print('voz desde fuera:',am('-n',P+'/expo.modules.nidolaunch.VoiceEntry','--es nido_action voice'))
-print('voz por la principal:',am('-n',A,'--es nido_action voice')); time.sleep(3); print('  ',todo(50)[:14])
-print('== ajustes, a mano')
-toca('Ajustes',espera=3)
-if escribe('widget'): sh('input','keyevent','111'); time.sleep(1.5)
-foto('14-ajustes'); print(todo(200))
-toca('Poner el widget',True,espera=4); foto('15-ofrece'); print(todo(80))
-for q in('Add to home screen','Añadir a la pantalla de inicio','Add automatically','Agregar a pantalla principal','Añadir automáticamente','Agregar automáticamente','ADD','Añadir','Agregar','Add'):
-    if toca(q,calla=True,espera=3): print('puesto con',q); break
-sh('input','keyevent','3'); time.sleep(3); foto('16-inicio'); print(todo(80))
-for q,n in(('Explicar un papel','17-w-papel'),('Emergencia: números y guías rápidas','18-w-sos'),('Hablar con NIDO','19-w-voz'),('Preguntar a NIDO',"20-w-preguntar")):
-    sh('input','keyevent','3'); time.sleep(2)
-    if toca(q,True,espera=5): foto(n); print(q,'→',todo(60)[:10])
-    for _ in range(2):
-        for z in('While using the app','Mientras la app está en uso','Mientras se usa la app','Solo esta vez'): 
-            if toca(z,calla=True,espera=4): foto(n+'-permiso'); print('   permiso;',todo(60)[:10])
-    toca('Terminar la conversación',calla=True)
-print('== asistente')
-print(sh('cmd','role','add-role-holder','android.app.role.ASSISTANT',P)[-200:]); print('es:',sh('cmd','role','get-role-holders','android.app.role.ASSISTANT'))
-sh('input','keyevent','3'); time.sleep(2); sh('input','keyevent','219'); time.sleep(6); foto('21-asistente'); print(todo(60)[:14]); toca('Terminar la conversación',calla=True)
-toca('Ajustes',espera=3)
-if escribe('widget'): sh('input','keyevent','111'); time.sleep(1.5)
-foto('22-ajustes-si'); print(todo(200)[-6:])
-print('== SOS con NIDO bloqueado')
-sh('am','force-stop',P); time.sleep(1); print(am('-n',A,'--es nido_action emergency')); time.sleep(9); foto('23-sos-bloqueado'); print(todo(60)[:12])
-errores()
-
-for _ in range(3): atras(.8)
-vuelve(); time.sleep(3)
-def todo(ancho=150): return textos(desde=0,hasta=1560,ancho=ancho)
-def baja(y1=1250,y2=450,e=1.4): sh('input','swipe','360',str(y1),'360',str(y2),'500'); time.sleep(e)
-def menu(q):
-    toca('Historial de chats y atajos',espera=2) or toca('Abrir el menú',espera=2)
-    for _ in range(3):
-        if toca(q,True,calla=True,espera=3): return True
-        sh('input','swipe','200','1100','200','600','400'); time.sleep(1)
 toca('Chat',calla=True,espera=2)
-print('menú',menu('Los míos')); foto('30-los-mios'); print(todo())
-toca('Mi ficha',espera=2); foto('31-ficha'); print(todo())
-E=[x for x in dump() if x['cls']=='EditText']
-for campo,texto in zip(E,['Rosa Example','Penicilina','Metformina 500 mg','Diabetes']):
-    sh('input','tap',*map(str,centro(campo['b']))); time.sleep(.8); sh('input','text',texto.replace(' ','%s')); time.sleep(.8); sh('input','keyevent','111'); time.sleep(.6)
-foto('32-ficha-llena'); baja(); foto('33-ficha-abajo'); print(todo())
-for q in('Enseñar mi ficha','sin desbloquear'):
-    if toca(q,True,calla=True,espera=1.5): break
-foto('34-ficha-a-la-vista'); baja(); toca('Guardar',espera=2); foto('35-guardada'); print(todo(80)[:12])
-toca('El plan',True,espera=2) or toca('Plan',True,espera=2); foto('36-plan'); print(todo()); atras(1.5)
-toca('mochila',True,espera=2); foto('37-mochila'); print(todo())
-for q in('Empezar con lo básico','básico','Añadir lo básico'):
-    if toca(q,True,calla=True,espera=2): break
-foto('38-mochila-basica'); print(todo()); atras(1.5)
-toca('Estoy bien',True,espera=2); foto('39-estoy-bien'); print(todo()); atras(1.5); atras(1.5)
-toca('Emergencia',espera=3); foto('40-emergencia'); print(todo(60)[:10])
+toca('Historial de chats y atajos',espera=2)
+for _ in range(3):
+    if toca('Pasar NIDO a otro',True,calla=True,espera=3): break
+    sh('input','swipe','200','1100','200','600','400'); time.sleep(1)
+foto('50-mano'); print(todo())
+toca('Pasar NIDO',espera=5); foto('51-dar'); print(todo())
+toca('Crear la Wi-Fi',espera=4); foto('52-permiso'); print(todo(80))
+for q in('Allow','Permitir','While using the app','Mientras la app está en uso'):
+    if toca(q,calla=True,espera=8): print('permiso',q); break
+foto('53-wifi'); print(todo())
+import json
+U=[x['t'] for x in dump() if x['t'].startswith('http://')]
+if not U:
+    toca('Ya estamos en la misma Wi-Fi',espera=5); foto('54-misma'); print(todo()); U=[x['t'] for x in dump() if x['t'].startswith('http://')]
+baja(); foto('55-abajo'); print('url',U)
+if U:
+    host=U[0].split('/')[2]
+    # curl no viene en todas las imágenes: se intenta y, si no, con nc de toybox
+    print('página',sh('curl','-s','-H','Accept-Language: es','http://'+host+'/')[:900])
+    idx=sh('curl','-s','http://'+host+'/nido-index'); print('índice',idx[:400])
+    print('app',sh('sh','-c',f"'curl -s -o /data/local/tmp/n.apk -w \"%{{http_code}} %{{size_download}} %{{speed_download}}\" http://{host}/$(curl -s http://{host}/nido-index | sed \"s/.*name...\\(NIDO[^\\\"]*apk\\).*/\\1/\")'",t=200))
+    print('fuera de la lista',sh('curl','-s','-o','/dev/null','-w','%{http_code}','http://'+host+'/databases/nido.db'))
+    foto('56-enviado'); print(todo(80))
+    sh('am','start','-a','android.intent.action.VIEW','-d','http://'+host+'/'); time.sleep(8); foto('57-navegador'); print(todo(120)); vuelve(); time.sleep(3)
+toca('Terminar',calla=True,espera=2); atras(1.5)
+# Recibir: el «otro teléfono» es esta máquina, que en la tablet es 10.0.2.2.
+import http.server,threading
+idx=json.dumps({'nido':1,'version':'9','app':None,'files':[{'name':'whisper-small-q5_1.bin','size':190085487},{'name':'raro.gguf','size':5}]}).encode()
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        if s.path=='/nido-index': s.send_response(200); s.send_header('Content-Length',str(len(idx))); s.end_headers(); s.wfile.write(idx)
+        else: s.send_response(404); s.send_header('Content-Length','0'); s.end_headers()
+    def log_message(s,*a): print('pide',s.path)
+sv=http.server.ThreadingHTTPServer(('0.0.0.0',8765),H); threading.Thread(target=sv.serve_forever,daemon=True).start()
+toca('Recibir',espera=3); foto('58-recibir'); print(todo())
+toca('Buscar',espera=6); foto('59-encontrado'); print(todo())
 errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c6-mano-mios')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1000 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c7-mano9')" 2>&1 | tail -3
