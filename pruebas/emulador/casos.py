@@ -10,19 +10,25 @@ def ajuste(palabra, clave=None):
     c = caja()
     if c and escribe(palabra): sh('input', 'keyevent', '111'); time.sleep(2)
 def interruptor(titulo, quiero=True):
+    """Deja encendido (o apagado) el interruptor de una fila, por alta que sea."""
     sinteclado(); time.sleep(.8)
-    for _ in range(6):
-        N = [x for x in dump() if titulo.lower() in x['t'].lower() and x['b'][3] < H * .84]
-        if N: break
-        desliza(.7, .45)
+    def filas(): return [x for x in dump() if titulo.lower() in x['t'].lower() and 70 < (x['b'][1] + x['b'][3]) / 2 < H * .82 and x['b'][3] > x['b'][1]]
+    def mando(f):
+        d = dump(); D = [x for x in d if x['cls'] in ('Switch', 'ToggleButton', 'CheckBox') and x['b'][1] < f['b'][3] and x['b'][3] > f['b'][1]]
+        return next(iter(D + [x for x in filas() if x['c']]), None)
+    for _ in range(16):
+        F = filas()
+        if F: break
+        desliza(.62, .42)
     else: print('  (sin interruptor: ' + titulo + ')'); return None
-    fila = N[0]['b']; S = [x for x in N if x['c']] or [x for x in dump() if x['cls'] == 'Switch' and x['b'][1] < fila[3] and x['b'][3] > fila[1]] or N
-    antes = S[0]['ck']
+    antes = None
     for i in range(3):
-        S = [x for x in busca(titulo, True) if x['c'] and x['b'][3] < H * .86]
-        if not S or S[0]['ck'] == quiero: break
-        pulsa(*centro(S[0]['b']), e=2.5)
-    print('   toques:', i, 'quedó:', S[0]['ck'] if S else '?', S[0]['b'] if S else '', 'teclado:', teclado()); return antes
+        F = filas(); m = F and mando(F[0]); antes = m['ck'] if m and i == 0 else antes
+        if not m: print('   sin mando en', F[:1]); break
+        if m['ck'] == quiero: break
+        pulsa(*centro(m['b']), e=2.5)
+        if quiero and not filas(): break
+    print('   toques:', i, 'quedó:', m and m['ck'], m and m['b'], m and m['cls']); return antes
 def capturas():
     """La app no deja hacer capturas mientras no se permita: se permite para poder verla."""
     ajuste(norm(T('settings.screenCaptureTitle')).split()[1]); print('capturas antes:', interruptor(T('settings.screenCaptureTitle')))
@@ -134,6 +140,15 @@ def traductor(frases=None, pares=1):
     tocaid('talk-all'); foto('historial'); ve(400); atras(1)
     tocaid('talk-facing'); foto('mismo-lado'); tocaid('talk-swap'); foto('cambiados'); ve(); tocaid('talk-mic-near', espera=5); foto('escuchando'); ve(); time.sleep(8); foto('sin-voz'); ve(); revisa(dump(), 'traductor')
     tocaid('talk-close'); print('   cerrado, a la vista:', textos(ancho=40)[:6])
+def baja_id(i, espera=1.5, veces=8, calla=False):
+    """Baja hasta tener el botón entero a la vista, y lo pulsa."""
+    sinteclado()
+    for _ in range(veces):
+        X = [x for x in busca(i, id=True) if x['b'][3] - x['b'][1] >= 36 * DP and x['b'][1] > 60 and x['b'][3] < H * .97]
+        if X: pulsa(*centro(X[0]['b']), e=espera); return True
+        desliza(.62, .4)
+    if not calla: print('  (no encuentro ' + i + ')')
+    return False
 def familia():
     print('== los míos')
     if not cajon(T('chatScreen.drawerItems.family')): return
@@ -155,38 +170,27 @@ def familia():
     S = [x for x in dump() if x['cls'] == 'Switch']; print('   interruptor:', [(x['ck'], x['b']) for x in S])
     if S: pulsa(*centro(S[-1]['b']), e=1.5)
     recorre('ficha-abierta', 4)
-    for _ in range(5):
-        if tocaid('card-save', calla=True, espera=1.2): break
-        desliza(.7, .4)
+    baja_id('card-save')
     foto('ficha-guardada'); ve()
-    tocaid('family-plan', espera=1.5); recorre('plan', 5); arriba(5); escribe('El arbol de la esquina', 'plan-near'); sinteclado()
-    for _ in range(6):
-        if tocaid('plan-save', calla=True, espera=1.2): break
-        desliza(.7, .4)
+    baja_id('family-plan'); recorre('plan', 5); arriba(5); escribe('El arbol de la esquina', 'plan-near'); sinteclado()
+    baja_id('plan-save')
     foto('plan-guardado'); ve()
-    tocaid('family-kit', espera=1.5); foto('mochila'); ve(); tocaid('kit-basics', espera=1.5); foto('mochila-lista'); ve()
+    baja_id('family-kit'); foto('mochila'); ve(); baja_id('kit-basics'); foto('mochila-lista'); ve()
     import datetime
     hoy = datetime.date.fromisoformat(sh('date', '+%F').strip())
     for i, dias in enumerate((-3, 0, 1, 20, 200)):
         f = hoy + datetime.timedelta(days=dias); B = [x for x in dump() if x['id'].endswith('kit-item-%d' % (i,))]
-        if not tocaid('kit-add', calla=True, espera=1.5):
-            for _ in range(6):
-                desliza(.7, .4)
-                if tocaid('kit-add', calla=True, espera=1.5): break
+        baja_id('kit-add')
         escribe(f'Cosa {dias}', 'item-name'); sinteclado(); E = [x for x in dump() if x['cls'] == 'EditText']
         for e, v in zip(E[-3:], (f.day, f.month, f.year)):
             pulsa(*centro(e['b']), e=.6); teclea(str(v))
         sinteclado()
         if not i: recorre('cosa', 3); arriba(2)
-        for _ in range(4):
-            if tocaid('item-save', calla=True, espera=.8): break
-            desliza(.7, .4)
+        baja_id('item-save', espera=.8)
         foto(f'cosa{dias}'); print('   tras guardar', dias, ':', textos(ancho=90)[-3:]); time.sleep(1); arriba(2)
     recorre('mochila-llena', 5); atras(1.5); foto('los-mios-lleno'); ve()
-    tocaid('family-safe', espera=2); recorre('estoy-bien', 3); arriba(3); tocaid('safe-help', calla=True) or toca(T('family.safe.help')); foto('ayuda'); ve(); revisa(dump(), 'ayuda')
-    for _ in range(4):
-        if tocaid('safe-sms', calla=True, espera=4): break
-        desliza(.7, .4)
+    arriba(2); baja_id('family-safe', espera=2); recorre('estoy-bien', 3); arriba(3); tocaid('safe-help', calla=True) or toca(T('family.safe.help')); foto('ayuda'); ve(); revisa(dump(), 'ayuda')
+    baja_id('safe-sms', espera=4)
     foto('sms'); print('   SMS →', app(), textos(ancho=60)[:8]); abre(2)
     pestana('emergency'); foto('emergencia'); ve(); 
     for _ in range(5):
