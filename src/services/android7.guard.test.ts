@@ -19,14 +19,15 @@ describe("lo nativo que corre en Android 7 no usa java.nio.file", () => {
     expect(users.map((f) => f.split("/").pop())).toEqual(["UsbFolderCore.kt"]);
   });
 
-  it("y la carpeta de llegada no existe en Android 7, y hasta Android 10 es una privada", () => {
+  it("y la carpeta de llegada, en Android 7, va sin java.nio.file y hasta Android 10 es una privada", () => {
     const usb = readFileSync(`${DIR}/UsbImportModule.kt`, "utf8");
     // java.nio.file existe desde Android 8 (O).
-    expect(usb).toMatch(/SDK_INT < Build\.VERSION_CODES\.O -> null/);
+    expect(usb).toMatch(/if \(Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.O\) PrivateFolderCore else UsbFolderCore/);
     // Hasta Android 10 otra app con permiso de almacenamiento podía escribir en la de fuera.
     expect(usb).toMatch(/SDK_INT < Build\.VERSION_CODES\.R -> File\(context\.filesDir, "usb-import"\)/);
-    // Todo pasa por folder(): nadie le da otra carpeta al núcleo.
-    const calls = [...usb.matchAll(/UsbFolderCore\.(\w+)\(([^,)]*)/g)].map((m) => m[2]);
+    // Todo pasa por el núcleo que toca y por folder(): nadie le da otra carpeta.
+    expect(usb.match(/UsbFolderCore/g)).toHaveLength(1);
+    const calls = [...usb.matchAll(/\bcore\.(\w+)\(([^,)]*)/g)].map((m) => m[2]);
     expect(calls.length).toBeGreaterThan(3);
     expect(calls.every((a) => a === "requireFolder(" || a === "dir")).toBe(true);
   });
