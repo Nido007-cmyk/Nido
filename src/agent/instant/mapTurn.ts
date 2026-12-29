@@ -9,7 +9,7 @@
  * se lee una vez, se usa para la cuenta y no se guarda ni se envía.
  */
 import { formatDistance, formatShortLength, formatTravelTime } from "../../maps/distance";
-import { mapPacks, packCovers } from "../../maps/mapPacks";
+import { mapPacks, packCovers, rankMapPacks } from "../../maps/mapPacks";
 import { boundsContain } from "../../maps/tileMath";
 import type { OpenMapPack } from "../../maps/mbtiles";
 import { bearingDeg, distanceM, nearestPlaces, type Place } from "../../maps/places";
@@ -45,7 +45,8 @@ const FEW = 3;
 const ON_SITE_M = 40;
 
 async function packFor(deps: MapDeps, at: { lat: number; lon: number }): Promise<{ asset: CatalogModel | null; have: boolean }> {
-  const covering = mapPacks().filter((p) => packCovers(p, at.lat, at.lon));
+  // De los que cubren el punto, el que deja a la persona más lejos del borde: ahí están los lugares de alrededor.
+  const covering = rankMapPacks(mapPacks(), at).filter((p) => packCovers(p, at.lat, at.lon));
   for (const p of covering) if (await deps.installed(p)) return { asset: p, have: true };
   return { asset: covering[0] ?? null, have: false };
 }
