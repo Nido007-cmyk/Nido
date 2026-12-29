@@ -9,7 +9,7 @@ name: Emulador
 
 on:
   push:
-    branches: [pruebas/emulador-ideas]
+    branches: [pruebas/emulador-ideas2]
     paths: ['.github/workflows/emulador.yml']
 
 concurrency:
@@ -21,7 +21,7 @@ permissions:
   checks: write
 
 env:
-  VERSION: b15af5d7e6c0e794270de67affca461e5c7fc3c3
+  VERSION: 637618ad33616c03b712d378a9babc8385d6a5e2
 
 jobs:
   # El APK publicado es solo arm64. Traducido a x86_64 por el emulador, ONNX
@@ -75,7 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: pruebas/emulador-ideas
+          ref: pruebas/emulador-ideas2
       - name: Aceleración, sitio en el disco y herramientas
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
