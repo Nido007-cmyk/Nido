@@ -9,18 +9,23 @@
  *
  * Necesita un llama-server abierto con el modelo (`--jinja`). El prompt lo arma
  * el código de la app, sin copiarlo; el muestreo es el de la charla.
- *   app      lo que ve la persona: primero las respuestas al momento, luego el modelo
- *   modelo   el modelo solo
+ *   app      lo que ve la persona: las respuestas al momento y el modelo con sus ejemplos
+ *            (MODELO=id del catálogo)
+ *   modelo   el modelo solo, sin ayudas
  * scripts/idiomas/README.md guarda lo medido y lo que se probó y no sirvió.
  */
 import { instantAnswer } from "../../src/agent/instant";
 import { getPersonality } from "../../src/constants/personalities";
 import { CHAT_CASES, chatFaults, type ChatCase } from "../../src/eval/lang/chatCases";
+import { personExamples } from "../../src/rag/personExamples";
 import { assembleChatMessages } from "../../src/rag/pure";
 
 type Msg = { role: string; content: string };
 const p = getPersonality("succinct");
-const prompt = (c: ChatCase): Msg[] => assembleChatMessages(c.ask, [], p.systemPrompt, undefined, p.styleReminder, true);
+/** El id del catálogo del modelo que se mide: decide si lleva los ejemplos de las personas. */
+const MODEL_ID = process.env.MODELO;
+const prompt = (c: ChatCase, examples: boolean): Msg[] =>
+  assembleChatMessages(c.ask, [], p.systemPrompt, { turns: examples ? personExamples(c.ask, MODEL_ID) : [] }, p.styleReminder, true);
 
 async function ask(url: string, messages: Msg[], seed: number): Promise<string> {
   const temperature = Number(process.env.TEMP_CHARLA ?? "0.7");
@@ -48,7 +53,7 @@ async function main(): Promise<void> {
     for (const c of CHAT_CASES) {
       const said = name === "app" ? instantAnswer(c.ask, { now: new Date(), uiLang: c.lang })?.text : undefined;
       for (let s = 1; s <= seeds; s++) {
-        const answer = said ?? (await ask(url, prompt(c), s));
+        const answer = said ?? (await ask(url, prompt(c, name === "app"), s));
         const faults = chatFaults(c, answer);
         add(c.lang, faults.length === 0);
         add(`${c.lang}/${c.group}`, faults.length === 0);

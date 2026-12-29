@@ -22,6 +22,7 @@ import { notification, NotificationFeedbackType } from "../../services/haptics";
 import { isBlankMessageText } from "./blankText";
 import { llamaEngine } from "../../inference/LlamaEngine";
 import { retrieve, assemblePrompt, RetrievedChunk, ConversationTurn } from "../../rag/retrieve";
+import { personExamples } from "../../rag/personExamples";
 import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
 import { classifyTask, isRetrievalIrrelevant, isCreativeRequest } from "../../routing/classify";
 import { fallbackOutcome } from "./fallbackOutcome";
@@ -1406,8 +1407,14 @@ export async function runChatSend(override: { text: string; draft: string; segme
           const onFitted = (fitted: RetrievedChunk[]): void => {
             fittedChunks = fitted;
           };
+          // Los modelos pequeños confunden a «mi casero» con «tu casero»: dos
+          // ejemplos delante, solo si la frase los pide (personExamples.ts).
+          // Van como los turnos más viejos, que son los primeros que se
+          // recortan si no caben.
+          const examples = c.length === 0 && useChatTemplate ? personExamples(query, loadedEntry?.id) : [];
+          const withExamples = examples.length > 0 ? { ...history, turns: [...examples, ...(history.turns ?? [])] } : history;
           const directMessages = useChatTemplate
-            ? assembleChatMessages(query, c, systemPrompt, history, styleReminder, absent, budget, onFitted)
+            ? assembleChatMessages(query, c, systemPrompt, withExamples, styleReminder, absent, budget, onFitted)
             : undefined;
           const directPrompt = useChatTemplate
             ? undefined
