@@ -31,3 +31,11 @@ async function corre() {
 }
 setInterval(() => { FileSystem.getInfoAsync(F).then((x) => { if (x.exists) corre().catch((e) => V("coste-error", { e: String(e?.message ?? e) })); }).catch(() => {}); }, 4000);
 '''.replace(', k = require("./src/agent/smalltalk")', ''))
+
+A = 'App.tsx'
+cambia(A, '      verifyCatalogSignature(MODEL_CATALOG, MANIFEST_SIGNATURE_BASE64);', '      (globalThis as any).vel("llaves");\n      verifyCatalogSignature(MODEL_CATALOG, MANIFEST_SIGNATURE_BASE64);\n      (globalThis as any).vel("firma");')
+cambia(A, '      setScreen("locked"); // el gate', '      (globalThis as any).vel("puerta");\n      setScreen("locked"); // el gate')
+cambia('src/ui/ChatScreen.tsx', '  useEffect(() => {\n    messagesRef.current = messages;', '  useEffect(() => {\n    (globalThis as any).vel("chat");\n    requestAnimationFrame(() => setTimeout(() => (globalThis as any).vel("escribible"), 0));\n  }, []);\n  useEffect(() => {\n    messagesRef.current = messages;')
+import sys
+if 'perezosa' in sys.argv:
+    s = lee('metro.config.js'); pon('metro.config.js', s.replace('module.exports = config;', 'config.transformer.getTransformOptions = async () => ({ transform: { experimentalImportSupport: true, inlineRequires: true } });\nmodule.exports = config;'))
