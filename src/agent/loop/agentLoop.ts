@@ -662,7 +662,7 @@ async function runAgentLoopCore(
       return { response: routerMessage("reminderSaveFailed", lang), intent, toolUses: [{ name: "create_reminder", result: "Error: no se guardó ningún recordatorio.", ok: false }] };
     }
     return {
-      response: multiReminderText(done, failed, lang, multiReminders.find((a) => a.untilDays)?.untilDays),
+      response: multiReminderText(done, failed, lang, multiReminders.find((a) => a.untilDays)?.untilDays, multiReminders.some((a) => a.runsOut)),
       intent,
       toolUses: done.map((d) => ({ name: "create_reminder", result: `Recordatorio creado vía pre-router determinístico: «${d.text}» (${d.when.trim()}).`, ok: true })),
     };

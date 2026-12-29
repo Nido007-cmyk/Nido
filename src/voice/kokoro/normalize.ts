@@ -704,6 +704,62 @@ export function prepareForSystemVoice(text: string, lang: KokoroLang): string {
   return s.replace(/[ \t]{2,}/g, " ").replace(/ ([.,;:!?)])/g, "$1").trim();
 }
 
+/** VO-1 (auditoría 2026-12-29): «1980s» son los años ochenta, no «1980 seconds». */
+function decadesToWords(text: string, lang: KokoroLang): string {
+  if (lang !== "en") {
+    return text.replace(/(?<=(?:^|[^\p{L}])(?:los|años|as|os|anos|década de(?: los)?)\s)((?:1[1-9]|20)?\d0)['’]?s(?![\p{L}\d])/giu, "$1");
+  }
+  const plural = (w: string) => (/y$/.test(w) ? w.replace(/y$/, "ies") : `${w}s`);
+  return text
+    .replace(/(?<![\d.,$])((?:1[1-9]|20)\d0)['’]?s(?![\p{L}\d])/gu, (_m, y: string) => plural(englishYear(Number(y)) ?? cardinal(Number(y), "en")))
+    .replace(/(?:(\bthe\s+)|(?<![\p{L}\d])['’])([2-9]0)['’]?s(?![\p{L}\d])/giu, (_m, the: string | undefined, y: string) => `${the ?? ""}${plural(cardinal(Number(y), "en"))}`);
+}
+
+const VERSION_WORD: Record<KokoroLang, string> = { es: "versión", en: "version", pt: "versão" };
+/** VO-4: «v0.1.160» es una versión, no «cero, mil ciento sesenta». */
+function versionsToWords(text: string, lang: KokoroLang): string {
+  return text.replace(/(?<![\p{L}\d.,])v\.?\s?(\d{1,5}(?:\.\d{1,5}){1,4})(?![\d\p{L}])(?!\.\d)/giu, (_m, v: string, at: number, all: string) =>
+    `${/vers(?:i[óo]n|[ãa]o)\s$/iu.test(all.slice(Math.max(0, at - 9), at)) ? "" : `${VERSION_WORD[lang]} `}${v.split(".").map((g) => cardinal(Number(g), lang)).join(` ${WORDS[lang].point} `)}`,
+  );
+}
+
+const POWER_WORD: Record<KokoroLang, string> = { es: "elevado a", en: "to the power of", pt: "elevado a" };
+const SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+/** VO-3: «10^6» y «10⁶» son una potencia, no «diez seis». */
+function powersToWords(text: string, lang: KokoroLang): string {
+  const say = (exp: string, neg: boolean) => ` ${POWER_WORD[lang]} ${neg ? `${WORDS[lang].minus} ` : ""}${cardinal(Number(exp), lang)} `;
+  return text
+    .replace(/(?<=[\d\p{L})])\s?\^\s?[({]?([-−+]?)(\d{1,3})[)}]?(?!\d)/gu, (_m, sign: string, exp: string) => say(exp, sign === "-" || sign === "−"))
+    .replace(/(?<=\d)(⁻?)([⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3})/gu, (_m, neg: string, exp: string) => say([...exp].map((c) => SUPERSCRIPT.indexOf(c)).join(""), neg !== ""));
+}
+
+/** Los códigos de moneda que se escriben junto a la cifra: [singular, plural]. */
+const CURRENCY_CODES: Record<KokoroLang, Record<string, [string, string]>> = {
+  es: { USD: ["dólar", "dólares"], EUR: ["euro", "euros"], MXN: ["peso mexicano", "pesos mexicanos"], COP: ["peso colombiano", "pesos colombianos"], ARS: ["peso argentino", "pesos argentinos"], CLP: ["peso chileno", "pesos chilenos"], CUP: ["peso cubano", "pesos cubanos"], BRL: ["real", "reales"], CAD: ["dólar canadiense", "dólares canadienses"] },
+  en: { USD: ["US dollar", "US dollars"], EUR: ["euro", "euros"], MXN: ["Mexican peso", "Mexican pesos"], COP: ["Colombian peso", "Colombian pesos"], ARS: ["Argentine peso", "Argentine pesos"], CLP: ["Chilean peso", "Chilean pesos"], CUP: ["Cuban peso", "Cuban pesos"], BRL: ["Brazilian real", "Brazilian reais"], CAD: ["Canadian dollar", "Canadian dollars"] },
+  pt: { USD: ["dólar", "dólares"], EUR: ["euro", "euros"], MXN: ["peso mexicano", "pesos mexicanos"], COP: ["peso colombiano", "pesos colombianos"], ARS: ["peso argentino", "pesos argentinos"], CLP: ["peso chileno", "pesos chilenos"], CUP: ["peso cubano", "pesos cubanos"], BRL: ["real", "reais"], CAD: ["dólar canadense", "dólares canadenses"] },
+};
+const CODES = "USD|EUR|MXN|COP|ARS|CLP|CUP|BRL|CAD";
+const AMOUNT = "\\d[\\d.,]{0,20}\\d|\\d";
+const CODE_AFTER = new RegExp(`(?<![\\p{L}\\d.,$€])(?:US\\$|R\\$|\\$|€)?\\s?(${AMOUNT})\\s?(${CODES})(?![\\p{L}\\d])`, "gu");
+const CODE_BEFORE = new RegExp(`(?<![\\p{L}\\d])(${CODES})\\s?\\$?\\s?(${AMOUNT})(?![\\d%])`, "gu");
+const SIGN_AND_WORD = new RegExp(`(?<![\\p{L}\\d.,])(?:US\\$|\\$|€)\\s?(?=(?:${AMOUNT})\\s(?:d[óo]lar(?:es)?|dollars?|pesos?|euros?|cents?|centavos?)(?!\\p{L}))`, "giu");
+/** VO-2: «$350 USD» son dólares, no «pesos USD»; y «$350 dólares» no lo dice dos veces. */
+function currencyCodesToWords(text: string, lang: KokoroLang): string {
+  const say = (amount: string, code: string) => {
+    const [one, many] = CURRENCY_CODES[lang][code];
+    const m = /^(\d[\d.,]*?)[.,](\d{2})$/.exec(amount);
+    const whole = m && !/^\d{1,3}([.,]\d{3})+$/.test(amount) ? m[1] : amount;
+    const cents = m && whole !== amount ? Number(m[2]) : 0;
+    const [joiner, cent, centMany] = CENTS[lang];
+    return ` ${readAmount(whole, lang, "m")} ${whole === "1" ? one : many}${cents ? ` ${joiner} ${cardinalAgree(cents, lang, "m")} ${cents === 1 ? cent : centMany}` : ""} `;
+  };
+  return text
+    .replace(SIGN_AND_WORD, "")
+    .replace(CODE_AFTER, (_m, amount: string, code: string) => say(amount, code))
+    .replace(CODE_BEFORE, (_m, code: string, amount: string) => say(amount, code));
+}
+
 /**
  * Pasa a palabras todo lo que no lo es. Devuelve texto con letras,
  * espacios y la puntuación que marca las pausas.
@@ -712,6 +768,10 @@ export function normalizeForKokoro(text: string, lang: KokoroLang): string {
   // VN-10: una dirección web se ve en pantalla; leída no sirve.
   let s = stripWebAddresses(text);
   for (const [re, w] of ABBREVIATIONS[lang]) s = s.replace(re, w);
+  s = decadesToWords(s, lang);
+  s = versionsToWords(s, lang);
+  s = powersToWords(s, lang);
+  s = currencyCodesToWords(s, lang);
   const words = WORDS[lang];
   const digits = (groups: string[]) => digitByDigit(groups.join(""), lang);
 

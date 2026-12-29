@@ -10,8 +10,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 /**
@@ -60,7 +58,10 @@ object BundledAssetsCore {
     try {
       // DN-5: el `.part` de una copia que murió a mitad (la app cerrada) se
       // va antes de empezar, no se reescribe encima.
-      Files.deleteIfExists(part.toPath())
+      // AN-1 (auditoría 2026-12-29): con java.io y no con java.nio.file, que
+      // existe desde Android 8. NIDO se instala desde Android 7, y ahí las
+      // guías que vienen con la app no se habrían podido copiar.
+      if (!part.delete() && part.exists()) throw IOException("cannot remove ${part.path}")
       FileOutputStream(part).use { out ->
         val buffer = ByteArray(CHUNK_BYTES)
         while (true) {
@@ -80,11 +81,8 @@ object BundledAssetsCore {
       if (digest != null && !digest.digest().joinToString("") { "%02x".format(it) }.equals(sha256, ignoreCase = true)) throw Mismatch(dest.name)
       // DN-5: rename(2) reemplaza el anterior de una vez. Borrarlo antes
       // dejaba un rato sin fichero (y sin nada si el renombrado fallaba).
-      try {
-        Files.move(part.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-      } catch (e: Exception) {
-        throw IOException("cannot finalize ${dest.path}: ${e.message}")
-      }
+      // En Android, File.renameTo es rename(2).
+      if (!part.renameTo(dest)) throw IOException("cannot finalize ${dest.path}")
     } catch (e: Exception) {
       part.delete()
       throw e
