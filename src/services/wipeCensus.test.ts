@@ -156,6 +156,7 @@ const DIR_SCOPED: Record<string, string> = {
   "pending.json": "eval/ (EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR)",
   "status.json": "eval/ (las *.status.json de deviceEvalRequest) y usb-import/ (usbImport.ts), que appReset vacía y verifica",
   "import.json": "usb-import/ (el recado de la instalación por USB, usbImport.ts: appReset vacía esa carpeta y lo verifica)",
+  "handoff.json": "usb-import/ (la marca de una entrega de otro teléfono a medias, handoffSession.ts: appReset vacía esa carpeta y lo verifica)",
   "status.json.tmp":
     "usb-import/ (el temporal de UsbFolderCore.write, que se renombra a status.json; appReset vacía esa carpeta entera con clear(), DN-2)",
   "embed-probes.pending.json":

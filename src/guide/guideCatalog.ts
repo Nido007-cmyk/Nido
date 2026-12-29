@@ -122,6 +122,8 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       { id: "packShare" },
       // «Los míos»: pantalla propia, desde el menú y desde Emergencia.
       { id: "family" },
+      // «NIDO de mano en mano»: pantalla propia, desde el menú y al instalar.
+      { id: "handoff" },
       { id: "outside" },
       { id: "talk" },
       { id: "voice" },
