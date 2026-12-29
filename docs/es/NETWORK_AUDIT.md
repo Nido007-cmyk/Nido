@@ -75,6 +75,7 @@ petición a internet.
 | Superficie | Ruta | Disparo |
 |---|---|---|
 | Relevo NIDO a NIDO | Bluetooth RFCOMM (`NidoP2PManager.kt`) o Wi-Fi en la misma subred: TCP + mDNS (`NidoLanManager.kt`), que solo acepta conexiones de direcciones privadas de la red local | Los gestos de emparejar y mensajear de la persona. Cifrado de extremo a extremo; nada transita por internet |
+| NIDO de mano en mano | Un servidor HTTP pequeño (`HandoffCore.kt`) en una Wi-Fi sin internet que crea el propio teléfono (`HandoffModule.kt`), o en la Wi-Fi que comparten los dos. Escucha solo en esa dirección local y sirve una lista fija por su nombre exacto: una página, la app y los ficheros del catálogo instalados | El toque de la persona en «Crear la Wi-Fi», y se apaga al cerrar la pantalla. El que recibe solo se conecta a direcciones privadas, toma el nombre de la lista del otro y saca el tamaño y el SHA-256 de su propio catálogo firmado. No va cifrado dentro de esa Wi-Fi: todo lo que lleva es público |
 
 ## El registro visible
 
