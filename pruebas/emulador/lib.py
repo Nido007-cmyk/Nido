@@ -76,8 +76,7 @@ def foto(n=None):
 def app():
     m = re.search(r'mCurrentFocus=.*? (\S+?)\}', sh('dumpsys', 'window')); return m[1] if m else '?'
 def quita_avisos():
-    for q in ('mascotIntro.dismiss',): pass
-    for l in ("No mostrar más", "Don't show again", "Não mostrar mais", 'Cerrar', 'Close', 'Fechar', 'Ahora no', 'Not now', 'Agora não', 'Entendido', 'Got it', 'Entendi', 'No mostrar de nuevo'):
+    for l in ('No mostrar de nuevo', "Don't show again", 'Não mostrar novamente', 'Não mostrar de novo', "No mostrar más", "Don't show again", "Não mostrar mais", 'Cerrar', 'Close', 'Fechar', 'Ahora no', 'Not now', 'Agora não', 'Entendido', 'Got it', 'Entendi', 'No mostrar de nuevo'):
         if toca(l, calla=True, espera=1): return True
     return False
 def permisos():
@@ -196,9 +195,11 @@ def monta(idioma=None, apk='nueva'):
     sh('am', 'start', '-n', A); time.sleep(12); N = {'es': 'Español', 'en': 'English', 'pt': 'Português'}[idioma]
     for q in ('Allow', 'Permitir', 'Open NIDO', 'Abrir NIDO', 'Continue without gate', 'Continuar sin puerta'): toca(q, calla=True)
     foto('primer-arranque'); ve()
-    for _ in range(4):
-        if toca(N, calla=True, espera=2): break
-        desliza()
+    for _ in range(5):
+        if idioma == 'en' and hay('Continue'): break
+        X = [x for x in busca(N) if x['b'][3] < H * .72]
+        if X: pulsa(*centro(X[0]['b']), e=2); break
+        desliza(.6, .4)
     fin = esperado = None; t0 = time.time()
     while time.time() - t0 < 1150:
         d = dump(); X = [x for x in d if x['c'] and x['en'] and x['t']]
