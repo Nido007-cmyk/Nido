@@ -33,10 +33,10 @@ struct M {
   void clear() { llama_memory_clear(llama_get_memory(ctx), true); kv.clear(); }
 };
 static llama_context * mk(llama_model * m, int nb, int th, int par, int nctx) {
-  auto cp = llama_context_default_params(); cp.n_ctx = nctx; cp.n_batch = nb; cp.n_ubatch = nb; cp.n_threads = th; cp.n_threads_batch = th; cp.n_seq_max = par; cp.type_k = GGML_TYPE_Q8_0; cp.type_v = GGML_TYPE_Q8_0; return llama_init_from_model(m, cp); }
+  auto cp = llama_context_default_params(); cp.n_ctx = nctx; cp.n_batch = nb; cp.n_ubatch = nb; cp.n_threads = th; cp.n_threads_batch = th; cp.n_seq_max = par; cp.kv_unified = true; cp.type_k = GGML_TYPE_Q8_0; cp.type_v = GGML_TYPE_Q8_0; return llama_init_from_model(m, cp); }
 static std::string fill(std::string s, const std::vector<std::string> & a) { for (size_t i = 0; i < a.size(); i++) { std::string k = "{{A" + std::to_string(i + 1) + "}}"; for (size_t p; (p = s.find(k)) != std::string::npos;) s.replace(p, k.size(), a[i]); } return s; }
 int main(int argc, char ** argv) {
-  std::string modo = argv[2]; int th = argc > 3 ? atoi(argv[3]) : 4;
+  setvbuf(stdout, nullptr, _IOLBF, 0); std::string modo = argv[2]; int th = argc > 3 ? atoi(argv[3]) : 4;
   llama_log_set([](ggml_log_level, const char *, void *) {}, nullptr); llama_backend_init();
   auto mp = llama_model_default_params(); mp.n_gpu_layers = 0; mp.load_mode = LLAMA_LOAD_MODE_NONE;
   auto t0 = clk::now(); M m; m.model = llama_model_load_from_file(argv[1], mp); if (!m.model) return 1; m.v = llama_model_get_vocab(m.model);

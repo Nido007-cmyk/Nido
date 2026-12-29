@@ -3,8 +3,7 @@ import { it } from "vitest";
 import { assembleChatMessages, chatPublicPrefix, chatTurnPrefix, type ChatMessage, type TurnSources } from "../../src/rag/pure";
 import { getPersonality } from "../../src/constants/personalities";
 import { buildSystemPromptParts } from "../../src/agent/loop/agentPrompt";
-// La misma cuenta que src/ui/chat/chatScreenModel.ts (que importa pantallas).
-const verbatimStart = (n: number) => Math.floor(Math.max(0, n - 6) / 4) * 4;
+import { verbatimStart } from "../../src/ui/chat/verbatimWindow";
 import { defaultTokenCounter } from "../../src/agent/loop/contextBudget";
 const corpus = JSON.parse(readFileSync("eval/corpus/corpus.json", "utf8")) as { title: string; body: string; source: string }[];
 const p = getPersonality("succinct");
