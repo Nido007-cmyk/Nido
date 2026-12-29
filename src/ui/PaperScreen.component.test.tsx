@@ -62,7 +62,7 @@ const shoot = async (text = LETTER) => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockCamera.mockResolvedValue({ uri: "file:///cache/papers/p.jpg", name: "" });
-  mockGenerate.mockResolvedValue("Debes 142.75 dólares.");
+  mockGenerate.mockResolvedValue("Los vecinos se reúnen en el parque.");
 });
 
 describe("un papel", () => {
