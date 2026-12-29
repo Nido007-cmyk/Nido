@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { MODEL_CATALOG } from "../models/manifest";
 import exam from "./__fixtures__/guideByMeaningExam.json";
-import { CRISIS, MAX_OFFERED, meaningOf } from "./guideByMeaning";
+import { CRISIS, guidesBeside, MAX_OFFERED, meaningOf } from "./guideByMeaning";
 import { GUIDE_KEYS, GUIDE_WEIGHTS } from "./guideByMeaningWeights";
 import { decodeFloat32 } from "./semanticGate";
 
@@ -35,6 +35,14 @@ describe("guía por significado", () => {
     const found = asked.filter((r) => meaningOf(decodeFloat32(r.vec), e5)!.guides.includes(r.key!));
     expect(found.length / asked.length).toBeGreaterThan(0.7);
     for (const r of rows) expect(meaningOf(decodeFloat32(r.vec), r.sha)!.guides.length).toBeLessThanOrEqual(MAX_OFFERED);
+  });
+
+  it("debajo de la guía general se ofrecen las suyas; debajo de una propia, solo si el significado no la pone", () => {
+    const near = ["esencial-atragantamiento", "esencial-shock-y-desmayos", CRISIS];
+    expect(guidesBeside("esencial-como-actuar-en-una-emergencia", near)).toEqual(near);
+    expect(guidesBeside("esencial-shock-y-desmayos", near)).toEqual([]);
+    expect(guidesBeside("esencial-quemaduras", near)).toEqual(near);
+    expect(guidesBeside(null, near)).toEqual([]);
   });
 
   it("otro modelo, otro tamaño o un vector vacío: no se sabe", () => {
