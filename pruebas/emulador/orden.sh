@@ -1,4 +1,4 @@
-# c12-mano3
+# c13-mano4
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -199,8 +199,8 @@ def pon(i,texto):
     if tid(i,.8): sh('input','text',"'"+texto.replace(' ','%s')+"'"); time.sleep(.5); sh('input','keyevent','111'); time.sleep(.5)
 def menu(q,L):
     sh('input','tap','63','98'); time.sleep(2)
-    for _ in range(5):
-        F=[x for x in dump() if x['t']==q and x['b'][3]<1365 and x['b'][0]<300]
+    for _ in range(8):
+        F=[x for x in dump() if x['t']==q and x['b'][3]<1290 and x['b'][0]<300]
         if F: pulsa(*centro(F[0]['b']),e=2.5); return True
         sh('input','swipe','200','1150','200','500','400'); time.sleep(1)
     print('  sin menú',q)
@@ -222,8 +222,8 @@ def mano(L,pre):
     inicio(); menu(T[L]['handoff'],L)
     if tid('handoff-receive',2.5): foto(pre+'-5'); print(textos(desde=0,ancho=160)); baja(); foto(pre+'-6')
 sh('settings','put','system','font_scale','1.6'); time.sleep(4); mano('es','grande'); sh('settings','put','system','font_scale','1.0'); time.sleep(3)
-idioma('English'); mano('en','en'); idioma('Português'); mano('pt','pt'); idioma('Español')
+
 errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1200 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c12-mano3')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c13-mano4')" 2>&1 | tail -3
