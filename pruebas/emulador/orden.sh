@@ -1,4 +1,4 @@
-# c5-mano-mios
+# c6-mano-mios
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -166,9 +166,16 @@ PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
-for _ in range(3): atras(.8)
-vuelve(); time.sleep(3)
-for q in('Cerrar','No mostrar de nuevo','Ahora no','Entendido'): toca(q,calla=True,espera=1)
+def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
+def sin_ideas():
+    # La hoja de ideas sale al abrir en frío sobre un chat vacío: se quita para siempre.
+    for _ in range(8):
+        d=[x['t'] for x in dump()]
+        if 'Ideas para preguntar' in d:
+            toca('No mostrar de nuevo',calla=True,espera=1); toca('Cerrar',calla=True,espera=1.5); return
+        time.sleep(1.5)
+sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(3); vuelve(); sin_ideas()
+for q in('Ahora no','Entendido'): toca(q,calla=True,espera=1)
 for _ in range(3): atras(.8)
 vuelve(); time.sleep(2)
 for q in("No mostrar más",'Cerrar','Ahora no','Entendido'): toca(q,calla=True,espera=1)
@@ -192,9 +199,7 @@ for l in ['#DESERT ELECTRIC COMPANY','','Statement date 12/18/2026','','New char
     g=l.startswith('#'); d.text((150,y),l.lstrip('#'),fill=(30,30,34),font=ImageFont.truetype(FB if g else F,50 if g else 38)); y+=88 if g else 64
 im.save('/tmp/luz.jpg',quality=88); subprocess.run(['adb','push','/tmp/luz.jpg','/sdcard/Pictures/luz.jpg'],capture_output=True)
 sh('content','call','--uri','content://media','--method','scan_volume','--arg','external_primary'); time.sleep(3)
-sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(4); vuelve(); time.sleep(3)
-for q in("No mostrar más",'Cerrar','Ahora no','Entendido'): toca(q,calla=True,espera=1)
-P='team.nido.app'; A=P+'/.MainActivity'
+sh('wm','size','720x1560'); sh('wm','density','280'); time.sleep(4); P='team.nido.app'; A=P+'/.MainActivity'
 def am(*a):
     r=subprocess.run(['adb','shell','am start '+' '.join(a)],capture_output=True,text=True); return (r.stdout+r.stderr).strip().replace('\n',' | ')[:400]
 print('== texto seleccionado')
@@ -262,4 +267,4 @@ toca('Emergencia',espera=3); foto('40-emergencia'); print(todo(60)[:10])
 errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c5-mano-mios')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('c6-mano-mios')" 2>&1 | tail -3
