@@ -4118,6 +4118,7 @@
     "backChecking": "Checking what will be understood…",
     "hear": {
       "silence": "I didn't hear well. If it's noisy, bring the phone closer and talk again, or type it.",
+      "nobody": "I stopped listening because no one was talking. Tap “Conversation” to go on.",
       "needsEars": "To know which language each person speaks, NIDO's own dictation is needed. You download it once. Meanwhile, each person can tap their microphone.",
       "permission": "NIDO has no permission to use the microphone.",
       "language": "This phone has no dictation for this language. NIDO's own dictation understands all three.",

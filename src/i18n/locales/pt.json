@@ -4118,6 +4118,7 @@
     "backChecking": "Conferindo o que se entende…",
     "hear": {
       "silence": "Não ouvi bem. Se há barulho, aproxime o telefone e fale de novo, ou escreva.",
+      "nobody": "Parei de ouvir porque ninguém falava. Toque em «Conversar» para continuar.",
       "needsEars": "Para saber em que idioma cada pessoa fala é preciso o ditado do NIDO, que se baixa uma vez. Enquanto isso, cada pessoa pode tocar no seu microfone.",
       "permission": "O NIDO não tem permissão para usar o microfone.",
       "language": "Este telefone não tem o ditado deste idioma. O ditado do NIDO entende os três.",
