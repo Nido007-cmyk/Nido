@@ -30,12 +30,14 @@ def capturas():
     foto('capturas'); pestana('chat')
 def cajon(item, espera=3):
     pestana('chat')
-    for _ in range(3):
-        if toca({'es': 'Historial de chats y atajos', 'en': 'Chat history and shortcuts', 'pt': 'Histórico de conversas e atalhos'}[LANG], calla=True, espera=1.6): break
-        atras(1); abre(1.5); pestana('chat')
+    M = {'es': 'Historial de chats y atajos', 'en': 'Chat history and shortcuts', 'pt': 'Histórico de conversas e atalhos'}[LANG]; dentro = lambda: hay(T('chatScreen.drawerItems.myDocuments')) or hay(T('chatScreen.drawerItems.about'))
+    for _ in range(4):
+        if toca(M, calla=True, espera=2) and dentro(): break
+        atras(1) if dentro() or not hay(M) else None; abre(2.5); entra(); pestana('chat')
     for _ in range(9):
         X = [x for x in busca(item) if 60 < x['b'][1] and x['b'][3] < H * .86 and x['b'][3] - x['b'][1] > 20]
         if X: pulsa(*centro(X[-1]['b']), e=espera); return True
+        if not dentro(): toca(M, calla=True, espera=2); continue
         sh('input', 'swipe', str(int(W * .16)), str(int(H * .7)), str(int(W * .16)), str(int(H * .4)), '350'); time.sleep(.7)
     print('  (no está en el cajón: ' + item + ')', textos(ancho=30)[-14:]); atras(1); return False
 
