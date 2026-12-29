@@ -19,7 +19,7 @@ import { detectTextLang } from "../rag/grounding";
 import { stripThinking } from "../services/thinking";
 import { cardinal } from "../voice/kokoro/numbers";
 import { plainTimes } from "./clockWords";
-import { checkPersons, samePersons } from "./persons";
+import { checkPersons } from "./persons";
 import { URGENT_PHRASES } from "./urgentPhrases";
 
 export type TalkLang = "es" | "en" | "pt";
@@ -57,6 +57,11 @@ const TAG = /,?\s*(?:¿\s*no|¿\s*verdad|no e|nao e|right|isnt it|ok)\s*\?*\s*$/
 /** Vale en cualquier sitio: «¿Dónde le duele? Señálelo» sigue preguntando. */
 const asks = (s: string): boolean => s.includes("?");
 
+/** «15h30», «3:30 PM» y «3 de la tarde» son la misma hora: se comparan en doce horas y sin los minutos en cero. */
+const sameClock = (s: string): string =>
+  s
+    .replace(/\b([01]?\d|2[0-3])(?::|h)([0-5]\d)\b/gi, (_a, h: string, m: string) => `${Number(h) % 12 || 12}${m === "00" ? "" : ` ${m}`}`)
+    .replace(/\b(1\d|2[0-3])\s?h(?:oras|rs|s)?\b/gi, (_a, h: string) => String(Number(h) % 12 || 12));
 const digits = (s: string): string[] => (s.match(/\d+/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
 
 /** ¿Está ese número en el texto, en cifra o en letra? */
@@ -73,8 +78,8 @@ function says(n: string, text: string, runs: ReadonlySet<string>, lang: TalkLang
 
 export function doubtsOf(source: string, target: string, from: TalkLang, to: TalkLang): Doubt[] {
   const out: Doubt[] = [];
-  const src = new Set(digits(source));
-  const dst = new Set(digits(target));
+  const src = new Set(digits(sameClock(source)));
+  const dst = new Set(digits(sameClock(target)));
   if (![...src].every((n) => says(n, target, dst, to)) || ![...dst].every((n) => says(n, source, src, from))) out.push("numbers");
 
   const negates = (s: string, l: TalkLang) => NOT[l].test(fold(s).replace(/['’]/g, "").replace(TAG, ""));
@@ -149,6 +154,12 @@ export interface TranslatorEngine {
 
 export class TranslatorBusyError extends Error {}
 
+/**
+ * Los modelos de menos de 700 MB no dan para traducir: medido el 2026-12-29,
+ * el de 0,5B acertó 139 de 240 frases. Se deja usar, pero se dice.
+ */
+export const SMALL_TRANSLATOR_BYTES = 700_000_000;
+
 /** Lo que cabe en un turno de palabra. */
 export const MAX_TALK_CHARS = 600;
 
@@ -190,20 +201,14 @@ export async function translateTalk(engine: TranslatorEngine, text: string, from
   return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
 }
 
-export interface RoundTrip {
-  /** Lo que la otra persona ha leído, de vuelta en la lengua de quien habló. */
-  text: string;
-  /** Vuelve con las mismas personas, los mismos números y los mismos «no». */
-  same: boolean;
-}
-
-/** La vuelta: quien habla no entiende la otra lengua, pero sí puede ver qué se entendió. */
-export function sameBack(said: string, back: string, lang: TalkLang): boolean {
-  const broken = doubtsOf(said, back, lang, lang).some((d) => d === "numbers" || d === "negation" || d === "question");
-  return !broken && samePersons(said, back, lang);
-}
-
-export async function translateBack(engine: TranslatorEngine, said: string, translated: string, from: TalkLang, to: TalkLang, signal: AbortSignal): Promise<RoundTrip> {
-  const back = await ask(engine, translated, to, from, signal);
-  return { text: back, same: sameBack(plainTimes(said, from), plainTimes(back, from), from) };
+/**
+ * Lo que la otra persona ha leído, de vuelta en la lengua de quien habló. Quien
+ * habla no entiende la otra lengua, pero esto sí puede juzgarlo.
+ *
+ * NIDO no dice si coincide: medido el 2026-12-29, compararlo a máquina avisaba en
+ * 37 de 229 frases buenas («ayúdame» vuelve como «necesito tu ayuda») y solo en
+ * 3 de 11 malas.
+ */
+export function translateBack(engine: TranslatorEngine, translated: string, from: TalkLang, to: TalkLang, signal: AbortSignal): Promise<string> {
+  return ask(engine, translated, to, from, signal);
 }

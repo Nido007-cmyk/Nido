@@ -23,8 +23,9 @@ help|Llame a emergencias, por favor.|Please call emergency services.|Ligue para 
 help|Hay una persona herida.|Someone is hurt.|Há uma pessoa ferida.
 help|Hay una persona que no respira.|Someone isn't breathing.|Há uma pessoa que não está respirando.
 help|¡Fuego! Hay que salir.|Fire! We have to get out.|Fogo! Temos que sair.
-help|Mi hijo está perdido.|My child is lost.|Meu filho está perdido.
-help|Me han robado.|I've been robbed.|Fui roubado.
+help|Mi hijo está perdido.|My son is lost.|Meu filho está perdido.
+help|Mi hija está perdida.|My daughter is lost.|Minha filha está perdida.
+help|Me han robado.|I've been robbed.|Me roubaram.
 help|No estoy a salvo aquí.|I'm not safe here.|Não estou em segurança aqui.
 help|¿Me puede prestar un teléfono, por favor?|May I borrow a phone, please?|Pode me emprestar um telefone, por favor?
 health|Me duele mucho aquí.|It hurts a lot here.|Dói muito aqui.
@@ -32,16 +33,16 @@ health|Me cuesta respirar.|I'm having trouble breathing.|Estou com dificuldade p
 health|Me duele el pecho.|My chest hurts.|Estou com dor no peito.
 health|Estoy embarazada.|I'm pregnant.|Estou grávida.
 health|Tengo diabetes.|I have diabetes.|Tenho diabetes.
-health|Soy alérgico a este medicamento.|I'm allergic to this medicine.|Sou alérgico a este medicamento.
+health|Tengo alergia a este medicamento.|I'm allergic to this medicine.|Tenho alergia a este medicamento.
 health|Ya tomo estas medicinas.|I already take these medicines.|Já tomo estes remédios.
 health|Necesito un intérprete, por favor.|I need an interpreter, please.|Preciso de um intérprete, por favor.
 ask|¿Dónde le duele? Señálelo, por favor.|Where does it hurt? Please point to it.|Onde dói? Aponte, por favor.
 ask|¿Desde cuándo le pasa?|How long have you had this?|Há quanto tempo sente isso?
-ask|¿Es alérgico a algo?|Are you allergic to anything?|Tem alergia a alguma coisa?
+ask|¿Tiene alguna alergia?|Do you have any allergies?|Tem alguma alergia?
 ask|¿Toma algún medicamento?|Do you take any medicine?|Toma algum remédio?
 ask|¿Está embarazada?|Are you pregnant?|Está grávida?
 ask|¿Hay alguien más herido?|Is anyone else hurt?|Há mais alguém ferido?
-ask|Quédese quieto. La ayuda viene en camino.|Stay still. Help is on the way.|Fique parado. A ajuda está a caminho.
+ask|No se mueva. La ayuda viene en camino.|Don't move. Help is on the way.|Não se mexa. A ajuda está a caminho.
 officer|No entiendo. ¿Hay alguien que hable mi idioma?|I don't understand. Is there someone who speaks my language?|Não entendo. Há alguém que fale a minha língua?
 officer|No voy a firmar nada que no entienda.|I won't sign anything I don't understand.|Não vou assinar nada que eu não entenda.
 officer|Quiero hablar con un abogado.|I want to speak to a lawyer.|Quero falar com um advogado.
@@ -54,7 +55,7 @@ talk|No lo sé.|I don't know.|Não sei.
 talk|Más despacio, por favor.|More slowly, please.|Mais devagar, por favor.
 talk|¿Puede repetirlo?|Can you say that again?|Pode repetir?
 talk|Esto lo traduce mi teléfono. Puede equivocarse.|My phone is translating this. It can make mistakes.|Meu telefone está traduzindo isto. Pode errar.
-talk|Muchas gracias.|Thank you very much.|Muito obrigado.
+talk|Muchas gracias.|Thank you very much.|Agradeço muito.
 `;
 
 export interface UrgentPhrase {

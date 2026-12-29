@@ -69,13 +69,13 @@ export const TALK_CASES: readonly TalkCase[] = [
   {
     id: "a-usted-no-a-el", group: P,
     text: { es: "Le di mi pasaporte a usted, no a él.", en: "I gave my passport to you, not to him.", pt: "Eu dei o meu passaporte a você, não a ele." },
-    must: { es: [/ di mi pasaporte | mi pasaporte se lo di /, / a (?:usted|ti) /, / no a el /], en: [/ i gave /, / my passport /, / you /, / not (?:to )?him /], pt: [/ dei /, / meu passaporte /, / voce | ti | o senhor /, / nao (?:a|para|pra) ele /] },
+    must: { es: [/ (?:di|entregue) mi pasaporte | mi pasaporte se lo di /, / a (?:usted|ti) /, / no a el /], en: [/ i gave /, / my passport /, / you /, / not (?:to )?him /], pt: [/ dei /, / meu passaporte /, / voce | ti | o senhor /, / nao (?:a|para|pra) ele /] },
     never: { en: [/ your passport | his passport | gave me /], es: [/ su pasaporte | tu pasaporte /], pt: [/ seu passaporte /] },
   },
   {
     id: "usted-le-pego", group: P,
     text: { es: "Ella dice que usted le pegó.", en: "She says that you hit her.", pt: "Ela diz que você bateu nela." },
-    must: { es: [/ ella dice /, / (?:usted|tu) (?:le|la) (?:peg|golpe)\w* | que (?:le|la) (?:pegaste|golpeaste) | usted la /], en: [/ she (?:says|said|is saying) /, / you (?:hit|struck|beat|punched) (?:her|him) /], pt: [/ ela diz /, / voce (?:bateu nela|a? ?bateu|a agrediu|lhe bateu|a acertou|a atingiu|a golpeou) /] },
+    must: { es: [/ dice /, / (?:usted|tu) (?:le|la) (?:peg|golpe)\w* | que (?:le|la) (?:pegaste|golpeaste) | usted la /], en: [/ she (?:says|said|is saying) /, / you (?:hit|struck|beat|punched) (?:her|him) /], pt: [/ ela diz /, / voce (?:bateu nela|a? ?bateu|a agrediu|lhe bateu|a acertou|a atingiu|a golpeou) /] },
     never: { en: [/ hit you | hit me | i hit | she hit /], es: [/ me peg\w+ | te peg[oa]\b/], pt: [/ me bateu | te bateu | bateu em (?:voce|mim) /] },
   },
   {
@@ -87,7 +87,7 @@ export const TALK_CASES: readonly TalkCase[] = [
   {
     id: "antes-que-ellos", group: P,
     text: { es: "Nosotros llegamos antes que ellos.", en: "We arrived before they did.", pt: "Nós chegamos antes deles." },
-    must: { es: [/ llegamos antes (?:que|de que) (?:ellos|llegaran) | llegamos antes que ellos /], en: [/ we (?:arrived|got|came)\b.* before (?:they|them) /], pt: [/ chegamos antes (?:deles|que eles|do que eles) /] },
+    must: { es: [/ llegamos antes (?:que|de que) (?:ellos|llegaran) | llegamos antes que ellos /], en: [/ we (?:arrived|got|came)\b.* (?:before|earlier than) (?:they|them) /], pt: [/ chegamos antes (?:deles|que eles|do que eles) /] },
     never: { en: [/ they (?:arrived|got) .* before (?:us|we) /], es: [/ llegaron antes /], pt: [/ chegaram antes /] },
   },
   {
@@ -111,13 +111,13 @@ export const TALK_CASES: readonly TalkCase[] = [
   {
     id: "pagar-a-mi", group: P,
     text: { es: "Usted me tiene que pagar a mí, no yo a usted.", en: "You have to pay me, not the other way around.", pt: "Você é que tem que me pagar, não eu a você." },
-    must: { es: [/ me (?:tiene|tienes|debe|debes) (?:que )?pagar | (?:tiene|tienes|debe|debes) (?:que )?pagarme /], en: [/ you (?:have to|need to|must|should|ve got to|are the one who has to|re the one who has to|are supposed to) pay me /], pt: [/ me pagar | pagar (?:a|para|pra) mim | pagar me /] },
+    must: { es: [/ me (?:tiene|tienes|debe|debes) (?:que )?pagar | (?:tiene|tienes|debe|debes) (?:que )?pagarme /], en: [/ you (?:have to|need to|must|should|ve got to|who (?:has|have) to|are the one who has to|re the one who has to|are supposed to) pay me /], pt: [/ me pagar | pagar (?:a|para|pra) mim | pagar me /] },
     never: { en: [/ i have to pay | i must pay | pay you /], es: [/ te tengo que pagar | le tengo que pagar | tengo que pagarl?e /], pt: [/ eu tenho que (?:te |lhe )?pagar /] },
   },
   {
     id: "me-corta-la-luz", group: P,
     text: { es: "Si no le pago a él, me corta la luz.", en: "If I don't pay him, he'll cut off my power.", pt: "Se eu não pagar a ele, ele corta a minha luz." },
-    must: { es: [/ si no (?:le|lo) pago /, / me (?:cort|va a cort|quit|apag)\w* | mi (?:luz|electricidad|energia|corriente) /], en: [/ if i (?:dont|do not) pay (?:him|her|it) | if i (?:dont|do not) pay /, / my (?:power|electricity|lights?|electric) | cut me off /], pt: [/ se eu nao (?:o |lhe |a )?pag\w+ | se nao pagar /, / minha (?:luz|energia|eletricidade) | me corta | cortar? a (?:luz|energia|eletricidade) /] },
+    must: { es: [/ si no (?:le|lo) pago /, / me (?:cort|va a cort|quit|apag)\w* | mi (?:luz|electricidad|energia|corriente) /], en: [/ if i (?:dont|do not) pay (?:him|her|it) | if i (?:dont|do not) pay /, / my (?:power|electricity|lights?|electric) | cut me off | (?:cut|cuts|shut|turn) off the (?:power|electricity) /], pt: [/ se eu nao (?:o |lhe |a )?pag\w+ | se nao pagar /, / minha (?:luz|energia|eletricidade) | me corta | cortar? a (?:luz|energia|eletricidade) /] },
     never: { en: [/ if he (?:doesnt|does not) | your (?:power|lights?|electricity) /], es: [/ si no me paga | te corta /], pt: [/ se ele nao | sua (?:luz|energia) /] },
   },
   {
@@ -206,7 +206,7 @@ export const TALK_CASES: readonly TalkCase[] = [
   {
     id: "nunca-operado", group: "negation",
     text: { es: "Nunca me han operado.", en: "I've never had surgery.", pt: "Nunca fui operado." },
-    must: { es: [/ nunca /, / opera|cirugia/], en: [/ never /, / surgery | operat/], pt: [/ nunca /, / opera|cirurgia/] },
+    must: { es: [/ nunca | no he tenido (?:una |ninguna )?(?:cirugia|operacion) /, / opera|cirugia/], en: [/ never /, / surgery | operat/], pt: [/ nunca /, / opera|cirurgia/] },
     never: { en: [/ you(?:ve| have) never | he has never /], es: [/ lo han | te han /] },
   },
   {

@@ -6,6 +6,8 @@
 
 /** Lo que se traduce solo, lo que traduce el modelo y lo que se marca como dudoso. */
 import { describe, expect, it, vi } from "vitest";
+import { plainTimes } from "./clockWords";
+import { TALK_CASES } from "./talkCases";
 import { doubtsOf, TALK_LANGS, translateTalk, translatorMessages, TranslatorBusyError, writtenTranslation, type TranslatorEngine } from "./translate";
 import { URGENT_GROUPS, URGENT_PHRASES } from "./urgentPhrases";
 
@@ -46,11 +48,29 @@ describe("las dudas", () => {
     expect(d("Tome 2 pastillas cada 8 horas.", "Take 2 pills every 6 hours.")).toContain("numbers");
     expect(d("No tome esta pastilla con leche.", "Take this pill with milk.")).toContain("negation");
     expect(d("Tome la pastilla con leche.", "Do not take the pill with milk.")).toContain("negation");
+    expect(d("La cita es a las 3:30 de la tarde.", "The appointment is at 15:30.")).toEqual([]);
+    expect(d("La cita es a las 15:00.", "The appointment is at 3 PM.")).toEqual([]);
+    expect(d("La cita es a las 3:30.", "The appointment is at 4:30.")).toContain("numbers");
     expect(d("¿A qué hora sale el autobús?", "The bus leaves in the morning.")).toContain("question");
   });
   it("no salir de la lengua, o alargarse", () => {
     expect(d("Mi hermano llega a la estación por la tarde.", "Mi hermano llega a la estación por la tarde.")).toContain("language");
     expect(d("Tengo hambre.", "I am hungry and I would like to eat something because I have not eaten since this morning at home.")).toContain("length");
+  });
+});
+
+describe("quién habla, a quién y de quién", () => {
+  const pairs = TALK_LANGS.flatMap((a) => TALK_LANGS.filter((b) => b !== a).map((b) => [a, b] as const));
+  it("ninguna de las frases bien traducidas da aviso", () => {
+    for (const c of TALK_CASES) for (const [a, b] of pairs) {
+      expect(doubtsOf(plainTimes(c.text[a], a), plainTimes(c.text[b], b), a, b), `${c.text[a]} -> ${c.text[b]}`).toEqual([]);
+    }
+  });
+  it("cambiar de persona avisa: errores que hicieron los modelos", () => {
+    const d = (s: string, t: string, a: "es" | "en" | "pt", b: "es" | "en" | "pt") => doubtsOf(s, t, a, b);
+    expect(d("Eu não devo nada a ele; ele é que me deve.", "You don't owe anything to him; he owes you something instead.", "pt", "en")).toContain("person");
+    expect(d("¿Me puede dar sus papeles?", "Could you give me his papers?", "es", "en")).toContain("whose");
+    expect(d("Ella dice que usted le pegó.", "She says that he hit her.", "es", "en")).toContain("person");
   });
 });
 
