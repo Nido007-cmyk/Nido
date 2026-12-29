@@ -176,7 +176,8 @@ export function dedicatedMessages(text: string, to: TalkLang, hints: TranslatorH
           'When "su", "seu" or "sua" could belong to anyone, it belongs to the person listening: "your".',
         ...(before.length > 0 ? ["What was said just before:", ...before.map((x) => `${x.by === "me" ? "The person speaking" : "The person listening"}: ${x.text}`)] : []),
         ...(terms.length > 0 ? ["Reference the following translations:", ...terms.map((x) => `${x.said} translates to ${x.wanted}`)] : []),
-        `Based on the information above, translate the following text into ${NAME[to]}. Do not translate the information above and do not add any explanation:`,
+        // La lengua y lo dicho van al final: lo de delante ya leído no se vuelve a leer (primeTranslator).
+        `Do not translate the information above and do not add any explanation. Based on it, translate the following text into ${NAME[to]}:`,
         text,
       ].join("\n"),
     },
@@ -267,6 +268,16 @@ export async function translateTalk(
   const plain = plainNumbers(plainTimes(said, from), from);
   const out = await ask(engine, plain, from, to, signal, style, { ...more, terms: termsIn(plain, from, to) });
   return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
+}
+
+/**
+ * Lee por adelantado lo que va delante de la frase, mientras la persona habla. En
+ * un teléfono modesto leer cien fichas son seis segundos (15,7 por segundo en una
+ * tableta SM-X218U): así, al acabar de hablar solo queda por leer lo dicho.
+ */
+export async function primeTranslator(engine: TranslatorEngine, to: TalkLang, before: TranslatorHints["before"], signal: AbortSignal): Promise<void> {
+  if (engine.isGenerating()) return;
+  await engine.generate({ messages: dedicatedMessages("", to, { before }), nPredict: 1, samplingPreset: "factual", temperature: 0, repeatPenalty: 1, signal, telemetryContext: { taskType: "translate" } });
 }
 
 /** Un texto largo, en trozos que caben en un turno: por frases enteras, y solo si una no cabe, por palabras. */

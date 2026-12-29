@@ -20,8 +20,8 @@ import { llamaEngine } from "../inference/LlamaEngine";
 import type { CatalogModel } from "../models/manifest";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { makeRoomToListen } from "../translate/talkRoom";
-import { translateBack, translateTalk, TranslatorBusyError, writtenTranslation, type Doubt, type TalkLang, type TranslatorStyle } from "../translate/translate";
-import { dropTranslator, installedTranslator, loadTranslator, translatorAssets } from "../translate/translatorModel";
+import { primeTranslator, translateBack, translateTalk, TranslatorBusyError, writtenTranslation, type Doubt, type TalkLang, type TranslatorStyle } from "../translate/translate";
+import { dropTranslator, installedTranslator, isTranslatorFile, loadTranslator, translatorAssets } from "../translate/translatorModel";
 import type { UrgentPhrase } from "../translate/urgentPhrases";
 import { dictationProblem } from "../voice/speechLanguage";
 import { speakAloud, stopSpeaking } from "../voice/tts";
@@ -77,6 +77,7 @@ export function useTalk({ langs, ensureModel }: { langs: Record<Side, TalkLang>;
   /** La vuelta en marcha: hay que dejar que el modelo pare antes de pedirle otra cosa. */
   const backing = useRef<Promise<unknown> | null>(null);
   const stopped = useRef(false);
+  const listening = useRef(false);
   const chatting = useRef(false);
   const endSpeech = useRef<(() => void) | null>(null);
   said.current = turns;
@@ -154,6 +155,35 @@ export function useTalk({ langs, ensureModel }: { langs: Record<Side, TalkLang>;
     return (await ensureModel()) ? "chat" : null;
   }, [ensureModel]);
 
+  /** Lo último que se habló, contado a quien va a traducir lo que diga `side`. */
+  const beforeFor = useCallback(
+    (side: Side, from: TalkLang) =>
+      said.current
+        .filter((x) => x.state === "done" && x.text[from])
+        .slice(-REMEMBERED)
+        .map((x) => ({ by: x.side === side ? ("me" as const) : ("you" as const), text: x.text[from]! })),
+    [],
+  );
+
+  /** Mientras alguien habla, el traductor va leyendo lo que no depende de lo que diga. */
+  const readAhead = useCallback(
+    async (side: Side) => {
+      await backing.current;
+      const loaded = llamaEngine.isLoaded && isTranslatorFile(llamaEngine.getModelInfo()?.filename);
+      if (!alive.current || !loaded || !listening.current || backing.current) return;
+      const control = new AbortController();
+      abort.current = control;
+      const going = primeTranslator(llamaEngine, langs[other(side)], beforeFor(side, langs[side]), control.signal).catch((e: unknown) => {
+        if (!control.signal.aborted) console.warn(`[traductor] sin adelantar: ${reason(e)}`);
+      });
+      backing.current = going;
+      void going.then(() => {
+        if (backing.current === going) backing.current = null;
+      });
+    },
+    [langs, beforeFor],
+  );
+
   /** Una intervención: lo dicho, su traducción y la voz para la otra persona. Acaba cuando la voz calla. */
   const add = useCallback(
     async (side: Side, words: string, ready?: UrgentPhrase): Promise<void> => {
@@ -170,10 +200,7 @@ export function useTalk({ langs, ensureModel }: { langs: Record<Side, TalkLang>;
         setTurns((all) => [...all, { ...base, text: { [from]: text, [to]: written }, state: "done", by: "phrase" }]);
         return say(written, to, other(side));
       }
-      const before = said.current
-        .filter((x) => x.state === "done" && x.text[from])
-        .slice(-REMEMBERED)
-        .map((x) => ({ by: x.side === side ? ("me" as const) : ("you" as const), text: x.text[from]! }));
+      const before = beforeFor(side, from);
       setTurns((all) => [...all, { ...base, text: { [from]: text }, state: "translating" }]);
       await dropBack();
       const control = new AbortController();
@@ -206,7 +233,7 @@ export function useTalk({ langs, ensureModel }: { langs: Record<Side, TalkLang>;
         update(id, { state: "failed", why: e instanceof TranslatorBusyError ? "busy" : "failed" });
       }
     },
-    [langs, getReady, say, hush, update, dropBack],
+    [langs, getReady, say, hush, update, dropBack, beforeFor],
   );
 
   /** Oye una frase. Con «both», la lengua que oye el dictado dice de quién es. */
@@ -229,7 +256,12 @@ export function useTalk({ langs, ensureModel }: { langs: Record<Side, TalkLang>;
         words = await startListening(
           (e) => {
             if (!alive.current) return;
+            if (e.type === "start") {
+              listening.current = true;
+              void readAhead(who);
+            }
             if (e.type === "transcribing") {
+              listening.current = false;
               t0 = Date.now();
               // Oír y traducir a la vez tarda más: la vuelta que quede se deja.
               void dropBack();
@@ -250,12 +282,13 @@ export function useTalk({ langs, ensureModel }: { langs: Record<Side, TalkLang>;
         console.warn(`[traductor] no se pudo escuchar: ${reason(e)}`);
         trouble = { side, key: "failed", settings: true };
       }
+      listening.current = false;
       if (alive.current) setHearing(null);
       if (words?.trim()) return { side: who, text: words };
       // Se oyó algo y no se entendió, o no se oyó nada: se dice qué hacer.
       return { trouble: trouble ?? (stopped.current ? null : { side, key: "silence" }) };
     },
-    [langs, hush, dropBack],
+    [langs, hush, dropBack, readAhead],
   );
 
   const translating = turns[turns.length - 1]?.state === "translating";

@@ -47,7 +47,7 @@ describe("translatorModel", () => {
     const [only, ...rest] = dedicatedMessages("¿Cuánto le debo?", "en");
     expect(rest).toEqual([]);
     expect(only!.role).toBe("user");
-    expect(only!.content).toMatch(/into English\./);
+    expect(only!.content).toMatch(/into English:\n/);
     expect(only!.content.endsWith("\n¿Cuánto le debo?")).toBe(true);
   });
 });
