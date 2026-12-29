@@ -1812,6 +1812,10 @@ export function ChatScreen({
     return (
       <ReadingColumn>
         <PaperScreen initialFiles={paperFiles} onClose={() => { setShowPaper(false); setPaperFiles(undefined); }} ensureModel={ensureChatModel} modelBusy={generating} />
+      </ReadingColumn>
+    );
+  }
+
   if (showHandoff) {
     return (
       <ReadingColumn>
