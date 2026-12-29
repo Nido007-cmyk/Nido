@@ -142,6 +142,7 @@
       "./plugins/withFlagSecure",
       "./plugins/withHideOverlays",
       "./plugins/with-bluetooth-never-for-location",
+      "./plugins/withDownloadCertificate",
       "./plugins/withLeanManifest",
       "./plugins/withLlamaTrim",
       "./plugins/withBundledPacks",

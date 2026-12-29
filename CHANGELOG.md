@@ -164,6 +164,9 @@ All notable changes to NIDO are recorded here. Versions follow
   I feel nauseous" now always opens the chest pain and heart attack
   guide, whatever the search brings.
 - **A dog or cat with a cough no longer opens a guide for people.**
+- **Android 7.0 can download the models.** That version does not know the
+  certificate GitHub now uses, so NIDO never got past its first steps.
+
 ### Hand to hand
 
 - **Give NIDO to a phone next to yours, without internet.** Your phone
