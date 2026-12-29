@@ -155,8 +155,6 @@ def pule(L, tope=59500):
         log("pulir: vuelta", vuelta, "coste", round(c0), "movimientos", mov, "teselas", int(N.sum()), "tierra fuera", int((~GG.any(0)).sum()), "islas partidas", int((~II.any(0)).sum()))
         if antes-c0 < 5: break
     return {k: b for k, b in zip(ks, B)}
-LAYOUTS["definitiva"] = pule(LAYOUTS["ajustada"])
-print("DEFINITIVA", json.dumps(LAYOUTS["definitiva"]), flush=True)
 for name, L in LAYOUTS.items():
     for modo in ("dentro", "pequeño"):
         ex, g = grupos(L, modo)
@@ -167,11 +165,14 @@ for name, L in LAYOUTS.items():
     boxes = {k: box(*b) for k, b in L.items()}; U = unary_union(list(boxes.values()))
     if name != "servidos":
         fuera = land.difference(U); ps = sorted(getattr(fuera, "geoms", [fuera]), key=lambda g: -g.area)
-        log("tierra fuera km2", round(km2(fuera), 3), [([round(v, 3) for v in g.bounds], round(km2(g), 3)) for g in ps if g.area > 0][:12])
+        log("tierra fuera km2", round(km2(fuera), 3), [([round(v, 3) for v in g.bounds], round(km2(g), 3)) for g in ps if km2(g) > .005][:60])
         shapely.prepare(U); inU = shapely.contains_xy(U, RP[:, 0], RP[:, 1])
         log("puntos de calle fuera", int((~inU).sum()), "de", len(RP), RP[~inU][:5].round(3).tolist())
         ent = [i for i in isl if not any(i.within(b) for b in boxes.values())]
         log("islas que no salen enteras en ningún mapa", len(ent), [([round(v, 3) for v in i.bounds], round(km2(i), 2)) for i in sorted(ent, key=lambda g: -g.area)][:15])
+        SITIOS = ("cayo guillermo", "cayo santa maría", "cayo coco", "maría la gorda", "guardalavaca", "varadero", "playa santa lucía", "cayo largo", "soledad", "playa girón", "playa larga", "surgidero de batabanó", "viñales", "gibara", "manzanillo", "puerto padre", "amancio", "guáimaro", "sandino", "cayo saetía", "cayo levisa", "cayo las brujas", "cayo sabinal", "cayo romano", "cayo cruz", "cayo paredón grande", "bahía de cochinos", "pilón", "mayarí", "sagua de tánamo", "maisí", "campechuela", "nueva gerona", "río cauto")
+        for p in sorted(places):
+            if p[0].lower() in SITIOS: print("SITIO", p[0], p[1], round(p[3], 3), round(p[4], 3), sorted(((round(margin(b, p[3], p[4]), 1), k) for k, b in L.items() if margin(b, p[3], p[4]) >= 0), reverse=True))
         best = {}
         for p in main:
             k = max(L, key=lambda q: margin(L[q], p[3], p[4])); best[p] = (k, margin(L[k], p[3], p[4]))
