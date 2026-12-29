@@ -577,6 +577,7 @@
     "toneChanged": "Tone: {{tone}}",
     "modelDownloadComplete": "\"{{label}}\" download complete",
     "drawerItems": {
+      "family": "My people",
       "prompts": "Prompt ideas",
       "myDocuments": "My documents",
       "memory": "My memory",
@@ -2419,6 +2420,18 @@
             "tip": "Sharing uses no data: everything travels between the two phones."
           },
           {
+            "id": "family",
+            "title": "My people",
+            "what": "Tell your family you're OK, carry a card with your allergies and contacts, and keep the plan and the go bag.",
+            "steps": [
+              "Open “$t(chatScreen.drawerItems.family)” in the menu, or from Emergency.",
+              "In “$t(family.safe.title)” choose who to tell. You see the whole message before you send it.",
+              "In “$t(family.card.title)” write only what you want. If you turn on “$t(family.card.open)”, it shows under Emergency even with NIDO locked.",
+              "In “$t(family.kit.title)” enter the date of what expires and NIDO reminds you two weeks before."
+            ],
+            "tip": "Messages between NIDOs arrive when the phones are near each other. To reach someone far away, use the text message while there is signal."
+          },
+          {
             "id": "outside",
             "title": "NIDO from any app",
             "what": "Use NIDO without opening it first.",
@@ -2598,6 +2611,144 @@
       }
     ]
   },
+  "family": {
+    "title": "My people",
+    "intro": "For when something happens: tell your people, have your card at hand and know where to meet.",
+    "private": "All of this is kept encrypted on your phone and goes in your backup. It doesn't leave unless you send it.",
+    "unreadable": "What you saved couldn't be opened. Close NIDO and come back in. Nothing has been deleted.",
+    "saveFailed": "Couldn't save. Try again.",
+    "saved": "Saved",
+    "save": "Save",
+    "contactName": "Name",
+    "contactPhone": "Phone",
+    "safe": {
+      "title": "I'm OK",
+      "hint": "Tell several NIDO contacts at once.",
+      "ok": "I'm OK",
+      "help": "I need help",
+      "helpWarning": "This tells your people, not the emergency services. If there is danger, call the emergency number first.",
+      "note": "Add something (if you like)",
+      "noteHint": "Where you are, who with, what you need.",
+      "preview": "This is what gets sent:",
+      "who": "Who to?",
+      "noList": "Your NIDO contacts couldn't be read.",
+      "nobody": "You have no NIDO contacts yet. Pair your family's phones before you need it.",
+      "openNido": "Open NIDO",
+      "reach": "It goes encrypted from NIDO to NIDO, without internet. It arrives if their phone is nearby or on the same Wi-Fi. If not, it waits and leaves when it is, or through a friend of both if you have that turned on.",
+      "send": "Send to {{n}}",
+      "sendOne": "Send to {{name}}",
+      "failed": "Couldn't send. Open NIDO once, accept its terms and try again.",
+      "result": {
+        "sent": "{{name}}: on its way to their phone",
+        "waiting": "{{name}}: waiting, their phone isn't nearby",
+        "failed": "{{name}}: couldn't be sent"
+      },
+      "sms": "Tell them by text message",
+      "smsHint": "Opens Messages with the text written, for the contacts on your card and in your plan. You send it, and it needs signal.",
+      "smsFailed": "Messages couldn't be opened."
+    },
+    "card": {
+      "title": "My card",
+      "shown": "Card of this phone's owner",
+      "hint": "Allergies, medicines and who to call.",
+      "isOpen": "Can be seen without unlocking NIDO",
+      "isClosed": "Only you can see it",
+      "intro": "Fill in only what you want. NIDO doesn't check this: it shows what you write.",
+      "people": "Who to call",
+      "callMine": "Call",
+      "fields": {
+        "name": "Name",
+        "birth": "Date of birth",
+        "blood": "Blood type",
+        "allergies": "Allergies",
+        "conditions": "Conditions",
+        "medicines": "Medicines I take",
+        "notes": "Anything else"
+      },
+      "hints": {
+        "allergies": "Medicines, foods, stings, latex.",
+        "medicines": "Name and dose, as on the box."
+      },
+      "openTitle": "With NIDO locked",
+      "open": "Show my card without unlocking NIDO",
+      "openHint": "Anyone holding your unlocked phone will be able to see it under Emergency.",
+      "looksLike": "Untick what you don't want to show. It will look like this:",
+      "nothingShown": "There is nothing to show yet.",
+      "openFailed": "Saved, but what can be seen without unlocking couldn't be changed. Try again."
+    },
+    "plan": {
+      "title": "Our plan",
+      "hint": "Where to meet if phones don't work.",
+      "ready": "Meeting place and who picks up whom",
+      "intro": "Agree on it together and make sure everyone knows it by heart. A plan written only on one phone is no use if that phone isn't there.",
+      "fields": {
+        "near": "Meeting place near home",
+        "far": "Meeting place further away",
+        "pickUp": "Who picks up whom",
+        "notes": "Anything else"
+      },
+      "hints": {
+        "near": "If you have to get out fast: a tree, a neighbor's house.",
+        "far": "If you can't go back to the neighborhood.",
+        "pickUp": "Children, older people, pets.",
+        "notes": "Where the water and gas shut-offs are, the papers, the copies."
+      },
+      "outside": "Out-of-town contact",
+      "outsideHint": "Someone who lives far away. When lines are full, another city sometimes gets through first."
+    },
+    "kit": {
+      "title": "The go bag",
+      "hint": "What you carry and what expires.",
+      "count": "{{n}} things",
+      "attention": "Expired: {{old}} · Expiring soon: {{soon}}",
+      "intro": "Write down what you have ready. With a date, NIDO reminds you before it expires.",
+      "add": "Add something",
+      "addBasics": "Start with a list",
+      "full": "The list holds up to {{n}} things.",
+      "basics": [
+        "Water",
+        "Food that needs no cooking",
+        "Medicines",
+        "First aid kit",
+        "Flashlight",
+        "Batteries",
+        "Radio",
+        "Phone power bank",
+        "Copies of documents",
+        "Cash",
+        "Whistle",
+        "Warm clothes"
+      ],
+      "state": {
+        "expired": "Expired on {{day}}",
+        "today": "Expires today",
+        "soon": "{{n}} days left, until {{day}}",
+        "good": "Good until {{day}}",
+        "undated": "No date"
+      },
+      "deleted": "Removed from the list",
+      "reminderText": "Check the go bag: {{name}} expires on {{day}}",
+      "savedRings": "Saved. I'll remind you on {{day}}.",
+      "savedSilent": "Saved, with a reminder for {{day}}. NIDO's notifications are off, so it won't ring."
+    },
+    "item": {
+      "title": "A thing in the bag",
+      "name": "What it is",
+      "nameMissing": "Write what it is.",
+      "amount": "How much",
+      "amountHint": "6 liters, 2 cans, 1 box.",
+      "expires": "Expires",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year",
+      "dateHint": "As printed on the package. If it only has month and year, leave the day empty.",
+      "badDate": "That date doesn't exist. Enter at least the month and the year.",
+      "remind": "Remind me before",
+      "remindOn": "On {{day}}, at 9",
+      "tooLate": "It's too late to remind you before.",
+      "delete": "Remove from the list"
+    }
+  },
   "exactAlarm": {
     "title": "Reminders on time",
     "ok": "Reminders arrive at the exact time.",
@@ -2654,6 +2805,7 @@
     "settings": "Settings"
   },
   "emergency": {
+    "familyHint": "Tell them, your card and your family plan",
     "title": "Emergency",
     "changeCountry": "Change country: {{name}}",
     "chooseCountry": "Choose your country",

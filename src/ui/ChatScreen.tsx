@@ -25,6 +25,7 @@ import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
 import { TalkScreen } from "./TalkScreen";
+import { FamilyScreen } from "./FamilyScreen";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
@@ -214,6 +215,7 @@ export function ChatScreen({
   const [documentFiles, setDocumentFiles] = useState<SharedFile[] | undefined>(undefined);
   /** Entraron por «Hablar»: se escucha en cuanto el chat está listo. */
   const [voiceWanted, setVoiceWanted] = useState(false);
+  const [showFamily, setShowFamily] = useState(false);
   const [showKnowledgeBase, setShowKnowledgeBase] = useState(false);
   /** El mapa abierto, y el punto que hay que enseñar si vino en un mensaje. */
   const [openMap, setOpenMap] = useState<{ at: Place | null } | null>(null);
@@ -1616,7 +1618,7 @@ export function ChatScreen({
   // escuchando y enviando por detrás. Ahora se cierra al salir del chat.
   const chatOnScreen =
     effectiveTab === "chat" &&
-    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper || showTalk);
+    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper || showTalk || showFamily);
   const endHandsFreeSession = handsFree.end;
   useEffect(() => {
     if (!chatOnScreen) endHandsFreeSession("unmount");
@@ -1648,6 +1650,7 @@ export function ChatScreen({
     setShowMascot(false);
     setShowPaper(false);
     setShowTalk(false);
+    setShowFamily(false);
     setDrawerOpen(false);
     if (tab === "library" && activeTab !== "library") setLibrarySection("guides");
     setActiveTab(tab);
@@ -1699,7 +1702,7 @@ export function ChatScreen({
       setDrawerOpen(false);
       return true;
     }
-    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper || showTalk) {
+    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showPaper || showTalk || showFamily) {
       setShowGuide(false);
       setShowExecutionTelemetry(false);
       setShowKnowledgeBase(false);
@@ -1709,6 +1712,7 @@ export function ChatScreen({
       setShowMascot(false);
       setShowPaper(false);
       setShowTalk(false);
+      setShowFamily(false);
       return true;
     }
     if (showSettings || showNido || activeTab !== "chat") {
@@ -1730,6 +1734,7 @@ export function ChatScreen({
     { key: "guide", icon: "compass", label: t("guide.drawer"), onPress: () => setShowGuide(true) },
     { key: "paper", icon: "summary", label: t("chatScreen.drawerItems.paper"), onPress: () => setShowPaper(true) },
     { key: "talk", icon: "voice", label: t("chatScreen.drawerItems.talk"), onPress: () => setShowTalk(true) },
+    { key: "family", icon: "nest", label: t("chatScreen.drawerItems.family"), onPress: () => setShowFamily(true) },
     { key: "map", icon: "map", label: t("chatScreen.drawerItems.map"), onPress: () => setOpenMap({ at: null }) },
     { key: "prompts", icon: "ideas", label: t("chatScreen.drawerItems.prompts"), onPress: () => setShowPromptIdeas(true) },
     { key: "knowledge", icon: "knowledge", label: t("chatScreen.drawerItems.myDocuments"), onPress: () => {
@@ -1799,6 +1804,10 @@ export function ChatScreen({
     return (
       <ReadingColumn>
         <PaperScreen initialFiles={paperFiles} onClose={() => { setShowPaper(false); setPaperFiles(undefined); }} ensureModel={ensureChatModel} modelBusy={generating} />
+  if (showFamily) {
+    return (
+      <ReadingColumn>
+        <FamilyScreen onClose={() => setShowFamily(false)} onOpenNido={() => openTab("nido")} />
       </ReadingColumn>
     );
   }
@@ -1875,6 +1884,7 @@ export function ChatScreen({
           selectTab("library");
           setLibrarySection("packs");
         }}
+        onOpenFamily={() => setShowFamily(true)}
       />
     );
   }

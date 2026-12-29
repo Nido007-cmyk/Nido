@@ -120,6 +120,8 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       // L-1 (S-4, decisión 16): compartir un pack con un
       // contacto. Sin tools: es función de superficie.
       { id: "packShare" },
+      // «Los míos»: pantalla propia, desde el menú y desde Emergencia.
+      { id: "family" },
       { id: "outside" },
       { id: "talk" },
       { id: "voice" },

@@ -294,7 +294,9 @@ function readDates(lines: readonly string[], lang: PaperLang, today: CalendarDay
       }
       // Una fecha suelta arriba del todo es la de la carta.
       if (!cue && i < Math.max(8, lines.length * 0.25) && s.replace(/[^\p{L}\d]/gu, "").length - (r.end - r.at) < 4) cue = "issued";
-      const time = timeIn(line);
+      // «…el 12 de enero a las» y, en la línea de abajo, «10:30 a. m.».
+      const cutHere = i + 1 < lines.length && raw[i + 1]!.length === 0 && /^[,.]?\s*(?:a las?|as|at)?$/.test(fold(s.slice(r.end)).trim());
+      const time = timeIn(line) ?? (cutHere && /^\d/.test(lines[i + 1]!.trim()) && TIME.exec(lines[i + 1]!.trim())?.index === 0 ? timeIn(lines[i + 1]!) : null);
       if (!cue && time !== null) cue = "appointment";
       let days: CalendarDay[] = [];
       if (r.pair) {
