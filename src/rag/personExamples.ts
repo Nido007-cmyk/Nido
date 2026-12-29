@@ -25,7 +25,7 @@ interface Turn {
   text: string;
 }
 
-const MEASURED = /^qwen2\.5-(?:0\.5|1\.5)b-/i;
+const MEASURED = /^(?:qwen2\.5-(?:0\.5|1\.5)b|lfm3-1\.7b-br)-/i;
 
 const WHO: Record<Lang, [string, string][]> = {
   es: [
@@ -57,7 +57,7 @@ const WRITE: Record<Lang, [string, string][]> = {
 };
 
 /** «Escríbele un mensaje a mi jefe…», «write a reply…», «escreva um e-mail…». */
-const ASKS_WRITING =
+export const ASKS_WRITING =
   /(?<!\p{L})(?:escr[ií]b(?:e(?:me|le|les)?|eme|ir)|redacta(?:me|r)?|contesta(?:le)?|resp[oó]nde(?:le)?|prepara(?:me)?|write|draft|compose|reply|escrev[ae]r?|redija|responda|prepare)(?!\p{L})[^.?!]{0,60}(?<!\p{L})(?:mensajes?|mensajito|correo|carta|nota|respuesta|texto(?=\s+(?:para|a)\s)|whatsapp|messages?|e-?mails?|letter|note|reply|text(?=\s+to\s)|mensage[mn]s?|cartas?|bilhete|resposta)(?!\p{L})/iu;
 /** La persona habla de sí misma. */
 const SELF: Record<Lang, RegExp> = {
