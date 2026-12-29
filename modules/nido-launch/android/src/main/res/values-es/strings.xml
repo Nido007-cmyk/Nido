@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="nido_tile_label">Preguntar a NIDO</string>
+  <string name="nido_widget_ask">Pregunta a NIDO</string>
+  <string name="nido_widget_ask_a11y">Preguntar a NIDO. Abre un chat nuevo.</string>
+  <string name="nido_widget_voice_a11y">Hablar con NIDO</string>
+  <string name="nido_widget_paper_a11y">Explicar un papel</string>
+  <string name="nido_widget_sos_a11y">Emergencia: números y guías rápidas</string>
+  <string name="nido_widget_description">Preguntar, hablar, explicar un papel y SOS, sin abrir antes la app.</string>
 </resources>

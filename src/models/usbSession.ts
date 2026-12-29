@@ -11,6 +11,7 @@
  */
 import * as FileSystem from "expo-file-system/legacy";
 import { usbFolder } from "../../modules/bundled-assets/usbImport";
+import { forgetOldHandoff } from "./handoffSession";
 import { ModelManager } from "./ModelManager";
 import { MODEL_CATALOG } from "./manifest";
 import { pendingUsb, runUsb, type UsbNote, type UsbProgress, type UsbResult } from "./usbImport";
@@ -20,6 +21,7 @@ const PUT_OFF = `${FileSystem.documentDirectory}usb-import-put-off`;
 
 export async function usbWaiting(): Promise<UsbNote | null> {
   if (!usbFolder) return null;
+  void forgetOldHandoff();
   try {
     const putOff = await FileSystem.readAsStringAsync(PUT_OFF).catch(() => null); // silencio-justificado: sin esa marca no se dejó ninguno para luego
     // Esto va entre el desbloqueo y la app: si la carpeta no contesta, NIDO abre igual.

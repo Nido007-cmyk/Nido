@@ -67,6 +67,7 @@ import { makeSurfaces } from "./theme/surfaces";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { backupErrorText, invalidBackupText } from "./backupErrorText";
 import { ExactAlarmCard } from "./ExactAlarmCard";
+import { HandyCard } from "./HandyCard";
 import { DailySummaryCard } from "./DailySummaryCard";
 import { SecurityStatusCard } from "./SecurityStatusCard";
 import { NetworkAuditCard } from "./NetworkAuditCard";
@@ -995,6 +996,11 @@ export function ModelSetupScreen(props: Props) {
           {match(t("scheduledTasks.title"), t("settingsSearch.words.tasks"), t("scheduledTasks.add")) && (
             <AccordionSection key={`103-${searchKey}`} defaultOpen={searching} icon="clock" title={t("scheduledTasks.title")}>
               <ScheduledTasksCard />
+            </AccordionSection>
+          )}
+          {match(t("handy.title"), t("handy.words"), t("handy.widget.title"), t("handy.assistant.title")) && (
+            <AccordionSection key={`104-${searchKey}`} defaultOpen={searching} icon="bolt" title={t("handy.title")}>
+              <HandyCard />
             </AccordionSection>
           )}
           {match(t("settings.delegationTitle"), t("settingsSearch.words.delegation")) && (

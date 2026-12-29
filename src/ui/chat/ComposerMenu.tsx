@@ -5,7 +5,7 @@
  */
 
 /**
- * El «+» de la caja de escribir: una foto, investigar a fondo y el tono.
+ * El «+» de la caja de escribir: una foto, explicar un papel, investigar a fondo y el tono.
  *
  * Antes eran tres pastillas y un botón fijos, y en un teléfono ocupaban dos
  * filas encima del texto. Lo que se enciende se sigue viendo en la caja.
@@ -26,12 +26,13 @@ interface Props {
   tone: string;
   research: boolean;
   onPhoto: () => void;
+  onPaper: () => void;
   onResearch: () => void;
   onTone: () => void;
   styles: ChatScreenStyles;
 }
 
-export function ComposerMenu({ busy, canPhoto, tone, research, onPhoto, onResearch, onTone, styles }: Props) {
+export function ComposerMenu({ busy, canPhoto, tone, research, onPhoto, onPaper, onResearch, onTone, styles }: Props) {
   const kit = useKit();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -62,6 +63,16 @@ export function ComposerMenu({ busy, canPhoto, tone, research, onPhoto, onResear
               onPhoto();
             }}
             testID="chat-add-photo"
+          />
+          <ListRow
+            icon="summary"
+            title={t("chatScreen.more.paper")}
+            subtitle={t("chatScreen.more.paperHint")}
+            onPress={() => {
+              close();
+              onPaper();
+            }}
+            testID="composer-paper"
           />
           <ListRow icon="deep-research" title={t("chatScreen.more.research")} subtitle={t("chatScreen.more.researchHint")} toggle={{ value: research, onValueChange: onResearch }} testID="composer-research" />
           <ListRow icon="chat" title={t("chatScreen.more.tone")} value={tone} onPress={onTone} divider={false} testID="composer-tone" />

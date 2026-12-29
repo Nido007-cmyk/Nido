@@ -13,7 +13,7 @@ const LLM = "qwen2.5-0.5b-instruct-q4km";
 const E5 = "multilingual-e5-small-q8";
 const VITAL = "wiki-vital5-e5";
 const MAP = "map-tucson";
-const note = (ids: string[], over: Partial<UsbNote> = {}): UsbNote => ({ transfer: "t1", language: "es", model: LLM, files: ids.map(name), ...over });
+const note = (ids: string[], over: Partial<UsbNote> = {}): UsbNote => ({ transfer: "t1", language: "es", model: LLM, files: ids.map(name), from: "computer", ...over });
 const pushed = (ids: string[]) => new Map(ids.map((id) => [name(id), asset(id).sizeBytes]));
 
 describe("qué entra por el cable", () => {
@@ -40,8 +40,9 @@ describe("qué entra por el cable", () => {
 
 describe("el recado de la computadora", () => {
   it("lee lo que entiende y no se fía de lo demás", () => {
-    expect(parseUsbNote(JSON.stringify({ transfer: "a", language: "pt", model: "x", files: ["f", 3] }))).toEqual({ transfer: "a", language: "pt", model: "x", files: ["f"] });
-    expect(parseUsbNote(JSON.stringify({ transfer: "a", language: "fr", files: [] }))).toEqual({ transfer: "a", language: null, model: null, files: [] });
+    expect(parseUsbNote(JSON.stringify({ transfer: "a", language: "pt", model: "x", files: ["f", 3] }))).toEqual({ transfer: "a", language: "pt", model: "x", files: ["f"], from: "computer" });
+    expect(parseUsbNote(JSON.stringify({ transfer: "a", language: "fr", files: [] }))).toEqual({ transfer: "a", language: null, model: null, files: [], from: "computer" });
+    expect(parseUsbNote(JSON.stringify({ transfer: "a", files: [], from: "phone" }))?.from).toBe("phone");
     for (const bad of [null, "", "{", "null", "[]", '"x"', JSON.stringify({ files: [] }), JSON.stringify({ transfer: "a" })]) expect(parseUsbNote(bad), String(bad)).toBeNull();
   });
 

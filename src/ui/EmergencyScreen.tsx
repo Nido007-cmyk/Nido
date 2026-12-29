@@ -27,6 +27,7 @@ import { QUICK_GUIDES } from "./emergency/quickGuides";
 import { GRID_GAP, ROOMY, SIDE, SNUG, tileLayout } from "./emergency/tileFit";
 import { CountryPicker } from "./emergency/CountryPicker";
 import { CprPractice } from "./emergency/CprPractice";
+import { MyOpenCard } from "./emergency/MyCard";
 import { fontFamilies } from "./theme/typography";
 import { emergencyRed, emergencyRedText, ON_EMERGENCY_RED } from "./theme/emergencyRed";
 import { useReadingGutter } from "./useReadingGutter";
@@ -46,6 +47,8 @@ interface Props {
   onAsk?: (question: string, guideKey?: string) => void;
   /** Opens the Library tab (where NIDO Local is downloaded). */
   onOpenLibrary: () => void;
+  /** «Los míos». Solo con NIDO abierto: con él bloqueado no se ofrece. */
+  onOpenFamily?: () => void;
 }
 
 function toFactLang(lang: string | undefined): FactLang {
@@ -53,7 +56,7 @@ function toFactLang(lang: string | undefined): FactLang {
   return l === "en" || l === "pt" ? l : "es";
 }
 
-export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
+export function EmergencyScreen({ onAsk, onOpenLibrary, onOpenFamily }: Props) {
   // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
   const readingGutter = useReadingGutter();
   // 0.1.90: la hoja de países es un <Modal> anclado abajo con su
@@ -320,6 +323,9 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
             </Pressable>
           )}
 
+          {/* La ficha de quien lleva el teléfono, si la dejó a la vista. */}
+          <MyOpenCard />
+
           {/* Lo segundo, qué hacer: las guías a un toque y, si no está la suya,
               una línea para contarlo. */}
           <Text style={styles.section} accessibilityRole="header">
@@ -395,6 +401,19 @@ export function EmergencyScreen({ onAsk, onOpenLibrary }: Props) {
                 <Text style={styles.source}>{t("emergency.checked", { date: dayInWords(crisis.sources[0].checked, lang), source: crisis.sources[0].title })}</Text>
               )}
             </View>
+          )}
+
+          {onOpenFamily && (
+            <Pressable onPress={onOpenFamily} style={styles.practiceBtn} accessibilityRole="button" accessibilityHint={t("emergency.familyHint")} testID="emergency-family">
+              <View style={styles.guideIcon}>
+                <NidoIcon name="nest" size={22} color={kc.accentText} />
+              </View>
+              <View style={styles.practiceBtnText}>
+                <Text style={styles.practiceBtnTitle}>{t("family.title")}</Text>
+                <Text style={styles.practiceBtnHint}>{t("emergency.familyHint")}</Text>
+              </View>
+              <NidoIcon name="chev-right" size={18} color={colors.text.muted} goldColor={colors.text.muted} />
+            </Pressable>
           )}
 
           <Pressable
