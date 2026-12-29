@@ -17,7 +17,8 @@ All notable changes to NIDO are recorded here. Versions follow
   the lock screen, NIDO switched to the chat.
 - **NIDO messages reconnect on their own over Wi-Fi.** When a contact's
   phone comes back, queued messages leave without tapping Connect. With
-  the chat open, "sent" now turns into "delivered".
+  the chat open, "sent" now turns into "delivered". Someone you pair with
+  next to you is called right away, so the first message leaves too.
 - **The first tap works while you type.** In four screens it only closed
   the keyboard.
 - **Appointments keep the time you typed.** "Schedule dentist Friday
