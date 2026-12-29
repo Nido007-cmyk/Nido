@@ -6,13 +6,18 @@
 
 package expo.modules.nidoocr
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import com.googlecode.tesseract.android.TessBaseAPI
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
@@ -49,15 +54,56 @@ import java.io.InputStream
  * against the hashes recorded in docs/OCR_DESIGN.md before
  * Tesseract ever initialises. Nothing here uses the network.
  *
+ * A third entry, takePhoto(outputUri), opens the phone's own camera app
+ * so a paper can be photographed and read ("Explain this paper",
+ * src/papers). NIDO asks for the CAMERA permission first and passes a
+ * content:// URI inside its own cache; the photo never reaches the
+ * gallery and the TS side deletes it once it has been read.
+ *
  * Error codes: OCR_UNAVAILABLE (no data / engine could not
- * start), PASSWORD_REQUIRED, OCR_FAILED.
+ * start), PASSWORD_REQUIRED, OCR_FAILED, NO_CAMERA, CAMERA_FAILED.
  */
 class NidoOcrModule : Module() {
   private val context: Context
     get() = requireNotNull(appContext.reactContext) { "React context is null" }
 
+  /** The photo in flight: the camera app is open and hasn't answered yet. */
+  private var pendingPhoto: Promise? = null
+
   override fun definition() = ModuleDefinition {
     Name("NidoOcr")
+
+    AsyncFunction("takePhoto") { outputUri: String, promise: Promise ->
+      if (pendingPhoto != null) {
+        promise.reject("CAMERA_FAILED", "The camera is already open", null)
+        return@AsyncFunction
+      }
+      val output = Uri.parse(outputUri)
+      val access = Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
+      val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+        putExtra(MediaStore.EXTRA_OUTPUT, output)
+        // The clip is what carries the access to that one file.
+        clipData = ClipData.newRawUri("", output)
+        addFlags(access)
+      }
+      pendingPhoto = promise
+      try {
+        appContext.throwingActivity.startActivityForResult(intent, TAKE_PHOTO_CODE)
+      } catch (e: ActivityNotFoundException) {
+        pendingPhoto = null
+        promise.reject("NO_CAMERA", "This phone has no camera app", e)
+      } catch (e: Exception) {
+        pendingPhoto = null
+        promise.reject("CAMERA_FAILED", "Couldn't open the camera: ${e.message}", e)
+      }
+    }
+
+    OnActivityResult { _, (requestCode, resultCode, _) ->
+      if (requestCode != TAKE_PHOTO_CODE) return@OnActivityResult
+      val promise = pendingPhoto ?: return@OnActivityResult
+      pendingPhoto = null
+      promise.resolve(resultCode == Activity.RESULT_OK)
+    }
 
     AsyncFunction("recognize") { uri: String, tessdataLang: String, promise: Promise ->
       try {
@@ -316,6 +362,8 @@ class NidoOcrModule : Module() {
   }
 
   companion object {
+    private const val TAKE_PHOTO_CODE = 4381
+
     /** Scanned PDF pages that go through OCR (attachmentPolicy.ts: Field Atlas's cap; OCR is slow). */
     const val MAX_OCR_PAGES = 30
 
