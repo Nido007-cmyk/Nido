@@ -15,6 +15,7 @@
  * Puro, sin dependencias, 100% testeable.
  */
 
+import { plainWhen } from "./cuandoLlano";
 import { classifyPeelingCourtesy } from "./courtesy";
 import { nextOccurrence, type ReminderRepeat } from "../memory/reminderRepeat";
 import { CalcError, evaluateExpression } from "../tools/calc";
@@ -323,6 +324,13 @@ export interface ReminderAction {
    * sonarán hasta que se borren.
    */
   untilDays?: number;
+  /**
+   * RE-6 (auditoría 2026-12-29): el ritmo pedido no se acaba («cada 15
+   * días», «el primer lunes de cada mes») y el teléfono no lo sabe repetir:
+   * van los próximos avisos con su fecha y el caller DEBE decir cuál es el
+   * último.
+   */
+  runsOut?: true;
 }
 
 const RECURRENCE_RE =
@@ -1020,6 +1028,11 @@ export function normalizeReminderForms(text: string): string {
     ? text.replace(/(?<!\p{L})as\s+(?=\d{1,2}(?:\s?h(?:\s?\d{2})?|:\d{2}|\s+horas?)?\s*(?:$|[.,!?]|d[ae]\s+(?:manh|tarde|noite|madrugada)|(?:de\s+)?\p{L}+(?:ar|er|ir)(?!\p{L})))/giu, "às ")
     : text;
   return graved
+    // RO-1 (auditoría 2026-12-29): «recordatorio: dentista viernes 10am», «hazme acordar de la leche».
+    .replace(/^\s*(?:recordatorio|aviso)\s*:\s*(?=\S)/iu, "recuérdame ")
+    .replace(/^\s*reminder\s*:\s*(?=\S)/iu, "remind me to ")
+    .replace(/^\s*lembrete\s*:\s*(?=\S)/iu, "me lembre de ")
+    .replace(/(?<!\p{L})h[aá]z?(?:ce)?me\s+acordar(?=\s+(?:de|que)\s)/iu, "recuérdame")
     .replace(/(?<![\p{L}\d])(\d{1,2})\s?h\s?(\d{2})(?!\d)/giu, "$1:$2")
     // También con el verbo y sin el «una». Con el día detrás del «para» («una alarma
     // para mañana a las 7», «para el viernes a las 6») no se entendía y contestaba el modelo.
@@ -1051,8 +1064,20 @@ export function normalizeReminderForms(text: string): string {
     );
 }
 
+/**
+ * RE-10 (auditoría 2026-12-29): «todos los días a las 7 tomar la pastilla»
+ * quedaba a las 19:00 cada día. Una rutina a las 6 o a las 7, sin am/pm ni
+ * parte del día, es de la mañana, igual que ya pasa con «de lunes a viernes».
+ */
+const EVENING_RE = /(?<!\p{L})(?:tarde|noche|noites?|cena|cenar|jantar|night|evening|afternoon|dinner|pm|p\.\s?m\.)(?!\p{L})/iu;
+const SIX_OR_SEVEN_RE =
+  /(?<![\p{L}\d])(?:a\s+las|at|[àa]s)\s+(?:0?[67]|seis|siete|six|seven|sete)(?::\d{2})?(?![\p{L}\d:])/iu;
+function isMorningRoutine(text: string): boolean {
+  return SIX_OR_SEVEN_RE.test(text) && !EVENING_RE.test(text);
+}
+
 function extractReminderActionCore(rawText: string, now: Date): ReminderAction | null {
-  const userText = normalizeReminderForms(rawText);
+  const userText = plainWhen(normalizeReminderForms(rawText), now);
   lastMissingText = null;
   lastInvalidWhen = null;
   // 0.1.37: un intervalo no soportado manda: una sola vez y aviso honesto,
@@ -1075,6 +1100,7 @@ function extractReminderActionCore(rawText: string, now: Date): ReminderAction |
     hour = d.getHours();
     minute = d.getMinutes();
     if (spec.period === "pm" && hour < 12 && hour !== 0) hour += 12;
+    if (hour >= 18 && hour <= 19 && spec.period !== "pm" && isMorningRoutine(spec.cleaned)) hour -= 12;
   }
   const first = new Date(now);
   first.setHours(hour, minute, 0, 0);
@@ -1362,6 +1388,8 @@ function extractReminderCore(userText: string, now: Date = new Date()): Reminder
   // Limpiar la fecha del texto para que no quede duplicada.
   if (dueAt) {
     text = stripDateWords(text);
+    // RE-9: «la cita del doctor del viernes» dejaba «la cita del doctor del».
+    text = text.replace(/\s+(?:del|de(?:\s+(?:el|la))?|do|da|dos|on|at)\s*[.!?]*$/iu, "");
   }
 
   // 0.1.19 (sonda de routing): "ponme un recordatorio para el viernes"
@@ -1506,6 +1534,7 @@ const WEEKDAY_ALT =
   "lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|segunda(?:-feira)?|ter[çc]a(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?";
 const DAY_OF_MONTH_RE_G = new RegExp(DAY_OF_MONTH_RE.source, "giu");
 
+const SAID_CLOCK_RE = /(?<!\p{L})(?:a\s+las?|at|[àa]s)\s+(?:\d|\p{L}+\s+(?:y|e)\s+(?:media|meia))/iu;
 export function stripDateWords(input: string): string {
   // 0.1.99 (A-C1): la fecha numérica FIJADA sale entera del título
   // («el 25/12 comprar pan» → «comprar pan», no «/12 comprar pan»).
@@ -1564,7 +1593,7 @@ export function stripDateWords(input: string): string {
       // título igual que las de dígitos («a las tres y media» no deja
       // resto en lo que hay que recordar).
       .replace(/\b(?:a\s+las|a\s+la)\s+(?:una|dos|tres|cuatro|cinco|sinco|seis|siete|ocho|nueve|diez|once|onse|doce|dose)(?:\s+(?:y\s+(?:media|cuarto)|menos\s+(?:un\s+)?cuarto))?(?![\p{L}])/giu, "")
-      .replace(/\b(?:half|quarter)\s+(?:past|to)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})(?![\p{L}\d])/giu, "")
+      .replace(/\b(?:at\s+)?(?:half|(?:a\s+)?quarter)\s+(?:past|to)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})(?![\p{L}\d])/giu, "")
       .replace(/\bat\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s*(?:am|pm))?(?![\p{L}])/giu, "")
       .replace(/(?<![\p{L}])(?:à|às)\s+(?:uma|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)(?:\s+(?:e\s+(?:meia|um\s+quarto)|menos\s+(?:um\s+)?quarto))?(?![\p{L}])/giu, "")
       // TESTFIX-2026-10-08: limpiar tiempo relativo ("en 2 minutos" no es
@@ -1589,7 +1618,8 @@ export function stripDateWords(input: string): string {
       // «el viernes 10:30 llamar»: la hora con minutos sale del título.
       .replace(/(?<![\d:./])\d{1,2}:\d{2}(?![\d:])\s*(?:am|pm)?/gi, "")
       // M3 FIX: limpiar hora suelta después de día ("el viernes 10" → el 10 es la hora).
-      .replace(/\b(\d{1,2})(:\d{2})?\s*(am|pm)?\s*$/gi, "")
+      // RE-9 (2026-12-29): con la hora ya dicha («ver el capítulo 7 a las 9»), el número del final es suyo.
+      .replace(SAID_CLOCK_RE.test(input) ? /(?!)/ : /\b(\d{1,2})(:\d{2})?\s*(am|pm)?\s*$/gi, "")
       .replace(/\s+/g, " ")
       .trim();
 }
