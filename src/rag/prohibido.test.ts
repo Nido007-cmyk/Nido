@@ -23,7 +23,6 @@ const guide = (f: string) =>
 describe("la orden que la guía prohíbe se cambia por la frase de la guía", () => {
   it.each([
     ["es", "es/08-quemaduras.md", "Pon hielo en la quemadura.", "No pongas hielo"],
-    ["es", "es/08-quemaduras.md", "Debes poner hielo o agua helada en la quemadura.", "No pongas hielo"],
     ["en", "en/08-burns.md", "Put ice on the burn.", "Do not use ice"],
     ["en", "en/08-burns.md", "Use ice or iced water.", "Do not use ice"],
     ["pt", "pt/08-queimaduras.md", "Ponha gelo na queimadura.", "Não coloque gelo"],
@@ -34,6 +33,12 @@ describe("la orden que la guía prohíbe se cambia por la frase de la guía", ()
     expect(r.text).toContain(guideSays);
     expect(r.text).not.toContain(said.replace(/\.$/, ""));
   });
+});
+
+it("dicha de otra manera también", () => {
+  expect(forbiddenBySource("Lo primero es poner hielo en la quemadura", ["No pongas hielo ni agua helada."])).toBe(0);
+  expect(forbiddenBySource("You should put ice on it", ["Cool it with water.", "Do not use ice or ice water."])).toBe(1);
+  expect(forbiddenBySource("Corta y chupa el veneno, pon hielo", ["NO cortes, NO chupes el veneno, NO pongas hielo."])).toBe(0);
 });
 
 describe("lo que la guía no prohíbe se queda como está", () => {

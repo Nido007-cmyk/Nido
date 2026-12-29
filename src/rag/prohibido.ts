@@ -70,12 +70,21 @@ interface Act {
 }
 
 /** Los trozos de una frase en los que cabe una orden. */
-const clauses = (s: string): string[] =>
+const pieces = (s: string): string[] =>
   fold(s)
     .replace(/\[\d+\]/g, " ")
     .split(/[.;:!?\n]+|,\s*(?=(?:no|nunca|never|do not|don't|nao|y no|and do not)\s)/)
     .map((x) => x.trim())
     .filter(Boolean);
+
+/** «Si está inconsciente, no le des agua»: la condición sigue pegada a lo que manda. */
+const clauses = (s: string): string[] =>
+  pieces(s).reduce<string[]>((out, x) => {
+    const last = out[out.length - 1];
+    if (last !== undefined && /^(?:si|if|when|cuando|se|quando|mientras|while|enquanto)\s/.test(last) && !/\s(?:no|nunca|never|not|nao)\s/.test(last)) out[out.length - 1] = `${last}, ${x}`;
+    else out.push(x);
+    return out;
+  }, []);
 
 function objectsOf(tail: string): { things: string[][]; place: string[] } {
   const clean = tail.replace(/\(.*$/, " ").split(/\s(?:porque|because|pues|ya que|aunque|even|para que|so that|as|pero|but|mas)\s/)[0]!;
