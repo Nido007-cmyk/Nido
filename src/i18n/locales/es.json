@@ -1981,7 +1981,7 @@
     "filesTitle": "¿Qué hago con esto?",
     "textTitle": "¿Qué hago con este texto?",
     "oneFile": "Un fichero compartido",
-    "manyFiles": "{{n}} ficheros compartidos",
+    "manyFiles": "{{n}} archivos compartidos",
     "someFailed": "No se pudieron abrir: {{n}}. Compártelos otra vez.",
     "allFailed": "La otra app no dejó leer lo que compartiste, o no es una foto ni un PDF. Prueba a compartirlo otra vez.",
     "files": {
@@ -3543,7 +3543,7 @@
       "password": "Ese PDF tiene contraseña. Ábrelo con su contraseña, guarda una copia sin ella y prueba con la copia.",
       "tooLong": "Es demasiado largo para leerlo de una vez. Prueba con las páginas que más te importan.",
       "unsupported": "NIDO lee fotos y archivos PDF. Ese archivo es de otro tipo.",
-      "cameraDenied": "Sin permiso de cámara no se puede hacer la foto. También puedes elegir una que ya tengas.",
+      "cameraDenied": "Sin permiso de cámara no se puede tomar la foto. También puedes elegir una que ya tengas.",
       "cameraBlocked": "La cámara está bloqueada para NIDO. Dale permiso en los ajustes de Android o elige una foto que ya tengas.",
       "noCamera": "No se encontró una aplicación de cámara. Elige una foto que ya tengas.",
       "failed": "No se pudo leer. Prueba con otra foto, con más luz y el papel plano.",
