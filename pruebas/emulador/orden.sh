@@ -1,4 +1,4 @@
-# mascota-3
+# mascota-4
 # Permite capturas en Ajustes (de fábrica, NIDO las bloquea) y fotografía a NIDO en el inicio y en su editor.
 set -u
 rm -rf /tmp/fs
@@ -6,7 +6,11 @@ cd pruebas/emulador && APARATO=es python3 - <<'PY'
 import sys, time
 sys.path.insert(0, '.')
 from lib2 import *
-mata(); abre(4); quita_avisos()
+def limpio():
+    for _ in range(5):
+        time.sleep(2)
+        if not quita_avisos(): break
+mata(); abre(4); limpio()
 pestana('settings'); time.sleep(2)
 titulo = T('settings.screenCaptureTitle')
 for _ in range(40):
@@ -23,9 +27,9 @@ if N:
     print('ahora:', [x['ck'] for x in dump() if x['cls'] == 'Switch' and abs(centro(x['b'])[1] - y) < 120])
 else:
     print('(no encontré la fila de capturas)')
-mata(); abre(4); quita_avisos(); pestana('chat'); time.sleep(6)
+mata(); abre(4); limpio(); pestana('chat'); limpio(); time.sleep(6)
 foto('inicio'); ve()
-toca(T('mascot.dressMe')); time.sleep(6); foto('editor'); ve(n=20)
+limpio(); toca(T('mascot.dressMe')); time.sleep(6); foto('editor'); ve(n=20)
 pulsa(W // 2, int(H * .25), e=.25); foto('editor-salta')
 time.sleep(2)
 for p in ('hat', 'object', 'face'):
