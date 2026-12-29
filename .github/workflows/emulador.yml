@@ -1,6 +1,7 @@
 # NIDO repintado (PR 888) visto en una tablet emulada, 2026-12-29.
 # Aldo: «Todo lo que las pruebas lo fusionas y pruebas bien». Compila mascota/en-la-app,
 # levanta una tablet y ejecuta pruebas/emulador/orden.sh cada vez que cambia en la rama.
+# Segunda tanda: con el arreglo del editor (8413185f).
 # Vive solo en la rama pruebas/emulador-mascota: no se fusiona ni publica nada.
 name: Emulador
 
