@@ -24,6 +24,14 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { MODEL_CATALOG, type CatalogModel } from "../models/manifest";
 import type { RamSnapshot } from "../inference/ramBudget";
+import { talkLang } from "../translate/talkLang";
+
+/**
+ * Parakeet (NVIDIA) también escribe lo que se dice, y whisper.rn lo trae dentro:
+ * no hace falta otra librería. No pide idioma ni guía, y solo trabaja lo que dura
+ * la grabación; Whisper calcula siempre treinta segundos, aunque se diga «sí».
+ */
+export const isParakeet = (m: Pick<CatalogModel, "id">): boolean => m.id.startsWith("parakeet");
 
 /** Los modelos de dictado del catálogo, el más preciso primero. Con estar descargados, el dictado los toma. */
 export function whisperAssets(): CatalogModel[] {
@@ -45,7 +53,9 @@ export const WHISPER_PRECISE_MIN_RAM_BYTES = 5.2 * 1024 ** 3;
 export function whisperToUse(installed: readonly CatalogModel[], snapshot: RamSnapshot | null, slow: readonly string[] = []): CatalogModel | null {
   const pool = installed.some((m) => !slow.includes(m.id)) ? installed.filter((m) => !slow.includes(m.id)) : installed;
   const roomy = (snapshot?.totalRamBytes ?? 0) >= WHISPER_PRECISE_MIN_RAM_BYTES;
-  const order = roomy ? pool : [...pool].sort((a, b) => a.sizeBytes - b.sizeBytes);
+  const bySize = roomy ? pool : [...pool].sort((a, b) => a.sizeBytes - b.sizeBytes);
+  // Parakeet acierta más y tarda menos: si está y cabe, va delante en cualquier teléfono.
+  const order = [...bySize.filter(isParakeet), ...bySize.filter((m) => !isParakeet(m))];
   return order.find((m) => whisperFitsNow(snapshot, m)) ?? null;
 }
 
@@ -65,6 +75,9 @@ export const WHISPER_BASE_MEMORY_BYTES = 388 * 1000 * 1000;
  */
 export const WHISPER_SMALL_MEMORY_BYTES = 610 * 1000 * 1000;
 
+/** La de Parakeet: medida el 2026-12-29 con frases de una charla, y un cuarto más. */
+export const PARAKEET_MEMORY_BYTES = 760 * 1000 * 1000;
+
 /** Margen que se deja libre por encima del umbral de memoria baja. */
 export const WHISPER_LIVE_MARGIN_BYTES = 128 * 1024 * 1024;
 
@@ -77,7 +90,7 @@ export const WHISPER_LIVE_MARGIN_BYTES = 128 * 1024 * 1024;
 export function whisperFitsNow(snapshot: RamSnapshot | null, model: Pick<CatalogModel, "id" | "sizeBytes">): boolean {
   if (!snapshot || snapshot.availBytes == null || snapshot.lowMemThresholdBytes == null) return false;
   const room = snapshot.availBytes - snapshot.lowMemThresholdBytes - WHISPER_LIVE_MARGIN_BYTES;
-  const works = model.id === "whisper-base" ? WHISPER_BASE_MEMORY_BYTES : WHISPER_SMALL_MEMORY_BYTES;
+  const works = isParakeet(model) ? PARAKEET_MEMORY_BYTES : model.id === "whisper-base" ? WHISPER_BASE_MEMORY_BYTES : WHISPER_SMALL_MEMORY_BYTES;
   return room >= Math.max(works, model.sizeBytes);
 }
 
@@ -256,6 +269,7 @@ interface WhisperContext {
 }
 export interface WhisperRuntime {
   initWhisper: (o: { filePath: string }) => Promise<WhisperContext>;
+  initParakeet?: (o: { filePath: string; useGpu: boolean }) => Promise<WhisperContext>;
 }
 
 /**
@@ -272,7 +286,8 @@ async function openWhisper(asset: CatalogModel, given?: WhisperRuntime): Promise
   const { assertTrustedModelFile } = await import("../models/modelTrust");
   await assertTrustedModelFile(asset);
   const runtime: WhisperRuntime = given ?? ((await import("whisper.rn/index")) as unknown as WhisperRuntime);
-  return runtime.initWhisper({ filePath: `${FileSystem.documentDirectory}${asset.filename}` });
+  const filePath = `${FileSystem.documentDirectory}${asset.filename}`;
+  return isParakeet(asset) && runtime.initParakeet ? runtime.initParakeet({ filePath, useGpu: false }) : runtime.initWhisper({ filePath });
 }
 
 export function warmWhisper(asset: CatalogModel, runtime?: WhisperRuntime): void {
@@ -379,6 +394,17 @@ export async function transcribeWithWhisper(
         return finishOrStop(promise, stop, opts.signal);
       };
       if (opts.signal?.aborted) return "";
+      if (isParakeet(asset)) {
+        const { stop, promise } = ctx.transcribe(path, { maxThreads: Math.max(1, Math.min(4, opts.threads ?? 4)) });
+        const heard = await finishOrStop(promise, stop, opts.signal);
+        failed = false;
+        if (opts.signal?.aborted) return "";
+        const text = cleanWhisperText(heard?.result, { peak: opts.peak });
+        // No dice en qué lengua oyó: se sabe por lo que escribió. Si no se puede saber, decide quien llama.
+        const spoken = opts.among && text ? talkLang(text, opts.among) : null;
+        if (spoken) opts.onLanguage?.(spoken);
+        return text;
+      }
       let result = await hear(opts.among ? "auto" : lang);
       if (opts.among && result && !opts.signal?.aborted) {
         const heard = (result.language ?? "").slice(0, 2).toLowerCase();

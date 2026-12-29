@@ -216,7 +216,9 @@ export function useTalk({ langs, ensureModel }: { langs: Record<Side, TalkLang>;
       setProblem(null);
       stopped.current = false;
       setHearing({ side, phase: "preparing" });
-      let who: Side = side === "both" ? "near" : side;
+      // Si no se sabe en qué lengua fue («no», «ok»), contesta quien no habló el último.
+      const last = said.current[said.current.length - 1];
+      let who: Side = side === "both" ? (last ? other(last.side) : "near") : side;
       let trouble: HearProblem = null;
       let words: string | null = null;
       try {
