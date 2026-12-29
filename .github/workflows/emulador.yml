@@ -1,16 +1,12 @@
-# Pruebas en un Android de verdad (emulado), 2026-12-21.
-#
-# Orden del dueño: «si consigues emular Android prueba nido también».
-# Aquí, la lista de mapas por país (PR 887), con los de Cuba de muestra.
-# Vive solo en la rama pruebas/emulador: no se fusiona ni publica nada.
-# Levanta una tablet emulada, instala el APK de una release y va
-# ejecutando pruebas/emulador/orden.sh cada vez que cambia en la rama.
-# Lo que sale (texto y una captura) se deja como «check» del commit.
+# NIDO repintado (PR 888) visto en una tablet emulada, 2026-12-29.
+# Aldo: «Todo lo que las pruebas lo fusionas y pruebas bien». Compila mascota/en-la-app,
+# levanta una tablet y ejecuta pruebas/emulador/orden.sh cada vez que cambia en la rama.
+# Vive solo en la rama pruebas/emulador-mascota: no se fusiona ni publica nada.
 name: Emulador
 
 on:
   push:
-    branches: [pruebas/emulador-mapas]
+    branches: [pruebas/emulador-mascota]
     paths: ['.github/workflows/emulador.yml']
 
 concurrency:
@@ -31,6 +27,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: mascota/en-la-app
       - run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL" || true
           docker system prune -af > /dev/null || true
@@ -72,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: pruebas/emulador-mapas
+          ref: pruebas/emulador-mascota
       - name: Aceleración, sitio en el disco y herramientas
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

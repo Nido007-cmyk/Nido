@@ -9,7 +9,7 @@ import time
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 SHA = os.environ["GITHUB_SHA"]
-RAMA = "pruebas/emulador-mapas"
+RAMA = "pruebas/emulador-mascota"
 ORDEN = "pruebas/emulador/orden.sh"
 
 
