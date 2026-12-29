@@ -344,7 +344,7 @@ IME = 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinI
 def corrector(si_):
     """Sin el teclado de Google, lo tecleado llega tal cual (con él, corrige «Bom» en «Bon»)."""
     print('   teclado:', sh('ime', 'enable' if si_ else 'disable', IME)[-80:].strip()); si_ and sh('ime', 'set', IME); time.sleep(1.5)
-def actualiza(run='52592967210'):
+def actualiza(run='52598791534'):
     """Pone encima la última construcción, sin perder nada de lo que hay en la app."""
     if not os.path.exists('/tmp/ultima/app-release.apk'):
         r = subprocess.run(['gh', 'run', 'download', run, '-R', os.environ['GITHUB_REPOSITORY'], '-n', 'apk-nueva', '-D', '/tmp/ultima'], capture_output=True, text=True); print((r.stdout + r.stderr)[-200:])
