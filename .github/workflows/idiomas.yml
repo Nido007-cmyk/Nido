@@ -15,8 +15,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { m: qwen15, variante: "app,sin-pista,al-lado", juego: "casos,examen", lengua: "", semillas: 3, id: "qwen2.5-1.5b-instruct-q4km", u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370" }
-          - { m: lfm3br-ej, variante: "app,sin-pista,al-lado", juego: "casos,examen", lengua: "es", semillas: 3, id: "qwen2.5-1.5b-instruct-q4km", u: "https://huggingface.co/bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF/resolve/e2a494a9adc4e91c90327f7004e8946dc8e0ed2c/fabriciocarraro_LFM3-1.7B-BR-Q4_K_M.gguf", s: "2e86af586d6b5a93eb243bcab697db062d586084c08d9cff2181eeef51b5f9a6" }
+          - { m: qwen15, variante: "app,antes,al-lado", juego: "examen2,examen,casos", lengua: "es", semillas: 3, id: "qwen2.5-1.5b-instruct-q4km", u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370" }
+          - { m: qwen15-enpt, variante: "app", juego: "examen,casos", lengua: "en,pt", semillas: 3, id: "qwen2.5-1.5b-instruct-q4km", u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370" }
+          - { m: lfm3br-ej, variante: "app", juego: "examen2,examen,casos", lengua: "es", semillas: 3, id: "qwen2.5-1.5b-instruct-q4km", u: "https://huggingface.co/bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF/resolve/e2a494a9adc4e91c90327f7004e8946dc8e0ed2c/fabriciocarraro_LFM3-1.7B-BR-Q4_K_M.gguf", s: "2e86af586d6b5a93eb243bcab697db062d586084c08d9cff2181eeef51b5f9a6" }
+          - { m: lfm3br, variante: "app", juego: "examen2,examen,casos", lengua: "es", semillas: 3, id: "ninguno", u: "https://huggingface.co/bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF/resolve/e2a494a9adc4e91c90327f7004e8946dc8e0ed2c/fabriciocarraro_LFM3-1.7B-BR-Q4_K_M.gguf", s: "2e86af586d6b5a93eb243bcab697db062d586084c08d9cff2181eeef51b5f9a6" }
+          - { m: qwen35-2b, variante: "app", juego: "examen2,examen,casos", lengua: "es", semillas: 2, id: "ninguno", u: "", s: "", repo: "unsloth/Qwen3.5-2B-GGUF" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
