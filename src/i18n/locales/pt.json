@@ -1027,7 +1027,7 @@
     "reportFailed": "Não foi possível salvar a denúncia. Tente de novo.",
     "reportNoMail": "Nenhum app de e-mail encontrado. Escreva para arsrs91@gmail.com para denunciar.",
     "howItWorksTitle": "Como funciona",
-    "howItWorksBody": "As mensagens são criptografadas no seu telefone e viajam direto para o outro NIDO por Bluetooth, sem internet nem servidores. Se seu contato não estiver ao alcance, a mensagem fica em fila criptografada e é enviada sozinha assim que ele aparecer.",
+    "howItWorksBody": "As mensagens são criptografadas no seu telefone e viajam direto para o outro NIDO por Bluetooth ou pela mesma rede Wi-Fi, sem internet nem servidores. Se seu contato não estiver ao alcance, a mensagem fica em fila criptografada e é enviada sozinha assim que ele aparecer.",
     "myCodeTitle": "Meu código",
     "myCodeBody": "Mostre este QR ao seu contato para vocês se emparelharem. Comparem a impressão digital lendo-a em voz alta antes de confiar.",
     "copyCode": "Copiar código como texto",
@@ -1046,7 +1046,7 @@
     "searching": "Procurando… aproxime outro NIDO com Bluetooth ativo.",
     "connectButton": "Conectar",
     "privacyTitle": "Privacidade",
-    "privacyBody": "O NIDO não usa internet: a descoberta e as mensagens usam apenas Bluetooth clássico entre seus dispositivos e os dos seus contatos. Nada chega a nenhum servidor.",
+    "privacyBody": "O NIDO não usa internet: a descoberta e as mensagens vão por Bluetooth ou, se ele falhar, pelo Wi-Fi local, direto entre o seu telefone e os dos seus contatos. Nada chega a nenhum servidor.",
     "messagePlaceholder": "Mensagem criptografada…",
     "queuedNotice": "Fila criptografada: será enviada quando estiver ao alcance.",
     "sentNotice": "Enviado · aguardando confirmação.",
@@ -1206,8 +1206,8 @@
       "insecure-http": "é um link http sem criptografia; a que se deve abrir é a versão https"
     },
     "pairDisambiguationTitle": "Esclarecer emparelhamento",
-    "pairAmbiguousAsk_one": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contato ativo com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “substituir” (replace: é a mesma pessoa com um dispositivo novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “outra pessoa” (different person): dê um nome único para o novo contato;\n• “cancelar” (cancel): não fazer nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
-    "pairAmbiguousAsk_other": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contatos ativos com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “substituir” (replace: é a mesma pessoa com um dispositivo novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “outra pessoa” (different person): dê um nome único para o novo contato;\n• “cancelar” (cancel): não fazer nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
+    "pairAmbiguousAsk_one": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contato ativo com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “é a mesma pessoa” (com um telefone novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “é outra pessoa”: dê um nome único para o novo contato;\n• “cancele”: não faço nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
+    "pairAmbiguousAsk_other": "Este código é de “{{name}}” (impressão digital {{fingerprint}}), mas você já tem {{count}} contatos ativos com esse nome sob uma identidade DIFERENTE: {{candidates}}. Um nome não é uma identidade: não posso presumir que é a mesma pessoa.\n\nDiga explicitamente (no chat):\n• “é a mesma pessoa” (com um telefone novo): retira a identidade antiga em todos os lugares (destrutivo);\n• “é outra pessoa”: dê um nome único para o novo contato;\n• “cancele”: não faço nada.\n\nSe você não escolher, eu cancelo. Nada foi emparelhado ainda.",
     "pairReplaceConfirmMessage": "SUBSTITUIR a identidade de “{{name}}”?\nImpressão digital: {{fingerprint}}\n\nIsso retira a identidade antiga EM TODOS OS LUGARES: suas rotas, sessões e mensagens pendentes são perdidas, e a caixa de saída pendente é marcada como falha. As mensagens antigas continuam legíveis. Não pode ser desfeito. Confirme apenas se verificou este código pessoalmente.",
     "pairDifferentPersonConfirmMessage": "Emparelhar “{{name}}” como uma PESSOA DIFERENTE chamada “{{newName}}”?\nImpressão digital: {{fingerprint}}\n\nAmbas as identidades continuam ativas. Confirme apenas se escaneou este código pessoalmente.",
     "pairCancelled": "Emparelhamento cancelado: nada foi gravado.",
@@ -1645,7 +1645,7 @@
     "kind": {
       "download_start": "Download iniciado",
       "download_complete": "Download concluído",
-      "download_failed": "Download com falha",
+      "download_failed": "O download falhou",
       "lan_connect": "Conexão por Wi-Fi local",
       "bt_connect": "Conexão por Bluetooth",
       "discovery": "Descoberta iniciada"
