@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nombre: nueva, ref: ab969184c99bc46469a1591312a569f086f62347 }
+          - { nombre: nueva, ref: 551a8f0c7571af1e2cc522af26b0724a39e60676 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
