@@ -94,6 +94,8 @@ export async function answerFromGuideKey(guideKey: string, lang: GroundingLang, 
         score: 1,
         matchType: "lexical",
         sourceKind: "pack",
+        // Sin la clave, el turno no sabía qué guía había salido y no miraba el significado.
+        guideKey,
       };
       return {
         text: composeGuideAnswer(doc, lang, { firstPart, packId: pack.id }),
