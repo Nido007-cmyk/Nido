@@ -1,0 +1,65 @@
+/**
+ * MIT License
+ * Copyright (c) 2026 NIDO contributors
+ * See LICENSE file for details.
+ *
+ * Mide cómo entiende y conjuga un modelo de verdad (src/eval/lang/chatCases.ts).
+ *
+ *   npx tsx scripts/idiomas/medir.ts http://127.0.0.1:8080 [variantes] [semillas]
+ *
+ * Necesita un llama-server abierto con el modelo (`--jinja`). El prompt lo arma
+ * el código de la app, sin copiarlo; el muestreo es el de la charla.
+ *   app      lo que ve la persona: primero las respuestas al momento, luego el modelo
+ *   modelo   el modelo solo
+ * scripts/idiomas/README.md guarda lo medido y lo que se probó y no sirvió.
+ */
+import { instantAnswer } from "../../src/agent/instant";
+import { getPersonality } from "../../src/constants/personalities";
+import { CHAT_CASES, chatFaults, type ChatCase } from "../../src/eval/lang/chatCases";
+import { assembleChatMessages } from "../../src/rag/pure";
+
+type Msg = { role: string; content: string };
+const p = getPersonality("succinct");
+const prompt = (c: ChatCase): Msg[] => assembleChatMessages(c.ask, [], p.systemPrompt, undefined, p.styleReminder, true);
+
+async function ask(url: string, messages: Msg[], seed: number): Promise<string> {
+  const temperature = Number(process.env.TEMP_CHARLA ?? "0.7");
+  const r = await fetch(`${url}/v1/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ messages, seed, temperature, top_k: 20, top_p: 0.8, min_p: 0, repeat_penalty: 1.1, max_tokens: 220, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } }),
+  });
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  const j = (await r.json()) as { choices: { message: { content: string } }[] };
+  return j.choices[0].message.content.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+}
+
+async function main(): Promise<void> {
+  const [url, names = "app", seedsArg = "3"] = process.argv.slice(2);
+  if (!url) throw new Error("falta la dirección del llama-server");
+  const seeds = Number(seedsArg);
+  for (const name of names.split(",")) {
+    if (name !== "app" && name !== "modelo") throw new Error(`variante desconocida: ${name}`);
+    const tally = new Map<string, [number, number]>();
+    const add = (k: string, ok: boolean): void => {
+      const t = tally.get(k) ?? [0, 0];
+      tally.set(k, [t[0] + (ok ? 1 : 0), t[1] + 1]);
+    };
+    for (const c of CHAT_CASES) {
+      const said = name === "app" ? instantAnswer(c.ask, { now: new Date(), uiLang: c.lang })?.text : undefined;
+      for (let s = 1; s <= seeds; s++) {
+        const answer = said ?? (await ask(url, prompt(c), s));
+        const faults = chatFaults(c, answer);
+        add(c.lang, faults.length === 0);
+        add(`${c.lang}/${c.group}`, faults.length === 0);
+        console.log(`@R ${JSON.stringify({ v: name, id: c.id, s, ok: faults.length === 0, faults, answer })}`);
+      }
+    }
+    console.log(`@T ${name} ${[...tally].map(([k, [ok, n]]) => `${k}=${ok}/${n}`).join(" ")}`);
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

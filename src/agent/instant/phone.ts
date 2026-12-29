@@ -385,7 +385,7 @@ export async function runPhoneAction(a: PhoneAction, deps: PhoneDeps, now: Date)
         : a.days.length === 5 && [1, 2, 3, 4, 5].every((d) => a.days.includes(d))
           ? tr(l, "de lunes a viernes", "Monday to Friday", "de segunda a sexta")
           : a.days.length
-            ? tr(l, `los ${joinAnd([...a.days].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)).map((d) => DAYS.es[d] + (d === 0 || d === 6 ? "s" : "")), l)}`, `every ${joinAnd([...a.days].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)).map((d) => DAYS.en[d]), l)}`, `toda ${joinAnd([...a.days].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)).map((d) => DAYS.pt[d]), l)}`)
+            ? tr(l, `los ${joinAnd([...a.days].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)).map((d) => DAYS.es[d] + (d === 0 || d === 6 ? "s" : "")), l)}`, `every ${joinAnd([...a.days].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)).map((d) => DAYS.en[d]), l)}`, joinAnd([...a.days].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)).map((d) => `${d === 0 || d === 6 ? "todo" : "toda"} ${DAYS.pt[d]}`), l))
             : nextRing(now, a.hour, a.minute) === "today"
               ? tr(l, "hoy", "today", "hoje")
               : tr(l, "mañana", "tomorrow", "amanhã");
