@@ -24,8 +24,10 @@ import { isBlankMessageText } from "./blankText";
 import { llamaEngine } from "../../inference/LlamaEngine";
 import { retrieve, assemblePrompt, RetrievedChunk, ConversationTurn } from "../../rag/retrieve";
 import { fixPaySlip } from "../../lang/relay";
+import { fixPersons, forModel } from "../../agent/told";
+import { inOwnWords, OWN_WORDS_NOTE } from "../../agent/told/ownWords";
 import { personExamples } from "../../rag/personExamples";
-import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
+import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, turnLanguage, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
 import { classifyTask, isRetrievalIrrelevant, isCreativeRequest } from "../../routing/classify";
 import { fallbackOutcome } from "./fallbackOutcome";
 import { shouldReasonThisTurn } from "../../routing/calculationQuestion";
@@ -64,7 +66,7 @@ import { buildJudgeSemanticContext } from "../../rag/semanticContext";
 import { snapshot as loadMemorySnapshot } from "../../agent/memory/memoryStore";
 import { type SentenceProvenance } from "../../rag/provenance";
 import { guideAnswerProvenance } from "../../rag/guideAnswer";
-import { getPersonality } from "../../constants/personalities";
+import { DEFAULT_PERSONALITY_ID, getPersonality } from "../../constants/personalities";
 import { createSession, addMessage as persistMessage, addAssistantDraft, finishAssistantMessage, deleteMessage, setSessionTitle, setSessionSummary, pruneSessions } from "../../services/chatHistory";
 import { summarizeConversation } from "../../services/summarize";
 import type { BackgroundSummary } from "./backgroundSummary";
@@ -1435,12 +1437,20 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // recortan si no caben.
           const examples = c.length === 0 && useChatTemplate ? personExamples(query, loadedEntry?.id) : [];
           const withExamples = examples.length > 0 ? { ...history, turns: [...examples, ...(history.turns ?? [])] } : history;
+          // Lo que la persona cuenta de sí misma va ya dicho a ella: es lo que
+          // más confundían (src/agent/told). Con fuentes, la frase no se toca.
+          const asked = c.length === 0 ? forModel(query) : query;
+          // Si la respuesta ya está en su mensaje, sobra «no encontré fuentes, di
+          // que no lo sabes»: hacía contestar «no tengo acceso a tus datos»
+          // (ownWords.ts). El estilo que la persona eligió se respeta.
+          const own = c.length === 0 && absent === true && !turnIsHealth && !careContext && inOwnWords(query, uiLang) !== null;
+          const style = own && activePersonalityId === DEFAULT_PERSONALITY_ID ? OWN_WORDS_NOTE : styleReminder;
           const directMessages = useChatTemplate
-            ? assembleChatMessages(query, c, systemPrompt, withExamples, styleReminder, absent, budget, onFitted)
+            ? assembleChatMessages(asked, c, systemPrompt, withExamples, style, own ? false : absent, budget, onFitted)
             : undefined;
           const directPrompt = useChatTemplate
             ? undefined
-            : assemblePrompt(query, c, systemPrompt, history, styleReminder, absent, budget, onFitted);
+            : assemblePrompt(asked, c, systemPrompt, history, styleReminder, absent, budget, onFitted);
           const promptText = useChatTemplate ? directMessages!.map((m) => m.content).join("\n") : directPrompt!;
           // R-01: suelo de generación degradable — si tras el recorte el
           // prompt no deja 512 tokens, el suelo baja por peldaños
@@ -1807,7 +1817,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
         if (!guideAnswered && !gateSafeServed && !deepTurn) {
           finalText = gateActionClaims(finalText, query, false, uiLang);
           // «Tu casero quiere que te pagues»: lo escribió el modelo, no una guía.
-          finalText = fixPaySlip(finalText);
+          finalText = fixPersons(fixPaySlip(finalText), query, turnLanguage(query) ?? uiLang);
         }
         if (stripThinking(finalText).trim().length === 0) {
           finalText = agentFallbackText("emptyAnswer", uiLang);

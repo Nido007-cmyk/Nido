@@ -16,6 +16,7 @@
  * siempre el texto antes de que salga.
  */
 import { attachEs, conjugate, readVerb, thirdToSecond, wishInf } from "./persons";
+import { contentToReader } from "./reader";
 import { participleEn, pastEn, thirdEn, VERBS_EN } from "./verbsEn";
 import { VERBS_PT } from "./verbsPt";
 
@@ -109,6 +110,22 @@ function toYou(text: string): string {
     .replace(/(?<!\p{L})her(?!\p{L})/giu, "your");
   return s;
 }
+const KIN_EN = "(?:mom|mother|dad|father|sister|brother|son|daughter|wife|husband|friend|boss|neighbor|cousin|aunt|uncle|grandma|grandpa|kids?|children|baby|teacher|doctor|dog|cat)";
+/**
+ * Una frase sobre quien va a leerla: «I picked up his kids» → «I picked up
+ * your kids». null si alguien más podría ser ese «he» o ese «her».
+ */
+export function englishToReader(text: string): string | null {
+  const t = text.trim();
+  const pron = /(?<!\p{L})(?:she|he|her|him|his|hers|herself|himself)(?!\p{L})/giu;
+  if (!pron.test(t)) return t;
+  pron.lastIndex = 0;
+  if (NAME_INSIDE.test(t) || new RegExp(`(?<!\\p{L})(?:(?:my|the|an?|our)\\s+)${KIN_EN}(?!\\p{L})|(?<!\\p{L})(?:mom|dad|grandma|grandpa)(?!\\p{L})`, "iu").test(t)) return null;
+  const kin = new RegExp(`(?<!\\p{L})(?:his|her)\\s+${KIN_EN}(?!\\p{L})`, "iu").exec(t);
+  if (kin && pron.test(t.slice(kin.index + kin[0].length)) && !/kids|children/iu.test(kin[0])) return null;
+  return toYou(t);
+}
+
 /** «needs» → «need», «is» → «are», «doesn't» → «don't»; el pasado queda igual. */
 function baseOf(v: string): string {
   const w = v.toLowerCase().replace("’", "'");
@@ -170,7 +187,15 @@ function portuguese(text: string, joint: string): string | null {
 export function relayText(text: string, to: string, lang: RelayLang, joint: string): string {
   const j = joint.toLowerCase().replace(/\s+/g, " ").trim();
   if (!/^(?:que|that|to|not to|para)$/.test(j) || /[«»“”"\n]/.test(text)) return text.trim();
-  const out = lang === "es" ? spanish(text, to) : lang === "en" ? english(text, j) : portuguese(text, j);
+  if (lang === "es") {
+    // Una frase sola la lee spanish(); lo demás («…y que traiga sus papeles»), reader.ts.
+    const more = (): string | null => {
+      const out = contentToReader({ to, content: text.trim().replace(/\.$/, ""), usted: false })?.replace(/, por favor(?=\.)/gu, "").replace(/\.$/, "");
+      return out && out.toLowerCase() !== text.trim().toLowerCase() ? out : null;
+    };
+    return (/\sy\s+que\s/iu.test(text) ? (more() ?? spanish(text, to)) : (spanish(text, to) ?? more())) ?? text.trim();
+  }
+  const out = lang === "en" ? english(text, j) : portuguese(text, j);
   return out ?? text.trim();
 }
 

@@ -23,6 +23,7 @@
  */
 import { between } from "./apart";
 import { singularOne } from "./clock";
+import { toldAnswer } from "../told";
 import { conjugateAnswer } from "./conjugate";
 import { caloriesAnswer } from "./foods";
 import { phraseAnswer } from "./phrases";
@@ -294,6 +295,9 @@ function inLang(p: string, raw: string, ctx: InstantCtx, l: Lang): InstantHit | 
 export function instantAnswer(raw: string, ctx: InstantCtx): InstantHit | null {
   const hit = find(raw, ctx);
   if (hit) return { ...hit, text: singularOne(hit.text) };
+  // Lo que la persona contó, o el mensaje que ya dictó: va tal como quedó.
+  const said = toldAnswer(raw, ctx.uiLang);
+  if (said) return said;
   // «Why is the sky blue? Answer in two sentences.»: la coletilla de largo
   // tapaba la respuesta escrita. Se busca sin ella y se respeta lo pedido.
   const ask = splitLengthAsk(raw);

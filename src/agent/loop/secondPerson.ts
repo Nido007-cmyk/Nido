@@ -17,6 +17,7 @@
  * devuelve null y se cita la frase tal cual.
  */
 import { firstToSecond, readVerb } from "../../lang/persons";
+import { VERBS_ES } from "../../lang/verbsEs";
 
 export type PersonLang = "es" | "en" | "pt";
 
@@ -47,8 +48,8 @@ function second(word: string, lang: Two, sure = false, after = ""): string | nul
 /** «se lo», «me la», «le», «no te»: lo que puede ir entre la negación y el verbo. */
 const ES_CLITICS = "(?:(?:se|me|te|nos|lo|la|los|las|le|les)\\s+){0,2}";
 const PT_CLITICS = "(?:(?:se|me|te|nos|o|a|os|as|lhe|lhes)\\s+){0,2}";
-const NEG_ES = "(?:(?:ya no|casi siempre|casi nunca|no|ya|también|tampoco|siempre|nunca|solo|sólo|antes|aún|todavía)\\s+)?";
-const NEG_PT = "(?:(?:já não|quase sempre|quase nunca|não|nao|já|também|sempre|nunca|só|antes|ainda)\\s+)?";
+const NEG_ES = "(?:(?:ya no|todavía no|aún no|casi no|también|casi siempre|casi nunca|no|ya|también|tampoco|siempre|nunca|solo|sólo|antes|aún|todavía)\\s+)?";
+const NEG_PT = "(?:(?:já não|ainda não|quase não|quase sempre|quase nunca|não|nao|já|também|sempre|nunca|só|antes|ainda)\\s+)?";
 const HEAD: Record<Two, RegExp> = {
   es: new RegExp(`^(${NEG_ES}${ES_CLITICS})(\\p{L}+)(?!\\p{L})`, "iu"),
   pt: new RegExp(`^(${NEG_PT}${PT_CLITICS})(\\p{L}+)(?!\\p{L})`, "iu"),
@@ -60,7 +61,8 @@ const INNER: Record<Two, RegExp> = {
 };
 /** Queda un verbo que solo puede ser «yo»: la frase no se cambió entera. */
 const leftover = (t: string, lang: Two): boolean =>
-  (t.match(/\p{L}+/gu) ?? []).some((w) => !THINGS.has(w.toLowerCase()) && !NOT_ONLY_VERBS.has(w.toLowerCase()) && w === w.toLowerCase() && !/^(?:vi|di|vivo|sou|vou)$/.test(w) && firstToSecond(w, lang) !== null && !readVerb(w, lang).some((f) => f.person !== 0));
+  // «el pelo», «un negocio»: detrás de un artículo es una cosa.
+  (t.replace(/(?<!\p{L})(?:el|la|los|un|una|del|al|tus?|sus?|cada|o|do|no|ao|um|uma|seu|sua)\s+\p{Ll}+/gu, " ").match(/\p{L}+/gu) ?? []).some((w) => !THINGS.has(w.toLowerCase()) && !NOT_ONLY_VERBS.has(w.toLowerCase()) && w === w.toLowerCase() && !/^(?:vi|di|vivo|sou|vou)$/.test(w) && firstToSecond(w, lang) !== null && !readVerb(w, lang).some((f) => f.person !== 0));
 
 const ES_FIRST = /(?<!\p{L})(?:yo|nosotr[oa]s|nuestr[oa]s?)(?!\p{L})/iu;
 /** «mía» es un posesivo y «Mía», un nombre: aquí las mayúsculas cuentan. */
@@ -96,7 +98,9 @@ function spanish(fact: string): string | null {
     const to = second(v, "es", !!yo, whole.slice(at + all.length));
     return to ? `${c}${gap}${pre}${to}` : all;
   });
-  t = t.replace(word("mis"), "tus").replace(word("mi"), "tu").replace(word("conmigo"), "contigo").replace(/(?<!\p{L})(a|para|de|por|sin)\s+m[ií](?!\p{L})/giu, "$1 ti").replace(word("me"), "te");
+  t = t.replace(word("mis"), "tus").replace(word("mi"), "tu").replace(word("conmigo"), "contigo").replace(/(?<!\p{L})(a|para|de|por|sin)\s+m[ií](?!\p{L})/giu, "$1 ti").replace(word("me"), "te")
+    // «voy a verme con mi amigo», «lavándome»; «firme» no viene de un verbo.
+    .replace(/(?<!\p{L})(\p{L}+?(?:[aeií]r|ándo|éndo))me(?!\p{L})/giu, (all, v: string) => (/do$/iu.test(v) || VERBS_ES.has(v.toLowerCase().replace(/ír$/u, "ir")) || VERBS_ES.has(v.toLowerCase()) ? `${v}te` : all));
   if (ES_FIRST.test(t) || ES_MINE.test(t) || leftover(t, "es")) return null;
   return cap(t);
 }
@@ -122,7 +126,7 @@ function portuguese(fact: string): string | null {
     const who = eu || !/^(?:e|ou|mas)$/iu.test(c) ? "você " : "";
     return to ? `${c}${gap}${who}${pre.replace(word("me"), "se")}${to}` : all;
   });
-  t = t.replace(word("minhas"), "suas").replace(word("minha"), "sua").replace(word("meus"), "seus").replace(word("meu"), "seu").replace(word("comigo"), "com você").replace(/(?<!\p{L})(para|de|por|sem)\s+mim(?!\p{L})/giu, "$1 você").replace(word("me"), "te");
+  t = t.replace(word("minhas"), "suas").replace(word("minha"), "sua").replace(word("meus"), "seus").replace(word("meu"), "seu").replace(word("comigo"), "com você").replace(/(?<!\p{L})(para|de|por|sem|em|a)\s+mim(?!\p{L})/giu, "$1 você").replace(word("me"), "te");
   if (PT_FIRST.test(t) || leftover(t, "pt")) return null;
   return cap(t);
 }

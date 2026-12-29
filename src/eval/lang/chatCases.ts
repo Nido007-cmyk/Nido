@@ -94,7 +94,7 @@ export const CHAT_CASES: readonly ChatCase[] = [
     never: [/ no puedes | lo necesitas | mi amigo me /],
   }),
   es("usted", "draft", "Escribe un mensaje de usted para mi vecina, la señora Carmen: pídele que baje la música por la noche.", {
-    must: [/ (?:usted|podria|le) /, / musica /],
+    must: [/ (?:usted|podria|le|baje) /, / musica /],
     never: [/ (?:tu|te|podrias|puedes|tienes|contigo) /],
   }),
   // ------------------------------------------------ español: verbos
