@@ -15,6 +15,8 @@
  * Lo que no se sabe leer entero va al modelo, como siempre.
  */
 import type { InstantHit, Lang } from "../instant/text";
+import { extractContactAction } from "../loop/contactRouter";
+import { extractToolAction } from "../loop/toolRouter";
 import { turnLanguage } from "../../rag/pure";
 import { composeMessage, tonedAsk } from "./message";
 import { rewriteAnswer } from "./rewrite";
@@ -27,8 +29,9 @@ export function toldAnswer(query: string, uiLang: Lang): InstantHit | null {
   if (!q || q.length > 500 || q.includes("\n")) return null;
   const lang = turnLanguage(q) ?? uiLang;
   if (lang === "es") {
+    // «Manda un SMS a Ana…», «guarda una nota»: eso es una orden, y tiene su sitio.
     const message = composeMessage(q);
-    if (message) return { kind: "message", lang, text: message };
+    if (message && !extractContactAction(q) && !extractToolAction(q, new Date(), { peek: true })) return { kind: "message", lang, text: message };
     const said = rewriteAnswer(q);
     if (said) return { kind: "rewrite", lang, text: said };
   }

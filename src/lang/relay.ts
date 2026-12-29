@@ -16,6 +16,7 @@
  * siempre el texto antes de que salga.
  */
 import { attachEs, conjugate, readVerb, thirdToSecond, wishInf } from "./persons";
+import { contentToReader } from "./reader";
 import { participleEn, pastEn, thirdEn, VERBS_EN } from "./verbsEn";
 import { VERBS_PT } from "./verbsPt";
 
@@ -170,7 +171,15 @@ function portuguese(text: string, joint: string): string | null {
 export function relayText(text: string, to: string, lang: RelayLang, joint: string): string {
   const j = joint.toLowerCase().replace(/\s+/g, " ").trim();
   if (!/^(?:que|that|to|not to|para)$/.test(j) || /[«»“”"\n]/.test(text)) return text.trim();
-  const out = lang === "es" ? spanish(text, to) : lang === "en" ? english(text, j) : portuguese(text, j);
+  if (lang === "es") {
+    // Una frase sola la lee spanish(); lo demás («…y que traiga sus papeles»), reader.ts.
+    const more = (): string | null => {
+      const out = contentToReader({ to, content: text.trim().replace(/\.$/, ""), usted: false })?.replace(/, por favor(?=\.)/gu, "").replace(/\.$/, "");
+      return out && out.toLowerCase() !== text.trim().toLowerCase() ? out : null;
+    };
+    return (/\sy\s+que\s/iu.test(text) ? (more() ?? spanish(text, to)) : (spanish(text, to) ?? more())) ?? text.trim();
+  }
+  const out = lang === "en" ? english(text, j) : portuguese(text, j);
   return out ?? text.trim();
 }
 

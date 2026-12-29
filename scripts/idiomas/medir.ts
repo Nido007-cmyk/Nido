@@ -21,6 +21,8 @@
 import { fixPersons, forModel } from "../../src/agent/told";
 import { fixPaySlip } from "../../src/lang/relay";
 import { instantAnswer } from "../../src/agent/instant";
+import { extractContactAction } from "../../src/agent/loop/contactRouter";
+import { extractToolAction } from "../../src/agent/loop/toolRouter";
 import { getPersonality } from "../../src/constants/personalities";
 import { CHAT_CASES, chatFaults, type ChatCase } from "../../src/eval/lang/chatCases";
 import { CHAT_EXAM } from "../../src/eval/lang/chatExam";
@@ -33,6 +35,14 @@ const p = getPersonality("succinct");
 const MODEL_ID = process.env.MODELO;
 const prompt = (c: ChatCase, name: string): Msg[] =>
   assembleChatMessages(name === "app" ? forModel(c.ask) : name === "al-lado" ? forModel(c.ask, "beside") : c.ask, [], p.systemPrompt, { turns: name !== "modelo" ? personExamples(c.ask, MODEL_ID) : [] }, p.styleReminder, true);
+
+/** «Escríbele a mi hermana que…» abre el envío, con el texto a la vista: es lo que se juzga. */
+function toSend(q: string): string | undefined {
+  const sms = extractContactAction(q);
+  if (sms?.kind === "sms") return sms.message ?? undefined;
+  const action = extractToolAction(q, new Date(), { peek: true });
+  return action?.kind === "nidoSend" ? (action.text ?? undefined) : undefined;
+}
 
 const SET: Record<string, readonly ChatCase[]> = { casos: CHAT_CASES, examen: CHAT_EXAM };
 const env = (k: string, or = ""): string => String(process.env[k] || or);
@@ -68,7 +78,7 @@ async function main(): Promise<void> {
       tally.set(k, [t[0] + (ok ? 1 : 0), t[1] + 1]);
     };
     for (const c of cases) {
-      const said = name !== "modelo" ? instantAnswer(c.ask, { now: new Date(), uiLang: c.lang })?.text : undefined;
+      const said = name !== "modelo" ? (toSend(c.ask) ?? instantAnswer(c.ask, { now: new Date(), uiLang: c.lang })?.text) : undefined;
       if ((name === "sin-pista" || name === "al-lado") && (said || forModel(c.ask) === c.ask)) continue;
       for (let s = 1; s <= seeds; s++) {
         const raw = said ?? (await ask(url, prompt(c, name), s));

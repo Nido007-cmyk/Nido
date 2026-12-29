@@ -17,9 +17,10 @@
  * cambió de dueño.
  */
 import { conjugate, readVerb } from "../../lang/persons";
+import { contentToReader } from "../../lang/reader";
 import { ASKS_WRITING } from "../../rag/personExamples";
 import type { PersonLang } from "../loop/secondPerson";
-import { contentToReader, readMessageAsk } from "./message";
+import { readMessageAsk } from "./message";
 
 const MINE: Record<PersonLang, { re: string; yours: (m: string) => string }> = {
   es: { re: "mis?", yours: (m) => (m.toLowerCase() === "mis" ? "tus" : "tu") },
@@ -46,7 +47,18 @@ function mineToYours(answer: string, query: string, lang: PersonLang): string {
   return outside(answer, (x) => x.replace(new RegExp(`(?<!\\p{L})(${own.re})(\\s+)(\\p{L}+)`, "giu"), (all, m: string, gap: string, noun: string) => (said.has(same(noun)) ? `${like(m, own.yours(m))}${gap}${noun}` : all)));
 }
 
+const start = (x: string): string => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 3);
+/**
+ * ¿Hay algo que mirar? Un «yo» en la respuesta con un verbo de la pregunta.
+ * Casi nunca, y así no se conjuga nada en las demás respuestas.
+ */
+function worthALook(answer: string, query: string): boolean {
+  const asked = new Set((query.match(/\p{L}{4,}/gu) ?? []).map(start));
+  return (answer.match(/\p{L}{3,}/gu) ?? []).some((x) => /(?:o|é|e|í|i|ía|aba)$/iu.test(x) && asked.has(start(x))) || /(?<!\p{L})me(?!\p{L})/iu.test(answer);
+}
+
 function verbsToYou(answer: string, query: string): string {
+  if (!worthALook(answer, query)) return answer;
   const used = new Set((query.match(/\p{L}+/gu) ?? []).flatMap((x) => [...readVerb(x, "es").map((f) => f.inf), ...(/[aei]r$/u.test(x.toLowerCase()) ? [x.toLowerCase()] : [])]));
   const mine = new Set([...query.matchAll(/(?<!\p{L})me\s+(?:ha\s+|han\s+)?(\p{L}+)/giu)].flatMap((m) => readVerb(m[1]!, "es").map((f) => f.inf)));
   return outside(answer, (x) =>
