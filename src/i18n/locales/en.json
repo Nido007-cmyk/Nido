@@ -555,6 +555,8 @@
       "title": "More options",
       "photo": "Add a photo",
       "photoHint": "Ask about what it shows.",
+      "paper": "Explain a paper",
+      "paperHint": "A letter, a bill, a notice: what it is and what they ask.",
       "research": "Deep research",
       "researchHint": "Looks through more sources and takes longer.",
       "tone": "NIDO’s tone"
@@ -581,7 +583,8 @@
       "settings": "Settings",
       "telemetry": "Measurements",
       "about": "About NIDO",
-      "map": "Map and compass"
+      "map": "Map and compass",
+      "paper": "Explain a paper"
     },
     "inputPlaceholder": "Ask anything…",
     "scrollToBottom": "Go to the end of the conversation",
@@ -2242,6 +2245,19 @@
             "tip": "If a page couldn't be read, the import warns you with the file's name: nothing fails in silence. Reading works on printed text: handwriting, crooked or blurry photos and tables can come out wrong. If a figure matters, check it against the paper."
           },
           {
+            "id": "paper",
+            "title": "Explain this paper",
+            "what": "You get a letter, a bill or a notice you don't understand. NIDO reads the photo on your phone and tells you what it looks like, what they ask for, how much and by when.",
+            "steps": [
+              "In the chat, tap “+” and “$t(chatScreen.more.paper)”. It's in the menu too.",
+              "Take a photo or choose a PDF. If it has several pages, add them one by one.",
+              "Look at the dates and amounts: each one shows the line of the paper it comes from. Tap it to see it in the text.",
+              "Tap “$t(paper.reminder.button)” on a date so NIDO reminds you in time.",
+              "If you want a summary in your language, tap “$t(paper.model.button)”. The model writes it and it's marked as its own."
+            ],
+            "tip": "Dates, amounts and reminders don't need a model. NIDO isn't a lawyer or a doctor: it helps you understand the paper and tells you who to ask."
+          },
+          {
             "id": "multilingual",
             "title": "Spanish and Portuguese search",
             "what": "Understands questions in Spanish and Portuguese and finds the right article even when it's in English.",
@@ -3443,5 +3459,197 @@
     "source": "Where it comes from",
     "built": "Built on",
     "failed": "The pack couldn't be read. Try again."
+  },
+  "paper": {
+    "title": "Explain this paper",
+    "start": {
+      "title": "Got a paper you don't understand?",
+      "message": "Take a photo of it. NIDO tells you what it is, what they ask for, how much and by when.",
+      "camera": "Take a photo",
+      "files": "Choose photos or a PDF",
+      "points": {
+        "what": "Every fact shows the line of the paper it comes from, so you can check it.",
+        "when": "If there is a date, one tap sets the reminder.",
+        "private": "The photo is read on your phone and deleted. The paper isn't saved and never leaves it."
+      },
+      "tip": "It works best with the paper flat, well lit and whole in the photo. Handwriting can be misread."
+    },
+    "reading": {
+      "one": "Reading the paper…",
+      "pages": "Reading page {{page}} of {{total}}…",
+      "hint": "Everything happens on your phone. A page can take a few seconds."
+    },
+    "trouble": {
+      "noOcr": "This version of NIDO can't read the text in a photo on this phone.",
+      "password": "That PDF has a password. Open it with its password, save a copy without one and try the copy.",
+      "tooLong": "It's too long to read in one go. Try the pages that matter most to you.",
+      "unsupported": "NIDO reads photos and PDF files. That file is another type.",
+      "cameraDenied": "Without camera permission the photo can't be taken. You can also choose one you already have.",
+      "cameraBlocked": "The camera is blocked for NIDO. Allow it in Android's settings or choose a photo you already have.",
+      "noCamera": "No camera app was found. Choose a photo you already have.",
+      "failed": "It couldn't be read. Try another photo, with more light and the paper flat.",
+      "openSettings": "Open settings"
+    },
+    "poor": {
+      "title": "Hard to read",
+      "message": "NIDO found almost no letters in the photo and doesn't want to guess. Try again with more light, the paper flat and no shadows."
+    },
+    "partial": "This PDF has {{total}} scanned pages and NIDO read the first {{read}}. What follows doesn't include the rest.",
+    "looksLike": "It looks like {{what}}",
+    "fromPaper": "On the paper: “{{line}}”",
+    "seeLine": "Tap to see it in the text",
+    "serious": {
+      "title": "This paper may be important",
+      "message": "NIDO helps you understand it, but it isn't a lawyer and can misread a line. Check the dates on the paper and show it to someone who knows about this."
+    },
+    "kinds": {
+      "court": {
+        "name": "a court paper",
+        "what": "A court is telling you about a case or calling you in.",
+        "who": "Call the court that signs the paper and give your case number. A lawyer, or a free legal aid office, can read it with you."
+      },
+      "eviction": {
+        "name": "an eviction or rent notice",
+        "what": "Your landlord says you owe rent or have to leave the home.",
+        "who": "Ask a legal aid or housing office in your area. These notices often have short deadlines."
+      },
+      "immigration": {
+        "name": "an immigration paper",
+        "what": "An immigration office is writing about a case or an appointment.",
+        "who": "Ask an immigration lawyer or an accredited organization. In the United States, a “notario” is not a lawyer and can't give legal advice."
+      },
+      "tax": {
+        "name": "a tax paper",
+        "what": "A tax office is writing about a return, a payment or a refund.",
+        "who": "Ask the office that signs the paper. Look up its phone number on its official site, not only in the letter. A tax preparer can also read it."
+      },
+      "debt": {
+        "name": "a debt collection letter",
+        "what": "A company says you owe money.",
+        "who": "Before paying, you can ask in writing for the details of the debt and check that it's yours. A legal aid office or a consumer group can guide you."
+      },
+      "benefits": {
+        "name": "a letter about benefits",
+        "what": "An assistance program is writing about your application, your renewal or your benefits.",
+        "who": "Ask the office that handles your case, with your case number at hand."
+      },
+      "medical": {
+        "name": "a medical paper",
+        "what": "A clinic or hospital is writing about an appointment, a result or a bill.",
+        "who": "Call the clinic or hospital that signs it. If it's about your health, ask your doctor."
+      },
+      "insurance": {
+        "name": "an insurance paper",
+        "what": "An insurer explains what it pays, what it doesn't pay or what changes in your policy.",
+        "who": "Call the number on your insurance card, with your policy number at hand."
+      },
+      "school": {
+        "name": "a note from school",
+        "what": "The school is telling you about an activity, a meeting or something to sign.",
+        "who": "Ask the school office or whoever signs the note."
+      },
+      "bank": {
+        "name": "a paper from the bank",
+        "what": "A bank is writing about an account, a card or a charge.",
+        "who": "Call the number on the back of your card, not the one in a letter you weren't expecting."
+      },
+      "bill": {
+        "name": "a bill",
+        "what": "A company is asking you to pay for a service.",
+        "who": "Call the company that sent it, with your account number at hand. If you can't pay it all, ask about a payment plan."
+      },
+      "other": {
+        "name": "This is what I found on the paper",
+        "what": "It isn't clear what kind of paper this is, so I won't guess.",
+        "who": "Ask whoever signs the paper. If it asks for money or personal details and you weren't expecting it, show it to someone you trust first."
+      }
+    },
+    "dates": {
+      "title": "By when",
+      "none": "I found no date on the paper.",
+      "due": "Deadline",
+      "appointment": "Appointment",
+      "issued": "Date of the paper",
+      "other": "Another date",
+      "or": "or",
+      "past": "This date has passed.",
+      "uncertain": "The paper doesn't make clear which number is the day and which is the month. Check before relying on it.",
+      "within_one": "Within {{count}} day",
+      "within_other": "Within {{count}} days",
+      "withinBusiness_one": "Within {{count}} business day",
+      "withinBusiness_other": "Within {{count}} business days",
+      "notCounted": "I can't work out the exact day from what the paper says. Ask when the count starts.",
+      "counted_one": "I worked it out: {{count}} day from the date of the paper. It may count from when you got it, so ask.",
+      "counted_other": "I worked it out: {{count}} days from the date of the paper. It may count from when you got it, so ask.",
+      "yearGuessed": "The paper doesn't give the year: this is the next time that day comes."
+    },
+    "amounts": {
+      "title": "How much",
+      "none": "I found no amount of money.",
+      "total": "Total",
+      "minimum": "Minimum payment",
+      "fee": "Late fee or interest",
+      "other": "Another amount"
+    },
+    "asks": {
+      "title": "What they ask for",
+      "none": "I found no sentence asking you to do something. Look at the full text to be sure.",
+      "copied": "These sentences are copied from the paper as they are.",
+      "copiedOther": "These sentences are copied from the paper as they are, in its language. To understand them in yours, use the button below."
+    },
+    "phone": {
+      "title": "Phone numbers",
+      "hint": "Opens the dialer with the number filled in",
+      "caution": "If you weren't expecting this paper, look up the number yourself before calling.",
+      "failed": "The phone app couldn't be opened."
+    },
+    "model": {
+      "title": "In plain words",
+      "intro": "The model on your phone can tell you in a few sentences, in your language. It takes a little while.",
+      "button": "Explain in plain words",
+      "again": "Try again",
+      "writing": "The model is reading the paper. It can take a minute or more.",
+      "stop": "Stop",
+      "busy": "The model is writing in the chat. Wait for it to finish.",
+      "noModel": "This needs a downloaded model. The rest of this screen doesn't.",
+      "failed": "The model couldn't explain it. What's above still holds.",
+      "nothing": "What the model wrote didn't match the paper, so I'm not showing it. Rely on what's above.",
+      "byModel": "Written by the model and compared with the paper by NIDO. Check it yourself too.",
+      "byModelOther": "Written by the model from a paper in another language. NIDO checked the numbers and dates, but not every sentence: it can be wrong.",
+      "dropped_one": "I removed {{count}} sentence that didn't match.",
+      "dropped_other": "I removed {{count}} sentences that didn't match.",
+      "cut": "The paper is long and it only read the beginning."
+    },
+    "who": {
+      "title": "Who to ask"
+    },
+    "text": {
+      "title": "The text of the paper",
+      "show": "See the full text",
+      "hide": "Hide",
+      "copy": "Copy the text",
+      "copied": "Text copied",
+      "copyFailed": "It couldn't be copied."
+    },
+    "reminder": {
+      "title": "When should I remind you?",
+      "button": "Remind me",
+      "buttonFor": "Remind me for {{day}}",
+      "sameDay": "That same day",
+      "hoursBefore": "Two hours before",
+      "dayBefore": "The day before",
+      "weekBefore": "A week before",
+      "textDue": "Deadline of {{what}}: {{day}}{{extra}}",
+      "textAppointment": "Appointment from {{what}}: {{day}}{{extra}}",
+      "saved": "Done: I'll remind you {{when}}",
+      "savedSilent": "Saved {{when}}. Without notification permission, you'll see it when you open NIDO.",
+      "failed": "The reminder couldn't be saved. Try again."
+    },
+    "more": {
+      "camera": "Another page",
+      "files": "Add a file",
+      "other": "Explain another paper"
+    },
+    "footer": "NIDO reads printed text and can make mistakes. Before you pay or sign, compare the figures with the paper. When you close this screen, the text is gone."
   }
 }
