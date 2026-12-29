@@ -57,6 +57,14 @@ otros nombres (en español, en inglés, el corto, el antiguo) sin acentos ni
 mayúsculas, con el mismo pliegue que la app (fold en src/maps/search.ts).
 La app de antes no la lee y abre el pack igual.
 
+Constructor 12 (2026-12-29): dos zonas de costa que el 11 no sabía cerrar,
+halladas con el mapa de Cuba. Una zona de mar con islas enteras dentro, sin
+costa que cruce el borde: el mar es la zona menos las islas, y ese polígono
+se armaba mal anidado (TypeError; Isla de la Juventud). Y una punta de
+tierra que entra por un solo borde, con mar en las cuatro esquinas: el
+constructor no terminaba nunca (Guantánamo). Lo que el 11 sí construía
+sale igual, tesela a tesela.
+
 Reproducible: misma entrada, mismos parámetros y misma versión de Pillow
 dan los mismos bytes. El resumen que imprime (`content_sha256`) cubre la
 metadata y cada tesela, y la prueba de CI construye dos veces y compara.
@@ -102,7 +110,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "11"
+BUILDER_VERSION = "12"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -690,14 +698,19 @@ def _boundary_corners(ta: float, tb: float, w: float, s: float, e: float, n: flo
     el sentido pedido (clockwise = t creciente, interior a la derecha)."""
     corner_at = {0: (w, n), 1: (e, n), 2: (e, s), 3: (w, s)}
     total = (tb - ta) % 4.0 if clockwise else (ta - tb) % 4.0
-    pts = []
+    paso = 1 if clockwise else -1
     k = math.floor(ta) + 1 if clockwise else math.ceil(ta) - 1
-    while True:
-        dist = (k - ta) % 4.0 if clockwise else (ta - k) % 4.0
-        if dist <= 1e-9 or dist >= total - 1e-9:
+    pts = []
+    # Constructor 12: como mucho las cuatro. La distancia se medía en módulo 4
+    # y, si el hueco las abarca todas (una punta de tierra que entra por un
+    # solo borde), la quinta volvía a contar como la primera: un bucle sin fin
+    # que llenaba la memoria (Guantánamo, runs 52579622501 y 52579072651).
+    for i in range(4):
+        dist = (k - ta) * paso + i
+        if dist >= total - 1e-9:
             break
-        pts.append(corner_at[k % 4])
-        k += 1 if clockwise else -1
+        if dist > 1e-9:
+            pts.append(corner_at[(k + paso * i) % 4])
     return pts
 
 
@@ -735,6 +748,12 @@ def _point_in_ring(pt: tuple, ring: list) -> bool:
     return inside
 
 
+def _signed_area(ring: list) -> float:
+    """El área con signo: positiva si el anillo gira a la izquierda (contra el reloj)."""
+    x0, y0 = ring[0]
+    return sum((xa - x0) * (yb - y0) - (xb - x0) * (ya - y0) for (xa, ya), (xb, yb) in zip(ring, ring[1:])) / 2
+
+
 def sea_features(coast_lines: list, bbox: tuple) -> list:
     """Los polígonos del mar (capa water, clase sea) desde la costa.
 
@@ -756,12 +775,15 @@ def sea_features(coast_lines: list, bbox: tuple) -> list:
     for ln in coast_lines:
         lines.extend(_clip_line(ln, w, s, e, n))
     islands: list = []
+    tierra = 0.0        # área que encierran los anillos: > 0 si es tierra, < 0 si es agua
+    sueltas: list = []  # cadenas que ni se cierran ni unen dos bordes
     abiertas: list = []  # (puntos con el agua a la derecha, t del inicio, t del fin)
     for pts, vote in _stitch_chains(lines):
         if len(pts) >= 4 and _same_point(pts[0], pts[-1]):
             ring = pts[:-1]
             if len({(_coast_key(p)) for p in ring}) >= 3:
                 islands.append(ring)
+                tierra += _signed_area(ring) * (1 if vote >= 0 else -1)
             continue
         pts = _trim_spur(pts, w, s, e, n)
         pts = _trim_spur(pts[::-1], w, s, e, n)[::-1]
@@ -770,6 +792,7 @@ def sea_features(coast_lines: list, bbox: tuple) -> list:
         ta = _boundary_t(pts[-1], w, s, e, n)
         tb = _boundary_t(pts[0], w, s, e, n)
         if ta is None or tb is None:
+            sueltas.append(pts)
             continue
         abiertas.append((pts, tb, ta))
     outers: list = []
@@ -809,7 +832,19 @@ def sea_features(coast_lines: list, bbox: tuple) -> list:
                 used.add(i)
         polys.append([outer] + holes)
     if not polys and islands:
-        polys = [[(w, s), (e, s), (e, n), (w, n)] + islands]
+        # Constructor 12: ninguna costa une dos bordes. Con islas enteras
+        # dentro, el mar es la zona menos las islas. Si lo que encierran los
+        # anillos es agua (una laguna tierra adentro), el agua son ellos: con
+        # el rectángulo, la tierra entera saldría azul. Y con una costa rota
+        # no se sabe qué lado es mar: se para y se dice dónde.
+        if sueltas:
+            lon, lat = sueltas[0][0]
+            sys.exit(f"build-map-pack: la costa está rota cerca de {lat:.5f},{lon:.5f} "
+                     f"({len(sueltas)} tramos sin cerrar) y no se sabe qué lado es mar")
+        if tierra >= 0:
+            polys = [[[(w, s), (e, s), (e, n), (w, n)]] + islands]
+        else:
+            polys = [[isl] for isl in islands]
     feats = []
     for poly in polys:
         rings = [[_ring(r) for r in poly]]
