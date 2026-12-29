@@ -26,6 +26,7 @@ import { buildLexicalQuery, countExactMatchedTerms, countMatchedTerms, requiredT
 import { isEmergencySituation } from "../routing/emergencyGate";
 import { isEncyclopediaChunk } from "./aboutness";
 import { guideOverArticle, guideOverSister } from "./guideOverArticle";
+import { namesChild } from "./saidGuide";
 
 /**
  * Packs whose guides are shown word for word (both embedding variants),
@@ -390,10 +391,12 @@ const CHILD_MENTION_WORDS = [
 ];
 /** O lo dice con su edad («my 8 month old», «mi peque de 3 años») o con algo que solo tiene un bebé. */
 const CHILD_AGE_RE = /\b\d{1,2} (?:meses|mes|months?|semanas?|weeks?)\b|\b(?:[1-9]|1[0-4]) (?:anos? de edad|years? old)\b|\bde (?:[1-9]|1[0-4]) anos\b|\b(?:denticion|denticao|teething|fontanela|fontanelle?|mollera|moleira)\b/;
+/** Lo que lleva un dolor o un embarazo no es la edad de nadie: «tos desde hace 3 meses», «8 months pregnant». */
+const SPAN_RE = /\b(?:hace|ha|llevo|lleva|for|durante|por|embarazada de|gravida de) (?:(?:mas|menos) de |mais de |(?:about|over|almost|the last|the past) |unos |casi )?\d{1,2} (?:meses|mes|months?|semanas?|weeks?)\b|\b\d{1,2} (?:months?|weeks?) (?:ago|pregnant)\b|\b\d{1,2} (?:semanas|meses) (?:de embarazo|de gravidez|embarazada|gravida)\b/g;
 
 function queryNamesChild(query: string): boolean {
   const words = foldForSense(query).split(/[^a-z0-9]+/).filter(Boolean);
-  return words.some((w) => CHILD_MENTION_WORDS.some((s) => w === s || w === `${s}s` || w === `${s}es`)) || CHILD_AGE_RE.test(words.join(" "));
+  return words.some((w) => CHILD_MENTION_WORDS.some((s) => w === s || w === `${s}s` || w === `${s}es`)) || CHILD_AGE_RE.test(words.join(" ").replace(SPAN_RE, "")) || namesChild(query);
 }
 
 /**
