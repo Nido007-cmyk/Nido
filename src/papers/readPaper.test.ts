@@ -153,4 +153,11 @@ describe("piezas", () => {
     expect(paperLang(["You must pay the total of this bill before the due date"], "es")).toBe("en");
     expect(paperLang(["TOTAL 80"], "pt")).toBe("pt");
   });
+
+  it("la hora partida a la línea de abajo sigue siendo la de la cita", () => {
+    const r = readPaper("CLÍNICA SANTA ROSA\nSu cita con la Dra. Molina es el 12 de enero a las\n10:30 a. m.\nDebe traer su identificación.", "es", new Date(2026, 11, 29));
+    expect(r.dates[0]).toMatchObject({ role: "appointment", minutes: 630 });
+    // Lo de abajo es otra cosa: no se le pega.
+    expect(readPaper("Appointment January 12, 2027\nOffice hours 8:00 am to 5:00 pm", "en", new Date(2026, 11, 29)).dates[0]!.minutes).toBeNull();
+  });
 });
