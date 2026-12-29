@@ -23,10 +23,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nombre: es, api: 35, ancho: 720, alto: 1560, dens: 280, ram: 6144, cuantos: 1 }
-          - { nombre: en, api: 34, ancho: 720, alto: 1280, dens: 320, ram: 3584, cuantos: 1 }
-          - { nombre: siete, api: 24, ancho: 720, alto: 1280, dens: 280, ram: 4096, cuantos: 1, gpu: guest }
-          - { nombre: ocho, api: 26, ancho: 720, alto: 1280, dens: 280, ram: 4096, cuantos: 1 }
+          - { nombre: pt, api: 34, ancho: 720, alto: 1280, dens: 320, ram: 5120, cuantos: 1 }
+          - { nombre: ocho, api: 26, ancho: 720, alto: 1280, dens: 280, ram: 5120, cuantos: 1 }
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGEN: system-images;android-${{ matrix.api }};google_apis;x86_64
@@ -35,7 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Textos de la app
         run: |
-          git fetch -q --depth=1 origin ed7c0a675e37e227fa52801babb858299ac32582
+          git fetch -q --depth=1 origin 0c43ad9ecf94472d810e6f1ad7d3af9a8da9a359
           for l in es en pt; do git show FETCH_HEAD:src/i18n/locales/$l.json > /tmp/i18n-$l.json; done
       - name: Aceleración, sitio y herramientas
         run: |
@@ -66,7 +64,7 @@ jobs:
         with:
           path: apks/apk-nueva
           name: apk-nueva
-          run-id: 52582934961
+          run-id: 52636088609
           github-token: ${{ github.token }}
       - name: Órdenes
         run: |

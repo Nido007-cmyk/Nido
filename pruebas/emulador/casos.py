@@ -393,7 +393,7 @@ def trae(run='52636088609'):
     lib.ULTIMA = f if os.path.exists(f) else None; return lib.ULTIMA
 def actualiza():
     """Pone encima la última construcción, sin perder nada de lo que hay en la app."""
-    r = subprocess.run(['adb', 'install', '-r', '-g', trae()], capture_output=True, text=True); print('   actualiza:', (r.stdout + r.stderr)[-120:].strip()); abre(5); entra(); quita_avisos()
+    print('   actualiza:', pon(trae())[-120:]); abre(5); entra(); quita_avisos()
 def arreglos():
     """Lo arreglado que se ve en el chat: horas de las citas, fuentes que no vienen a cuento, apóstrofo curvo, memoria."""
     print('== lo arreglado, en el chat')
