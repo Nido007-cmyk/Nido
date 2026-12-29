@@ -69,6 +69,7 @@ export interface ChatMessageRowContext {
   copyMessage: (id: string, text: string) => Promise<void>;
   copiedMessageId: string | null;
   showMapAt: (at: Place | null) => void;
+  openEmergency: () => void;
 }
 
 /**
@@ -133,6 +134,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
     copyMessage,
     copiedMessageId,
     showMapAt,
+    openEmergency,
   } = ctx;
   // UI común (fase 2, chat): colores con significado desde los tokens del kit.
   const k = kitColors(colors.id);
@@ -148,6 +150,39 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
       : splitInlineBullets(cleanCitations(split.answer, item.citations?.length))
     : item.text;
   const reasoningShown = shownReasoning.has(item.id);
+
+  const offered =
+    item.offeredGuides && item.offeredGuides.length > 0 ? (
+      <View style={{ marginTop: item.guideChunkId ? 0 : 12, marginBottom: item.guideChunkId ? 16 : 0, gap: 8, alignItems: "flex-start" }} testID="chat-offered-guides">
+        <Text style={[styles.callBtnText, { color: colors.text.primary }]} accessibilityRole="header">{t("chatScreen.offered.title")}</Text>
+        {item.offeredGuides.map((g) => (
+          <Pressable
+            key={g.key}
+            accessibilityRole="button"
+            accessibilityHint={t("chatScreen.offered.hint")}
+            onPress={() => {
+              impact(ImpactFeedbackStyle.Light);
+              setGuideReaderChunkId(g.chunkId);
+            }}
+            testID={`offered-${g.key}`}
+            style={[styles.callBtn, { backgroundColor: colors.bg.surface, borderColor: k.accent }]}
+          >
+            <Text style={[styles.callBtnText, { color: k.accentText }]}>{g.title}</Text>
+          </Pressable>
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            impact(ImpactFeedbackStyle.Medium);
+            openEmergency();
+          }}
+          testID="offered-emergency"
+          style={[styles.callBtn, { backgroundColor: k.buttonDangerBg, borderColor: k.buttonDangerBg }]}
+        >
+          <Text style={[styles.callBtnText, { color: k.buttonDangerText }]}>{t(item.offerCrisisHelp ? "chatScreen.offered.crisis" : "chatScreen.offered.emergency")}</Text>
+        </Pressable>
+      </View>
+    ) : null;
 
   return (
     <Pressable
@@ -204,6 +239,8 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
         />
       ) : (
         <>
+          {/* Con una guía larga, las que se ofrecen van delante: debajo no las vería nadie con prisa. */}
+          {item.guideChunkId ? offered : null}
           {/* Programa bounty, tanda 1: evidencia primero — la
               fuente principal encima de la respuesta. Solo
               existe al cerrar (se calcula con las citas), así
@@ -309,6 +346,8 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           <Text style={[styles.callBtnText, { color: k.buttonPrimaryText }]}>{t("chatScreen.openFullGuide")}</Text>
         </Pressable>
       ) : null}
+
+      {item.guideChunkId ? null : offered}
 
       {/* 0.1.117 (UI nueva): la franja dice lo que la
           comprobación de fundamentación dio (groundingBadge.ts).

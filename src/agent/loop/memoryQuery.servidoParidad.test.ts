@@ -301,7 +301,7 @@ describe("M4 · el conteo sobre fichas (F-PC60)", () => {
   });
   it("la forma total pt: «quantas pessoas você guardou?»", () => {
     expect(answerMemoryQuery("quantas pessoas você guardou?", DOS_HIJOS, "pt")).toBe(
-      "Você tem 2 pessoas guardados: Leo, Max."
+      "Você tem 2 pessoas guardadas: Leo, Max."
     );
     expect(isMemoryStyleQuery("quantas pessoas você guardou?")).toBe(true);
   });

@@ -6,6 +6,77 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+### Face-to-face translator
+
+- **Two people, one phone between them, no internet.** Each talks in
+  their language (Spanish, English or Portuguese) and the other reads it
+  in large letters and hears it in theirs. The top half is upside down,
+  for the person across from you, and written in their language.
+- **A model made only for translating**, as a separate, optional download
+  in Settings. It takes the chat model's place while the translator is
+  open and gives it back on closing. Without it, the chat model
+  translates, and the screen says what you would gain.
+- **"Conversation" needs one tap for the whole talk.** NIDO hears which
+  language each person speaks, translates, says it aloud and listens
+  again. It stops on a tap, or when nobody speaks twice in a row.
+- **Less waiting**: the listening model opens while someone is still
+  talking and stays open, and the translation appears as it is written.
+- **What was heard wrong can be fixed by hand** and is translated again.
+- **Both texts are always in view**: what was said and its translation.
+  NIDO compares them and warns both people when a number doesn't match, a
+  "not" may be lost, or a question stopped being one. A doubtful
+  translation is not read aloud on its own.
+- **Who pays whom.** NIDO also warns when the person may have changed: "I"
+  that became "you", or "his" where Spanish and Portuguese only said "su"
+  or "seu". And whoever speaks sees, in their own language, what the other
+  person will understand, so they can judge a language they don't read.
+- **Times are worked out by NIDO, not by the model**: "a quarter to seven"
+  is translated as 6:45.
+- **If your model is one of the smallest, it says so**: it gets many
+  sentences wrong.
+- **38 phrases ready to tap for what can't wait**: asking for help,
+  telling a doctor, asking someone hurt, talking to an officer. They are
+  already written in the three languages and need no model.
+- **Messages between two NIDOs can be translated too.** A message that
+  arrives in another language has a "Translate" button. The phone does it,
+  a long message is translated whole, and the translation is not saved, so
+  a disappearing message leaves no copy.
+- **Phones with little memory take turns**: if the dictation doesn't fit
+  beside the chat model, the chat model steps out while NIDO listens.
+- Nothing said is saved. Closing the translator deletes it.
+### Understanding what you mean
+
+- **You don't have to use the right words.** "My chest feels like someone
+  is sitting on it" doesn't say "heart attack", and NIDO's word lists
+  didn't know it. When no guide answers, NIDO now looks at the meaning and
+  offers up to three first aid guides below its answer, with the emergency
+  numbers next to them. You choose; a tap opens the guide at the first step.
+- In a test with 120 sentences written without the usual words, the right
+  guide was opened in 5 before. Now it is among the three offered in 97
+  with the multilingual search model and in 50 with the default one.
+- **It adds to what was there.** The word lists, the crisis text and the
+  emergency numbers answer first, as before. It runs on the phone, with the
+  search model you already have, and downloads nothing.
+### My people
+
+- **"I'm OK" to several contacts at once.** Choose who, add a note if you
+  like, see the whole message and send it. NIDO says what happened with
+  each one: on its way, waiting because their phone isn't nearby, or not
+  sent. It travels from NIDO to NIDO, so it doesn't reach someone far
+  away; for that there is a button that opens Messages with the text
+  written.
+- **Your card**: allergies, medicines, conditions and who to call. Fill
+  in only what you want. If you turn it on, the parts you choose show
+  under Emergency even with NIDO locked. It is off until you turn it on.
+- **Your family plan**: where to meet, who picks up whom and an
+  out-of-town contact.
+- **The go bag**: what you have ready and what expires, with a reminder
+  two weeks before.
+  It can start from the official list at ready.gov, with the water worked
+  out for how many you are and what a baby, children or pets need.
+- It is in the menu and under Emergency, in Spanish, English and
+  Portuguese. All of it is kept encrypted on the phone and goes in your
+  backup.
 ### Explain this paper
 
 - **A letter, a bill or a notice you don't understand: take a photo.**
@@ -20,10 +91,17 @@ All notable changes to NIDO are recorded here. Versions follow
   not guessed at.
 - **One tap sets the reminder**, a week before, the day before or that
   same day.
-- **None of that needs a model.** If you have one, a button asks it to
-  explain the paper in plain words and in your language. NIDO removes any
-  sentence with a number or a date that isn't on the paper, and marks the
-  rest as written by the model.
+- **What matters is said in fixed, reviewed words, not by a model.** NIDO
+  recognises the sentences these papers repeat: pay or leave, go to court,
+  they may cut the service, you can appeal, and more than twenty others.
+  Each one shows its line on the paper. Only a paper with none of them
+  offers the model, and its whole answer is dropped if a number, a date or
+  who pays whom doesn't match the paper.
+- **Who to ask, from official pages.** For papers from the United States,
+  and some from Mexico and Spain, NIDO shows the official phone or page,
+  where it comes from and the day it was read. It needs no internet.
+- **It warns of a likely scam** when a paper that claims to be from an
+  office asks for gift cards, wire transfers or cryptocurrency.
 - **The paper isn't kept.** The photo is deleted as soon as it is read and
   the text goes when you close the screen.
 ### New in the catalog
@@ -54,6 +132,20 @@ All notable changes to NIDO are recorded here. Versions follow
 - **Phones with little memory take turns**: if the dictation doesn't fit
   beside the chat model, the chat model steps out while NIDO listens.
 - Nothing said is saved. Closing the translator deletes it.
+### Hand to hand
+
+- **Give NIDO to a phone next to yours, without internet.** Your phone
+  creates a Wi-Fi just for this. The other one points its camera, opens a
+  page and downloads the app; with NIDO installed, it chooses which models
+  and guides to take. It is in the menu, and in the first steps of a new
+  NIDO as "Receive from another NIDO".
+- **Every file is checked** against the signed catalog of the phone that
+  receives it, as with a download. If the connection drops, it goes on from
+  where it was.
+- **Nothing of yours is passed on**: only the app and public files. When you
+  leave the screen the Wi-Fi turns off.
+- Some phones need internet to check who made an app before installing it.
+  The page says so; the models and guides don't need it.
 
 ### NIDO at hand
 

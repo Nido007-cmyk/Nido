@@ -81,7 +81,7 @@ describe("X-07 · días de la semana y duraciones", () => {
     const t = multiReminderText([{ text: "pastilla", when: "el lunes a las 8:00" }, { text: "pastilla", when: "el lunes a las 20:00" }], 1, "es");
     expect(t).toContain("guardé 2 recordatorios");
     expect(t).toContain("20:00");
-    expect(t).toContain("1 no se pudieron guardar");
+    expect(t).toContain("1 no se pudo guardar");
   });
 });
 

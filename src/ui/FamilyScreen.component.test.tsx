@@ -29,12 +29,13 @@ jest.mock("../family/familyStore", () => ({
 }));
 jest.mock("../p2p/store", () => ({ listContacts: () => mockContacts() }));
 jest.mock("../services/nidoMessenger", () => ({ getSharedNidoMessenger: () => ({ ensureIdentity: async () => {}, sendChat: (c: { name: string }, t: string) => mockSend(c, t) }) }));
-jest.mock("../agent/memory/memoryStore", () => ({ saveReminderWithStatus: async (r: { text: string }) => ({ reminder: { id: "r9", text: r.text } }), deleteReminder: async () => {} }));
+let mockNoReminder = false;
+jest.mock("../agent/memory/memoryStore", () => ({ saveReminderWithStatus: async (r: { text: string }) => mockNoReminder ? Promise.reject(new Error("no cabe")) : ({ reminder: { id: "r9", text: r.text } }), deleteReminder: async () => {} }));
 jest.mock("../notify/notifications", () => ({ scheduleReminderNotification: (...a: unknown[]) => mockRing(...a), cancelReminderNotification: (id: string) => mockCancel(id) }));
 jest.mock("../agent/loop/toolRouter", () => ({ formatDay: (d: Date) => `${d.getDate()}/${d.getMonth() + 1}` }));
 jest.mock("../utils/systemDialogs", () => ({ openAndExpectReturn: async (f: () => unknown) => void (await f()) }));
 jest.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (k: string, v?: Record<string, unknown>) => (k === "family.kit.basics" ? ["Agua", "Linterna"] : v ? `${k} ${Object.values(v).join("|")}` : k), i18n: { language: "es" } }),
+  useTranslation: () => ({ t: (k: string, v?: Record<string, unknown>) => (v ? `${k} ${Object.values(v).join("|")}` : k), i18n: { language: "es" } }),
 }));
 jest.mock("./theme/ThemeContext", () => {
   const { daylightTheme } = jest.requireActual("./theme/colors") as typeof import("./theme/colors");
@@ -83,6 +84,22 @@ describe("«Estoy bien»", () => {
     expect(screen.getByText("family.safe.result.sent Ana")).toBeTruthy();
     expect(screen.getByText("family.safe.result.waiting Beto")).toBeTruthy();
     expect(mockStored.notify).toEqual(["a".repeat(64), "b".repeat(64)]);
+  });
+
+  it("con un solo contacto ya sale marcado: un toque y se envía", async () => {
+    mockContacts.mockResolvedValue([person("Ana", "a"), person("Bloqueado", "c", 5)]);
+    await go("safe");
+    await waitFor(() => expect(screen.getByText("family.safe.sendOne Ana")).toBeTruthy());
+    await press("safe-send");
+    expect(mockSend.mock.calls.map(([c]) => c.name)).toEqual(["Ana"]);
+  });
+
+  it("los de la última vez salen marcados si siguen en la lista, y sin nadie marcado el botón pide elegir", async () => {
+    mockStored = { ...emptyFamily(), notify: ["b".repeat(64), "d".repeat(64)] };
+    await go("safe");
+    await waitFor(() => expect(screen.getByText("family.safe.sendOne Beto")).toBeTruthy());
+    await press("safe-to-bbbbbbbb");
+    expect(screen.getByText("family.safe.pickSomeone")).toBeTruthy();
   });
 
   it("«Necesito ayuda» recuerda que esto no llama a emergencias", async () => {
@@ -140,6 +157,25 @@ describe("la mochila", () => {
     expect(mockRing.mock.calls[0]![2]).toEqual(new Date(year, 5, 16, 9));
   });
 
+  it("si el recordatorio no se pone, lo dice; y el viejo solo se quita cuando ya se guardó", async () => {
+    mockStored = parseFamily({ kit: [{ id: "k1", name: "Agua", expires: "2090-01-01", reminderId: "r1" }] });
+    mockNoReminder = true;
+    await go("kit");
+    expect(screen.getByText(/2090|1 de enero|good/)).toBeTruthy();
+    await press("kit-item-0");
+    await press("item-save");
+    mockNoReminder = false;
+    expect(screen.getByText(/family.kit.savedNoReminder/)).toBeTruthy();
+    expect(mockCancel).toHaveBeenCalledWith("r1");
+    expect(mockStored.kit[0]!.reminderId).toBeNull();
+
+    mockCancel.mockClear();
+    mockSave.mockImplementationOnce(() => { throw new Error("sin sitio"); });
+    await press("kit-item-0");
+    await press("item-save");
+    expect(mockCancel).not.toHaveBeenCalledWith("r1");
+  });
+
   it("al quitar algo se quita también su aviso; la lista de base se añade de un toque", async () => {
     mockStored = parseFamily({ kit: [{ id: "k1", name: "Agua", expires: "2090-01-01", reminderId: "r1" }] });
     await go("kit");
@@ -147,7 +183,11 @@ describe("la mochila", () => {
     await press("item-delete");
     expect(mockCancel).toHaveBeenCalledWith("r1");
     expect(mockStored.kit).toEqual([]);
+    await type("kit-people", "4");
+    await press("kit-pets");
     await press("kit-basics");
-    expect(mockStored.kit.map((k) => k.name)).toEqual(["Agua", "Linterna"]);
+    expect(mockStored.kit[0]).toMatchObject({ name: "family.kit.list.water", amount: "family.kit.amounts.litres 46|3" });
+    expect(mockStored.kit.some((k) => k.name.endsWith("petFood"))).toBe(true);
+    expect(mockStored.kit.some((k) => k.name.endsWith("diapers"))).toBe(false);
   });
 });

@@ -38,6 +38,29 @@ export async function chunkOfGuide(guideKey: string, lang: GroundingLang): Promi
   return null;
 }
 
+/** Una guía que se ofrece: su título en el idioma de la persona y por dónde se abre. */
+export interface OfferedGuide {
+  key: string;
+  title: string;
+  chunkId: string;
+}
+
+/** Las de esas claves que están en el teléfono, en su orden. Nunca lanza. */
+export async function guidesToOffer(keys: readonly string[], lang: GroundingLang): Promise<OfferedGuide[]> {
+  const installed = await knowledgePacks().catch(() => []); // silencio-justificado: sin paquetes legibles no se ofrece ninguna guía y el turno sigue igual
+  const packs = installed.filter((p) => isLiteralGuidePack(p.id));
+  const out: OfferedGuide[] = [];
+  for (const key of keys) {
+    for (const pack of packs) {
+      const hit = await resolvePackGuideByKey(pack.id, key, lang).catch(() => null); // silencio-justificado: una guía que no se puede leer no se ofrece; las demás y Emergencia siguen
+      if (!hit) continue;
+      out.push({ key, title: hit.title, chunkId: hit.chunkId });
+      break;
+    }
+  }
+  return out;
+}
+
 /**
  * La guía de una clave, servida tal cual, SIN pasar por la
  * elección (espejo §1, pieza A — H-LOOP-1/3): el botón de

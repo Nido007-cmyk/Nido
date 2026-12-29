@@ -103,7 +103,7 @@ export const FACTS: Array<Record<Lang, string>> = [
   { es: "La miel bien cerrada casi no se echa a perder: tiene tan poca agua que las bacterias no pueden crecer.", en: "Honey in a sealed jar hardly ever spoils: it has so little water that bacteria can't grow.", pt: "O mel bem fechado quase não estraga: tem tão pouca água que as bactérias não conseguem crescer." },
   { es: "Rusia tiene once husos horarios: cuando en un extremo se acuestan, en el otro se están levantando.", en: "Russia has eleven time zones: when one end is going to bed, the other is getting up.", pt: "A Rússia tem onze fusos horários: quando numa ponta vão dormir, na outra estão acordando." },
   { es: "Una hormiga puede cargar entre 10 y 50 veces su propio peso.", en: "An ant can carry between 10 and 50 times its own weight.", pt: "Uma formiga consegue carregar entre 10 e 50 vezes o próprio peso." },
-  { es: "Las nutrias marinas a veces duermen agarradas de la mano para no separarse con la corriente.", en: "Sea otters sometimes hold hands while they sleep so they don't drift apart.", pt: "As lontras-marinhas às vezes dormem de mãos dadas para a correnteza não separá-las." },
+  { es: "Las nutrias marinas a veces duermen agarradas de la mano para no separarse con la corriente.", en: "Sea otters sometimes hold hands while they sleep so they don't drift apart.", pt: "As lontras-marinhas às vezes dormem de mãos dadas para a correnteza não as separar." },
 ];
 
 export const RIDDLES: Record<Lang, Array<{ q: string; a: string; ok: RegExp }>> = {

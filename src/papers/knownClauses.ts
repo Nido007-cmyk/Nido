@@ -30,6 +30,7 @@ export type ClauseId =
   | "sued"
   | "withoutYou"
   | "arrest"
+  | "fine"
   | "removal"
   | "removalWithoutYou"
   | "shutoff"
@@ -50,7 +51,7 @@ export type ClauseId =
 
 /** Las que pueden costar la casa, la libertad, el sueldo o un servicio. Van señaladas. */
 const GRAVE: ReadonlySet<ClauseId> = new Set<ClauseId>([
-  "payOrLeave", "leave", "evictionCase", "goToCourt", "answerCourt", "sued", "withoutYou", "arrest", "removal", "removalWithoutYou",
+  "payOrLeave", "leave", "evictionCase", "goToCourt", "answerCourt", "sued", "withoutYou", "arrest", "fine", "removal", "removalWithoutYou",
   "shutoff", "wages", "seize", "lien", "license", "policyEnds", "benefitsEnd",
 ]);
 
@@ -117,8 +118,13 @@ const RULES: readonly Rule[] = [
   { id: "arrest", is: /\b(?:warrant|arrest(?:ed)?|orden de (?:arresto|detencion|aprehension)|sera (?:arrestad\w|detenid\w)|mandado de prisao|sera preso)\b/, only: ["court", "immigration", "other"] },
   {
     id: "withoutYou",
-    is: /\b(?:default judgment|judgment by default|judgment (?:may|will|can) be (?:entered|taken)|(?:decide|proceed|enter\w*)\b.*\bwithout you|in your absence|against you|sentencia en rebeldia|en (?:su|tu) (?:contra|ausencia)|sin (?:su|tu) presencia|a revelia|contra voce|sem a sua presenca)\b/,
+    is: /\b(?:default judgment|judgment by default|judgment (?:may|will|can) be (?:entered|taken)|(?:decide|proceed|enter\w*)\b.*\bwithout you|in your absence|(?:judgment|decision|order|ruling|rule|decide[ds]?|decid\w+)\b.*\bagainst you|sentencia en rebeldia|en (?:su|tu) ausencia|(?:sentencia|fallo|decision|orden|resolver\w*|resolucion|decidir\w*|dictar\w*)\b.*\ben (?:su|tu) contra|sin (?:su|tu) presencia|a revelia|(?:decisao|sentenca|decidir)\b.*\bcontra voce|sem a sua presenca)\b/,
     only: COURTY,
+  },
+  {
+    id: "fine",
+    is: /\b(?:fail\w*|not|absen\w+|ignor\w+|no (?:asist\w+|comparec\w+|acud\w+|presentarse|se presenta)|nao comparec\w+)\b.*\b(?:fines?|fined|multad?[oa]?)\b|\b(?:fines?|fined|multad?[oa]?)\b.*\b(?:if you (?:do not|don't|fail)|no (?:asist\w+|comparec\w+|acud\w+)|nao comparec\w+)\b/,
+    only: ["court", "immigration", "other"],
   },
   {
     id: "answerCourt",
@@ -127,10 +133,10 @@ const RULES: readonly Rule[] = [
   },
   {
     id: "goToCourt",
-    is: /\b(?:summoned|ordered|required|commanded|must|have|scheduled) (?:to )?(?:personally )?appear\b|\byou must (?:come|report) to (?:court|the court\w*)\b|\b(?:debe|debera|tiene que|esta citad\w a) (?:comparecer|presentarse|acudir)\b|\b(?:deve|devera|esta intimad\w a) comparecer\b/,
+    is: /\b(?:summoned|ordered|required|commanded|must|have|scheduled) (?:to )?(?:personally )?appear\b|\bmust (?:come|report|go) to (?:court|the court\w*)\b|\b(?:debe|debera|tiene que|esta citad\w a) (?:comparecer|presentarse|acudir)\b|\bse (?:le|te) cita\b|\bqueda citad\w\b|\b(?:deve|devera|esta intimad\w a) comparecer\b|\bintimad\w a comparecer\b/,
     only: COURTY,
   },
-  { id: "sued", is: /\b(?:you (?:are being|have been|may be) sued|lawsuit (?:has been |was )?(?:filed )?against you|we (?:may|will) (?:sue|take (?:legal|court) action)|(?:legal|court) action (?:may|will|against)|(?:lo|le|te) (?:han demandado|demandaremos)|accion(?:es)? legal(?:es)?|demanda (?:en su contra|contra usted)|acao judicial|medidas judiciais|sera processad\w)\b/, unless: /\bevict|desalojo|despejo/ },
+  { id: "sued", is: /\b(?:you (?:are being|have been|may be) sued|lawsuit (?:has been |was )?(?:filed )?against you|we (?:may|will) (?:sue|take (?:legal|court) action)|(?:legal|court) action (?:may|will|against)|(?:file|bring|start|begin) a lawsuit|legal proceedings (?:will|may)|proceder\w* (?:legal|judicial)mente|proceder\w* (?:por la )?via (?:legal|judicial)|(?:lo|le|te) (?:han demandado|demandaremos)|accion(?:es)? legal(?:es)?|demanda (?:en su contra|contra usted)|acao judicial|medidas judiciais|sera processad\w)\b/, unless: /\bevict|desalojo|despejo/ },
   {
     id: "shutoff",
     is: new RegExp(`\\b(?:disconnect\\w*|shut ?-?off|turn(?:ed)? off|interrupt\\w*|suspend\\w*|terminat\\w*|cort\\w+|suspens\\w+|interrup\\w+|deslig\\w+)\\b.*\\b${SERVICE}\\b|\\b${SERVICE}\\b.*\\b(?:disconnect\\w*|shut ?-?off|turned off|interrupted|suspended|terminated|cort\\w+|suspend\\w*|suspens\\w+|deslig\\w+|interromp\\w+)\\b|\\bdisconnect\\w* (?:notice|on|date)\\b|\\baviso de corte\\b`),
@@ -140,7 +146,7 @@ const RULES: readonly Rule[] = [
   { id: "policyEnds", is: /\b(?:policy|insurance|coverage|poliza|seguro|apolice|cobertura)\b.*\b(?:cancel\w*|laps\w+|terminat\w*|venc\w+|rescind\w+)\b|\b(?:cancel\w*|terminat\w*)\b.*\b(?:policy|insurance|coverage|poliza|seguro|apolice)\b/, only: ["insurance"] },
   {
     id: "benefitsEnd",
-    is: /\b(?:benefits?|assistance|coverage|case|eligib\w+|beneficios?|ayuda|cobertura|caso|auxilio)\b.*\b(?:end(?:s|ed|ing)?|stop(?:s|ped)?|terminat\w*|clos(?:e|ed)|denied|reduc\w+|discontinu\w+|terminar\w*|cerrar\w*|cerrad\w|negad\w|suspend\w*|encerrad\w|cancelad\w|cortad\w)\b/,
+    is: /\b(?:benefits?|assistance|coverage|case|eligib\w+|beneficios?|ayuda|cobertura|caso|auxilio)\b.*\b(?:end(?:s|ed|ing)?|stop(?:s|ped)?|terminat\w*|clos(?:e|ed)|denied|reduc\w+|discontinu\w+|terminar\w*|cerrar\w*|cerrad\w|negad\w|suspend\w*|suspens\w+|bloque\w+|encerrad\w|cancelad\w|cortad\w)\b/,
     only: ["benefits"],
   },
   { id: "wages", is: /\b(?:garnish\w*|wage (?:assignment|attachment)|embarg\w+ (?:de |su |el )?(?:salario|sueldo)|penhora (?:de|do) salario|desconto em folha)\b/ },
@@ -148,11 +154,11 @@ const RULES: readonly Rule[] = [
   { id: "lien", is: /\b(?:lien|gravamen)\b/ },
   { id: "collections", is: /\b(?:sent|send|refer\w*|turn(?:ed)? over|assign\w*|forward\w*)\b.*\bcollections?\b|\bcollection agency\b|\b(?:agencia|empresa|despacho) de cobran(?:za|ca)s?\b/, only: ["bill", "medical", "bank", "school", "other"] },
   { id: "credit", is: /\b(?:credit (?:bureaus?|reporting|report)|consumer reporting|buro de credito|historial crediticio|agencias de credito|serasa|spc|orgaos de protecao ao credito)\b/ },
-  { id: "lateFee", is: /\b(?:late (?:fee|charge|payment)s?|penalt(?:y|ies)|(?:additional )?interest (?:will|may|charges?|continues)|recargos?|intereses|mora|multa|juros)\b/ },
+  { id: "lateFee", is: /\b(?:late (?:fee|charge|payment)s?|penalt(?:y|ies)|(?:additional )?interest (?:will|may|charges?|continues)|recargos?|intereses|mora|multa|juros)\b/, unless: /\b(?:asist\w+|comparec\w+|presentarse|respond|appear)\b/ },
   { id: "dispute", is: /\b(?:dispute|contest)\b.*\b(?:debt|validity|amount|charge)\b|\b(?:disputar|impugnar|objetar)\b.*\b(?:deuda|cargo|monto)\b|\bcontestar\b.*\b(?:divida|valor|cobranca)\b/, only: ["debt", "bank", "medical", "tax", "bill"] },
   {
     id: "appeal",
-    is: /\b(?:right to (?:an? )?(?:appeal|fair hearing|hearing|reconsideration)|(?:may|can|request|ask for|file) (?:an? )?(?:appeal|fair hearing|reconsideration)|(?:derecho a|puede|presentar) (?:una )?apela\w*|solicitar una audiencia|direito a? ?recurso|pode recorrer|entrar com recurso)\b/,
+    is: /\b(?:right to (?:an? )?(?:appeal|fair hearing|hearing|reconsideration)|(?:request|ask for) (?:an? )?hearing|(?:may|can|request|ask for|file) (?:an? )?(?:appeal|fair hearing|reconsideration)|(?:derecho a|puede|presentar) (?:una )?apela\w*|solicitar una audiencia|direito a? ?recurso|pode recorrer|entrar com recurso)\b/,
   },
   {
     id: "sendPapers",
@@ -175,7 +181,7 @@ function denied(sentence: string, is: RegExp): boolean {
   return new RegExp(`\\b${NO}\\b(?:\\s+\\S+){0,4}\\s+(?:be |sera |ser |sido )?(?:disconnect|shut|cort|terminat|cancel|suspend|evict|desaloj|arrest|garnish|levy|affect|afect|clos|end|stop)`).test(until);
 }
 
-const PAY = /\b(?:pay|paid|payment (?:is )?due|remit|amount due|balance due|total due|you owe|pague|pagar|debe|adeuda|total a pagar|importe a pagar|monto a pagar|deve|valor a pagar|pagamento)\b/;
+const PAY = /\b(?:pay|paid|payment (?:is )?due|remit|amount due|balance due|total due|you owe|payment in full|(?:receive|send|make) (?:your )?payment|the balance is|pague|pagar|debe|adeuda|total a pagar|importe a pagar|monto a pagar|deve|valor a pagar|pagamento)\b/;
 
 /** Lo que dice el papel, en el orden en que conviene leerlo: qué piden, qué pasa si no, qué se puede hacer. */
 export function knownClauses(r: PaperReading): Clause[] {
@@ -207,7 +213,7 @@ export function knownClauses(r: PaperReading): Clause[] {
 
 const ORDER: readonly ClauseId[] = [
   "notBill", "refund", "removal", "sued", "pay", "payOrLeave", "leave", "goToCourt", "answerCourt", "benefitsEnd",
-  "evictionCase", "removalWithoutYou", "arrest", "withoutYou", "shutoff", "policyEnds", "license", "wages", "seize", "lien",
+  "evictionCase", "removalWithoutYou", "arrest", "withoutYou", "fine", "shutoff", "policyEnds", "license", "wages", "seize", "lien",
   "lateFee", "collections", "credit", "dispute", "appeal", "sendPapers", "bring", "tellBefore",
 ];
 

@@ -10,6 +10,7 @@
  * (which pull in expo-sqlite/llama.rn) so they're unit-testable under plain
  * Node/vitest without an RN runtime.
  */
+import { languageByWords, type TurnLang } from "../lang/turnLanguage";
 import type { RetrievedChunk } from "./retrieve.types";
 import { foreignHintWords } from "./englishWords";
 // P2.3: pure context-budget manager (no native deps — safe for this module).
@@ -1787,8 +1788,11 @@ function absentSection(note: boolean | string): string {
  * idioma responder y el modelo pequeño se iba al inglés. La pregunta en español o portugués
  * lleva pegada la orden del idioma, lo último que lee el modelo. En inglés no cambia nada.
  */
+/** La lengua del turno: el juez de la búsqueda y, si calla, las palabras de la frase. */
+export const turnLanguage = (query: string): TurnLang | null => (detectLexicalLang(query) as TurnLang | null) ?? languageByWords(query);
+
 export function replyLanguageSection(userQuery: string): string {
-  const lang = detectLexicalLang(userQuery);
+  const lang = turnLanguage(userQuery);
   return lang === "es" ? "\n\n(Answer in Spanish.)" : lang === "pt" ? "\n\n(Answer in Portuguese.)" : "";
 }
 

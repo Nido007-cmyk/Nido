@@ -84,9 +84,9 @@ describe("el buscador de Ajustes", () => {
   });
 
   it.each([
-    ["es", ["mandar en el teléfono", "preparar una llamada", "ver tu calendario", "preparar un sms"]],
+    ["es", ["controlar el teléfono", "preparar una llamada", "ver tu calendario", "preparar un sms"]],
     ["en", ["control the phone", "prepare a call", "prepare a text message"]],
-    ["pt", ["mandar no telefone", "preparar uma ligação", "preparar um sms"]],
+    ["pt", ["controlar o telefone", "preparar uma ligação", "preparar um sms"]],
   ])("en %s encuentra cada interruptor del agente por su nombre (IN-7)", (lang, queries) => {
     const agent = sections.find((s) => s.words.includes("settingsSearch.words.agent"));
     expect(agent).toBeDefined();

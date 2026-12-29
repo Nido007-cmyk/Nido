@@ -3340,32 +3340,32 @@ const HEALTH_SAFE_TEXT: Record<GateLang, string> = {
     "The first-aid guides of NIDO Essentials come with the app: they are in the Library, and you can read them " +
     "with no connection.",
   pt:
-    "Isto é uma pergunta de saúde e neste telefone não há nenhum guia verificado do NIDO que a responda, " +
-    "por isso não vou responder de memória: um conselho de saúde inventado pode fazer mal.\n\n" +
-    "É urgência se a pessoa não responde ou está muito confusa ou sonolenta, tem muita dificuldade para " +
-    "respirar, tem dor ou pressão forte no peito, a cara torta, um braço fraco ou a fala estranha, um " +
-    "sangramento que não para, convulsões, ou uma dor de cabeça súbita e fortíssima.\n\n" +
-    "Se for uma urgência, aja nesta ordem:\n" +
-    "1. Se puder, ligue agora mesmo para o número de emergência de onde está; se não puder, grite a uma " +
-    "pessoa concreta que ligue. Diga onde está e o que se passa, e não desligue até lhe dizerem.\n" +
-    "2. Se a pessoa não responde mas respira normalmente, vire-a de lado e verifique sem parar se continua " +
-    "a respirar.\n" +
-    "3. Se não responde e não respira normalmente, deite-a de costas no chão e empurre com força e depressa " +
+    "Esta é uma pergunta de saúde e neste telefone não há nenhum guia verificado do NIDO que a responda, " +
+    "então não vou responder de memória: um conselho de saúde inventado pode fazer mal.\n\n" +
+    "É uma emergência se a pessoa não responde ou está muito confusa ou sonolenta, tem muita dificuldade para " +
+    "respirar, tem dor ou pressão forte no peito, o rosto torto, um braço fraco ou a fala estranha, um " +
+    "sangramento que não para, convulsões, ou uma dor de cabeça repentina e fortíssima.\n\n" +
+    "Se for uma emergência, aja nesta ordem:\n" +
+    "1. Se puder, ligue agora mesmo para o número de emergência de onde você está; se não puder, grite para uma " +
+    "pessoa específica ligar. Diga onde você está e o que está acontecendo, e não desligue até dizerem que pode.\n" +
+    "2. Se a pessoa não responde, mas respira normalmente, vire-a de lado e verifique sem parar se continua " +
+    "respirando.\n" +
+    "3. Se não responde e não respira normalmente, deite-a de costas no chão e empurre com força e rápido " +
     "no centro do peito, de cem a cento e vinte vezes por minuto, deixando o peito voltar a subir por " +
     "completo, sem parar até ela respirar ou a ajuda chegar.\n" +
     "4. Se sangra muito, aperte a ferida com um pano limpo e não o retire mesmo que encharque: ponha outro " +
-    "por cima e continue a apertar.\n" +
-    "5. Se está a engasgar e tosse com força, incentive-a a continuar a tossir, sem pancadas nem água. Se " +
-    "não consegue falar nem tossir com força, incline-a para a frente: 5 pancadas secas entre as omoplatas " +
-    "e 5 compressões no abdómen, alternando. Num bebé: 5 pancadas nas costas e 5 compressões no peito, " +
-    "nunca no abdómen.\n" +
-    "6. Se houver uma queimadura, arrefeça-a com água corrente fresca durante pelo menos 10 minutos.\n\n" +
+    "por cima e continue apertando.\n" +
+    "5. Se está engasgada e tosse com força, incentive-a a continuar tossindo, sem pancadas nem água. Se " +
+    "não consegue falar nem tossir com força, incline-a para a frente: 5 pancadas firmes entre as escápulas " +
+    "e 5 compressões no abdômen, alternando. Em um bebê: 5 pancadas nas costas e 5 compressões no peito, " +
+    "nunca no abdômen.\n" +
+    "6. Se houver uma queimadura, resfrie-a com água corrente fresca durante pelo menos 10 minutos.\n\n" +
     "Não faça isto: não dê comida nem bebida a uma pessoa inconsciente, tonta ou que engole mal; não " +
-    "provoque o vómito a quem engoliu algo tóxico, nem lhe dê leite ou óleo; não mova quem caiu de uma " +
-    "altura ou pode ter lesionado o pescoço ou as costas, salvo se onde está corre perigo; não retire um " +
-    "objeto espetado numa ferida.\n\n" +
-    "Se a sua pergunta é por uma dose: a dose depende da idade e do peso, e está na bula do medicamento; " +
-    "siga-a tal qual, não improvise outra, e não dê aspirina a menores de 16 anos.\n\n" +
+    "provoque vômito em quem engoliu algo tóxico, nem dê leite ou óleo; não mova quem caiu de uma " +
+    "altura ou pode ter lesionado o pescoço ou as costas, a não ser que o lugar onde está seja perigoso; não retire um " +
+    "objeto cravado em uma ferida.\n\n" +
+    "Se a sua pergunta é sobre uma dose: a dose depende da idade e do peso, e está na bula do medicamento; " +
+    "siga-a à risca, não improvise outra, e não dê aspirina a menores de 16 anos.\n\n" +
     "Os guias de primeiros socorros do NIDO Essencial vêm com o app: estão na Biblioteca e podem ser lidos sem conexão.",
 };
 

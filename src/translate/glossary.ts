@@ -5,14 +5,14 @@
  */
 
 /**
- * glossary.ts: palabras que no se pueden dejar a la suerte del modelo.
+ * glossary.ts: las palabras que el modelo de traducir se inventa.
  *
- * Son las que cambian de sentido entre lenguas («cita» no es «quote», «receta»
- * no es «recipe» en la farmacia, «oficina» es un taller en portugués) o las que
- * en salud, urgencias, trámites y dinero tienen una sola traducción segura. Con
- * lo dicho van al modelo solo las que aparecen, como pide la ficha del modelo de
- * traducir. Cada lengua lleva primero la palabra que se quiere ver escrita y
- * después las otras formas en que alguien puede decirla.
+ * Son pocas a propósito. Medido el 2026-12-29: con ciento veinte palabras de
+ * salud, trámites y dinero acertaba menos en frases que no había visto, porque
+ * se empeñaba en la palabra dada («Ella es mi abogado») y soltaba otra («warfarina»).
+ * Quedan las que de verdad falla: «venció» salía «ganó», «pila de botón», «un
+ * montón de botones», y «pasado mañana», «mañana». Cada lengua lleva primero la
+ * palabra que se quiere ver escrita y después otras formas de decirla.
  */
 import type { TalkLang } from "./translate";
 
@@ -20,74 +20,32 @@ export interface Term {
   es: readonly string[];
   en: readonly string[];
   pt: readonly string[];
+  /** Solo cuenta si en la frase hay algo de esto. */
+  near?: RegExp;
 }
 
-const t = (es: string, en: string, pt: string): Term => ({ es: es.split("|"), en: en.split("|"), pt: pt.split("|") });
+/** «=» delante: se puede escribir al traducir, pero no se reconoce al oírla, porque también dice otra cosa («tip», «cold»). */
+const term = (es: string, en: string, pt: string, near?: RegExp): Term => ({ es: es.split("|"), en: en.split("|"), pt: pt.split("|"), ...(near ? { near } : {}) });
+
+/** «Venció» es ganar o caducar: caduca lo que tiene fecha. */
+const LAPSES = /medic|remedi|pastill|comprimid|pill|jarabe|xarope|vacun|vacin|permis|licen|carteira|visa|visto|pasaport|passaport|passport|document|contrat|lease|segur|insurance|tarjet|cartao|card|leche|leite|milk|comida|food|lata|plazo|prazo|pago|pagamento|payment|factura|fatura|bill|renta|aluguel/;
 
 export const GLOSSARY: readonly Term[] = [
-  // Salud y urgencias
-  t("cita médica|cita con el médico|cita con el doctor", "doctor's appointment|medical appointment", "consulta médica"),
-  t("cita|citas", "appointment|appointments", "consulta|hora marcada"),
-  t("receta médica|receta", "prescription|prescriptions", "receita médica|receita"),
-  t("sala de urgencias|urgencias|sala de emergencias", "emergency room", "pronto-socorro|pronto socorro"),
-  t("presión alta|presión arterial alta", "high blood pressure", "pressão alta"),
-  t("presión baja", "low blood pressure", "pressão baixa"),
-  t("derrame cerebral", "stroke", "AVC|derrame cerebral"),
-  t("ataque al corazón|infarto", "heart attack", "ataque cardíaco|infarto"),
-  t("convulsión|convulsiones", "seizure|seizures", "convulsão|convulsões"),
-  t("mareado|mareada|mareo", "dizzy|dizziness", "tonto|tonta|tontura"),
-  t("embarazada", "pregnant", "grávida"),
-  t("estreñido|estreñida", "constipated", "com prisão de ventre"),
-  t("resfriado|resfrío|gripa", "cold", "resfriado"),
-  t("marcapasos", "pacemaker", "marca-passo"),
-  t("anticoagulante|anticoagulantes", "blood thinner|blood thinners", "anticoagulante|anticoagulantes"),
-  t("jarabe", "syrup", "xarope"),
-  t("inhalador", "inhaler", "bombinha|inalador"),
-  t("puntos de sutura", "stitches", "pontos"),
-  t("coágulo", "blood clot", "coágulo"),
-  t("hinchado|hinchada", "swollen", "inchado|inchada"),
-  t("sarpullido|ronchas", "rash", "erupção na pele"),
-  t("se está ahogando con comida|atragantado|atragantada", "choking", "engasgado|engasgada"),
-  t("intoxicación alimentaria", "food poisoning", "intoxicação alimentar"),
-  t("sobredosis", "overdose", "overdose"),
-  t("en ayunas", "on an empty stomach|fasting", "em jejum"),
-  t("vencido|vencida|caducado|caducada", "expired", "vencido|vencida"),
-  // Trámites
-  t("abogado|abogada", "lawyer|attorney", "advogado|advogada"),
-  t("audiencia", "hearing", "audiência"),
-  t("orden de arresto", "arrest warrant", "mandado de prisão"),
-  t("fianza", "bail", "fiança"),
-  t("contrato de renta|contrato de alquiler", "lease", "contrato de aluguel"),
-  t("casero|casera|dueño de la casa", "landlord|landlady", "proprietário|dono da casa"),
-  t("inquilino|inquilina", "tenant", "inquilino|inquilina"),
-  t("desalojo", "eviction", "despejo"),
-  t("fecha límite|plazo", "deadline", "prazo"),
-  t("firma", "signature", "assinatura"),
-  t("apellido|apellidos", "last name|surname", "sobrenome"),
-  t("acta de nacimiento|partida de nacimiento", "birth certificate", "certidão de nascimento"),
-  t("licencia de conducir|licencia de manejo", "driver's license", "carteira de motorista"),
-  t("permiso de trabajo", "work permit", "autorização de trabalho"),
-  t("seguro médico", "health insurance", "plano de saúde|seguro de saúde"),
-  // Dinero y trabajo
-  t("en efectivo|efectivo", "in cash|cash", "em dinheiro|dinheiro vivo"),
-  t("el cambio|mi cambio|su cambio", "the change|my change|your change", "o troco|meu troco|seu troco"),
-  t("propina", "tip", "gorjeta"),
-  t("sueldo|salario", "salary|wages", "salário"),
-  t("horas extra|horas extras", "overtime", "horas extras"),
-  t("reembolso", "refund", "reembolso"),
-  t("factura|facturas", "bill|invoice", "fatura|nota fiscal"),
-  // Palabras que engañan
-  t("oficina|oficinas", "office|offices", "escritório|escritórios"),
-  t("taller mecánico|taller", "repair shop|auto shop", "oficina mecânica|oficina"),
-  t("la luz de la casa|recibo de la luz|cortar la luz|cortan la luz|cortaron la luz|se fue la luz", "power|electricity|electric bill", "luz|conta de luz"),
-  t("gasolinera", "gas station", "posto de gasolina"),
-  t("cuadra|cuadras", "block|blocks", "quarteirão|quarteirões"),
-  t("vaso", "glass", "copo"),
-  t("polvo", "dust", "poeira|pó"),
-  t("exquisito|exquisita", "delicious", "delicioso|deliciosa"),
-  t("baño", "bathroom|restroom", "banheiro"),
-  t("basura", "trash|garbage", "lixo"),
-  t("ahorita", "right now", "agora mesmo"),
+  term("pasado mañana", "the day after tomorrow|day after tomorrow", "depois de amanhã"),
+  term("anteayer|antier|antes de ayer", "the day before yesterday|day before yesterday", "anteontem|antes de ontem"),
+  term("cita|cita médica", "appointment|doctor's appointment", "consulta|consulta médica|hora marcada"),
+  term("citas", "appointments", "consultas"),
+  term("medicina|medicamento", "medicine|medication", "remédio|medicamento"),
+  term("medicinas|medicamentos", "medicines|medications", "remédios|medicamentos"),
+  term("venció|caducó", "=expired", "venceu", LAPSES),
+  term("vence|caduca", "expires", "vence", LAPSES),
+  term("vencido|vencida|caducado|caducada", "expired", "vencido|vencida"),
+  term("pila de botón|batería de botón", "button battery", "pilha botão|bateria botão|pilha tipo botão"),
+  term("gotas para el oído|gotas para los oídos|gotas óticas", "ear drops", "gotas para o ouvido|gotas de ouvido"),
+  term("gotas para los ojos|colirio", "eye drops", "colírio|gotas para os olhos"),
+  term("está convulsionando|convulsionando", "having a seizure", "tendo uma convulsão|convulsionando"),
+  term("convulsión", "seizure", "convulsão"),
+  term("propina", "=tip|leave a tip|the tip is|tip included", "gorjeta"),
 ];
 
 const flat = (s: string): string => ` ${s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
@@ -95,8 +53,10 @@ const flat = (s: string): string => ` ${s.toLowerCase().normalize("NFD").replace
 /** Las palabras del glosario que salen en lo dicho: primero las más largas, y sin repetir trozo. */
 export function termsIn(text: string, from: TalkLang, to: TalkLang, max = 6): { said: string; wanted: string }[] {
   let left = flat(text);
+  const whole = left;
   const out: { said: string; wanted: string }[] = [];
-  const all = GLOSSARY.flatMap((g) => g[from].map((said, i) => ({ said, wanted: g[to][Math.min(i, 0)]! })))
+  const all = GLOSSARY.filter((g) => !g.near || g.near.test(whole))
+    .flatMap((g) => g[from].filter((said) => !said.startsWith("=")).map((said) => ({ said, wanted: g[to][0]!.replace(/^=/, "") })))
     .sort((a, b) => b.said.length - a.said.length);
   for (const x of all) {
     const w = flat(x.said);

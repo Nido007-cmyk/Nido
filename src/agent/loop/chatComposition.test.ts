@@ -964,12 +964,12 @@ describe("composición — Adversaria H-06: la memoria servida en prosa sobreviv
     expect(t.response).not.toContain("520-555-0147");
   });
 
-  it("la misma pregunta con la herramienta activa la responde la capa determinista, verbatim, sin modelo ni red", async () => {
+  it("la misma pregunta con la herramienta activa la responde la capa determinista, dicha a quien la contó, sin modelo ni red", async () => {
     data.facts.push({ content: "Le compré una pulsera a mi esposa el año pasado", category: "general" });
     const engine = fakeEngine();
     const t = await send("¿Qué le compré a mi esposa el año pasado?", "es", engine, { netSources: [DOCUMENTO] });
     expect(t.netted).toBeFalsy();
-    expect(t.response).toBe("Según lo que me contaste: «Le compré una pulsera a mi esposa el año pasado».");
+    expect(t.response).toBe("Le compraste una pulsera a tu esposa el año pasado.");
     expect(engine.calls).toHaveLength(0);
   });
 });

@@ -1028,6 +1028,12 @@ export function normalizeReminderForms(text: string): string {
     ? text.replace(/(?<!\p{L})as\s+(?=\d{1,2}(?:\s?h(?:\s?\d{2})?|:\d{2}|\s+horas?)?\s*(?:$|[.,!?]|d[ae]\s+(?:manh|tarde|noite|madrugada)|(?:de\s+)?\p{L}+(?:ar|er|ir)(?!\p{L})))/giu, "às ")
     : text;
   return graved
+    // «Recuérdale a mi mamá tomar su pastilla a las 8»: el aviso suena en este
+    // teléfono, así que es para quien lo pide, y dice a quién hay que recordárselo.
+    .replace(/^\s*recu[ée]rdale\s+(?=al?\s+(?!nido(?!\p{L}))\p{L})/iu, "recuérdame recordarle ")
+    .replace(/^\s*remind\s+(?=(?!me(?!\p{L})|us(?!\p{L})|nido(?!\p{L}))(?:my\s+|the\s+)?\p{L}+(?:\s+\p{L}+)?\s+(?:to|that)\s)/iu, "remind me to remind ")
+    .replace(/^\s*lembr[ae]\s+(?=(?:a|o|[àa]o?)\s+(?!nido(?!\p{L}))(?:minha\s+|meu\s+)?\p{L}+\s+(?:de|que)\s)/iu, "me lembre de lembrar ")
+    .replace(/(?<!\p{L})me\s+lembr[ae]\s+(?:de\s+)?que\s+(?:eu\s+)?(?:tenho|preciso)\s+(?:que\s+|de\s+)?(?=\p{L}+[aeio]r(?!\p{L}))/iu, "me lembre de ")
     // RO-1 (auditoría 2026-12-29): «recordatorio: dentista viernes 10am», «hazme acordar de la leche».
     .replace(/^\s*(?:recordatorio|aviso)\s*:\s*(?=\S)/iu, "recuérdame ")
     .replace(/^\s*reminder\s*:\s*(?=\S)/iu, "remind me to ")

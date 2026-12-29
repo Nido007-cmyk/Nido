@@ -5704,7 +5704,7 @@ const NO_SOURCES_TEXT: Record<GroundingLang, string> = {
     "You can rephrase the question, add your own documents, or download a larger knowledge pack in Settings.",
   pt:
     "Não encontrei informação sobre isso nas fontes offline do NIDO, então prefiro não inventar uma resposta. " +
-    "Você pode reformular a pergunta, adicionar seus próprios documentos ou baixar um pacote de conhecimento maior nas Configurações.",
+    "Você pode reformular a pergunta, adicionar seus próprios documentos ou baixar um pacote de conhecimento maior nos Ajustes.",
 };
 
 /** Respuesta determinista cuando la recuperación no trajo nada para una pregunta de hechos. */

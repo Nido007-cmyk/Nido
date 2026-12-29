@@ -23,6 +23,7 @@
  */
 import { between } from "./apart";
 import { singularOne } from "./clock";
+import { conjugateAnswer } from "./conjugate";
 import { caloriesAnswer } from "./foods";
 import { phraseAnswer } from "./phrases";
 import { extractCalcAction } from "../loop/actionRouter";
@@ -269,6 +270,8 @@ function inLang(p: string, raw: string, ctx: InstantCtx, l: Lang): InstantHit | 
     const said = c?.expression.match(/\d+(?:[.,]\d+)*/g) ?? [];
     if (c && Number.isFinite(c.result) && (said.length > 1 || readNumber(said[0] ?? "") !== c.result)) return hit("calcWords", `${signs(c.expression)} = ${show(c.result, commaStyle(raw, l, ctx.region), 6)}`);
   }
+  const verbs = conjugateAnswer(s, l);
+  if (verbs) return hit("conjugate", verbs);
   const fact = atlasAnswer(s, l) ?? knownAnswer(s, l) ?? whyAnswer(s, l);
   if (fact) return hit(fact.kind, fact.text);
   const live = liveAnswer(s, l);

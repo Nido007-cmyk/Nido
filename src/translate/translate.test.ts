@@ -8,7 +8,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { plainTimes } from "./clockWords";
 import { TALK_CASES } from "./talkCases";
-import { doubtsOf, TALK_LANGS, translateTalk, translatorMessages, TranslatorBusyError, writtenTranslation, type TranslatorEngine } from "./translate";
+import { dedicatedMessages, doubtsOf, primeTranslator, TALK_LANGS, translateTalk, translatorMessages, TranslatorBusyError, writtenTranslation, type TranslatorEngine } from "./translate";
 import { URGENT_GROUPS, URGENT_PHRASES } from "./urgentPhrases";
 
 const engine = (answer: string, over: Partial<TranslatorEngine> = {}): TranslatorEngine => ({ hasEmbeddedChatTemplate: () => true, isGenerating: () => false, generate: vi.fn(async () => answer), ...over });
@@ -91,5 +91,16 @@ describe("el modelo", () => {
   it("ocupado o vacío: lo dice", async () => {
     await expect(run(engine("x", { isGenerating: () => true }), "Mi hermana llega al mediodía.")).rejects.toBeInstanceOf(TranslatorBusyError);
     await expect(run(engine("  "), "Mi hermana llega al mediodía.")).rejects.toThrow();
+  });
+});
+
+describe("leer por adelantado", () => {
+  it("lo que se adelanta es justo lo que va delante de la frase, y no se escribe nada", async () => {
+    const before = [{ by: "you" as const, text: "¿Dónde le duele?" }];
+    const seen: { content: string; n: number }[] = [];
+    const engine: TranslatorEngine = { hasEmbeddedChatTemplate: () => true, isGenerating: () => false, generate: async (o) => (seen.push({ content: o.messages![0]!.content, n: o.nPredict }), "") };
+    await primeTranslator(engine, "en", before, new AbortController().signal);
+    expect(seen[0]!.n).toBe(1);
+    expect(dedicatedMessages("Me duele aquí.", "en", { before })[0]!.content).toBe(`${seen[0]!.content}Me duele aquí.`);
   });
 });

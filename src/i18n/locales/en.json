@@ -65,6 +65,7 @@
       "embedding": "Embedding",
       "corpus": "Knowledge",
       "speech": "Speech",
+      "translator": "Translator",
       "vision": "Vision",
       "projector": "Projector",
       "tts": "Read aloud",
@@ -84,7 +85,7 @@
     },
     "downloadingAsset": "Downloading",
     "verifyingAsset": "Verifying",
-    "eta": "ETA: {{eta}}",
+    "eta": "Time left: {{eta}}",
     "retryDownload": "Retry download",
     "downloadAsset": "Download",
     "loadingModel": "Loading model…",
@@ -106,6 +107,7 @@
     "measuredBasis_other": "The median of this model's last {{count}} generations on this device",
     "provenHere": "Tested on this device: it answered with {{ctx}} tokens of context",
     "speechReadyNote": "Ready: dictation uses it first",
+    "translatorReadyNote": "Ready: the face-to-face translator uses it",
     "photoReadyNote": "Ready for photos",
     "ttsReadyNote": "Ready: read aloud uses it with the voice for your language",
     "voiceReadyNote": "Ready: read aloud uses it with Kokoro"
@@ -220,6 +222,8 @@
     },
     "benchRunRange": "Run {{pp}}/{{tg}}: reads at {{speedPp}} tok/s ({{ppMin}}–{{ppMax}}) and generates at {{speedTg}} tok/s ({{tgMin}}–{{tgMax}})",
     "benchLoad": "Model load: {{s}} s",
+    "translatorTitle": "Face-to-face translator",
+    "translatorDesc": "A model made only for translating. The face-to-face translator and “Translate” in messages use it; it doesn't answer in the chat. If you don't download it, the chat model translates, and it makes more mistakes.",
     "photoTitle": "Ask about photos",
     "photoDesc": "To ask about a photo without internet. On small phones: download LFM2-VL-450M and its vision part (about 323 MB in total; it answers in Spanish and English). If you use Gemma 4 E4B, download its vision part (about 990 MB) and it will answer, in all three languages."
   },
@@ -304,9 +308,9 @@
       "creative": "Creative"
     },
     "deepResearchTitle": "Deep research mode",
-    "deepResearchNote": "Breaks your question into sub-questions, researches each separately, then synthesizes one answer. Several sequential model calls on the same model, noticeably slower than a normal reply, not multiple AI models running at once. Independent from the response style above: it changes how much research goes into an answer, not its tone. The two combine (e.g. Deep Research + Succinct still synthesizes a short final answer).",
+    "deepResearchNote": "Breaks your question into sub-questions, researches each separately, then synthesizes one answer. Several sequential model calls on the same model, noticeably slower than a normal reply, not multiple AI models running at once. Independent of the response style above: it changes how much research goes into an answer, not its tone. The two combine (e.g. Deep Research + Succinct still synthesizes a short final answer).",
     "adaptiveRoutingTitle": "Adaptive routing",
-    "adaptiveRoutingNote": "Classifies each message and picks which downloaded model answers it (e.g. a lightweight model for small talk, a stronger one for research/comparison questions), switching between them as needed. On by default and independent from Deep Research. If it fails for any reason, chat falls back to your normal active model automatically, it never leaves you without a response."
+    "adaptiveRoutingNote": "Classifies each message and picks which downloaded model answers it (e.g. a lightweight model for small talk, a stronger one for research/comparison questions), switching between them as needed. On by default and independent of Deep Research. If it fails for any reason, chat falls back to your normal active model automatically, it never leaves you without a response."
   },
   "corpusSettingsTab": {
     "downloadablePacks": "To download",
@@ -431,7 +435,7 @@
   },
   "interfaceSettings": {
     "hapticFeedbackLabel": "Haptic feedback",
-    "hapticFeedbackValue": "Vibrate on taps, sends, and responses finishing, app-wide, not just voice input."
+    "hapticFeedbackValue": "Vibrates on taps, on sends and when answers finish, across the whole app, not just voice input."
   },
   "keyStore": {
     "dbKeyCorrupt": "The stored database encryption key is damaged or has an unexpected format. NIDO stopped here on purpose: NIDO will not overwrite it or open the database without it. If this keeps happening, reinstalling is the only recovery (existing local data cannot be decrypted without the original key).",
@@ -577,7 +581,7 @@
     "toneChanged": "Tone: {{tone}}",
     "modelDownloadComplete": "\"{{label}}\" download complete",
     "drawerItems": {
-      "family": "My people",
+      "talk": "Face-to-face translator",
       "prompts": "Prompt ideas",
       "myDocuments": "My documents",
       "memory": "My memory",
@@ -587,7 +591,7 @@
       "map": "Map and compass",
       "handoff": "Give NIDO to another phone",
       "paper": "Explain a paper",
-      "talk": "Face-to-face translator"
+      "family": "My people"
     },
     "inputPlaceholder": "Ask anything…",
     "scrollToBottom": "Go to the end of the conversation",
@@ -609,7 +613,7 @@
     "rateUp": "Good response",
     "rateDown": "Bad response",
     "rateHelpful": "Helpful",
-    "rateUnhelpful": "Unhelpful",
+    "rateUnhelpful": "Not helpful",
     "reportAnswer": "Report",
     "reportAnswerHint": "Opens your email with a draft you review and send. NIDO sends nothing on its own.",
     "reportAnswerNoMail": "No email app found. Write to arsrs91@gmail.com to report it.",
@@ -653,6 +657,12 @@
     "researchOn": "Deep research on",
     "researchOff": "Deep research off",
     "openFullGuide": "Open the full guide",
+    "offered": {
+      "title": "Is it one of these?",
+      "hint": "Opens the guide at the first step",
+      "emergency": "Emergency numbers",
+      "crisis": "Emergency and help lines"
+    },
     "seeOnMap": "See on the map",
     "home": {
       "title": "How can I help today?",
@@ -806,7 +816,7 @@
     "waitingApproval": "Waiting for your approval",
     "completed": "Completed",
     "failed": "Something went wrong",
-    "offline": "Offline - working locally",
+    "offline": "Offline · working on the device",
     "stopped": "Stopped by you"
   },
   "personalities": {
@@ -911,22 +921,6 @@
     "unexpectedNoDetail": "Something went wrong. Please try again."
   },
   "evaluation": {
-    "quick": "Quick",
-    "full": "Full",
-    "sizeLabel": "What to measure",
-    "quickSubtitle_one": "{{count}} everyday question",
-    "quickSubtitle_other": "{{count}} everyday questions",
-    "quickBody": "The same five questions for each model, in your language. Tick the ones you want to compare: you'll see how long each one takes and what it answers.",
-    "fullBody": "The full set of questions, in English. On a modest phone it can take more than fifteen minutes per model.",
-    "compareTitle": "Comparison",
-    "compareFirst": "Starts answering",
-    "compareTotal": "Finishes answering",
-    "compareSpeed": "Speed",
-    "compareLoad": "Time to load",
-    "compareMemory": "Peak memory",
-    "compareAnswered": "Answered",
-    "compareAnsweredOf": "{{done}} of {{total}}",
-    "compareNote": "These are medians, without counting the time to load the model. Speed isn't everything: read the answers below and see which one explains better.",
     "title": "Evaluation",
     "subtitle_one": "Set v{{version}} · {{count}} query",
     "subtitle_other": "Set v{{version}} · {{count}} queries",
@@ -1049,7 +1043,7 @@
     "reportFailed": "The report could not be saved. Try again.",
     "reportNoMail": "No email app found. Write to arsrs91@gmail.com to report it.",
     "howItWorksTitle": "How it works",
-    "howItWorksBody": "Messages are encrypted on your phone and travel straight to the other NIDO over Bluetooth: no internet, no servers. If your contact isn’t within reach, the message stays in an encrypted queue and is sent only when they appear.",
+    "howItWorksBody": "Messages are encrypted on your phone and travel straight to the other NIDO over Bluetooth or the same Wi-Fi network: no internet, no servers. If your contact isn’t within reach, the message stays in an encrypted queue and is sent on its own as soon as they appear.",
     "troubleshootTitle": "Trouble connecting?",
     "troubleshootBody": "If it won’t connect, try in this order:\n\n1. Open NIDO on this screen on both phones and tap Connect on either one.\n2. Turn on Bluetooth on both. If Bluetooth fails, put both on the same Wi-Fi network (no internet needed): NIDO uses local Wi-Fi as a fallback.\n3. Restart both phones.\n4. In Android Settings → Bluetooth, pair the phones with each other.\n5. If it disconnects in background: Settings → Apps → NIDO → Battery → Unrestricted.",
     "myCodeTitle": "My code",
@@ -1090,9 +1084,9 @@
     "pairedNotFound": "Could not connect to {{name}}. Make sure the other phone has NIDO open on the NIDO messages screen with the screen on, then try again.",
     "waitingForPeer": "Waiting for {{name}} to connect… If it doesn’t call in a few seconds, this phone will.",
     "privacyTitle": "Privacy",
-    "privacyBody": "NIDO uses no internet: discovery and messages use only classic Bluetooth between your devices and your contacts’. Nothing ever reaches a server.",
+    "privacyBody": "NIDO uses no internet: discovery and messages go over Bluetooth or, if that fails, over local Wi-Fi, straight between your phone and your contacts’ phones. Nothing ever reaches a server.",
     "messagePlaceholder": "Encrypted message…",
-    "queuedNotice": "Encrypted queue: will send when in reach.",
+    "queuedNotice": "Encrypted queue: it will be sent when they are in reach.",
     "sentNotice": "Sent · awaiting confirmation.",
     "queuedSuffix": "queued",
     "sentSuffix": "waiting",
@@ -1111,7 +1105,7 @@
     "pairReplaceAction": "Replace",
     "pairDifferentPersonAction": "Different person",
     "pairReplaceConfirmTitle": "Replace identity?",
-    "pairReplaceConfirmMessage": "This permanently retires the old identity. Messages already failed stay failed and are never moved. This cannot be undone.",
+    "pairReplaceConfirmMessage": "This permanently retires the old identity. Messages that already failed stay failed and are not moved to the new identity. This cannot be undone.",
     "pairNewNameLabel": "Name for this person",
     "pairNewNamePlaceholder": "e.g. Beto (work)",
     "pairNameTaken": "“{{name}}” is already taken. Choose a unique name.",
@@ -1318,7 +1312,7 @@
     "tokensOut": "Tokens",
     "totalTime": "Total time",
     "peakMemQuery": "Peak memory",
-    "emptyInfer": "Answer something first. Stats will appear here.",
+    "emptyInfer": "Ask something first. Stats will appear here.",
     "routingTitle": "Last routing decision",
     "modelUsed": "Model used",
     "taskType": "Task type",
@@ -1369,7 +1363,7 @@
     "hideDetails": "Hide details"
   },
   "approvalCard": {
-    "title": "Nido wants to {{action}}",
+    "title": "NIDO wants to {{action}}",
     "dataLeaving": "Data leaving this device:",
     "deny": "Cancel",
     "approveOnce": "Allow once",
@@ -1479,7 +1473,7 @@
     "approvalTitle": "Task request",
     "contactNotVerified": "You and this contact have not compared fingerprints yet. Do it from their conversation or the Contacts tab, then try again.",
     "fromPeer": "From {{name}} ({{pk}})",
-    "untrustedLabel": "Their message (untrusted):",
+    "untrustedLabel": "The contact's message (untrusted):",
     "scopesLabel": "It will be allowed to:",
     "documentLabel": "Attached document (untrusted):",
     "documentMeta": "{{bytes}} bytes · SHA-512 {{hash}}",
@@ -1515,7 +1509,7 @@
     "gpuAccelTitle": "GPU acceleration (automatic)",
     "gpuAccelDesc": "If your phone has an Adreno 700 or newer graphics chip (except the Adreno 730, which runs on the processor for now) and the model uses a format that chip can take advantage of (Q4_0), NIDO moves part of the model onto the GPU without you touching anything. If your phone or the format doesn't qualify, everything runs on the regular processor as always: there is nothing to switch on. When the phone is very hot or the battery is low, the GPU sits that load out to look after your phone.",
     "delegationTitle": "Delegated tasks (experimental)",
-    "delegationDesc": "A paired NIDO can ask you to run tasks. Every task requires your explicit approval.",
+    "delegationDesc": "A paired NIDO can ask yours to run tasks. Every task requires your explicit approval.",
     "sealedHelloTitle": "Private hello",
     "sealedHelloDesc": "When this phone calls a paired NIDO that supports it, the first messages are sealed so nobody nearby can see who is calling. On by default; with an older NIDO nothing changes.",
     "ratchetV5Title": "New key per message + quantum-resistant",
@@ -1582,7 +1576,7 @@
     "restoreFailed": "Could not restore.",
     "pickerFailed": "Could not open the picker.",
     "cancel": "Cancel",
-    "sectionDesc": "Export your encrypted database. Store it with your key in a safe place.",
+    "sectionDesc": "Export your encrypted database. Keep the backup and its key in two different safe places.",
     "screenTitle": "Backup and recovery",
     "screenDesc": "Your database is encrypted. The backup copies the encrypted file. You need to save your key separately: without it, the backup cannot be restored. No server ever sees your data.",
     "rotateErrors": {
@@ -1592,7 +1586,7 @@
       "noDatabases": "The databases weren't found.",
       "staging": "Couldn't prepare the key change. Nothing was changed.",
       "storeFailed": "Couldn't save the new key; the previous one was kept.",
-      "storeFailedPending": "Couldn't save the new key, and one of your databases didn't go back to the previous one. Nothing is lost: close NIDO and open it again to finish the change.",
+      "storeFailedPending": "Couldn't save the new key, and one of your databases didn't go back to the previous key. Nothing is lost: close NIDO and open it again to finish the change.",
       "busy": "A database was in use and couldn't be closed in time. Nothing was changed. Wait for NIDO to finish what it is doing and try again."
     },
     "keyNeedsLockTitle": "A screen lock is needed to show your key",
@@ -1922,8 +1916,8 @@
     "fmtTraceLabel": "  trace:",
     "fmtLastCrashTitle": "== Latest Java/JS crash ==",
     "fmtNone": "(none)",
-    "nativeDiedGenerating": "The last native death happened while generating: {{model}} · nCtx {{nCtx}} · profile {{profile}} · background indexing running: {{reembed}}",
-    "nativeDiedIdle": "The last native death did not happen while generating: {{model}} · nCtx {{nCtx}} · profile {{profile}} · background indexing running: {{reembed}}",
+    "nativeDiedGenerating": "The last native crash happened while generating: {{model}} · nCtx {{nCtx}} · profile {{profile}} · background indexing running: {{reembed}}",
+    "nativeDiedIdle": "The last native crash did not happen while generating: {{model}} · nCtx {{nCtx}} · profile {{profile}} · background indexing running: {{reembed}}",
     "nativeYes": "yes",
     "nativeNo": "no",
     "nativeHold": "After that failure, background indexing is off for this session."
@@ -2138,7 +2132,7 @@
               "Put the phone on the floor next to the cushion and follow the beep and the circle.",
               "If you choose to give breaths, NIDO counts 30 compressions and 2 breaths, and reminds you to swap every 2 minutes."
             ],
-            "tip": "It's practice only: in a real emergency, call the emergency number. The screen stays on while you practise, and it needs no internet and no AI model."
+            "tip": "It's practice only: in a real emergency, call the emergency number. The screen stays on while you practice, and it needs no internet and no AI model."
           },
           {
             "id": "quick",
@@ -2253,7 +2247,7 @@
               "call Ana",
               "send an sms to Ana saying I'm running late"
             ],
-            "tip": "Before calling or sending an SMS, NIDO shows you the number and asks you to confirm. Needs contacts permission."
+            "tip": "Before calling or sending an SMS, NIDO shows you the number and asks you to confirm. It needs the contacts permission."
           }
         ]
       },
@@ -2461,8 +2455,8 @@
             "what": "Two people and one phone between them. Each talks in their language and the other reads and hears it in theirs: Spanish, English and Portuguese, with no internet.",
             "steps": [
               "In the menu, tap “$t(chatScreen.drawerItems.talk)”. Put the phone between you: the top half is upside down for the person across from you.",
-              "Whoever is talking taps their microphone and talks. It stops by itself at the end of the sentence.",
-              "Look at both texts. If NIDO warns that something doesn't match, say it again in a shorter sentence.",
+              "Tap “$t(translate.converse)” and take turns talking: NIDO hears which language each person speaks. Or each taps their own microphone; it stops by itself at the end of the sentence.",
+              "Look at both texts. If it heard wrong, tap “$t(translate.fix)”. If it warns that something doesn't match, say it again in a shorter sentence.",
               "For urgent things, tap “$t(translate.phrases)”: they are already written and don't depend on the model."
             ],
             "tip": "The ready-made phrases work without a model. Talking freely needs a downloaded model, and NIDO's own dictation if your phone doesn't understand both languages. In a hospital or before a judge, ask for an interpreter."
@@ -2588,7 +2582,7 @@
             "steps": [
               "The GPU is hands-off: if your phone has an Adreno 700 or newer graphics chip (except the Adreno 730) and the model uses the Q4_0 format, NIDO uses it when the model loads. If not, everything runs on the processor, as always.",
               "The NPU lives under $t(chatScreen.drawerItems.settings) → $t(modelSetupScreen.sections.models): if your phone has a Hexagon chip from the v73 series or newer, you'll see the 'NPU acceleration (experimental)' switch there, off by default. If you don't see it, your phone doesn't have that chip.",
-              "If you turn the NPU on and something fails, NIDO carries on on the processor without cutting your conversation short."
+              "If you turn the NPU on and something fails, NIDO keeps going on the processor without cutting your conversation short."
             ],
             "tip": "When the phone is very hot or the battery is low, NIDO leaves the GPU and the NPU out of that load to look after your phone: it's normal for everything to run on the processor at that moment."
           },
@@ -2648,6 +2642,7 @@
       "openNido": "Open NIDO",
       "reach": "It goes encrypted from NIDO to NIDO, without internet. It arrives if their phone is nearby or on the same Wi-Fi. If not, it waits and leaves when it is, or through a friend of both if you have that turned on.",
       "send": "Send to {{n}}",
+      "pickSomeone": "Choose who to tell",
       "sendOne": "Send to {{name}}",
       "failed": "Couldn't send. Open NIDO once, accept its terms and try again.",
       "result": {
@@ -2711,28 +2706,55 @@
     "kit": {
       "title": "The go bag",
       "hint": "What you carry and what expires.",
+      "countOne": "1 item",
       "count": "{{n}} things",
       "attention": "Expired: {{old}} · Expiring soon: {{soon}}",
       "intro": "Write down what you have ready. With a date, NIDO reminds you before it expires.",
       "add": "Add something",
-      "addBasics": "Start with a list",
+      "addBasics": "Add the list",
       "full": "The list holds up to {{n}} things.",
-      "basics": [
-        "Water",
-        "Food that needs no cooking",
-        "Medicines",
-        "First aid kit",
-        "Flashlight",
-        "Batteries",
-        "Radio",
-        "Phone power bank",
-        "Copies of documents",
-        "Cash",
-        "Whistle",
-        "Warm clothes"
-      ],
+      "starter": "Start with a list",
+      "people": "How many people are you?",
+      "baby": "There is a baby",
+      "children": "There are children",
+      "pets": "There are pets",
+      "source": "This is the official list from {{page}}, read on {{day}}. Water: one gallon (almost 4 liters) per person per day. NIDO counts {{days}} days, for up to 12 people. Remove what you don't need.",
+      "amounts": {
+        "litres": "{{n}} liters",
+        "meals": "{{days}} days for {{n}}",
+        "each": "{{n}}"
+      },
+      "list": {
+        "water": "Water for drinking and washing",
+        "food": "Food that needs no cooking",
+        "opener": "Manual can opener",
+        "medicines": "Each person's medicines",
+        "firstAid": "First aid kit",
+        "flashlight": "Flashlight",
+        "batteries": "Batteries",
+        "radio": "Battery or hand-crank radio",
+        "charger": "Phone charger and backup battery",
+        "whistle": "Whistle to signal for help",
+        "documents": "Copies of documents, in a waterproof bag",
+        "cash": "Cash",
+        "blanket": "Blankets or sleeping bags",
+        "clothes": "Change of clothes and sturdy shoes",
+        "masks": "Dust masks",
+        "wipes": "Moist wipes and garbage bags",
+        "hygiene": "Soap, hand sanitizer and personal hygiene",
+        "glasses": "Spare glasses",
+        "sheeting": "Plastic sheeting, scissors and tape",
+        "tool": "Wrench or pliers to turn off gas and water",
+        "map": "Local map",
+        "paper": "Paper and pencil",
+        "formula": "Infant formula and bottles",
+        "diapers": "Diapers and cream",
+        "games": "Books and games for the children",
+        "petFood": "Food and water for pets"
+      },
       "state": {
         "expired": "Expired on {{day}}",
+        "tomorrow": "Expires tomorrow",
         "today": "Expires today",
         "soon": "{{n}} days left, until {{day}}",
         "good": "Good until {{day}}",
@@ -2741,6 +2763,7 @@
       "deleted": "Removed from the list",
       "reminderText": "Check the go bag: {{name}} expires on {{day}}",
       "savedRings": "Saved. I'll remind you on {{day}}.",
+      "savedNoReminder": "Saved, but the reminder couldn't be set. Try again.",
       "savedSilent": "Saved, with a reminder for {{day}}. NIDO's notifications are off, so it won't ring."
     },
     "item": {
@@ -2817,7 +2840,6 @@
     "settings": "Settings"
   },
   "emergency": {
-    "familyHint": "Tell them, your card and your family plan",
     "title": "Emergency",
     "changeCountry": "Change country: {{name}}",
     "chooseCountry": "Choose your country",
@@ -2861,7 +2883,8 @@
     "callFailed": "The dialer couldn't be opened. Dial {{number}} yourself.",
     "searchCountry": "Search for a country",
     "phoneCountry": "This phone’s country",
-    "noCountry": "Not in the list."
+    "noCountry": "Not in the list.",
+    "familyHint": "Tell them, your card and your family plan"
   },
   "library": {
     "title": "Library",
@@ -2999,7 +3022,7 @@
     },
     "camera": {
       "toggle": "Measure my rate with the camera (optional)",
-      "hint": "Leave the phone on the floor next to the cushion, screen up: the front camera sees you from below. NIDO measures your rate and tells you \"faster\" or \"slower\". Frames are analysed on the spot: they are not stored and never leave the phone.",
+      "hint": "Leave the phone on the floor next to the cushion, screen up: the front camera sees you from below. NIDO measures your rate and tells you \"faster\" or \"slower\". Frames are analyzed on the spot: they are not stored and never leave the phone.",
       "starting": "Turning the camera on…",
       "failed": "The camera couldn't be used. The beep keeps marking the rate.",
       "looking": "Measuring your rate… (follow the beep)",
@@ -3012,7 +3035,7 @@
       "good": "Good rate, keep going."
     },
     "practice": {
-      "open": "Practise CPR",
+      "open": "Practice CPR",
       "openHint": "On a cushion or a manikin; NIDO can measure your rate with the camera",
       "title": "CPR practice",
       "banner": "Practice mode: do it on a firm cushion or a manikin, never on a person. If someone does not respond and is not breathing, close this and call your emergency number."
@@ -3074,8 +3097,8 @@
     "nido-esencial-e5": "174 offline guides (58 each in Spanish, English and Portuguese) on first aid, health at home, disasters and survival, searchable in Spanish, Portuguese and English. ~1.23MB.",
     "nido-local": "Checked emergency numbers for 69 countries in the Americas, Europe, Africa, Asia and Oceania, each with its official source, plus what official alerts mean. Spanish, English and Portuguese. ~0.4MB.",
     "nido-local-e5": "Checked emergency numbers for 69 countries, each with its official source, plus what official alerts mean; searchable in Spanish, Portuguese and English. ~0.4MB.",
-    "nido-ninos": "18 offline guides (6 each in Spanish, English and Portuguese) on first aid and health for babies and children, organised by age. ~0.3MB.",
-    "nido-ninos-e5": "18 offline guides (6 each in Spanish, English and Portuguese) on first aid and health for babies and children, organised by age, searchable in Spanish, Portuguese and English. ~0.3MB.",
+    "nido-ninos": "18 offline guides (6 each in Spanish, English and Portuguese) on first aid and health for babies and children, organized by age. ~0.3MB.",
+    "nido-ninos-e5": "18 offline guides (6 each in Spanish, English and Portuguese) on first aid and health for babies and children, organized by age, searchable in Spanish, Portuguese and English. ~0.3MB.",
     "nido-crisis": "12 offline guides (4 each in Spanish, English and Portuguese) for the hardest moments: when someone talks about dying, panic attacks and grief, with verified crisis lines for 14 countries. ~0.2MB.",
     "nido-crisis-e5": "12 offline guides (4 each in Spanish, English and Portuguese) for the hardest moments: when someone talks about dying, panic attacks and grief, with verified crisis lines for 14 countries; searchable in Spanish, Portuguese and English. ~0.2MB.",
     "nido-sin-servicios": "18 offline guides (6 each in Spanish, English and Portuguese) on living at home when the services fail: without water, electricity or gas. ~0.3MB.",
@@ -3098,8 +3121,7 @@
     "map-san-diego": "Offline map of San Diego and Tijuana: streets, places by name, drinking water, hospitals and other help points, with offline routes on foot and by car that cross the border, zooms 10 to 16. ~642MB.",
     "corpus-standard": "1,000 more topics from Wikipedia, to answer without internet.",
     "corpus-full": "4,000 more topics from Wikipedia, to answer without internet.",
-    "lfm3-1_7b-br-q4km": "Made for questions in Brazilian Portuguese: light and quick, for everyday questions (~1.1GB).",
-    "lfm3-1_7b-q4km": "A newer model of the same size as the recommended one, for Spanish, English and Portuguese. Optional while we check it on phones (~1.1GB)."
+    "lfm3-1_7b-br-q4km": "Made for questions in Brazilian Portuguese: light and quick, for everyday questions (~1.1GB)."
   },
   "groundingBadge": {
     "verified": "Checked against the sources",
@@ -3185,7 +3207,7 @@
       "foot": "Version"
     },
     "peer": {
-      "subject": "NIDO: report of a relay contact",
+      "subject": "NIDO: report of a contact",
       "intro": "Review this email before sending it. You can delete anything you don't want to share. NIDO sends nothing on its own, and this report does not include your messages: only the contact's name and the start of their public fingerprint.",
       "who": "Reported contact",
       "fp": "Public fingerprint (start)",
@@ -3529,7 +3551,7 @@
     "leftOutTitle": "These didn't get in",
     "leftOut": {
       "missing": "didn't reach the phone",
-      "unknown": "isn't in NIDO's catalogue",
+      "unknown": "isn't in NIDO's catalog",
       "size": "arrived incomplete",
       "damaged": "arrived damaged and was deleted",
       "failed": "couldn't be saved"
@@ -3708,11 +3730,11 @@
     }
   },
   "packLicence": {
-    "open": "Licence and sources",
-    "close": "Hide licence and sources",
-    "none": "This pack carries no licence details.",
-    "license": "Licence",
-    "licenseUrl": "Licence text",
+    "open": "License and sources",
+    "close": "Hide license and sources",
+    "none": "This pack carries no license details.",
+    "license": "License",
+    "licenseUrl": "License text",
     "attribution": "Who to credit",
     "source": "Where it comes from",
     "built": "Built on",
@@ -3751,7 +3773,7 @@
       "waiting": "Waiting for the other phone",
       "sending": "Sending: {{name}}",
       "sent": "Sent: {{name}}",
-      "keepOpen": "Keep this screen open. When you leave it, the Wi-Fi turns off.",
+      "keepOpen": "Keep this screen open. When you leave it, this phone stops giving NIDO.",
       "stop": "Finish"
     },
     "receive": {
@@ -3807,74 +3829,6 @@
     },
     "setup": "Receive from another NIDO"
   },
-  "translate": {
-    "names": {
-      "es": "Español",
-      "en": "English",
-      "pt": "Português"
-    },
-    "hint": "Tap the microphone and talk. You'll read and hear the answer in your language.",
-    "welcome": "Hello. This phone translates what we say. Tap the microphone when you want to talk.",
-    "translating": "Translating…",
-    "written": "A ready-made phrase: the model didn't translate it.",
-    "failed": {
-      "noModel": "Translating what is said needs a downloaded model. The ready-made phrases work without one.",
-      "busy": "The model is busy with something else. Try in a moment.",
-      "failed": "It couldn't be translated. Say it again in other words."
-    },
-    "doubts": {
-      "title": "This may be translated wrong",
-      "numbers": "The numbers don't match.",
-      "negation": "A “not” may have been lost or added.",
-      "question": "It was a question and doesn't look like one, or the other way around.",
-      "language": "It didn't come out in the right language.",
-      "length": "Some text is missing or extra.",
-      "speaker": "Say it in a shorter sentence.",
-      "listener": "Ask them to say it again."
-    },
-    "hear": {
-      "silence": "I heard nothing. Tap the microphone and talk close to the phone.",
-      "permission": "NIDO has no permission to use the microphone.",
-      "language": "This phone has no dictation for this language. NIDO's own dictation understands all three.",
-      "busy": "Another app is using the microphone.",
-      "failed": "It couldn't listen. Try again, or use the ready-made phrases."
-    },
-    "openSettings": "Open settings",
-    "openVoice": "Go to voice settings",
-    "phrases": "Phrases",
-    "phrasesTitle": "Phrases to tap",
-    "phrasesNote": "These phrases are already written in the three languages. They come out at once and always the same.",
-    "groups": {
-      "help": "Help",
-      "health": "My health",
-      "ask": "Asking someone hurt",
-      "officer": "Police and papers",
-      "talk": "Understanding each other"
-    },
-    "micStart": "Talk",
-    "micStop": "I'm done talking",
-    "listenAgain": "Listen",
-    "silence": "Mute",
-    "phase": {
-      "preparing": "One moment…",
-      "listening": "I'm listening. Talk now.",
-      "writing": "Writing down what you said…"
-    },
-    "close": "Close the translator",
-    "swap": "Swap the languages",
-    "sameSide": "We're on the same side",
-    "faceToFace": "We're face to face",
-    "stop": "Stop translating",
-    "type": "Type instead of talking",
-    "all": "See everything we've said",
-    "chooseLang": "What language do you speak?",
-    "typeTitle": "Type what you want to say",
-    "translate": "Translate",
-    "allTitle": "What we've said",
-    "notSaved": "It isn't saved: closing the translator deletes it.",
-    "nothingYet": "Nothing has been said yet.",
-    "noTranslation": "No translation"
-  },
   "paper": {
     "title": "Explain this paper",
     "start": {
@@ -3903,7 +3857,7 @@
       "cameraBlocked": "The camera is blocked for NIDO. Allow it in Android's settings or choose a photo you already have.",
       "noCamera": "No camera app was found. Choose a photo you already have.",
       "failed": "It couldn't be read. Try another photo, with more light and the paper flat.",
-      "openSettings": "Open settings"
+      "openSettings": "Open Android settings"
     },
     "poor": {
       "title": "Hard to read",
@@ -3996,7 +3950,7 @@
       "refund": "It is about a refund: that money is for you.",
       "notBill": "It says it is not a bill.",
       "pay": "They are asking you to pay {{payee}} {{amount}}.",
-      "payOrLeave": "You have to pay or leave the home by the deadline.",
+      "payOrLeave": "The paper asks you to pay or leave the home by the deadline.",
       "leave": "They are asking you to leave the home.",
       "evictionCase": "If you don't, your landlord can take your eviction to court.",
       "goToCourt": "You have to appear in person on the day it says.",
@@ -4004,6 +3958,7 @@
       "sued": "You have been sued, or you may be sued.",
       "withoutYou": "If you don't go or don't answer, they can decide the case without you and against you.",
       "arrest": "If you don't appear, they can order your arrest.",
+      "fine": "If you don't go or don't answer, you may be fined.",
       "removal": "It is a case to decide whether you have to leave the country.",
       "removalWithoutYou": "If you don't go to the hearing, the judge can order your removal without you there.",
       "shutoff": "If you don't pay, your service can be cut off.",
@@ -4099,7 +4054,7 @@
       "hoursBefore": "Two hours before",
       "dayBefore": "The day before",
       "weekBefore": "A week before",
-      "textDue": "Deadline of {{what}}: {{day}}{{extra}}",
+      "textDue": "Deadline for {{what}}: {{day}}{{extra}}",
       "textAppointment": "Appointment from {{what}}: {{day}}{{extra}}",
       "saved": "Done: I'll remind you {{when}}",
       "savedSilent": "Saved {{when}}. Without notification permission, you'll see it when you open NIDO.",
@@ -4110,6 +4065,113 @@
       "files": "Add a file",
       "other": "Explain another paper"
     },
-    "footer": "NIDO reads printed text and can make mistakes. Before you pay or sign, compare the figures with the paper. When you close this screen, the text is gone."
+    "footer": "NIDO reads printed text and can make mistakes. Before you pay or sign, compare the figures with the paper. When you close this screen, the text is gone.",
+    "help": {
+      "title": "Official help",
+      "from": "Source: {{source}}, read on {{day}}",
+      "scamTitle": "Careful: this may be a scam",
+      "scam": "This paper asks for payment in a way that is very common in scams. Don't pay yet, and don't give your details. Look up the office's number on your own and ask if it's true.",
+      "cp14": "CP14 is the first notice that you owe taxes. They usually give 21 days; go by the date on your letter. If you can't pay it all, you can ask for a payment plan.",
+      "cp2000": "CP2000 is not a bill. The details on your return don't match what the IRS received, and they ask you to answer by the date it gives.",
+      "goToCourt": "The government's advice is not to give up before going to court: answer in writing and ask there for help.",
+      "hud": "A government-approved housing counselor can help you with rent and eviction.",
+      "legalAid": "On this site you can look for free legal help near you.",
+      "debtRights": "You have 30 days to dispute the debt in writing. Until they answer you, they must stop collecting the part you dispute.",
+      "irs": "If the letter looks odd, call the IRS at this number, the one on its official page.",
+      "taxAdvocate": "The Taxpayer Advocate helps for free when you can't sort it out with the IRS.",
+      "eoir": "The immigration court's automated line to check your hearing date. Have your A-number at hand.",
+      "moved": "If you change address, you have to tell the immigration court so that its letters reach you.",
+      "medicalBill": "Government help with medical bills you didn't expect or don't understand.",
+      "ssa": "Social Security. They answer Monday to Friday.",
+      "energy": "LIHEAP helps pay for electricity, gas and heating, depending on your income. Look for it on this site.",
+      "line211": "211 tells you what help there is near you for rent, utilities and food.",
+      "condusef": "CONDUSEF gives guidance on banks, insurance and debt collectors.",
+      "incibe": "017 is free and helps if you think it is an online or phone scam."
+    }
+  },
+  "translate": {
+    "names": {
+      "es": "Español",
+      "en": "English",
+      "pt": "Português"
+    },
+    "hint": "Tap the microphone and talk. You'll read and hear the answer in your language.",
+    "welcome": "Hello. This phone translates what we say. Tap the microphone when you want to talk.",
+    "translating": "Translating…",
+    "written": "A ready-made phrase: the model didn't translate it.",
+    "failed": {
+      "noModel": "Translating what is said needs a downloaded model. The ready-made phrases work without one.",
+      "busy": "The model is busy with something else. Try in a moment.",
+      "failed": "It couldn't be translated. Say it again in other words."
+    },
+    "doubts": {
+      "title": "This may be translated wrong",
+      "person": "It may have changed who it is about: you, me or someone else.",
+      "whose": "It isn't clear whose it is. Say whose: yours, his or hers.",
+      "numbers": "The numbers or the time don't match.",
+      "side": "Left and right may have been swapped.",
+      "date": "The day or the month doesn't match.",
+      "negation": "A “not” may have been lost or added.",
+      "question": "It was a question and doesn't look like one, or the other way around.",
+      "language": "It didn't come out in the right language.",
+      "length": "Some text is missing or extra.",
+      "speaker": "Say it in a shorter sentence.",
+      "listener": "Ask them to say it again."
+    },
+    "back": "They will understand: “{{text}}”",
+    "backChecking": "Checking what will be understood…",
+    "hear": {
+      "silence": "I didn't hear well. If it's noisy, bring the phone closer and talk again, or type it.",
+      "nobody": "I stopped listening because no one was talking. Tap “Conversation” to go on.",
+      "needsEars": "To know which language each person speaks, NIDO's own dictation is needed. You download it once. Meanwhile, each person can tap their microphone.",
+      "permission": "NIDO has no permission to use the microphone.",
+      "language": "This phone has no dictation for this language. NIDO's own dictation understands all three.",
+      "busy": "Another app is using the microphone.",
+      "failed": "It couldn't listen. Try again, or use the ready-made phrases."
+    },
+    "openSettings": "Open Android settings",
+    "openVoice": "Go to voice settings",
+    "phrases": "Phrases",
+    "phrasesTitle": "Phrases to tap",
+    "phrasesNote": "These phrases are already written in the three languages. They come out at once and always the same.",
+    "groups": {
+      "help": "Help",
+      "health": "My health",
+      "ask": "Asking someone hurt",
+      "officer": "Police and papers",
+      "talk": "Understanding each other"
+    },
+    "micStart": "Talk",
+    "micStop": "I'm done talking",
+    "listenAgain": "Listen",
+    "silence": "Mute",
+    "phase": {
+      "preparing": "One moment…",
+      "listening": "I'm listening. Talk now.",
+      "writing": "Writing down what you said…"
+    },
+    "close": "Close the translator",
+    "swap": "Swap the languages",
+    "sameSide": "We're on the same side",
+    "faceToFace": "We're face to face",
+    "stop": "Stop translating",
+    "type": "Type instead of talking",
+    "all": "See everything we've said",
+    "chooseLang": "What language do you speak?",
+    "typeTitle": "Type what you want to say",
+    "translate": "Translate",
+    "allTitle": "What we've said",
+    "notSaved": "It isn't saved: closing the translator deletes it.",
+    "nothingYet": "Nothing has been said yet.",
+    "noTranslation": "No translation",
+    "converse": "Conversation",
+    "converseStop": "Stop",
+    "converseHint": "Tap “Conversation” and take turns talking, with nothing else to tap: NIDO hears which language each person speaks.",
+    "fix": "Fix what I said",
+    "fixTitle": "Fix what was heard",
+    "offer": "There is a model made only for translating, and it gets far more right than the chat one. You download it once ({{size}}) and then it works without internet.",
+    "offerOpen": "See the download",
+    "noRoom": "The translation model doesn't fit in memory right now, so the chat model is translating. For anything important, use the ready-made phrases.",
+    "smallModel": "Your model is one of the smallest and gets many sentences wrong. For anything important, use the ready-made phrases or pick a larger model."
   }
 }

@@ -18,8 +18,10 @@ import { trimToCompleteSentences } from "../inference/completeSentences";
 import { detectTextLang } from "../rag/grounding";
 import { stripThinking } from "../services/thinking";
 import { cardinal } from "../voice/kokoro/numbers";
+import { datesDiffer, repairDates } from "./calendar";
 import { plainTimes } from "./clockWords";
 import { termsIn } from "./glossary";
+import { plainNumbers } from "./numberWords";
 import { checkPersons } from "./persons";
 import { URGENT_PHRASES } from "./urgentPhrases";
 
@@ -27,7 +29,7 @@ export type TalkLang = "es" | "en" | "pt";
 export const TALK_LANGS: readonly TalkLang[] = ["es", "en", "pt"];
 
 /** Por qué una traducción puede estar mal. */
-export type Doubt = "person" | "whose" | "numbers" | "negation" | "question" | "language" | "length";
+export type Doubt = "person" | "whose" | "numbers" | "date" | "side" | "negation" | "question" | "language" | "length";
 
 export interface Translation {
   text: string;
@@ -55,6 +57,33 @@ const NOT: Record<TalkLang, RegExp> = {
 /** «¿no?», «right?» al final no niega nada. */
 const TAG = /,?\s*(?:¿\s*no|¿\s*verdad|no e|nao e|right|isnt it|ok)\s*\?*\s*$/;
 
+/**
+ * «No, puedo pagar» lleva un «no» y dice que sí. El que abre la frase y acaba en
+ * coma contesta; no niega lo que viene detrás. Por eso se cuentan aparte.
+ */
+const ANSWER = /(^|[.,;:!?¡¿«»"“”(\n-]\s*)(?:(?:no|nao|nope)\s*[,.;!]?\s*)*(?:no|nao|nope)\s*(?=[,.;:!?»"”)]|$)/g;
+
+/** El «no» de cada lengua a secas: dos en la misma parte son dos («no puedo no ir»), y «no vino nadie», uno. */
+const PLAIN_NOT: Record<TalkLang, RegExp> = { es: /\bno\b/g, en: /\b(?:not|cannot|cant|dont|doesnt|didnt|isnt|arent|wasnt|werent|wont|wouldnt|shouldnt|couldnt|havent|hasnt|hadnt)\b/g, pt: /\bnao\b/g };
+
+/** Cuántas cosas niega. En español y portugués, «no vino nadie» niega una sola. */
+function negations(text: string, l: TalkLang): { answers: boolean; denies: number } {
+  const s = fold(text).replace(/['’]/g, "").replace(TAG, "");
+  const rest = s.replace(ANSWER, "$1 · ");
+  const all = new RegExp(NOT[l].source, "g");
+  const denies = rest.split(/[.,;:!?·]|\b(?:y|and|e|pero|but|mas)\b/).reduce((n, part) => n + (part.match(all) ? Math.max(1, part.match(PLAIN_NOT[l])?.length ?? 0) : 0), 0);
+  return { answers: rest !== s, denies };
+}
+
+/** ¿Se perdió un «no», o apareció? «No puedo pagar» no es «no no, puedo pagar». */
+export function negationChanged(source: string, target: string, from: TalkLang, to: TalkLang): boolean {
+  const a = negations(source, from);
+  const b = negations(target, to);
+  if (a.denies > 0 !== b.denies > 0) return true;
+  if (a.denies !== b.denies) return true;
+  return a.denies === 0 && a.answers !== b.answers;
+}
+
 /** Vale en cualquier sitio: «¿Dónde le duele? Señálelo» sigue preguntando. */
 const asks = (s: string): boolean => s.includes("?");
 
@@ -64,6 +93,52 @@ const sameClock = (s: string): string =>
     .replace(/\b([01]?\d|2[0-3])(?::|h)([0-5]\d)\b/gi, (_a, h: string, m: string) => `${Number(h) % 12 || 12}${m === "00" ? "" : ` ${m}`}`)
     .replace(/\b(1\d|2[0-3])\s?h(?:oras|rs|s)?\b/gi, (_a, h: string) => String(Number(h) % 12 || 12));
 const digits = (s: string): string[] => (s.match(/\d+/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
+
+const LEFT: Record<TalkLang, RegExp> = { es: /\bizquierd[ao]s?\b/, en: /\bleft\b/, pt: /\besquerd[ao]s?\b/ };
+/** «Derecho» y «right» también dicen otras cosas: solo cuentan si al otro lado sale «izquierda» y no «derecha». */
+const RIGHT: Record<TalkLang, RegExp> = { es: /\bderech[ao]s?\b/, en: /\bright\b/, pt: /\bdireit[ao]s?\b/ };
+/** ¿Se cambió la izquierda por la derecha? */
+function sideChanged(source: string, target: string, from: TalkLang, to: TalkLang): boolean {
+  const [a, b] = [fold(source), fold(target)];
+  const only = (s: string, l: TalkLang) => (LEFT[l].test(s) === RIGHT[l].test(s) ? null : LEFT[l].test(s) ? "left" : "right");
+  const [x, y] = [only(a, from), only(b, to)];
+  return x !== null && y !== null && x !== y;
+}
+
+const CLOCK = "(?<![\\p{L}\\p{N}:.,])(1[0-2]|0?[1-9])(?:[:h][0-5]\\d)?";
+/** «Las 3 de la tarde» y «3:00 AM»: la misma cifra y doce horas de diferencia. */
+const MORNING: Record<TalkLang, RegExp> = {
+  es: new RegExp(`${CLOCK}\\s*(?:a\\.?\\s?m\\b|(?:horas )?(?:de|en|por) la (?:manana|madrugada))`, "u"),
+  en: new RegExp(`${CLOCK}\\s*(?:a\\.?\\s?m\\b|(?:oclock )?in the morning)`, "u"),
+  pt: new RegExp(`${CLOCK}\\s*(?:a\\.?\\s?m\\b|(?:horas )?da (?:manha|madrugada))`, "u"),
+};
+const LATER: Record<TalkLang, RegExp> = {
+  es: new RegExp(`${CLOCK}\\s*(?:p\\.?\\s?m\\b|(?:horas )?(?:de|en|por) la (?:tarde|noche))|\\b(?:1[3-9]|2[0-3])(?::|h)[0-5]\\d\\b`, "u"),
+  en: new RegExp(`${CLOCK}\\s*(?:p\\.?\\s?m\\b|(?:oclock )?(?:in the (?:afternoon|evening)|at night))|\\b(?:1[3-9]|2[0-3])(?::|h)[0-5]\\d\\b`, "u"),
+  pt: new RegExp(`${CLOCK}\\s*(?:p\\.?\\s?m\\b|(?:horas )?da (?:tarde|noite))|\\b(?:1[3-9]|2[0-3])(?::|h)(?:[0-5]\\d)?\\b`, "u"),
+};
+/** «Las 2 de la noche» y «las 12 de la noche» caen a un lado u otro según quien habla: de esas no se duda. */
+const NIGHT = /\b(?:12|0?[1-4])(?:[:h][0-5]\d)?\s*(?:de la noche|at night|da noite|a\.?\s?m\b|p\.?\s?m\b)/;
+function halfOfDayChanged(source: string, target: string, from: TalkLang, to: TalkLang): boolean {
+  const half = (text: string, l: TalkLang): string => {
+    const s = fold(text).replace(/['’]/g, "");
+    if (/\b(?:12|noche|night|noite)\b/.test(s) && NIGHT.test(s)) return "";
+    return `${MORNING[l].test(s) ? "a" : ""}${LATER[l].test(s) ? "p" : ""}`;
+  };
+  const a = half(source, from);
+  const b = half(target, to);
+  return a.length === 1 && b.length === 1 && a !== b;
+}
+
+/** «Media pastilla» no es una pastilla. Solo donde es una cantidad: «en medio de» o «middle» no lo son. */
+const HALF: Record<TalkLang, RegExp> = {
+  es: /(?<!en |por |al |clase |edad )\bmedi[ao]\b(?! (?:de|ambiente|hermano|hermana|noche|dia)\b)|\bmitad\b/,
+  en: /\b(?:half|halves)\b(?! (?:brother|sister)\b)/,
+  pt: /(?<!no |em |por |ao |classe )\bmei[ao]\b(?! (?:de|ambiente|irmao|irma|noite|dia)\b)|\bmetade\b/,
+};
+/** «Media hora» son 30 minutos, y «dos y media», 2.5 o 2:30. */
+const halves = (s: string, l: TalkLang): boolean => HALF[l].test(fold(s));
+const HALF_IN_FIGURES = /\b30\b|[.,:]30?\b|[.,]5\b|½/;
 
 /** ¿Está ese número en el texto, en cifra o en letra? */
 function says(n: string, text: string, runs: ReadonlySet<string>, lang: TalkLang): boolean {
@@ -79,12 +154,14 @@ function says(n: string, text: string, runs: ReadonlySet<string>, lang: TalkLang
 
 export function doubtsOf(source: string, target: string, from: TalkLang, to: TalkLang): Doubt[] {
   const out: Doubt[] = [];
-  const src = new Set(digits(sameClock(source)));
-  const dst = new Set(digits(sameClock(target)));
-  if (![...src].every((n) => says(n, target, dst, to)) || ![...dst].every((n) => says(n, source, src, from))) out.push("numbers");
+  const src = new Set(digits(sameClock(plainNumbers(source, from))));
+  const dst = new Set(digits(sameClock(plainNumbers(target, to))));
+  const half = halves(source, from) !== halves(target, to) && !HALF_IN_FIGURES.test(source) && !HALF_IN_FIGURES.test(target);
+  if (half || halfOfDayChanged(source, target, from, to) || ![...src].every((n) => says(n, target, dst, to)) || ![...dst].every((n) => says(n, source, src, from))) out.push("numbers");
+  if (datesDiffer(source, target, from, to)) out.push("date");
 
-  const negates = (s: string, l: TalkLang) => NOT[l].test(fold(s).replace(/['’]/g, "").replace(TAG, ""));
-  if (negates(source, from) !== negates(target, to)) out.push("negation");
+  if (sideChanged(source, target, from, to)) out.push("side");
+  if (negationChanged(source, target, from, to)) out.push("negation");
 
   if (asks(source) !== asks(target)) out.push("question");
 
@@ -151,6 +228,11 @@ export interface TranslatorHints {
   terms?: readonly { said: string; wanted: string }[];
 }
 
+/** La petición de la ficha del modelo, sin nada más: es la otra manera de pedirlo cuando la primera deja dudas. */
+export const plainRequest = (text: string, to: TalkLang): TranslatorMessage[] => [
+  { role: "user", content: `Translate the following text into ${NAME[to]}. Note that you should only output the translated result without any additional explanation:\n\n${text}` },
+];
+
 export function dedicatedMessages(text: string, to: TalkLang, hints: TranslatorHints = {}): TranslatorMessage[] {
   const before = hints.before ?? [];
   const terms = hints.terms ?? [];
@@ -162,7 +244,8 @@ export function dedicatedMessages(text: string, to: TalkLang, hints: TranslatorH
           'When "su", "seu" or "sua" could belong to anyone, it belongs to the person listening: "your".',
         ...(before.length > 0 ? ["What was said just before:", ...before.map((x) => `${x.by === "me" ? "The person speaking" : "The person listening"}: ${x.text}`)] : []),
         ...(terms.length > 0 ? ["Reference the following translations:", ...terms.map((x) => `${x.said} translates to ${x.wanted}`)] : []),
-        `Based on the information above, translate the following text into ${NAME[to]}. Do not translate the information above and do not add any explanation:`,
+        // La lengua y lo dicho van al final: lo de delante ya leído no se vuelve a leer (primeTranslator).
+        `Do not translate the information above and do not add any explanation. Based on it, translate the following text into ${NAME[to]}:`,
         text,
       ].join("\n"),
     },
@@ -178,8 +261,11 @@ export interface TranslatorEngine {
     stop?: string[];
     nPredict: number;
     samplingPreset: "factual";
-    /** Traducir no es conversar: siempre la palabra más probable, y sin castigar que se repita. */
-    temperature: 0;
+    /** Traducir no es conversar: la palabra más probable (0), y sin castigar que se repita. Solo al repetir con duda se prueba otra. */
+    temperature: number;
+    topP?: number;
+    topK?: number;
+    seed?: number;
     repeatPenalty: 1;
     signal: AbortSignal;
     onToken?: (piece: string) => void;
@@ -195,6 +281,12 @@ export class TranslatorBusyError extends Error {}
  */
 export const SMALL_TRANSLATOR_BYTES = 700_000_000;
 
+/** Cuántas veces se repite una frase que dejó dudas. */
+export const MAX_AGAIN = 3;
+
+/** Lo que cambia lo que se hace: el sí por el no, cuánto, cuándo, o que no salga en la lengua. */
+const SERIOUS: ReadonlySet<Doubt> = new Set<Doubt>(["negation", "numbers", "date", "side", "language"]);
+
 /** Lo que cabe en un turno de palabra. */
 export const MAX_TALK_CHARS = 600;
 
@@ -207,9 +299,9 @@ const clean = (raw: string): string =>
     .split(/\n{2,}/)[0]!
     .trim();
 
-async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: TalkLang, signal: AbortSignal, style: TranslatorStyle, more: TranslatorHints & { onPartial?: (text: string) => void } = {}): Promise<string> {
+async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: TalkLang, signal: AbortSignal, style: TranslatorStyle, more: TranslatorHints & { onPartial?: (text: string) => void; again?: number } = {}): Promise<string> {
   if (engine.isGenerating()) throw new TranslatorBusyError("The model is busy.");
-  const messages = style === "translator" ? dedicatedMessages(said, to, more) : translatorMessages(said, from, to);
+  const messages = style === "translator" ? (more.again === 1 ? plainRequest(said, to) : dedicatedMessages(said, to, more)) : translatorMessages(said, from, to);
   let soFar = "";
   const raw = await engine.generate({
     ...(style === "translator" || engine.hasEmbeddedChatTemplate()
@@ -217,7 +309,8 @@ async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: T
       : { prompt: `${messages[0]!.content}\n\n${messages.slice(1).map((m) => `${m.role === "user" ? NAME[from] : NAME[to]}: ${m.content}`).join("\n")}\n${NAME[to]}:`, stop: ["\n"] }),
     nPredict: Math.min(320, 48 + Math.ceil(said.length * 0.8)),
     samplingPreset: "factual",
-    temperature: 0,
+    // A partir del segundo intento, otra versión: con los valores de la ficha del modelo.
+    ...((more.again ?? 0) > (style === "translator" ? 1 : 0) ? { temperature: 0.7, topP: 0.6, topK: 20, seed: more.again } : { temperature: 0 }),
     repeatPenalty: 1,
     signal,
     ...(more.onPartial
@@ -249,10 +342,74 @@ export async function translateTalk(
   const said = text.trim().slice(0, MAX_TALK_CHARS);
   const written = writtenTranslation(said, from, to);
   if (written) return { text: written, by: "phrase", doubts: [] };
-  // Las horas dichas van en cifras: ahí es donde más se equivoca un modelo.
-  const plain = plainTimes(said, from);
-  const out = await ask(engine, plain, from, to, signal, style, { ...more, terms: termsIn(plain, from, to) });
-  return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
+  // Las horas y los números dichos van en cifras: ahí es donde más se equivoca un modelo.
+  const plain = plainNumbers(plainTimes(said, from), from);
+  const hints = { ...more, terms: termsIn(plain, from, to) };
+  const check = (raw: string): Translation => {
+    const out = repairDates(plain, raw, from, to);
+    return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
+  };
+  let best = check(await ask(engine, plain, from, to, signal, style, hints));
+  // Con duda se pide otra vez, y gana la que menos dudas deja. Le pasa a una de cada doce frases.
+  // El modelo del chat es más lento y duda más: se le pide una vez más, y solo si se jugaba el sí o el no, un número, un día o la lengua.
+  const worth = () => (style === "translator" ? best.doubts.length > 0 : best.doubts.some((d) => SERIOUS.has(d)));
+  for (let again = 1; worth() && again <= (style === "translator" ? MAX_AGAIN : 1) && !signal.aborted; again++) {
+    const next = check(await ask(engine, plain, from, to, signal, style, { ...hints, onPartial: undefined, again }));
+    if (next.doubts.length < best.doubts.length) best = next;
+  }
+  return best;
+}
+
+/**
+ * Lee por adelantado lo que va delante de la frase, mientras la persona habla. En
+ * un teléfono modesto leer cien fichas son seis segundos (15,7 por segundo en una
+ * tableta SM-X218U): así, al acabar de hablar solo queda por leer lo dicho.
+ */
+export async function primeTranslator(engine: TranslatorEngine, to: TalkLang, before: TranslatorHints["before"], signal: AbortSignal): Promise<void> {
+  if (engine.isGenerating()) return;
+  await engine.generate({ messages: dedicatedMessages("", to, { before }), nPredict: 1, samplingPreset: "factual", temperature: 0, repeatPenalty: 1, signal, telemetryContext: { taskType: "translate" } });
+}
+
+/** Un texto largo, en trozos que caben en un turno: por frases enteras, y solo si una no cabe, por palabras. */
+export function talkPieces(text: string, max = MAX_TALK_CHARS): string[] {
+  const out: string[] = [];
+  for (const line of text.split(/\n+/)) {
+    let piece = "";
+    for (const part of line.match(/[^.!?…]+(?:[.!?…]+["”»)]*\s*|$)/g) ?? []) {
+      for (const bit of part.length <= max ? [part] : (part.match(new RegExp(`.{1,${max - 1}}(?:\\s|$)`, "gs")) ?? [part])) {
+        if (piece && piece.length + bit.length > max) {
+          out.push(piece.trim());
+          piece = "";
+        }
+        piece += bit;
+      }
+    }
+    if (piece.trim()) out.push(piece.trim());
+  }
+  return out;
+}
+
+/** Un mensaje entero, por largo que sea. Las dudas son las de todos sus trozos. */
+export async function translateLong(
+  engine: TranslatorEngine,
+  text: string,
+  from: TalkLang,
+  to: TalkLang,
+  signal: AbortSignal,
+  style: TranslatorStyle = "chat",
+  onPartial?: (text: string) => void,
+): Promise<Translation> {
+  const done: string[] = [];
+  const doubts = new Set<Doubt>();
+  let by: Translation["by"] = "phrase";
+  for (const piece of talkPieces(text)) {
+    if (signal.aborted) throw new Error("aborted");
+    const r = await translateTalk(engine, piece, from, to, signal, style, onPartial ? { onPartial: (x) => onPartial([...done, x].join("\n")) } : {});
+    done.push(r.text);
+    r.doubts.forEach((d) => doubts.add(d));
+    if (r.by === "model") by = "model";
+  }
+  return { text: done.join("\n"), by, doubts: [...doubts] };
 }
 
 /**

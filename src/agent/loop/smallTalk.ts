@@ -106,7 +106,7 @@ const REPLIES: Record<SmallTalkKind, Record<SmallTalkLang, string>> = {
   greeting: {
     es: "¡Hola! Soy NIDO. ¿En qué te ayudo?",
     en: "Hey! I'm NIDO. What can I do for you?",
-    pt: "Olá! Sou NIDO. Como posso ajudar?",
+    pt: "Olá! Sou o NIDO. Como posso ajudar?",
   },
   howAreYou: {
     es: "¡Muy bien, gracias por preguntar! ¿Y tú? ¿En qué te ayudo?",

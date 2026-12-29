@@ -67,7 +67,7 @@ const T: Record<string, Record<ConfirmLang, string>> = {
   genericMessage: {
     es: "NIDO va a usar «{{tool}}». Esta acción necesita tu confirmación.",
     en: "NIDO is about to use “{{tool}}”. This action needs your confirmation.",
-    pt: "NIDO vai usar “{{tool}}”. Esta ação precisa da sua confirmação.",
+    pt: "O NIDO vai usar “{{tool}}”. Esta ação precisa da sua confirmação.",
   },
   riskCritical: {
     es: "No se puede deshacer.",

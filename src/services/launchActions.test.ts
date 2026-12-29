@@ -16,7 +16,7 @@ import { planSend } from "../agent/input/sendPlan";
 import en from "../i18n/locales/en.json";
 import es from "../i18n/locales/es.json";
 import pt from "../i18n/locales/pt.json";
-import { chooseAssistant, parseLaunchAction, parseSharedFiles, pinWidget, relaunchApp, takeEmergencyLaunch, takeLaunchAction, takeSharedFiles } from "./launchActions";
+import { chooseAssistant, holdLaunchActions, parseLaunchAction, parseSharedFiles, pinWidget, relaunchApp, takeEmergencyLaunch, takeLaunchAction, takeSharedFiles } from "./launchActions";
 
 describe("parseLaunchAction", () => {
   it("acepta solo las acciones conocidas", () => {
@@ -43,6 +43,17 @@ describe("parseLaunchAction", () => {
     expect(parseLaunchAction({ action: "share" })).toBeNull();
     const long = "a".repeat(10_000);
     expect((parseLaunchAction({ action: "share", text: long }) as { text: string }).text).toHaveLength(4000);
+  });
+
+  it("con NIDO detrás no se recoge nada; con el chat de vuelta, sí", () => {
+    const got = { action: "new_chat" };
+    let asked = 0;
+    const from = { getPendingAction: () => (asked++, got) };
+    holdLaunchActions(true);
+    expect(takeLaunchAction(from)).toBeNull();
+    expect(asked).toBe(0);
+    holdLaunchActions(false);
+    expect(takeLaunchAction(from)).toEqual(got);
   });
 
   it("sin módulo nativo (tests, builds viejas) no lanza", () => {

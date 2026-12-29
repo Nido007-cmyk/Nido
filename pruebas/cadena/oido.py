@@ -4,9 +4,7 @@ sys.path.insert(0, "pruebas/cadena")
 import cadena as c
 b, W, L = c.b, c.W, c.L
 R = "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/main"
-K = {"parakeet-q4_0": ("ggml-parakeet-tdt-0.6b-v3-q4_0.bin", "aa7fe2f5fb47d863ca23e8b1d490632d63a2599f515268b6d6bd656158dad45e"),
-     "parakeet-q4_k": ("ggml-parakeet-tdt-0.6b-v3-q4_k.bin", "8b205b8b39c6535e153de6fb11c51db46125d45c4f16ba496fe41a0fe71b885e"),
-     "parakeet-q8_0": ("ggml-parakeet-tdt-0.6b-v3-q8_0.bin", "4d64e9e96c2792186d072fde0034df0ad670cf680a2f53069052ead827fd600e")}
+K = {"parakeet-q4_k": ("ggml-parakeet-tdt-0.6b-v3-q4_k.bin", "8b205b8b39c6535e153de6fb11c51db46125d45c4f16ba496fe41a0fe71b885e")}
 subprocess.run(f"rm -rf {W}/pk; git init -q {W}/pk; cd {W}/pk; git fetch -q --depth 1 https://github.com/ggml-org/whisper.cpp refs/tags/v1.9.3 && git checkout -q FETCH_HEAD && cmake -B build -DWHISPER_BUILD_TESTS=OFF > /dev/null && cmake --build build -j --target parakeet-cli > /dev/null", shell=True, check=True)
 for f, sha in K.values(): b.fetch(f"{R}/{f}", f"{W}/{f}", sha)
 # Las frases que la gente le dice a NIDO (el juego con el que se afinó la guía de Whisper).
@@ -23,10 +21,10 @@ def pk(files, model):
 def wh(files, model, l):
     t = time.time(); r = c.hear(files, model, l, c.G[l], 1 if l == "en" else 5); return r, (time.time() - t) / len(files), 0
 rows = []
-for kind, by in sets.items():
+for kind, by in [(k, v) for k, v in sets.items() if k == "charla"]:
     for l in L:
         files = [x[0] for x in by[l]]
-        for m in [*K, "small-q5_1", "base"]:
+        for m in [*K, "base"]:
             r, s, mem = pk(files, m) if m in K else wh(files, m, l)
             same = b2 if kind == "ordenes" else b
             pairs = [(same.words(x[1], l), same.words(h[1], l)) for x, h in zip(by[l], r) if kind != "gente" or not re.search(r"\d", x[1] + h[1])]
