@@ -37,6 +37,10 @@ describe("los números dichos, en cifras", () => {
     expect(n("at three thirty in the afternoon", "en")).toBe("at 3:30 in the afternoon");
     expect(n("Quedamos a las siete cuarenta", "es")).toBe("Quedamos a las 7:40");
     expect(n("Chego às três quinze", "pt")).toBe("Chego às 3:15");
+    expect(n("on march fourteenth, at three thirty", "en")).toBe("on march 14, at 3:30");
+    expect(n("June twenty-first and May thirtieth", "en")).toBe("June 21 and May 30");
+    expect(n("I was born on April ninth, nineteen hundred and eighty seven.", "en")).toBe("I was born on April 9, 1987.");
+    expect(n("They may first call you", "en")).toBe("They may first call you");
     // Lo que no es una sola cifra se queda en varias.
     expect(n("cero ganas", "es")).toBe("cero ganas");
     expect(n("a las tres en punto cinco minutos antes", "es")).toBe("a las 3 en punto 5 minutos antes");
