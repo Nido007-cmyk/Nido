@@ -1,0 +1,44 @@
+name: Medir las cajas de Cuba (temporal)
+
+# Solo mide: baja el extracto público de Cuba, compara las cajas propuestas
+# para los mapas y escribe el resultado en este registro. No construye mapas,
+# no sube ficheros y no publica nada. Rama temporal.
+on:
+  push:
+    branches: ["pruebas/cuba-cajas"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cuba-cajas
+  cancel-in-progress: true
+
+jobs:
+  medir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Herramientas
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends osmium-tool
+          python3 -m pip install --quiet pillow==13.0.0 numpy shapely scipy
+      - name: Extracto de hoy, con su huella y su fecha
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL --retry 40 --retry-delay 30 --retry-max-time 1200 --retry-all-errors \
+            -o build/cuba.osm.pbf https://download.geofabrik.de/central-america/cuba-latest.osm.pbf
+          sha256sum build/cuba.osm.pbf
+          stat -c '%s bytes' build/cuba.osm.pbf
+          osmium fileinfo -e build/cuba.osm.pbf
+          osmium tags-filter -o build/f.osm.pbf build/cuba.osm.pbf \
+            nwr/highway nwr/natural nwr/landuse nwr/building nwr/place nwr/amenity
+          osmium export -f geojsonseq -o build/cuba.geojsonseq build/f.osm.pbf
+          wc -l build/cuba.geojsonseq
+      - name: Medir
+        run: python3 scripts/cuba-cajas/medir.py scripts/build-map-pack.py build/cuba.geojsonseq scripts/cuba-cajas/repartos.json
