@@ -14,7 +14,7 @@ def interruptor(titulo, quiero=True):
         if N: break
         desliza(.7, .45)
     else: print('  (sin interruptor: ' + titulo + ')'); return None
-    d = dump(); fila = N[0]['b']; S = [x for x in d if x['cls'] == 'Switch' and x['b'][1] < fila[3] + 60 and x['b'][3] > fila[1] - 60] or [x for x in N if x['c']] or N
+    fila = N[0]['b']; S = [x for x in N if x['c']] or [x for x in dump() if x['cls'] == 'Switch' and x['b'][1] < fila[3] and x['b'][3] > fila[1]] or N
     if S[0]['ck'] != quiero: pulsa(*centro(S[0]['b']), e=2)
     return S[0]['ck']
 def capturas():

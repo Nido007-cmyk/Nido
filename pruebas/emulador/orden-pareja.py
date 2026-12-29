@@ -1,14 +1,13 @@
-# montar | tope=2400
+# emparejar | tope=1500
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
 import casos, lib
-import threading, os
-C = '''import sys; sys.path.insert(0, "/tmp/t"); from casos import *
-import lib; lib._f[0] = %d
-monta(); capturas(); print(sh('ip', '-4', 'addr', 'show', 'wlan0')); print('bt', sh('settings', 'get', 'global', 'bluetooth_on'))
-'''
-def uno(s, n):
-    r = subprocess.run(['python3', '-u', '-c', C % n], env={**os.environ, 'ANDROID_SERIAL': s, 'APARATO': 'es'}, capture_output=True, text=True); print('#####', s, r.stdout[-9000:], r.stderr[-800:])
-X = [threading.Thread(target=uno, args=a) for a in (('emulator-5554', 100), ('emulator-5556', 200))]
-[x.start() for x in X]; [x.join() for x in X]
+open('/tmp/t/dos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo:pruebas/emulador/dos.py'], capture_output=True, text=True).stdout)
+from dos import *
+C = {}
+for s in (UNO, DOS): en(s); abre(); capturas(); aceptar_nido(); foto('nido'); C[s] = mi_codigo()
+en(UNO); empareja(C[DOS]); print('  ', si(calla=True)); time.sleep(3); foto('emparejado'); recorre('contactos1', 6)
+en(DOS); empareja(C[UNO]); print('  ', si(calla=True)); time.sleep(3); foto('emparejado'); recorre('contactos2', 6)
+toca(T('nido.tabLink'), espera=2); recorre('enlace2', 6)
+en(UNO); toca(T('nido.tabLink'), espera=2); recorre('enlace1', 3)
