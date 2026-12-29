@@ -2807,6 +2807,7 @@
     "multilingual-e5-small-q8": "Búsqueda en español, inglés y portugués (e5-small)",
     "whisper-base": "Dictado por voz (Whisper)",
     "whisper-small-q5": "Dictado más preciso, más lento (Whisper)",
+    "hy-mt3-1_8b-q4km": "Traductor (Hy-MT3)",
     "kokoro-82m-fp16": "Voz natural (Kokoro)",
     "kokoro-voice-es": "Voz en español",
     "kokoro-voice-en": "Voz en inglés",
@@ -2863,7 +2864,8 @@
     "corpus-standard": "1.000 temas más sacados de Wikipedia, para responder sin internet.",
     "corpus-full": "4.000 temas más sacados de Wikipedia, para responder sin internet.",
     "lfm3-1_7b-br-q4km": "Hecho para preguntar en portugués de Brasil: ligero y rápido, para las preguntas de cada día (~1,1 GB).",
-    "lfm3-1_7b-q4km": "Un modelo más nuevo, del mismo tamaño que el recomendado, para español, inglés y portugués. Opcional mientras lo medimos en teléfonos (~1,1 GB)."
+    "lfm3-1_7b-q4km": "Un modelo más nuevo, del mismo tamaño que el recomendado, para español, inglés y portugués. Opcional mientras lo medimos en teléfonos (~1,1 GB).",
+    "hy-mt3-1_8b-q4km": "Hecho solo para traducir entre español, inglés y portugués, cara a cara y en los mensajes. Opcional (~1,35 GB)."
   },
   "groundingBadge": {
     "verified": "Comprobada con las fuentes",

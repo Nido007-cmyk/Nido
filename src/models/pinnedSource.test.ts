@@ -92,7 +92,7 @@ describe("catalog GGUF pinning (C/F2)", () => {
   // below still names today's ten explicitly, so adding or dropping a
   // GGUF is a deliberate, visible change to this expectation.
   const GGUF_ASSETS = MODEL_CATALOG.filter(
-    (a) => a.kind === "llm" || a.kind === "embedding"
+    (a) => a.kind === "llm" || a.kind === "embedding" || a.kind === "translator"
   );
   const EXPECTED_GGUF_IDS = [
     "phi-3.5-mini-instruct-q4km",
@@ -111,9 +111,11 @@ describe("catalog GGUF pinning (C/F2)", () => {
     "lfm3-1.7b-br-q4km",
     // 2026-12-29: el LFM3 en todos sus idiomas (sin firmar hasta la casa).
     "lfm3-1.7b-q4km",
+    // 2026-12-29: el modelo del traductor (sin firmar hasta la casa).
+    "hy-mt3-1.8b-q4km",
   ];
 
-  it("census: the derived GGUF set is exactly today's thirteen models", () => {
+  it("census: the derived GGUF set is exactly today's fourteen models", () => {
     expect(GGUF_ASSETS.map((a) => a.id).sort()).toEqual([...EXPECTED_GGUF_IDS].sort());
     for (const asset of GGUF_ASSETS) {
       expect(asset.filename.endsWith(".gguf"), `${asset.id}: not a GGUF file`).toBe(true);

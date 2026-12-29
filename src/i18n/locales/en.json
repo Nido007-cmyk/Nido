@@ -2807,6 +2807,7 @@
     "multilingual-e5-small-q8": "Search in English, Spanish and Portuguese (e5-small)",
     "whisper-base": "Voice dictation (Whisper)",
     "whisper-small-q5": "More accurate, slower dictation (Whisper)",
+    "hy-mt3-1_8b-q4km": "Translator (Hy-MT3)",
     "kokoro-82m-fp16": "Natural voice (Kokoro)",
     "kokoro-voice-es": "Spanish voice",
     "kokoro-voice-en": "English voice",
@@ -2863,7 +2864,8 @@
     "corpus-standard": "1,000 more topics from Wikipedia, to answer without internet.",
     "corpus-full": "4,000 more topics from Wikipedia, to answer without internet.",
     "lfm3-1_7b-br-q4km": "Made for questions in Brazilian Portuguese: light and quick, for everyday questions (~1.1GB).",
-    "lfm3-1_7b-q4km": "A newer model of the same size as the recommended one, for Spanish, English and Portuguese. Optional while we check it on phones (~1.1GB)."
+    "lfm3-1_7b-q4km": "A newer model of the same size as the recommended one, for Spanish, English and Portuguese. Optional while we check it on phones (~1.1GB).",
+    "hy-mt3-1_8b-q4km": "Made only for translating between Spanish, English and Portuguese, face to face and in messages. Optional (~1.35GB)."
   },
   "groundingBadge": {
     "verified": "Checked against the sources",

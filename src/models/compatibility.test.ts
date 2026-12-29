@@ -79,6 +79,15 @@ describe("etiqueta de compatibilidad", () => {
     }
   });
 
+  it("2026-12-29: el modelo de traducir pide lo mismo que el de chat de fábrica", () => {
+    // Van de uno en uno (src/translate/translatorModel.ts): quien puede con
+    // el Qwen2.5 1.5B puede con el traductor, y al revés.
+    const translator = MODEL_CATALOG.find((m) => m.kind === "translator")!;
+    for (const ram of [TAB_RAM, 4 * GB, 6 * GB, BIG_RAM]) {
+      expect(computeCompatibility(translator, ram), `${ram}`).toBe(computeCompatibility(byId("qwen2.5-1.5b-instruct-q4km"), ram));
+    }
+  });
+
   it("2026-12-16: el Gemma 4 E2B sale verde en 6 GiB, donde el E4B no cabe", () => {
     // Para eso entra en el catálogo: un Gemma 4 para teléfonos medios.
     const e2b = byId("gemma-4-e2b-it-q4_0");

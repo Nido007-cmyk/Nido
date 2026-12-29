@@ -318,6 +318,8 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "onnx-community/Kokoro-82M-v1.0-ONNX",
     // 2026-12-29: el LFM3 1.7B de Liquid AI, de su propio repositorio.
     "LiquidAI/LFM3-1.7B-GGUF",
+    // 2026-12-29: el modelo de traducir, del repositorio de Tencent.
+    "tencent/Hy-MT3-1.8B-GGUF",
     // 0.1.159: el LFM3 para portugués de Brasil (GGUF de bartowski).
     "bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF",
   ],
@@ -979,6 +981,31 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // se escape. Muestreo de su ficha (top_k 50); la temperatura la pone cada
     // tarea, como en el Gemma 4.
     capabilities: { roles: [], usesChatTemplate: true, noThink: true, sampling: { topK: 50 } },
+  },
+  // 2026-12-29: el modelo del traductor cara a cara. Solo traduce: no chatea
+  // ni entra en la búsqueda (src/translate/translatorModel.ts). Elegido
+  // midiendo ocho modelos abiertos con las mismas frases en los tres idiomas
+  // (docs/MODELS.md). Tamaño y sha256 leídos del puntero LFS de la revisión
+  // fijada y cotejados con el archivo entero en la medida. Sin firmar todavía.
+  // Licencia Apache-2.0, leída en su repositorio.
+  {
+    id: "hy-mt3-1.8b-q4km",
+    kind: "translator",
+    label: "Hy-MT3 1.8B (translator)",
+    quant: "Q4_K_M",
+    filename: "models/hy-mt3-1.8b-q4km.gguf",
+    sizeBytes: 1348432160,
+    sha256: "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+    sourceUrl:
+      "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf",
+    revision: "02969629feae5b30a9c084179517a5de188f8862",
+    license: "Apache-2.0",
+    description: "Made only for translating between Spanish, English and Portuguese, face to face and in messages. Optional (~1.35GB).",
+    required: false,
+    // Una frase y lo último que se dijo: no hace falta más contexto.
+    defaultNCtx: 2048,
+    arch: { nLayer: 32, nKvHeads: 4, headDim: 128 },
+    capabilities: { roles: [], usesChatTemplate: true },
   },
   {
     id: "gemma-4-e4b-it-q4_0",
