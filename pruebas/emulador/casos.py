@@ -57,7 +57,7 @@ def manda(*a, puerta=True):
 def comparte(nombre, tipo='image/jpeg'):
     u = uri(nombre)
     if not u: print('  (sin foto ' + nombre + ')'); return False
-    manda(f'-a android.intent.action.SEND -t {tipo} --grant-read-uri-permission --eu android.intent.extra.STREAM {u} -n {A}'); time.sleep(2); return True
+    manda(f'-a android.intent.action.SEND -t {tipo} --grant-read-uri-permission -d {u} --eu android.intent.extra.STREAM {u} -n {A}'); time.sleep(2); return True
 
 CARTAS = {
  'desalojo': ['#FIVE DAY NOTICE TO PAY OR QUIT', '', 'Date: December 27, 2026', 'To: Tenant, 114 E. Example St, Tucson AZ', '', 'You owe rent in the amount of $1,150.00 and late', 'charges of $75.00.', '', 'You must pay the total of $1,225.00 within 5 days of', 'the date of this notice or vacate the property.', '', 'If you do not pay or move out, the landlord may file', 'an eviction case in Justice Court.', '', 'Landlord: Desert Rentals LLC', 'Phone: (520) 555-0117'],
@@ -317,7 +317,7 @@ def respaldo():
     nuevo(); di({'es': 'guarda una nota: despues del respaldo', 'en': 'take a note: after the backup', 'pt': 'anote: depois do backup'}[LANG], n=3); si(calla=True); di(Q['notas'], n=5)
     grupo('backup'); baja_toca(B('restoreButton'), espera=5); foto('elegir-archivo'); ve(100, 20)
     X = [x for x in dump() if re.search(r'(?i)nido.*\.\w+$|backup|respaldo', x['t']) and x['b'][1] > H * .2]; print('   archivos:', [x['t'] for x in X][:4])
-    if X: pulsa(*centro(X[0]['b']), e=5); foto('confirmar'); ve(400, 12); si(espera=12) if not toca(B('restoreConfirmButton'), espera=12) else None; foto('restaurado'); ve(300, 12); toca(B('restartNow'), calla=True, espera=12); abre(5); entra(); quita_avisos(); foto('tras-reinicio'); nuevo(); di(Q['notas'], n=6); foto('notas-de-vuelta')
+    if X: pulsa(*centro(X[0]['b']), e=5); esperar(lambda: hay(B('restoreConfirmButton')), 60, 3); foto('confirmar'); ve(400, 12); si(espera=12) if not toca(B('restoreConfirmButton'), espera=12) else None; foto('restaurado'); ve(300, 12); toca(B('restartNow'), calla=True, espera=12); abre(5); entra(); quita_avisos(); foto('tras-reinicio'); nuevo(); di(Q['notas'], n=6); foto('notas-de-vuelta')
 def varios():
     print('== sin conexión'); sh('cmd', 'connectivity', 'airplane-mode', 'enable'); time.sleep(3); nuevo(); di(Q['basico'][1], n=4); di(Q['libre'], 240, n=5); foto('avion'); sh('cmd', 'connectivity', 'airplane-mode', 'disable')
     print('== girado'); sh('settings', 'put', 'system', 'accelerometer_rotation', '0'); sh('settings', 'put', 'system', 'user_rotation', '1'); time.sleep(3); foto('girado'); sh('settings', 'put', 'system', 'user_rotation', '0'); time.sleep(2)
