@@ -21,7 +21,7 @@ permissions:
   checks: write
 
 env:
-  VERSION: 85f6369eea02af1d2abf969d9beb13c297d83a8b
+  VERSION: f155075f1b8b204a145db25d461b90d821464c38
 
 jobs:
   # El APK publicado es solo arm64. Traducido a x86_64 por el emulador, ONNX
