@@ -61,16 +61,12 @@ describe("hablar", () => {
     expect(mockSay).toHaveBeenCalledWith("My sister arrives at noon.", expect.anything(), { language: "en" });
   });
 
-  it("quien habló ve lo que se entendió, y si no es lo mismo se le dice", async () => {
+  it("quien habló ve en su lengua lo que se entendió", async () => {
     mockGenerate.mockResolvedValueOnce("My landlord wants me to pay him.").mockResolvedValueOnce("Mi casero quiere que le pague.");
     await show();
     await talk("near", "Mi casero quiere que le pague.");
     expect(screen.getByTestId("talk-back-near")).toBeTruthy();
     expect(screen.queryByTestId("talk-back-far")).toBeNull();
-    expect(screen.queryByTestId("talk-back-differs-near")).toBeNull();
-    mockGenerate.mockResolvedValueOnce("My landlord wants to pay me.").mockResolvedValueOnce("Mi casero quiere pagarme.");
-    await talk("near", "Mi casero quiere que le pague.");
-    expect(screen.getByTestId("talk-back-differs-near")).toBeTruthy();
   });
 
   it("si alguien habla antes de la vuelta, la vuelta se deja y se traduce lo nuevo", async () => {

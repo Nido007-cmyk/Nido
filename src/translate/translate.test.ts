@@ -8,7 +8,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { plainTimes } from "./clockWords";
 import { TALK_CASES } from "./talkCases";
-import { doubtsOf, sameBack, TALK_LANGS, translateTalk, translatorMessages, TranslatorBusyError, writtenTranslation, type TranslatorEngine } from "./translate";
+import { doubtsOf, TALK_LANGS, translateTalk, translatorMessages, TranslatorBusyError, writtenTranslation, type TranslatorEngine } from "./translate";
 import { URGENT_GROUPS, URGENT_PHRASES } from "./urgentPhrases";
 
 const engine = (answer: string, over: Partial<TranslatorEngine> = {}): TranslatorEngine => ({ hasEmbeddedChatTemplate: () => true, isGenerating: () => false, generate: vi.fn(async () => answer), ...over });
@@ -71,12 +71,6 @@ describe("quién habla, a quién y de quién", () => {
     expect(d("Eu não devo nada a ele; ele é que me deve.", "You don't owe anything to him; he owes you something instead.", "pt", "en")).toContain("person");
     expect(d("¿Me puede dar sus papeles?", "Could you give me his papers?", "es", "en")).toContain("whose");
     expect(d("Ella dice que usted le pegó.", "She says that he hit her.", "es", "en")).toContain("person");
-  });
-  it("la vuelta descubre quién paga a quién", () => {
-    expect(sameBack("Mi casero quiere que le pague el viernes.", "Mi casero quiere que le pague el viernes.", "es")).toBe(true);
-    expect(sameBack("Mi casero quiere que le pague el viernes.", "Mi casero quiere pagarme el viernes.", "es")).toBe(false);
-    expect(sameBack("My landlord wants me to pay him.", "My landlord wants to pay you.", "en")).toBe(false);
-    expect(sameBack("No me pague hoy.", "Págueme hoy.", "es")).toBe(false);
   });
 });
 

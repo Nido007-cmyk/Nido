@@ -3486,7 +3486,6 @@
     },
     "back": "They will understand: “{{text}}”",
     "backChecking": "Checking what will be understood…",
-    "backDiffers": "What is understood is not the same as what you said.",
     "hear": {
       "silence": "I heard nothing. Tap the microphone and talk close to the phone.",
       "permission": "NIDO has no permission to use the microphone.",

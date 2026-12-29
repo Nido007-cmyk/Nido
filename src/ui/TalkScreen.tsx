@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { makeRoomToListen } from "../translate/talkRoom";
-import { TALK_LANGS, translateBack, translateTalk, TranslatorBusyError, writtenTranslation, type Doubt, type RoundTrip, type TalkLang } from "../translate/translate";
+import { TALK_LANGS, translateBack, translateTalk, TranslatorBusyError, writtenTranslation, type Doubt, type TalkLang } from "../translate/translate";
 import { URGENT_GROUPS, URGENT_PHRASES, type UrgentGroup, type UrgentPhrase } from "../translate/urgentPhrases";
 import { displayLang } from "../utils/safeFormat";
 import { openAndExpectReturn } from "../utils/systemDialogs";
@@ -51,7 +51,8 @@ interface Turn {
   by?: "phrase" | "model";
   doubts: Doubt[];
   /** Lo que se entendió, de vuelta en la lengua de quien habló: es lo único que puede juzgar. */
-  back?: RoundTrip | "checking";
+  back?: string;
+  checking?: boolean;
   /** Por qué no se tradujo. */
   why?: "noModel" | "busy" | "failed";
 }
@@ -151,19 +152,19 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenVoiceSettin
         if (!(await ensureModel())) return update(id, { state: "failed", why: "noModel" });
         const r = await translateTalk(llamaEngine, text, from, to, control.signal);
         if (control.signal.aborted || !alive.current) return;
-        update(id, { text: { [from]: text, [to]: r.text }, state: "done", by: r.by, doubts: r.doubts, ...(r.by === "model" ? { back: "checking" as const } : {}) });
+        update(id, { text: { [from]: text, [to]: r.text }, state: "done", by: r.by, doubts: r.doubts, ...(r.by === "model" ? { checking: true } : {}) });
         // Con dudas no se lee sola en voz alta: primero se mira.
         if (r.doubts.length === 0) say(r.text, to, other(side));
         if (r.by !== "model") return;
         // La vuelta va después: quien escucha ya tiene su traducción. Si alguien habla antes, se deja.
-        const going = translateBack(llamaEngine, text, r.text, from, to, control.signal).catch((e: unknown) => {
+        const going = translateBack(llamaEngine, r.text, from, to, control.signal).catch((e: unknown) => {
           if (!control.signal.aborted) console.warn(`[traductor] sin vuelta: ${e instanceof Error ? e.message : String(e)}`);
           return undefined;
         });
         backing.current = going;
         const back = await going;
         if (backing.current === going) backing.current = null;
-        update(id, { back: control.signal.aborted ? undefined : back });
+        update(id, { checking: false, back: control.signal.aborted ? undefined : back });
       } catch (e) {
         update(id, { state: "failed", why: e instanceof TranslatorBusyError ? "busy" : "failed" });
       }
@@ -274,16 +275,8 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenVoiceSettin
                   testID={`talk-doubt-${side}`}
                 />
               ) : null}
-              {last.back && !incoming ? (
-                last.back === "checking" ? (
-                  <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{tr("translate.backChecking")}</Text>
-                ) : (
-                  <>
-                    <Text style={[kit.text("body"), { color: last.back.same ? kit.c.textSecondary : kit.c.warningText }]} testID={`talk-back-${side}`}>{tr("translate.back", { text: last.back.text })}</Text>
-                    {last.back.same ? null : <Text style={[kit.text("caption"), { color: kit.c.warningText }]} testID={`talk-back-differs-${side}`}>{`${tr("translate.backDiffers")} ${tr("translate.doubts.speaker")}`}</Text>}
-                  </>
-                )
-              ) : null}
+              {last.checking && !incoming ? <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{tr("translate.backChecking")}</Text> : null}
+              {last.back && !incoming ? <Text style={[kit.text("body"), { color: kit.c.textSecondary }]} testID={`talk-back-${side}`}>{tr("translate.back", { text: last.back })}</Text> : null}
               {shown?.state === "done" && shown.by === "phrase" && incoming ? <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{tr("translate.written")}</Text> : null}
             </>
           )}

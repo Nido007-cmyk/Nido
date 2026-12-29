@@ -91,27 +91,3 @@ export function checkPersons(source: string, target: string, from: TalkLang, to:
     !changed && to === "en" && (WHOSE[from]?.test(s) ?? false) && !sure(s, from, 3) && !SOMEONE[from].test(s) && / (?:his|her|hers|their|theirs) /.test(t);
   return { changed, whose };
 }
-
-
-// ------------------------------------------------------------ ida y vuelta
-
-const L = "[a-zñáéíóúüãõâêôç]";
-/** Quién hace, a quién y de quién, en una misma lengua: para comparar lo dicho con su vuelta. */
-const ROLES: Record<TalkLang, readonly RegExp[]> = {
-  en: [any("i|im|ill|ive|id|we|weve"), any("me|us|myself"), any("my|mine|our|ours"), any("you|youre|youll|youve|yourself"), any("your|yours"), any("him|her|them"), any("his|her|hers|their|theirs")],
-  es: [SURE.es[1], any(`me|mí|conmigo|nos|${L}{3,}(?:rme|rnos|ndome|dme|lme|nme)`), any("mi|mis|mío|mía|míos|mías|nuestr[oa]s?"), any(`le|les|lo|la|él|ella|usted|te|ti|tú|contigo|${L}{3,}(?:rle|rles|rlo|rla|rte)`)],
-  pt: [SURE.pt[1], any(`me|mim|comigo|conosco|${L}{3,}(?:rme|rnos)`), any("meus?|minhas?|noss[oa]s?"), any("lhe|ele|ela|você|te|ti|dele|dela|nele|nela|o senhor|a senhora")],
-};
-
-/** ¿Vuelve diciendo lo mismo de las mismas personas? Los artículos «lo» y «la» no cuentan. */
-export function samePersons(said: string, back: string, lang: TalkLang): boolean {
-  const [a, b] = [spaced(said), spaced(back)];
-  const rows = lang === "en" ? ROLES.en : ROLES[lang].slice(1, 3);
-  if (rows.some((re) => re.test(a) !== re.test(b))) return false;
-  // En español y portugués el sujeto se calla: solo se compara lo que está dicho o es imposible.
-  if (lang !== "en") for (const p of [1, 2] as const) {
-    const may = (x: string) => SURE[lang][p].test(x) || MAYBE[lang][p]!.test(x);
-    if ((SURE[lang][p].test(a) && !may(b)) || (SURE[lang][p].test(b) && !may(a))) return false;
-  }
-  return true;
-}

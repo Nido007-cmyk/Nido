@@ -19,7 +19,7 @@ import { detectTextLang } from "../rag/grounding";
 import { stripThinking } from "../services/thinking";
 import { cardinal } from "../voice/kokoro/numbers";
 import { plainTimes } from "./clockWords";
-import { checkPersons, samePersons } from "./persons";
+import { checkPersons } from "./persons";
 import { URGENT_PHRASES } from "./urgentPhrases";
 
 export type TalkLang = "es" | "en" | "pt";
@@ -201,20 +201,14 @@ export async function translateTalk(engine: TranslatorEngine, text: string, from
   return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
 }
 
-export interface RoundTrip {
-  /** Lo que la otra persona ha leído, de vuelta en la lengua de quien habló. */
-  text: string;
-  /** Vuelve con las mismas personas, los mismos números y los mismos «no». */
-  same: boolean;
-}
-
-/** La vuelta: quien habla no entiende la otra lengua, pero sí puede ver qué se entendió. */
-export function sameBack(said: string, back: string, lang: TalkLang): boolean {
-  const broken = doubtsOf(said, back, lang, lang).some((d) => d === "numbers" || d === "negation" || d === "question");
-  return !broken && samePersons(said, back, lang);
-}
-
-export async function translateBack(engine: TranslatorEngine, said: string, translated: string, from: TalkLang, to: TalkLang, signal: AbortSignal): Promise<RoundTrip> {
-  const back = await ask(engine, translated, to, from, signal);
-  return { text: back, same: sameBack(plainTimes(said, from), plainTimes(back, from), from) };
+/**
+ * Lo que la otra persona ha leído, de vuelta en la lengua de quien habló. Quien
+ * habla no entiende la otra lengua, pero esto sí puede juzgarlo.
+ *
+ * NIDO no dice si coincide: medido el 2026-12-29, compararlo a máquina avisaba en
+ * 37 de 229 frases buenas («ayúdame» vuelve como «necesito tu ayuda») y solo en
+ * 3 de 11 malas.
+ */
+export function translateBack(engine: TranslatorEngine, translated: string, from: TalkLang, to: TalkLang, signal: AbortSignal): Promise<string> {
+  return ask(engine, translated, to, from, signal);
 }

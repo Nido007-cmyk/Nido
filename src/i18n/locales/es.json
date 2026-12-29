@@ -3486,7 +3486,6 @@
     },
     "back": "Entenderá: «{{text}}»",
     "backChecking": "Comprobando qué se entiende…",
-    "backDiffers": "Lo que se entiende no es lo mismo que dijiste.",
     "hear": {
       "silence": "No oí nada. Toca el micrófono y habla cerca del teléfono.",
       "permission": "NIDO no tiene permiso para usar el micrófono.",
