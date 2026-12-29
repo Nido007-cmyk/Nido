@@ -10,8 +10,8 @@
  * A «Mi casero quiere que le pague. ¿Qué quiere?» Qwen contestaba «que te
  * pague». Las reglas escritas en el prompt no lo arreglaron (se probaron en
  * inglés y en la lengua del turno); dos ejemplos delante, sí: con 36 frases
- * que no se habían usado para escribirlos, el 1.5B pasó de 37 a 66 aciertos
- * de 108, y el 0.5B, de 15 a 51 (scripts/idiomas/README.md).
+ * que no se habían usado para escribirlos, el 1.5B pasó de 37 a 65 aciertos
+ * de 108, y el 0.5B, de 15 a 50 (scripts/idiomas/README.md).
  *
  * Solo van cuando la frase los pide, porque son unos 90 tokens más de lectura:
  * un mensaje que escribir en nombre de la persona, o algo que cuenta de sí

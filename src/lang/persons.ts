@@ -8,7 +8,7 @@
  * persons.ts: de quién habla un verbo, y cómo se dice lo mismo de otra persona.
  *
  * Al revés que verbsEs.ts y verbsPt.ts: de «perdí» saca «perder, pretérito,
- * yo», y con eso «perdiste». El índice se hace la primera vez que hace falta.
+ * yo», y con eso «perdiste».
  */
 import { conjugateEs, VERBS_ES, type EsTense } from "./verbsEs";
 import { conjugatePt, VERBS_PT, type PtTense } from "./verbsPt";
@@ -34,14 +34,27 @@ function build<T extends EsTense | PtTense>(verbs: ReadonlySet<string>, tenses: 
   return out;
 }
 
-let es: Map<string, VerbForm[]> | null = null;
-let pt: Map<string, VerbForm[]> | null = null;
+/** Los que cambian de letra inicial: «ir» → «voy», «ser» → «eres», «oler» → «huelo». */
+const ODD = { es: ["ir", "ser", "haber", "oler", "errar", "caber"], pt: ["ir", "ser", "haver"] };
+const byLetter = new Map<string, Map<string, VerbForm[]>>();
 
-/** Todo lo que puede ser esa palabra como verbo; vacío si no es ninguna forma conocida. */
+/**
+ * Todo lo que puede ser esa palabra como verbo; vacío si no es ninguna forma
+ * conocida. Se conjugan solo los verbos que empiezan por su letra: hacerlos
+ * todos de una vez se notaría en un teléfono lento.
+ */
 export function readVerb(word: string, lang: "es" | "pt"): readonly VerbForm[] {
   const w = word.toLowerCase().normalize("NFC");
-  if (lang === "es") return (es ??= build(VERBS_ES, TENSES_ES, conjugateEs)).get(w) ?? [];
-  return (pt ??= build(VERBS_PT, TENSES_PT, conjugatePt)).get(w) ?? [];
+  if (!w) return [];
+  const key = `${lang}${w[0]}`;
+  let forms = byLetter.get(key);
+  if (!forms) {
+    const all = lang === "es" ? VERBS_ES : VERBS_PT;
+    const some = new Set([...ODD[lang], ...[...all].filter((v) => v[0] === w[0])]);
+    forms = lang === "es" ? build(some, TENSES_ES, conjugateEs) : build(some, TENSES_PT, conjugatePt);
+    byLetter.set(key, forms);
+  }
+  return forms.get(w) ?? [];
 }
 
 export const conjugate = (inf: string, tense: VerbForm["tense"], person: number, lang: "es" | "pt"): string =>

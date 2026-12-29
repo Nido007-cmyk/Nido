@@ -22,6 +22,7 @@ import { notification, NotificationFeedbackType } from "../../services/haptics";
 import { isBlankMessageText } from "./blankText";
 import { llamaEngine } from "../../inference/LlamaEngine";
 import { retrieve, assemblePrompt, RetrievedChunk, ConversationTurn } from "../../rag/retrieve";
+import { fixPaySlip } from "../../lang/relay";
 import { personExamples } from "../../rag/personExamples";
 import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
 import { classifyTask, isRetrievalIrrelevant, isCreativeRequest } from "../../routing/classify";
@@ -1784,6 +1785,8 @@ export async function runChatSend(override: { text: string; draft: string; segme
         // la verdad en vez de servir la promesa.
         if (!guideAnswered && !gateSafeServed && !deepTurn) {
           finalText = gateActionClaims(finalText, query, false, uiLang);
+          // «Tu casero quiere que te pagues»: lo escribió el modelo, no una guía.
+          finalText = fixPaySlip(finalText);
         }
         if (stripThinking(finalText).trim().length === 0) {
           finalText = agentFallbackText("emptyAnswer", uiLang);
