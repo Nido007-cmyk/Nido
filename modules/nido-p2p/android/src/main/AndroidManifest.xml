@@ -32,6 +32,11 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
   <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+  <!-- «NIDO de mano en mano» (HandoffModule.kt): crear la Wi-Fi sin internet
+       con la que se pasa la app a otro teléfono. El segundo se pide en
+       Android 13+ solo al crearla, y no sirve para deducir la ubicación. -->
+  <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+  <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
 
   <application>
     <service
