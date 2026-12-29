@@ -140,7 +140,9 @@ def di(s, tope=170, ancho=420, n=9, calla=False):
     if not escribe(s): print('▶', s, '  SIN CAJA:', textos()[:5]); return []
     if not any(toca(q, espera=.6, calla=True) for q in ('Enviar mensaje', 'Send message', 'Enviar mensagem', 'Enviar como emergencia', 'Send as emergency', 'Enviar como emergência')): print('  sin botón de enviar'); return []
     d, seg = espera_respuesta(tope)
-    if teclado(): sinteclado(); d = dump()
+    pide = any(x['c'] and x['t'].strip() in ('Cancelar', 'Cancel', 'No', 'Não') for x in d)
+    if pide: print('   (pide confirmar)')
+    if teclado() and not pide: sinteclado(); d = dump()
     K = [k for k, x in enumerate(d) if norm(x['t']) and norm(s)[:40] == norm(x['t'])[:40]]; i = K[-1] if K else -1; r = []
     for x in d[i + 1:]:
         q = x['t'].strip().replace('\n', ' / ')
