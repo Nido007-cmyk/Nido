@@ -33,6 +33,8 @@ export interface UsbNote {
   /** El modelo con el que contestar, si venía elegido. */
   model: string | null;
   files: string[];
+  /** Quién lo mandó: solo cambia lo que se dice en la pantalla. */
+  from: "computer" | "phone";
 }
 
 export function parseUsbNote(text: string | null): UsbNote | null {
@@ -49,6 +51,7 @@ export function parseUsbNote(text: string | null): UsbNote | null {
     language: o.language === "es" || o.language === "en" || o.language === "pt" ? o.language : null,
     model: typeof o.model === "string" ? o.model : null,
     files: o.files.filter((f): f is string => typeof f === "string"),
+    from: o.from === "phone" ? "phone" : "computer",
   };
 }
 
@@ -60,7 +63,7 @@ export interface UsbPlan {
   leftOut: Record<string, LeftOut>;
 }
 
-const fileName = (a: CatalogModel): string => a.filename.split("/").pop()!;
+export const fileName = (a: Pick<CatalogModel, "filename">): string => a.filename.split("/").pop()!;
 
 /** Primero lo que hace útil a NIDO cuanto antes: el buscador y los paquetes; los modelos grandes, al final. */
 const ORDER: Partial<Record<CatalogModel["kind"], number>> = { embedding: 0, corpus: 1, map: 2, speech: 3, llm: 5 };

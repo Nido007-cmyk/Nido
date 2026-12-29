@@ -24,6 +24,7 @@ import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
+import { HandoffScreen } from "./HandoffScreen";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
@@ -153,11 +154,14 @@ function recordToMessage(r: ChatMessageRecord): Message {
 export function ChatScreen({
   onRelaunchWizard,
   onOpenLibrary,
+  onFilesArrived,
 }: {
   onRelaunchWizard?: () => void;
   /** 0.1.86: abre el lector de guías (la capa vive en App). */
   /** Abre el lector de guías: entero, en una colección o en una guía. */
   onOpenLibrary?: (target?: GuideTarget) => void;
+  /** Otro teléfono pasó modelos o paquetes: la app los comprueba y los guarda. */
+  onFilesArrived?: () => void;
 }) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
@@ -202,6 +206,7 @@ export function ChatScreen({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showMascot, setShowMascot] = useState(false);
+  const [showHandoff, setShowHandoff] = useState(false);
   const [showKnowledgeBase, setShowKnowledgeBase] = useState(false);
   /** El mapa abierto, y el punto que hay que enseñar si vino en un mensaje. */
   const [openMap, setOpenMap] = useState<{ at: Place | null } | null>(null);
@@ -1550,7 +1555,7 @@ export function ChatScreen({
   // escuchando y enviando por detrás. Ahora se cierra al salir del chat.
   const chatOnScreen =
     effectiveTab === "chat" &&
-    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot);
+    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showHandoff);
   const endHandsFreeSession = handsFree.end;
   useEffect(() => {
     if (!chatOnScreen) endHandsFreeSession("unmount");
@@ -1570,6 +1575,7 @@ export function ChatScreen({
     setShowExecutionTelemetry(false);
     setShowAbout(false);
     setShowMascot(false);
+    setShowHandoff(false);
     setDrawerOpen(false);
     if (tab === "library" && activeTab !== "library") setLibrarySection("guides");
     setActiveTab(tab);
@@ -1620,7 +1626,7 @@ export function ChatScreen({
       setDrawerOpen(false);
       return true;
     }
-    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot) {
+    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showHandoff) {
       setShowGuide(false);
       setShowExecutionTelemetry(false);
       setShowKnowledgeBase(false);
@@ -1628,6 +1634,7 @@ export function ChatScreen({
       setShowMemoryManager(false);
       setShowAbout(false);
       setShowMascot(false);
+      setShowHandoff(false);
       return true;
     }
     if (showSettings || showNido || activeTab !== "chat") {
@@ -1658,6 +1665,7 @@ export function ChatScreen({
     { key: "settings", icon: "settings", label: t("chatScreen.drawerItems.settings"), onPress: () => openTab("settings") },
     { key: "telemetry", icon: "telemetry", label: t("chatScreen.drawerItems.telemetry"), onPress: () => setShowExecutionTelemetry(true) },
     { key: "nido", icon: "pairing", label: "NIDO", onPress: () => openTab("nido") },
+    { key: "handoff", icon: "devices", label: t("chatScreen.drawerItems.handoff"), onPress: () => setShowHandoff(true) },
     { key: "about", icon: "info", label: t("chatScreen.drawerItems.about"), onPress: () => setShowAbout(true) },
   ], [t, openTab]);
 
@@ -1710,6 +1718,14 @@ export function ChatScreen({
 
   if (showMascot) {
     return <MascotScreen onClose={() => setShowMascot(false)} />;
+  }
+
+  if (showHandoff) {
+    return (
+      <ReadingColumn>
+        <HandoffScreen onClose={() => setShowHandoff(false)} onReceived={() => { setShowHandoff(false); onFilesArrived?.(); }} />
+      </ReadingColumn>
+    );
   }
 
   if (showAbout) {
