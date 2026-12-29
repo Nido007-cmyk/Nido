@@ -7,7 +7,7 @@ name: Emulador
 
 on:
   push:
-    branches: [pruebas/emulador-extremo2]
+    branches: [pruebas/emulador-extremo3]
     paths: ['.github/workflows/emulador.yml']
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nombre: nueva, ref: 9b27dda31ee174715d9ee5748b27dccada342975 }
+          - { nombre: nueva, ref: ed7c0a675e37e227fa52801babb858299ac32582 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -66,11 +66,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nombre: es, api: 35, ancho: 720, alto: 1560, dens: 280, ram: 6144, cuantos: 1 }
-          - { nombre: en, api: 34, ancho: 720, alto: 1280, dens: 320, ram: 3584, cuantos: 1 }
-          - { nombre: siete, api: 24, ancho: 720, alto: 1280, dens: 280, ram: 4096, cuantos: 1, gpu: guest }
-          - { nombre: ocho, api: 26, ancho: 720, alto: 1280, dens: 280, ram: 4096, cuantos: 1 }
           - { nombre: pareja, api: 35, ancho: 720, alto: 1560, dens: 280, ram: 3584, cuantos: 2 }
+          - { nombre: fono, api: 33, ancho: 720, alto: 1280, dens: 320, ram: 4096, cuantos: 1 }
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGEN: system-images;android-${{ matrix.api }};google_apis;x86_64
@@ -79,7 +76,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Textos de la app
         run: |
-          git fetch -q --depth=1 origin 9b27dda31ee174715d9ee5748b27dccada342975
+          git fetch -q --depth=1 origin ed7c0a675e37e227fa52801babb858299ac32582
           for l in es en pt; do git show FETCH_HEAD:src/i18n/locales/$l.json > /tmp/i18n-$l.json; done
       - name: Aceleración, sitio y herramientas
         run: |
