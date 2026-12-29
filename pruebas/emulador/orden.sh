@@ -1,4 +1,4 @@
-# e2-diag
+# e2-diag2
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -214,17 +214,19 @@ R('adb root; sleep 3; adb wait-for-device'); sh('wm','size','720x1560'); sh('wm'
 def sin_ideas(): pass
 vuelve(); toca('Historial de chats y atajos',espera=2.5); toca('Traductor cara a cara',True,espera=3)
 print(R('adb shell ls -la /data/data/team.nido.app/files/models | cut -c20-120'))
-A=Altavoz(); A.start(); time.sleep(3); print('paquetes en reposo',len(A.t), sum(len(a) for _,a in A.t))
-toca('Conversar',espera=4)
-print(R('adb shell dumpsys media.audio_flinger | grep -iE "Input thread|Standby|Frames read" | head; pactl list short source-outputs; pactl list short sink-inputs'))
-try:
-    habla('/tmp/g0.wav'); print('inyectado bien')
-except Exception as e: print('inject',str(e)[:500])
-time.sleep(6); foto('d1'); print('paquetes',len(A.t),'max',max((max(abs(x) for x in struct.unpack(f'<{len(a)//2}h',a)) for _,a in A.t if a),default=None))
-print(R('grep -iE "audio|mic|inject" /tmp/em9.log | cut -c1-200 | tail -20'))
-toca('Parar',calla=True)
-# ¿Llega algo al micrófono? Se graba con una herramienta de Android.
-print(R('adb shell "which tinycap audiorecord screenrecord; ls /system/bin | grep -iE \'record|tinycap|audio\'"'))
+
+def nivel(f): return R(f'ffmpeg -i {f} -af volumedetect -f null - 2>&1 | grep -E "mean_vol|max_vol"')
+sh('input','keyevent','3'); time.sleep(1)
+for card in ('0',):
+    p=subprocess.Popen(['adb','shell','tinycap /data/local/tmp/t.wav -D 0 -d 0 -c 1 -r 16000 -b 16 -T 9'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); time.sleep(1.5); habla('/tmp/g0.wav'); print(p.communicate(timeout=30)[0][:400]); R('adb pull /data/local/tmp/t.wav /tmp/t.wav'); print('tinycap',nivel('/tmp/t.wav'))
+print(R('adb shell cat /proc/asound/pcm; adb shell ls /dev/snd'))
+A=Altavoz(); A.start(); time.sleep(1); vuelve(); print(textos(desde=0)[:10]); toca('Conversar',espera=3)
+for k in range(2):
+    n=len(A.t); habla('/tmp/g0.wav'); fin=time.time()
+    for _ in range(12):
+        time.sleep(2.5); foto(f'e{k}-{_:02d}')
+    print(k,'paquetes',len(A.t)-n,'fuerte',A.fuerte-fin if A.fuerte else None)
+print(R("adb logcat -d | grep -E 'traductor|hisper|arakeet|dictado|voz' | cut -c1-230 | tail -30"))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-diag')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-diag2')" 2>&1 | tail -3
