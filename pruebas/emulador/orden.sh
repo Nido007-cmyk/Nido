@@ -1,4 +1,4 @@
-# e2-charla
+# e2-charla2
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,7 +165,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
+subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
 def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
+sh('am','force-stop','team.nido.app')
 def sin_ideas():
     # La hoja de ideas sale al abrir en frío sobre un chat vacío: se quita para siempre.
     for _ in range(8):
@@ -211,12 +213,11 @@ gv=subprocess.Popen(['adb','shell','screenrecord --bit-rate 3000000 --size 720x1
 mic=[]
 assert toca('Conversar',espera=2.5), 'sin Conversar'
 for i,(l,t) in enumerate(CHARLA):
-    for _ in range(14):
-        if any(re.search('(?i)te escucho|listening',x['t']) for x in dump()): break
-        time.sleep(.3)
-    time.sleep(.4); mic.append((time.time(),i)); subprocess.run(['paplay','--device=voz',f'/tmp/c{i}.wav']); fin=time.time()
+    # Sin mirar la pantalla: con el micrófono animado, leerla tarda más que el turno.
+    time.sleep(1.6 if i==0 else .9)
+    mic.append((time.time(),i)); subprocess.run(['paplay','--device=voz',f'/tmp/c{i}.wav']); fin=time.time()
     a,b=altavoz_calla(alt); print(f'{i} {l} «{t}»: la voz empezó a los {a and round(a,1)} s y acabó a los {b and round(b,1)} s',flush=True)
-    if a is None: foto(f'c{i}-mudo'); print(todo(200))
+    foto(f'c{i}-'+('mudo' if a is None else 'turno'))
 toca('Parar',calla=True,espera=2); foto('charla-final'); print(todo(300))
 gv.terminate(); R("adb shell pkill -2 screenrecord"); time.sleep(3); g.terminate(); g.wait()
 print(R("adb logcat -d | grep -E 'traductor|whisper|ReactNativeJS' | cut -c1-260 | tail -80"))
@@ -225,7 +226,7 @@ R('adb pull /sdcard/charla.mp4 /tmp/charla.mp4')
 ent=['-i','/tmp/charla.mp4','-ss',str(round(vt-ga,2)),'-i',alt]; fil='[1:a]volume=1[a0];'; et='[a0]'
 for t,i in mic: ent+=['-i',f'/tmp/c{i}.wav']; d=int(max(0,t-vt)*1000); k=len(mic) and mic.index((t,i))+2; fil+=f'[{k}:a]adelay={d}|{d}[a{k}];'; et+=f'[a{k}]'
 fil+=f'{et}amix=inputs={len(mic)+1}:normalize=0[o]'
-r=subprocess.run(['ffmpeg','-y','-v','error',*ent,'-filter_complex',fil,'-map','0:v','-map','[o]','-vf','fps=12,scale=480:-2','-c:v','libx264','-crf','30','-preset','slow','-pix_fmt','yuv420p','-c:a','aac','-b:a','48k','-movflags','+faststart','/tmp/charla-lista.mp4'],capture_output=True,text=True); print(r.stderr[-600:])
+r=subprocess.run(['ffmpeg','-y','-v','error',*ent,'-filter_complex',fil,'-map','0:v','-map','[o]','-vf','fps=12,scale=480:-2','-c:v','libx264','-crf','30','-preset','slow','-pix_fmt','yuv420p','-c:a','aac','-b:a','48k','-shortest','-movflags','+faststart','/tmp/charla-lista.mp4'],capture_output=True,text=True); print(r.stderr[-600:])
 b=base64.b64encode(open('/tmp/charla-lista.mp4','rb').read()).decode(); N=60000; T=[b[k:k+N] for k in range(0,len(b),N)]; print('video',len(b)*3//4,'bytes en',len(T),'trozos')
 for k,x in enumerate(T):
     c={"name":f"VIDEO{MARCA}#{k:03d}/{len(T)}","head_sha":os.environ['GITHUB_SHA'],"status":"completed","conclusion":"neutral","output":{"title":"video","summary":"trozo","text":x}}
@@ -239,7 +240,6 @@ def dilo(n,lado,texto,pre):
     c=caja()
     if not c: print('  sin caja'); return
     pulsa(*centro(c['b']),e=.6); sh('input','text',"'"+texto.replace(' ','%s').replace("'","")+"'"); time.sleep(1); foto(pre+'-escribe')
-    sh('input','keyevent','111'); time.sleep(.6)
     t0=time.time()
     if not (toca('Traducir',calla=True,espera=1) or toca('Translate',calla=True,espera=1)): print('  sin Traducir',todo(60))
     while time.time()-t0<120:
@@ -257,4 +257,4 @@ toca('Estamos cara a cara',calla=True,espera=2) or toca('Estamos del mismo lado'
 errores()
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1450 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-charla2')" 2>&1 | tail -3
