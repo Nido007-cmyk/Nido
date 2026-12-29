@@ -313,7 +313,7 @@ def respaldo():
     toca(B('understood'), calla=True, espera=2) or toca(B('close'), calla=True, espera=2)
     baja_toca(B('saveToDownloads'), espera=5); foto('carpeta'); ve(80, 14)
     for q in ('Use this folder', 'USE THIS FOLDER', 'Usar esta carpeta', 'Allow', 'ALLOW', 'Permitir'): toca(q, calla=True, espera=3)
-    foto('guardado'); ve(200, 14); toca('OK', calla=True) or toca(B('close'), calla=True); print(sh('find', '/sdcard', '-iname', '*nido*')[:600])
+    foto('guardado'); ve(200, 14); any(toca(q, calla=True) for q in ('OK', 'Entendido', 'Entendi', 'Got it', B('close'))); print(sh('find', '/sdcard', '-iname', '*nido*')[:600])
     nuevo(); di({'es': 'guarda una nota: despues del respaldo', 'en': 'take a note: after the backup', 'pt': 'anote: depois do backup'}[LANG], n=3); si(calla=True); di(Q['notas'], n=5)
     grupo('backup'); baja_toca(B('restoreButton'), espera=5); foto('elegir-archivo'); ve(100, 20)
     X = [x for x in dump() if re.search(r'(?i)nido.*\.\w+$|backup|respaldo', x['t']) and x['b'][1] > H * .2]; print('   archivos:', [x['t'] for x in X][:4])
