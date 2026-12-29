@@ -182,7 +182,7 @@ describe("el modelo", () => {
     await shoot(UNKNOWN);
     await act(async () => void fireEvent.press(screen.getByTestId("paper-explain")));
     await waitFor(() => expect(screen.getByTestId("paper-explained")).toBeTruthy());
-    expect(screen.getByText("Los vecinos se reúnen los martes.")).toBeTruthy();
+    expect(screen.getByText("Los vecinos se reúnen en el parque.")).toBeTruthy();
     expect(screen.getByText("paper.model.byModelOther")).toBeTruthy();
   });
   it("sin modelo lo dice y lo demás sigue", async () => {
@@ -203,7 +203,7 @@ describe("el modelo", () => {
     let signal: AbortSignal | undefined;
     mockGenerate.mockImplementation((o) => new Promise((done) => {
       signal = o.signal;
-      o.signal.addEventListener("abort", () => done("Los vecinos se reúnen los martes."));
+      o.signal.addEventListener("abort", () => done("Los vecinos se reúnen en el parque."));
     }));
     await show();
     await shoot(UNKNOWN);
