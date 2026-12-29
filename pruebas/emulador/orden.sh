@@ -1,4 +1,4 @@
-# e2-aud
+# e2-aud2
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,8 +165,9 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-R=lambda c,t=300: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-print(R("pactl list short clients; pactl list short sink-inputs; find / -name emulador.log 2>/dev/null | head -2; grep -iE 'audio|pulse|virtio' $(find / -name emulador.log 2>/dev/null | head -1) | head -30; ps aux | grep -m1 qemu-system | cut -c1-600; env | grep -iE 'pulse|XDG'; ls -la /run/user/*/pulse 2>/dev/null; tr '\\0' '\\n' < /proc/$(pgrep -f qemu-system | head -1)/environ | grep -iE 'pulse|XDG|AUDIO|HOME'; ls -la /proc/$(pgrep -f qemu-system | head -1)/fd | grep -iE 'snd|pulse|socket' | head -5; cat $HOME/.android/avd/tablet.avd/hardware-qemu.ini | grep -iE 'virt|audio|snd'"))
+R=lambda c,t=40: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
+print(R("pwd; pactl list short clients; ls -la emulador.log; grep -iE 'audio|pulse|virtio|snd' emulador.log | head -30; ps aux | grep -m1 [q]emu-system | cut -c1-700; ls -la /run/user/*/pulse 2>/dev/null; ls $ANDROID_HOME/emulator/lib64 | grep -iE 'pulse|audio' ; ldconfig -p | grep pulse"))
+print(R("P=$(pgrep -f qemu-system | head -1); tr '\\0' '\\n' < /proc/$P/environ | grep -iE 'pulse|XDG|AUDIO|HOME'; cat /proc/$P/maps | grep -iE 'pulse|asound' | head -3; grep -iE 'virt|audio|snd' $HOME/.android/avd/tablet.avd/hardware-qemu.ini; adb shell getprop | grep -iE 'audio' | head"))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-aud')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-aud2')" 2>&1 | tail -3
