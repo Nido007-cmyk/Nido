@@ -1,4 +1,4 @@
-# e2-micro2
+# e2-aud
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -165,22 +165,8 @@ def arriba(n=7):
 PYLIB
 cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
-subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
 R=lambda c,t=300: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
-print(R('pactl info | grep -i default; pactl list short sources; pactl list short sinks; pactl list short source-outputs; grep -i audio $HOME/.android/avd/tablet.avd/config.ini $HOME/.android/avd/tablet.avd/hardware-qemu.ini; adb shell dumpsys audio | grep -iE "record|mic" | head -20'))
-toca('Historial de chats y atajos',espera=2.5); toca('Traductor cara a cara',True,espera=3); foto('m0')
-E=lambda f:R('adb root; adb shell ls -laR /data/data/team.nido.app/cache /data/data/team.nido.app/files | grep -iE "wav|pcm|m4a" ')
-R('adb logcat -c')
-g=subprocess.Popen(['parecord','--device=micro','--rate=16000','--channels=1','--format=s16le','--file-format=wav','/tmp/m.wav'])
-assert toca('Conversar',espera=2.5)
-print('GRABANDO', R('pactl list source-outputs | grep -E "Source:|Corked|Mute|Volume|application.name|Sample"'))
-print(R('adb shell dumpsys media.audio_flinger | grep -iE -A25 "input thread" | head -60'))
-for i in (0,1): R(f'paplay --device=voz /tmp/c{i}.wav'); time.sleep(.5)
-foto('m1')
-g.terminate(); g.wait(); print(R('ffmpeg -i /tmp/m.wav -af volumedetect -f null - 2>&1 | grep vol'))
-time.sleep(20); foto('m2'); print(E(0))
-time.sleep(40); foto('m3')
-print(R("adb logcat -d | grep -iE 'traductor|whisper|audiorecord|ReactNativeJS|audio_hw|AudioIn|dictado' | cut -c1-240 | tail -60"))
+print(R("pactl list short clients; pactl list short sink-inputs; find / -name emulador.log 2>/dev/null | head -2; grep -iE 'audio|pulse|virtio' $(find / -name emulador.log 2>/dev/null | head -1) | head -30; ps aux | grep -m1 qemu-system | cut -c1-600; env | grep -iE 'pulse|XDG'; ls -la /run/user/*/pulse 2>/dev/null; tr '\\0' '\\n' < /proc/$(pgrep -f qemu-system | head -1)/environ | grep -iE 'pulse|XDG|AUDIO|HOME'; ls -la /proc/$(pgrep -f qemu-system | head -1)/fd | grep -iE 'snd|pulse|socket' | head -5; cat $HOME/.android/avd/tablet.avd/hardware-qemu.ini | grep -iE 'virt|audio|snd'"))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-micro2')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 60 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('e2-aud')" 2>&1 | tail -3
