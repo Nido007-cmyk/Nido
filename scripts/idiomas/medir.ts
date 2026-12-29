@@ -31,7 +31,8 @@ const prompt = (c: ChatCase, examples: boolean): Msg[] =>
   assembleChatMessages(c.ask, [], p.systemPrompt, { turns: examples ? personExamples(c.ask, MODEL_ID) : [] }, p.styleReminder, true);
 
 const SET: Record<string, readonly ChatCase[]> = { casos: CHAT_CASES, examen: CHAT_EXAM };
-const cases = (process.env.JUEGO ?? "casos,examen").split(",").flatMap((n) => [...(SET[n] ?? [])]).filter((c) => !process.env.LENGUA || process.env.LENGUA.split(",").includes(c.lang));
+const env = (k: string, or = ""): string => String(process.env[k] || or);
+const cases = env("JUEGO", "casos,examen").split(",").flatMap((n) => [...(SET[n] ?? [])]).filter((c) => !env("LENGUA") || env("LENGUA").split(",").includes(c.lang));
 const time = { calls: 0, promptTokens: 0, promptMs: 0, answerTokens: 0, answerMs: 0 };
 
 async function ask(url: string, messages: Msg[], seed: number): Promise<string> {
