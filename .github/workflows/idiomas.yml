@@ -1,0 +1,42 @@
+name: Idiomas
+# Mide con los modelos de verdad cómo entiende y conjuga NIDO en es, en y pt.
+# Rama de medida: no se funde. Los resultados salen en el registro.
+on:
+  push:
+    branches: [pruebas/idiomas]
+permissions:
+  contents: read
+jobs:
+  medir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [app, regla, lengua, lengua-regla]
+        modelo:
+          - { m: qwen05, u: "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf", s: 6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653 }
+          - { m: qwen15, u: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", s: 1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - name: Motor (la misma versión de llama.cpp que lleva la app) y modelo
+        env:
+          URL: ${{ matrix.modelo.u }}
+          SHA: ${{ matrix.modelo.s }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 5 https://github.com/ggml-org/llama.cpp/releases/download/b12445/llama-b12445-bin-ubuntu-x64.tar.gz | tar xz
+          curl -fsSL --retry 5 -o m.gguf "$URL"
+          echo "$SHA  m.gguf" | sha256sum -c
+          nohup llama-b12445/llama-server -m m.gguf -c 4096 -np 1 -t 4 --port 8080 --jinja > srv.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8080/health && break; sleep 2; done
+          curl -sf http://127.0.0.1:8080/health || { tail -40 srv.log; exit 1; }
+      - name: Medir
+        env:
+          VARIANTE: ${{ matrix.variante }}
+        run: npx tsx scripts/idiomas/medir.ts http://127.0.0.1:8080 "$VARIANTE" 3
