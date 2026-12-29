@@ -105,6 +105,15 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
           <Text style={[kit.text("caption"), styles.grow, { color: kit.c.textSecondary }]} numberOfLines={2}>{tr("translate.hint")}</Text>
         </View>
         <ScrollView style={styles.flex} contentContainerStyle={styles.words} accessibilityLiveRegion="polite">
+          {/* Delante de lo ya dicho: debajo de una frase larga, el aviso quedaba fuera de la vista. */}
+          {mineProblem ? (
+            <Banner
+              tone="warning"
+              message={tr(`translate.hear.${mineProblem.key}`)}
+              action={mineProblem.settings && (mineProblem.key === "permission" || onOpenVoiceSettings) ? { label: tr(mineProblem.key === "permission" ? "translate.openSettings" : "translate.openVoice"), onPress: () => openSettingsFor(mineProblem.key) } : undefined}
+              testID={`talk-problem-${side}`}
+            />
+          ) : null}
           {last === null ? (
             <>
               <Text style={[kit.text("title"), { color: kit.c.textSecondary }]}>{tr("translate.welcome")}</Text>
@@ -157,14 +166,6 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
               {shown?.state === "done" && shown.by === "phrase" && incoming ? <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{tr("translate.written")}</Text> : null}
             </>
           )}
-          {mineProblem ? (
-            <Banner
-              tone="warning"
-              message={tr(`translate.hear.${mineProblem.key}`)}
-              action={mineProblem.settings && (mineProblem.key === "permission" || onOpenVoiceSettings) ? { label: tr(mineProblem.key === "permission" ? "translate.openSettings" : "translate.openVoice"), onPress: () => openSettingsFor(mineProblem.key) } : undefined}
-              testID={`talk-problem-${side}`}
-            />
-          ) : null}
         </ScrollView>
         <View style={styles.controls}>
           <Button label={tr("translate.phrases")} icon="chat" variant="secondary" onPress={() => setPhrasesFor(side)} disabled={busy || conversing} style={styles.grow} testID={`talk-phrases-${side}`} />
