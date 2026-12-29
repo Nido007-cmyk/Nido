@@ -1049,7 +1049,7 @@
     "reportFailed": "Não foi possível salvar a denúncia. Tente de novo.",
     "reportNoMail": "Nenhum app de e-mail encontrado. Escreva para arsrs91@gmail.com para denunciar.",
     "howItWorksTitle": "Como funciona",
-    "howItWorksBody": "As mensagens são criptografadas no seu telefone e viajam direto para o outro NIDO por Bluetooth, sem internet nem servidores. Se seu contato não estiver ao alcance, a mensagem fica em fila criptografada e só é enviada quando ele aparecer.",
+    "howItWorksBody": "As mensagens são criptografadas no seu telefone e viajam direto para o outro NIDO por Bluetooth ou pelo mesmo Wi-Fi, sem internet nem servidores. Se seu contato não estiver ao alcance, a mensagem fica em fila criptografada e é enviada sozinha quando ele aparecer.",
     "myCodeTitle": "Meu código",
     "myCodeBody": "Mostre este QR ao seu contato para emparelhar. Verifiquem a impressão digital lendo-a em voz alta antes de confiar.",
     "copyCode": "Copiar código como texto",

@@ -185,7 +185,7 @@ export function MemoryManagerScreen({ onClose }: { onClose: () => void }) {
           <ActivityIndicator size="large" color={kc.accent} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.body}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
           {tab === "facts" &&
             (facts.length === 0 ? (
               <EmptyState

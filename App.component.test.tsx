@@ -269,6 +269,18 @@ jest.mock("./src/privacy/keyManager", () => ({
     }
   },
 }));
+const mockPending: { action: unknown } = { action: null };
+jest.mock("nido-launch", () => ({
+  __esModule: true,
+  default: {
+    getPendingAction: () => {
+      const a = mockPending.action;
+      mockPending.action = null;
+      return a;
+    },
+    addListener: () => ({ remove() {} }),
+  },
+}), { virtual: true });
 jest.mock("./src/security/biometricGate", () => ({
   ensureUnlocked: () => mockState.ensureUnlockedImpl(),
   // Cierre, no captura directa: la factoría se ejecuta durante la
@@ -569,6 +581,24 @@ describe("App · lector de guías sin modelo (integración)", () => {
     } finally {
       mockState.verifiedReady = null;
     }
+  });
+
+  it("29 dic: lo que otra app comparte con NIDO abierto detrás espera al desbloqueo, no se pierde con el chat que se va", async () => {
+    mockState.modelsReady = true;
+    const { takeLaunchAction } = require("./src/services/launchActions") as typeof import("./src/services/launchActions");
+    await renderApp();
+    expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+    let unlock: () => void = () => {};
+    mockState.ensureUnlockedImpl = () => new Promise<void>((r) => (unlock = r));
+    await act(async () => { fireAppState("background"); await Promise.resolve(); });
+    mockPending.action = { action: "share", text: "de otra app" };
+    // El chat sigue montado y pregunta al volver, antes de que salga el bloqueo.
+    expect(takeLaunchAction()).toBeNull();
+    await act(async () => { fireAppState("active"); await Promise.resolve(); });
+    expect(takeLaunchAction()).toBeNull();
+    await act(async () => { unlock(); await Promise.resolve(); });
+    expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+    expect(takeLaunchAction()).toEqual({ action: "share", text: "de otra app" });
   });
 
   it("auditoría 2026-12-15 (MS6): con el selector abierto, volver tras más de 5 minutos fuera pide el desbloqueo", async () => {

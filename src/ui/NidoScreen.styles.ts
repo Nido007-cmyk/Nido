@@ -68,7 +68,7 @@ export const getStyles = (colors: Colors, typography: Typography) => {
     paddingVertical: calmSpacing.tight,
     backgroundColor: colors.bg.terminal,
   },
-  linkStatus: { ...typography.ui.caption, color: colors.text.secondary },
+  linkStatus: { ...typography.ui.caption, color: colors.text.secondary, flexShrink: 1 },
   noticeRow: {
     flexDirection: "row",
     alignItems: "center",

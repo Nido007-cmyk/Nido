@@ -45,7 +45,7 @@ import { ensureBundledPacks } from "./src/services/packsInUse";
 import { initHaptics } from "./src/services/haptics";
 import { runStartupRoutines } from "./src/routines/startup";
 import { wipeInterrupted, recoverInterruptedWipe } from "./src/services/appReset";
-import { onLaunchAction, relaunchApp, takeEmergencyLaunch } from "./src/services/launchActions";
+import { holdLaunchActions, onLaunchAction, relaunchApp, takeEmergencyLaunch } from "./src/services/launchActions";
 import { initScreenCapture } from "./src/security/screenCapture";
 import { sweepOrphanedCollectionExports } from "./src/services/documentImporter";
 import { getDatabaseKeyHex, KeyLossError } from "./src/privacy/keyManager";
@@ -439,6 +439,7 @@ function AppContent() {
   const enterApp = async () => {
     const note = await usbWaiting();
     if (screenRef.current !== "locked") return; // se volvió a bloquear mientras se miraba la carpeta
+    holdLaunchActions(false);
     setUsbNote(note);
     setScreen(note ? "usb-import" : modelsReady ? "chat" : "required-setup");
   };
@@ -748,6 +749,7 @@ function AppContent() {
       if (s === "background") {
         if (!permissionFlow) {
           lockNow();
+          holdLaunchActions(true);
           lastInactiveAtRef.current = 0;
         } else if (!permissionAwayAtRef.current) {
           // Auditoría 2026-12-15 (MS6): desde cuándo está fuera durante
@@ -817,6 +819,7 @@ function AppContent() {
           return void lookForUsb();
         }
         lockNow();
+        holdLaunchActions(true);
         dismissAlerts();
         if (screenRef.current === "chat" || screenRef.current === "required-setup" || screenRef.current === "usb-import") {
           setScreen("locked");

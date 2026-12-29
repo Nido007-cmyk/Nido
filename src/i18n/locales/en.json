@@ -1049,7 +1049,7 @@
     "reportFailed": "The report could not be saved. Try again.",
     "reportNoMail": "No email app found. Write to arsrs91@gmail.com to report it.",
     "howItWorksTitle": "How it works",
-    "howItWorksBody": "Messages are encrypted on your phone and travel straight to the other NIDO over Bluetooth: no internet, no servers. If your contact isn’t within reach, the message stays in an encrypted queue and is sent only when they appear.",
+    "howItWorksBody": "Messages are encrypted on your phone and travel straight to the other NIDO over Bluetooth or the same Wi-Fi: no internet, no servers. If your contact isn’t within reach, the message stays in an encrypted queue and is sent on its own when they appear.",
     "troubleshootTitle": "Trouble connecting?",
     "troubleshootBody": "If it won’t connect, try in this order:\n\n1. Open NIDO on this screen on both phones and tap Connect on either one.\n2. Turn on Bluetooth on both. If Bluetooth fails, put both on the same Wi-Fi network (no internet needed): NIDO uses local Wi-Fi as a fallback.\n3. Restart both phones.\n4. In Android Settings → Bluetooth, pair the phones with each other.\n5. If it disconnects in background: Settings → Apps → NIDO → Battery → Unrestricted.",
     "myCodeTitle": "My code",

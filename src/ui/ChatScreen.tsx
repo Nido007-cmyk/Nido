@@ -205,6 +205,8 @@ export function ChatScreen({
     setGenerating(value);
   };
   const [showPromptIdeas, setShowPromptIdeas] = useState(false);
+  /** Entraron con algo en la mano (un texto compartido, un atajo): las ideas de inicio lo taparían. */
+  const cameWithAction = useRef(false);
   // 0.1.14: guía de usuario y onboarding de primera vez.
   const [showGuide, setShowGuide] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -633,7 +635,7 @@ export function ChatScreen({
       } catch {
         /* noop: si falla, arranca en chat vacío como antes */
       }
-      if (showIdeasOnStart({ onboarding, restoredMessages, hidden: await getHidePromptIdeas() })) setShowPromptIdeas(true);
+      if (showIdeasOnStart({ onboarding, restoredMessages, hidden: (await getHidePromptIdeas()) || cameWithAction.current })) setShowPromptIdeas(true);
     })();
   }, [refreshSessions]);
 
@@ -1188,6 +1190,8 @@ export function ChatScreen({
   const applyLaunchAction = useCallback(async () => {
     const action = takeLaunchAction();
     if (!action) return;
+    cameWithAction.current = true;
+    setShowPromptIdeas(false);
     if (action.action === "p2p") {
       setShowNido(true);
       setActiveTab("nido");

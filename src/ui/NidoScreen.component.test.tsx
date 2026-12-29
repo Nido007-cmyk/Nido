@@ -19,7 +19,7 @@
 // negociar) viven en los tests de src/p2p/ y no se duplican aquí.
 import { jest, describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { act, render, screen, fireEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
 jest.mock("./theme", () => ({
@@ -318,6 +318,20 @@ describe("NidoScreen · fila del contacto emparejado (defecto UI 0.1.147)", () =
     const row = await screen.findByLabelText(/Ana, nido\.online.*nido\.verifiedSuffix/);
     expect(row).toBeTruthy();
     expect(row.props.accessibilityLabel).not.toContain("nido.blockedSuffix");
+  });
+
+  it("29 dic: «no se pudo conectar» desaparece en cuanto el contacto está al alcance", async () => {
+    mockContacts = [{ pkHex: "aabbccdd", name: "Ana", verified: true }];
+    setConnectedPeers([]);
+    mockMessenger.startLink.mockClear();
+    await render(<NidoScreen onClose={() => {}} />);
+    await screen.findByLabelText(/Ana, nido\.offline/);
+    const eventos = (mockMessenger.startLink.mock.calls as unknown as [{ onError: (m: string) => void; onPeerFound: (p: object) => void }][]).at(-1)![0];
+    await act(async () => { eventos.onError("connect failed"); });
+    expect(screen.queryByText("nido.linkActive")).toBeNull();
+    await act(async () => { eventos.onPeerFound({ pkHex: "aabbccdd", alias: "Ana" }); });
+    expect(await screen.findByLabelText(/Ana, nido\.online/)).toBeTruthy();
+    expect(screen.queryByText("nido.linkStopped") ?? screen.queryByText("nido.linkActive")).toBeTruthy();
   });
 
   it("A1 · sin verificar y fuera de alcance: la etiqueta anuncia nombre, fuera de alcance y sin verificar", async () => {
