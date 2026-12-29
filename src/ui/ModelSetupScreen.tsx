@@ -1020,7 +1020,7 @@ export function ModelSetupScreen(props: Props) {
           )}
         </SettingsGroup>
         <SettingsGroup heading={searching ? null : t("settingsGroups.models")}>
-          {match(t("modelSetupScreen.sections.models"), t("settingsSearch.words.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), t("modelSetupScreen.benchRun"), namesOf("llm", "embedding"), specDeviceOk ? t("settings.specTitle") : "") && (
+          {match(t("modelSetupScreen.sections.models"), t("settingsSearch.words.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), t("modelSetupScreen.benchRun"), t("modelSetupScreen.tuneRun"), namesOf("llm", "embedding"), specDeviceOk ? t("settings.specTitle") : "") && (
             <AccordionSection key={`4-${searchKey}`} defaultOpen={searching} icon="models" title={t("modelSetupScreen.sections.models")}>
               <ListRow title={t("settings.gpuAccelTitle")} subtitle={t("settings.gpuAccelDesc")} />
               {npuDevice !== null && (

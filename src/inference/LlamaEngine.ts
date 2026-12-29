@@ -987,7 +987,7 @@ export class LlamaEngine {
         this.inFlight.delete(working);
       }
     });
-    this.generationChain = run.catch(() => {});
+    this.generationChain = run.catch(() => {}); // silencio-justificado: la fila sigue aunque falle; el fallo se mira en el await de abajo
     try {
       await run;
       return true;
