@@ -2283,7 +2283,7 @@
             "what": "Un mapa de tu zona que vive en el teléfono: lo descargas una vez y funciona sin conexión, con tu posición del GPS y los lugares de ayuda marcados. Tu posición no se envía ni se guarda, salvo que tú se la mandes a un contacto.",
             "steps": [
               "Abre el menú en el chat y toca «$t(chatScreen.drawerItems.map)». Si aún no tienes ningún mapa, el GPS y la brújula ya funcionan; el mapa en sí llega con una descarga.",
-              "Más abajo en esa misma pantalla, la tarjeta «$t(mapScreen.packs.title)» descarga un mapa una sola vez, con su tamaño. El que cubre el lugar donde estás lo dice, y un mapa descargado se abre con «$t(mapScreen.packs.use)».",
+              "Más abajo en esa misma pantalla, la tarjeta «$t(mapScreen.packs.title)» descarga un mapa una sola vez, con su tamaño. Si hay mapas de varios países, salen por país y se abren al tocar su nombre. El que cubre el lugar donde estás lo dice, y un mapa descargado se abre con «$t(mapScreen.packs.use)».",
               "Si tienes el fichero de un mapa de NIDO (por ejemplo, porque lo bajaste de una página de descargas con otro aparato), la misma tarjeta lo agrega con «$t(mapScreen.packs.add)»: eliges el fichero y la app comprueba que es un mapa firmado por NIDO antes de instalarlo; un fichero que no lo es no se instala. Si el fichero es una versión más nueva de un mapa que ya tienes, lo actualiza en su lugar, y si ya tienes esa misma versión te lo dice.",
               "Arriba está «$t(mapScreen.search.title)»: escribe un lugar o una calle, o toca una clase (hospital, agua, farmacia…) y salen los más cercanos, cada uno con su distancia y su dirección. También puedes tocar un punto del mapa: justo debajo la app dice qué es y ofrece «$t(mapScreen.map.goHere)». Con «$t(mapScreen.places.go)» empieza la navegación. Para encontrarte con alguien, «$t(mapScreen.share.button)» le manda ese punto a un contacto de NIDO, que lo abre en su propio mapa si lo tiene descargado.",
               "La navegación llena la pantalla: arriba, la flecha del próximo giro y a qué distancia está; en medio, el mapa, que te sigue y deja en gris lo que ya anduviste; abajo, los minutos, la distancia y la hora de llegada. Elige «$t(mapScreen.route.mode.foot)» o «$t(mapScreen.route.mode.car)» y, si quieres, enciende «$t(mapScreen.route.voice)» para oír los giros. Si mueves el mapa, «$t(mapScreen.nav.resume)» lo devuelve a tu sitio. El norte va arriba; «$t(mapScreen.nav.headingUp)» lo gira hacia donde miras. La pantalla no se apaga mientras avanzas, y «$t(mapScreen.guide.stop)» termina la guía.",
@@ -3030,6 +3030,14 @@
     "packs": {
       "title": "Mapas para descargar",
       "none": "Todavía no hay mapas en el catálogo. Cuando se publiquen aparecerán aquí para descargarlos una vez y usarlos sin conexión.",
+      "country": {
+        "cu": "Cuba",
+        "us": "Estados Unidos y frontera con México",
+        "other": "Otros mapas"
+      },
+      "count_one": "{{count}} mapa",
+      "count_other": "{{count}} mapas",
+      "onPhone": "{{count}} en el teléfono",
       "covers": "Cubre el lugar donde estás",
       "download": "Descargar ({{size}})",
       "downloading": "Descargando: {{percent}} %",

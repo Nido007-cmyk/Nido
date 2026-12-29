@@ -30,7 +30,7 @@ import type { CatalogModel } from "../models/manifest";
 import { useGeo, type CompassState, type HeadingState } from "../maps/useGeo";
 import { derivedSource, useSource, type Source } from "../maps/source";
 import { openMapPack, type OpenMapPack } from "../maps/mbtiles";
-import { mapPackBounds, mapPacks, packCovers, rankMapPacks } from "../maps/mapPacks";
+import { groupMapPacks, mapPackBounds, mapPacks, packCovers, rankMapPacks, type MapCountry } from "../maps/mapPacks";
 import { boundsContain, type Bounds } from "../maps/tileMath";
 import type { ScoredHit } from "../maps/search";
 import { formatShortLength, formatSpeed } from "../maps/distance";
@@ -38,6 +38,7 @@ import { formatDecimal as formatLatLon, formatDms } from "../maps/coords";
 import { cardinalOf } from "../maps/heading";
 import { roundedAccuracyM, type GeoStatus } from "../maps/geoStatus";
 import { TileMapView, type MapTap } from "./maps/TileMapView";
+import { NidoIcon } from "./components/icons/NidoIcon";
 import { CompassRose } from "./maps/CompassRose";
 import { NavigationView, type StartFrom } from "./maps/NavigationView";
 import { cameraHeading, walkedPart } from "../maps/navMath";
@@ -180,6 +181,8 @@ export function MapScreen({
   /** Lo que se manda a un contacto: un punto, o «me», dónde está la persona. */
   const [sharing, setSharing] = useState<PointToShare | "me" | null>(null);
   const [asked, setAsked] = useState<Place | null>(openAt);
+  /** Los países de la lista de mapas que la persona abrió o cerró a mano. */
+  const [countryOpen, setCountryOpen] = useState<Partial<Record<MapCountry, boolean>>>({});
   const centerRef = useRef<(() => GeoPoint) | null>(null);
   const [voiceGuide, setVoiceGuide] = useState(false);
   const voiceRef = useRef(voiceGuide);
@@ -244,9 +247,12 @@ export function MapScreen({
     });
   }, [refreshPresence]);
 
+  // Un punto pedido que cubren varios mapas: el instalado donde queda más
+  // adentro y, si no hay ninguno, el mejor para bajar.
+  const askedCovering = asked ? rankMapPacks(catalog, asked, zoneOf).filter((p) => covers(p, asked.lat, asked.lon)) : [];
+  const askedPack = askedCovering.find((p) => present[p.id]) ?? askedCovering[0];
   // Sin elección del usuario, se enseña el primer pack descargado según el
   // orden (el que cubre dónde estás, si lo hay).
-  const askedPack = asked ? catalog.find((p) => covers(p, asked.lat, asked.lon)) : undefined;
   const autoId = (askedPack && present[askedPack.id] ? askedPack.id : null) ?? selectedId ?? ranked.find((p) => present[p.id])?.id ?? null;
   // M-114 y MN-3: con un destino elegido (o una guía en marcha), el mapa en
   // pantalla no cambia solo: ni porque la posición entre en otro mapa, ni
@@ -661,71 +667,104 @@ export function MapScreen({
   const shownAsset = pack ? catalog.find((p) => p.id === pack.id) : undefined;
   // MN-6: el punto de un mensaje cae en la versión nueva de un mapa que está instalado en su versión vieja.
   const askedOld = asked ? catalog.find((p) => present[p.id] && updateCovers(p, asked.lat, asked.lon)) : undefined;
+  const packRow = (asset: CatalogModel) => {
+    const dl = getDownloadState(asset.id);
+    const isPresent = present[asset.id] ?? false;
+    // MN-6: «cubre el lugar» con la zona del fichero que hay, no la del catálogo nuevo.
+    const coversHere = here ? covers(asset, here.lat, here.lon) : false;
+    const showing = shownId === asset.id && open.kind === "open";
+    return (
+      <View key={asset.id} style={styles.packRow}>
+        <Text style={styles.packName}>{catalogName(t, asset)}</Text>
+        {asset.description ? <Text style={styles.muted}>{catalogDescription(t, asset)}</Text> : null}
+        {coversHere ? <Text style={styles.covers}>{t("mapScreen.packs.covers")}</Text> : null}
+        {dl?.downloading ? (
+          <Text style={styles.muted}>{t("mapScreen.packs.downloading", { percent: Math.round((dl.progress ?? 0) * 100) })}</Text>
+        ) : null}
+        {outdated[asset.id] && !dl?.downloading ? (
+          <Text style={styles.notice}>{t("mapScreen.packs.outdated")}</Text>
+        ) : null}
+        {dl?.error && !dl.downloading ? (
+          <Text style={styles.notice}>{t("mapScreen.packs.failed", { error: dl.error })}</Text>
+        ) : null}
+        <View style={styles.packActions}>
+          {isPresent ? (
+            <>
+              {showing ? (
+                <Text style={styles.covers}>{t("mapScreen.packs.showing")}</Text>
+              ) : (
+                <Pressable onPress={() => setSelectedId(asset.id)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.use")}: ${catalogName(t, asset)}`}>
+                  <Text style={styles.actionText}>{t("mapScreen.packs.use")}</Text>
+                </Pressable>
+              )}
+              {outdated[asset.id] && !dl?.downloading ? (
+                <Pressable
+                  onPress={() => void download(asset)}
+                  style={styles.actionBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}: ${catalogName(t, asset)}`}
+                >
+                  <Text style={styles.actionText}>{t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
+                </Pressable>
+              ) : null}
+              {dl?.downloading ? null : (
+                <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${catalogName(t, asset)}`}>
+                  <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
+                </Pressable>
+              )}
+            </>
+          ) : dl?.downloading ? null : (
+            <Pressable
+              onPress={() => void download(asset)}
+              style={styles.actionBtn}
+              accessibilityRole="button"
+              accessibilityLabel={`${t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}: ${catalogName(t, asset)}`}
+            >
+              <Text style={styles.actionText}>{t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+    );
+  };
+  // Con mapas de varios países, uno por sección: abierta la de donde estás o la de los mapas que tienes.
+  const groups = groupMapPacks(ranked);
   const packsCard = (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>{t("mapScreen.packs.title")}</Text>
       {noMap ? <Text style={styles.cardText}>{t("mapScreen.map.empty")}</Text> : null}
       {ranked.length === 0 ? <Text style={styles.cardText}>{t("mapScreen.packs.none")}</Text> : null}
-      {ranked.map((asset) => {
-        const dl = getDownloadState(asset.id);
-        const isPresent = present[asset.id] ?? false;
-        // MN-6: «cubre el lugar» con la zona del fichero que hay, no la del catálogo nuevo.
-        const coversHere = here ? covers(asset, here.lat, here.lon) : false;
-        const showing = shownId === asset.id && open.kind === "open";
-        return (
-          <View key={asset.id} style={styles.packRow}>
-            <Text style={styles.packName}>{catalogName(t, asset)}</Text>
-            {asset.description ? <Text style={styles.muted}>{catalogDescription(t, asset)}</Text> : null}
-            {coversHere ? <Text style={styles.covers}>{t("mapScreen.packs.covers")}</Text> : null}
-            {dl?.downloading ? (
-              <Text style={styles.muted}>{t("mapScreen.packs.downloading", { percent: Math.round((dl.progress ?? 0) * 100) })}</Text>
-            ) : null}
-            {outdated[asset.id] && !dl?.downloading ? (
-              <Text style={styles.notice}>{t("mapScreen.packs.outdated")}</Text>
-            ) : null}
-            {dl?.error && !dl.downloading ? (
-              <Text style={styles.notice}>{t("mapScreen.packs.failed", { error: dl.error })}</Text>
-            ) : null}
-            <View style={styles.packActions}>
-              {isPresent ? (
-                <>
-                  {showing ? (
-                    <Text style={styles.covers}>{t("mapScreen.packs.showing")}</Text>
-                  ) : (
-                    <Pressable onPress={() => setSelectedId(asset.id)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.use")}: ${catalogName(t, asset)}`}>
-                      <Text style={styles.actionText}>{t("mapScreen.packs.use")}</Text>
-                    </Pressable>
-                  )}
-                  {outdated[asset.id] && !dl?.downloading ? (
-                    <Pressable
-                      onPress={() => void download(asset)}
-                      style={styles.actionBtn}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}: ${catalogName(t, asset)}`}
-                    >
-                      <Text style={styles.actionText}>{t("mapScreen.packs.update", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
-                    </Pressable>
-                  ) : null}
-                  {dl?.downloading ? null : (
-                    <Pressable onPress={() => confirmRemove(asset)} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t("mapScreen.packs.remove")}: ${catalogName(t, asset)}`}>
-                      <Text style={styles.actionText}>{t("mapScreen.packs.remove")}</Text>
-                    </Pressable>
-                  )}
-                </>
-              ) : dl?.downloading ? null : (
+      {groups.length > 1
+        ? groups.map(({ country, packs: mine }) => {
+            const onPhone = mine.filter((p) => present[p.id]).length;
+            const name = t(`mapScreen.packs.country.${country}`);
+            const count = t("mapScreen.packs.count", { count: mine.length });
+            const have = onPhone > 0 ? t("mapScreen.packs.onPhone", { count: onPhone }) : null;
+            const matters = (p: CatalogModel): boolean => {
+              const dl = getDownloadState(p.id);
+              return present[p.id] === true || !!dl?.downloading || !!dl?.error || (here !== null && covers(p, here.lat, here.lon));
+            };
+            const isOpen = countryOpen[country] ?? mine.some(matters);
+            return (
+              <View key={country} style={styles.country}>
                 <Pressable
-                  onPress={() => void download(asset)}
-                  style={styles.actionBtn}
+                  onPress={() => setCountryOpen((prev) => ({ ...prev, [country]: !isOpen }))}
+                  style={styles.countryBtn}
                   accessibilityRole="button"
-                  accessibilityLabel={`${t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}: ${catalogName(t, asset)}`}
+                  accessibilityState={{ expanded: isOpen }}
+                  accessibilityLabel={[name, count, have].filter(Boolean).join(", ")}
                 >
-                  <Text style={styles.actionText}>{t("mapScreen.packs.download", { size: formatBytes(asset.sizeBytes, lang) })}</Text>
+                  <View style={styles.countryText}>
+                    <Text style={styles.countryName}>{name}</Text>
+                    <Text style={styles.muted}>{have ? `${count} · ${have}` : count}</Text>
+                  </View>
+                  <NidoIcon name={isOpen ? "chev-up" : "chev-down"} size={16} color={colors.text.secondary} />
                 </Pressable>
-              )}
-            </View>
-          </View>
-        );
-      })}
+                {isOpen ? mine.map(packRow) : null}
+              </View>
+            );
+          })
+        : ranked.map(packRow)}
       <Text style={styles.muted}>{t("mapScreen.packs.addHint")}</Text>
       <View style={styles.packActions}>
         <Pressable
@@ -1090,6 +1129,10 @@ const getStyles = (colors: Colors, typography: Typography) => {
     },
     actionText: { ...typography.ui.caption, color: k.accentText, fontWeight: "700" },
     legendBtnRow: { flexDirection: "row", justifyContent: "flex-end" },
+    country: { borderTopWidth: 1, borderTopColor: colors.border.default },
+    countryBtn: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: calmSpacing.cozy, paddingVertical: calmSpacing.cozy },
+    countryText: { flex: 1 },
+    countryName: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
     packRow: { gap: calmSpacing.tight, paddingTop: calmSpacing.cozy, borderTopWidth: 1, borderTopColor: colors.border.default },
     packName: { ...typography.ui.body, color: colors.text.heading, fontWeight: "700" },
     packActions: { flexDirection: "row", flexWrap: "wrap", gap: calmSpacing.cozy, alignItems: "center" },

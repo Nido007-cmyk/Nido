@@ -2283,7 +2283,7 @@
             "what": "A map of your area that lives on the phone: you download it once and it works with no connection, with your position from the GPS and the places of help marked on it. Your position is not sent or saved, unless you send it to a contact yourself.",
             "steps": [
               "Open the menu in the chat and tap “$t(chatScreen.drawerItems.map)”. If you have no map yet, the GPS and the compass already work; the map itself comes from a download.",
-              "Lower down on that same screen, the “$t(mapScreen.packs.title)” card downloads a map once, with its size. The one that covers where you are says so, and a downloaded map opens with “$t(mapScreen.packs.use)”.",
+              "Lower down on that same screen, the “$t(mapScreen.packs.title)” card downloads a map once, with its size. When there are maps for several countries, they are listed by country and open when you tap its name. The one that covers where you are says so, and a downloaded map opens with “$t(mapScreen.packs.use)”.",
               "If you have the file of a NIDO map (for example, because you downloaded it from a downloads page on another device), the same card adds it with “$t(mapScreen.packs.add)”: you pick the file and the app checks it is a map signed by NIDO before installing it; a file that is not does not get installed. If the file is a newer version of a map you already have, it updates it in place, and if you already have that same version it tells you.",
               "At the top, “$t(mapScreen.search.title)” is where you start: type a place or a street, or tap a kind of place (hospital, water, pharmacy…) and the nearest ones come up, each with its distance and its direction. You can also tap a spot on the map: right under it the app says what it is and offers “$t(mapScreen.map.goHere)”. With “$t(mapScreen.places.go)”, navigation starts. To meet someone, “$t(mapScreen.share.button)” sends that point to a NIDO contact, who opens it on their own map if they have it downloaded.",
               "Navigation fills the screen: at the top, the arrow of the next turn and how far it is; in the middle, the map, which follows you and turns grey where you have already been; at the bottom, the minutes, the distance and the arrival time. Choose “$t(mapScreen.route.mode.foot)” or “$t(mapScreen.route.mode.car)” and, if you want, turn on “$t(mapScreen.route.voice)” to hear the turns. If you move the map, “$t(mapScreen.nav.resume)” brings it back to you. North is at the top; “$t(mapScreen.nav.headingUp)” turns it the way you are facing. The screen stays on while you move, and “$t(mapScreen.guide.stop)” ends the guide.",
@@ -3030,6 +3030,14 @@
     "packs": {
       "title": "Maps to download",
       "none": "There are no maps in the catalog yet. When they are published they will appear here, to download once and use offline.",
+      "country": {
+        "cu": "Cuba",
+        "us": "United States and Mexico border",
+        "other": "Other maps"
+      },
+      "count_one": "{{count}} map",
+      "count_other": "{{count}} maps",
+      "onPhone": "{{count}} on the phone",
       "covers": "Covers where you are",
       "download": "Download ({{size}})",
       "downloading": "Downloading: {{percent}}%",

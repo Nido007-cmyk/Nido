@@ -262,6 +262,13 @@ in the catalog, remove `"map"` from `NOT_YET_IN_CATALOG` in
 In the same PR, add `catalogDescriptions.map-<id>` (the description of
 the pack, with the data date) to `src/i18n/locales/en.json`, `es.json`
 and `pt.json`: `src/i18n/catalogDescriptions.test.ts` fails without it.
+
+The map list is grouped by country. The country comes from the id
+(`map-cuba-…` is Cuba): a map of a new country needs its line in
+`COUNTRY_BY_ID` (`src/maps/mapPacks.ts`) and its name in
+`mapScreen.packs.country`, or `mapPackMeta.test.ts` fails. When maps
+overlap, the app opens the one where the person is farthest from the edge.
+
 The license label above is already in `src/legal/licenses.ts` (with its
 note in the three languages); if the workflow ever writes another label,
 add it there too, or `licenses.test.ts` fails.
