@@ -3760,7 +3760,7 @@
       "title": "Official help",
       "from": "Source: {{source}}, read on {{day}}",
       "scamTitle": "Careful: this may be a scam",
-      "scam": "This paper asks for payment in a way that is very common in scams. Don't pay yet, and don't give your details. Look up the office's number on your own and ask if it's true. The US FTC warns that no government agency will demand payment by gift card, wire transfer, cryptocurrency or a payment app (consumer.ftc.gov).",
+      "scam": "This paper asks for payment in a way that is very common in scams. Don't pay yet, and don't give your details. Look up the office's number on your own and ask if it's true.",
       "cp14": "CP14 is the first notice that you owe taxes. They usually give 21 days; go by the date on your letter. If you can't pay it all, you can ask for a payment plan.",
       "cp2000": "CP2000 is not a bill. The details on your return don't match what the IRS received, and they ask you to answer by the date it gives.",
       "goToCourt": "The government's advice is not to give up before going to court: answer in writing and ask there for help.",
