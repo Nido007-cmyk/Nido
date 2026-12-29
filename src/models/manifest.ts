@@ -42,7 +42,11 @@ import { DownloadFailure } from "./downloadErrors";
  * OpenStreetMap, formato "mbtiles-raster", src/maps/). No entra en el chat
  * ni en la búsqueda: solo lo abre la pantalla del mapa.
  */
-export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice" | "map";
+/**
+ * Traductor cara a cara: "translator" es un modelo hecho solo para traducir
+ * (src/translate/translatorModel.ts). No chatea ni entra en la búsqueda.
+ */
+export type AssetKind = "llm" | "embedding" | "corpus" | "speech" | "vision" | "projector" | "tts" | "voice" | "map" | "translator";
 export type SetupTier = "standard" | "encyclopedia";
 
 /**

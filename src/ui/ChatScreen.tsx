@@ -24,6 +24,9 @@ import { PanicButton } from "./components/PanicButton";
 import { ScrollToBottomButton } from "./components/ScrollToBottomButton";
 import { readingGutter, showIdeasOnStart, toBottomLeft } from "./ChatScreen.pure";
 import { ReadingColumn } from "./ReadingColumn";
+import { SMALL_TRANSLATOR_BYTES } from "../translate/translate";
+import { isTranslatorFile } from "../translate/translatorModel";
+import { TalkScreen } from "./TalkScreen";
 import { PrivateTextInput as TextInput } from "./components/PrivateTextInput";
 import { LinearGradient } from "expo-linear-gradient";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
@@ -202,6 +205,7 @@ export function ChatScreen({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showMascot, setShowMascot] = useState(false);
+  const [showTalk, setShowTalk] = useState(false);
   const [showKnowledgeBase, setShowKnowledgeBase] = useState(false);
   /** El mapa abierto, y el punto que hay que enseñar si vino en un mensaje. */
   const [openMap, setOpenMap] = useState<{ at: Place | null } | null>(null);
@@ -858,7 +862,8 @@ export function ChatScreen({
     // M-06: refrescar la foto no bajaba los hilos de un modelo ya
     // cargado (se fijan al cargar). Solo se recarga para APRETAR: al
     // aflojar la presión, el modelo se queda como está.
-    if (llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap) return true;
+    // El modelo de traducir no sabe contestar: si sigue cargado, entra el del chat.
+    if (llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap && !isTranslatorFile(llamaEngine.getModelInfo()?.filename)) return true;
     if (!modelLoadingRef.current) {
       modelLoadingRef.current = (async () => {
         try {
@@ -906,7 +911,8 @@ export function ChatScreen({
     const EMBED_IDLE_MS = 600_000;
     const lowMemory = createLowMemoryWatch(getAvailableMemory);
     const tick = () => {
-      if (generatingRef.current) return;
+      // El traductor también escribe con este modelo, fuera del chat.
+      if (generatingRef.current || llamaEngine.isGenerating()) return;
       const now = Date.now();
       if ((llamaEngine.isLoaded || embeddingEngine.isLoaded) && !isNativeGateTaken() && lowMemory()) {
         void handleMemoryPressure({ generating: false }, { llm: llamaEngine, embedding: embeddingEngine });
@@ -1550,7 +1556,7 @@ export function ChatScreen({
   // escuchando y enviando por detrás. Ahora se cierra al salir del chat.
   const chatOnScreen =
     effectiveTab === "chat" &&
-    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot);
+    !(showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showTalk);
   const endHandsFreeSession = handsFree.end;
   useEffect(() => {
     if (!chatOnScreen) endHandsFreeSession("unmount");
@@ -1570,6 +1576,7 @@ export function ChatScreen({
     setShowExecutionTelemetry(false);
     setShowAbout(false);
     setShowMascot(false);
+    setShowTalk(false);
     setDrawerOpen(false);
     if (tab === "library" && activeTab !== "library") setLibrarySection("guides");
     setActiveTab(tab);
@@ -1606,6 +1613,10 @@ export function ChatScreen({
     startHandsFree: useStable(() => handsFree.start()),
     endHandsFree: useStable(() => handsFree.end()),
     showNotice: useStable((text: string) => setToast(text)),
+    openTranslators: useStable(() => {
+      setSettingsSearch(t("modelSetupScreen.translatorTitle"));
+      selectTab("settings");
+    }),
     openVoiceSettings: useStable(() => {
       setSettingsSearch(t("modelSetupScreen.sections.voice"));
       selectTab("settings");
@@ -1620,7 +1631,7 @@ export function ChatScreen({
       setDrawerOpen(false);
       return true;
     }
-    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot) {
+    if (showGuide || showExecutionTelemetry || showKnowledgeBase || showMap || showMemoryManager || showAbout || showMascot || showTalk) {
       setShowGuide(false);
       setShowExecutionTelemetry(false);
       setShowKnowledgeBase(false);
@@ -1628,6 +1639,7 @@ export function ChatScreen({
       setShowMemoryManager(false);
       setShowAbout(false);
       setShowMascot(false);
+      setShowTalk(false);
       return true;
     }
     if (showSettings || showNido || activeTab !== "chat") {
@@ -1647,6 +1659,7 @@ export function ChatScreen({
   const drawerItems: DrawerItem[] = useMemo(() => [
     { key: "emergency", icon: "warning", label: t("tabs.emergency"), onPress: () => openTab("emergency") },
     { key: "guide", icon: "compass", label: t("guide.drawer"), onPress: () => setShowGuide(true) },
+    { key: "talk", icon: "voice", label: t("chatScreen.drawerItems.talk"), onPress: () => setShowTalk(true) },
     { key: "map", icon: "map", label: t("chatScreen.drawerItems.map"), onPress: () => setOpenMap({ at: null }) },
     { key: "prompts", icon: "ideas", label: t("chatScreen.drawerItems.prompts"), onPress: () => setShowPromptIdeas(true) },
     { key: "knowledge", icon: "knowledge", label: t("chatScreen.drawerItems.myDocuments"), onPress: () => {
@@ -1710,6 +1723,24 @@ export function ChatScreen({
 
   if (showMascot) {
     return <MascotScreen onClose={() => setShowMascot(false)} />;
+  }
+
+  if (showTalk) {
+    return (
+      <TalkScreen
+        onClose={() => setShowTalk(false)}
+        ensureModel={ensureChatModel}
+        smallModel={activeModel !== null && activeModel.sizeBytes < SMALL_TRANSLATOR_BYTES}
+        onOpenTranslators={() => {
+          setShowTalk(false);
+          composerActions.openTranslators();
+        }}
+        onOpenVoiceSettings={() => {
+          setShowTalk(false);
+          composerActions.openVoiceSettings();
+        }}
+      />
+    );
   }
 
   if (showAbout) {

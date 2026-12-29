@@ -240,3 +240,19 @@ describe("kit · componentes", () => {
     expect(clampProgress(Number.NaN)).toBe(0);
   });
 });
+
+describe("la hoja y el teclado", () => {
+  it("con el teclado abierto la hoja sube por encima de él y al cerrarlo baja", async () => {
+    const { Keyboard, StyleSheet, Text } = require("react-native") as typeof import("react-native");
+    const on: Record<string, (e: unknown) => void> = {};
+    const spy = jest.spyOn(Keyboard, "addListener").mockImplementation(((name: string, f: (e: unknown) => void) => { on[name] = f; return { remove: () => {} }; }) as never);
+    await render(<kit.Sheet visible title="Escribir" onDismiss={() => {}} testID="hoja"><Text>dentro</Text></kit.Sheet>);
+    const low = () => StyleSheet.flatten(screen.getByTestId("hoja-root").props.style).paddingBottom;
+    expect(low()).toBe(0);
+    await act(async () => on.keyboardDidShow({ endCoordinates: { height: 320 } }));
+    expect(low()).toBe(320);
+    await act(async () => on.keyboardDidHide({}));
+    expect(low()).toBe(0);
+    spy.mockRestore();
+  });
+});

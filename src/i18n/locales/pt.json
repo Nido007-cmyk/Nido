@@ -106,6 +106,7 @@
     "measuredBasis_other": "A mediana das últimas {{count}} gerações deste modelo neste aparelho",
     "provenHere": "Testado neste aparelho: respondeu com {{ctx}} tokens de contexto",
     "speechReadyNote": "Pronto: o ditado o usa primeiro",
+    "translatorReadyNote": "Pronto: o tradutor frente a frente usa este modelo",
     "photoReadyNote": "Pronto para fotos",
     "ttsReadyNote": "Pronto: a leitura em voz alta o usa com a voz do seu idioma",
     "voiceReadyNote": "Pronta: a leitura em voz alta a usa com o Kokoro"
@@ -220,6 +221,8 @@
     },
     "benchRunRange": "Passada {{pp}}/{{tg}}: lê a {{speedPp}} tok/s ({{ppMin}}–{{ppMax}}) e gera a {{speedTg}} tok/s ({{tgMin}}–{{tgMax}})",
     "benchLoad": "Carregamento do modelo: {{s}} s",
+    "translatorTitle": "Tradutor frente a frente",
+    "translatorDesc": "Um modelo feito só para traduzir. O tradutor frente a frente usa este modelo, que não responde no chat. Se você não baixar, quem traduz é o modelo do chat, que erra mais.",
     "photoTitle": "Perguntar sobre fotos",
     "photoDesc": "Para perguntar sobre uma foto sem internet. Em telefones pequenos: baixe o LFM2-VL-450M e a parte de visão dele (uns 323 MB no total; responde em espanhol e inglês). Se você usa o Gemma 4 E4B, baixe a parte de visão dele (uns 990 MB) e ele responderá, nos três idiomas."
   },
@@ -575,6 +578,7 @@
     "toneChanged": "Tom: {{tone}}",
     "modelDownloadComplete": "Transferência de \"{{label}}\" concluída",
     "drawerItems": {
+      "talk": "Tradutor frente a frente",
       "prompts": "Ideias para perguntar",
       "myDocuments": "Meus documentos",
       "memory": "Minha memória",
@@ -2355,6 +2359,18 @@
             ]
           },
           {
+            "id": "talk",
+            "title": "Tradutor frente a frente",
+            "what": "Duas pessoas e um telefone no meio. Cada uma fala no seu idioma e a outra lê e ouve no dela: português, espanhol e inglês, sem internet.",
+            "steps": [
+              "No menu, toque em “$t(chatScreen.drawerItems.talk)”. Coloque o telefone entre vocês: a metade de cima fica de cabeça para baixo para quem está na frente.",
+              "Toque em “$t(translate.converse)” e falem um de cada vez: o NIDO ouve em que idioma cada pessoa fala. Ou cada pessoa toca no seu microfone; ele para sozinho no fim da frase.",
+              "Olhe os dois textos. Se ouviu mal, toque em “$t(translate.fix)”. Se avisar que algo não bate, diga de novo com uma frase mais curta.",
+              "Para o urgente, toque em “$t(translate.phrases)”: já estão escritas e não dependem do modelo."
+            ],
+            "tip": "As frases prontas funcionam sem modelo. Para falar livremente é preciso um modelo baixado, e o ditado do NIDO se o seu telefone não entender os dois idiomas. Em um hospital ou diante de um juiz, peça um intérprete."
+          },
+          {
             "id": "voice",
             "title": "Voz",
             "what": "Dite suas mensagens e, se quiser, ouça as respostas.",
@@ -3460,5 +3476,88 @@
     "source": "De onde vem",
     "built": "Construído em",
     "failed": "Não foi possível ler o pacote. Tente de novo."
+  },
+  "translate": {
+    "names": {
+      "es": "Español",
+      "en": "English",
+      "pt": "Português"
+    },
+    "hint": "Toque no microfone e fale. Você vai ler e ouvir a resposta no seu idioma.",
+    "welcome": "Olá. Este telefone traduz o que falamos. Toque no microfone quando quiser falar.",
+    "translating": "Traduzindo…",
+    "written": "Frase já escrita: não foi o modelo que traduziu.",
+    "failed": {
+      "noModel": "Para traduzir o que se fala é preciso um modelo baixado. As frases prontas funcionam sem ele.",
+      "busy": "O modelo está ocupado com outra coisa. Tente daqui a pouco.",
+      "failed": "Não foi possível traduzir. Diga de novo com outras palavras."
+    },
+    "doubts": {
+      "title": "A tradução pode estar errada",
+      "person": "Pode ter mudado de quem se fala: você, eu ou outra pessoa.",
+      "whose": "«Seu» pode ser de você, dele ou dela. Diga «de você», «dele» ou «dela».",
+      "numbers": "Os números não batem.",
+      "date": "O dia ou o mês não bate.",
+      "negation": "Um “não” pode ter sumido ou aparecido.",
+      "question": "Era uma pergunta e não parece, ou o contrário.",
+      "language": "Não saiu no idioma certo.",
+      "length": "Falta ou sobra texto.",
+      "speaker": "Diga com uma frase mais curta.",
+      "listener": "Peça para repetir."
+    },
+    "back": "Vai entender: «{{text}}»",
+    "backChecking": "Conferindo o que se entende…",
+    "hear": {
+      "silence": "Não ouvi bem. Se há barulho, aproxime o telefone e fale de novo, ou escreva.",
+      "needsEars": "Para saber em que idioma cada pessoa fala é preciso o ditado do NIDO, que se baixa uma vez. Enquanto isso, cada pessoa pode tocar no seu microfone.",
+      "permission": "O NIDO não tem permissão para usar o microfone.",
+      "language": "Este telefone não tem o ditado deste idioma. O ditado do NIDO entende os três.",
+      "busy": "Outro aplicativo está usando o microfone.",
+      "failed": "Não foi possível ouvir. Tente de novo ou use as frases prontas."
+    },
+    "openSettings": "Abrir as configurações do Android",
+    "openVoice": "Ir para a voz, em Ajustes",
+    "phrases": "Frases",
+    "phrasesTitle": "Frases para tocar",
+    "phrasesNote": "Estas frases já estão escritas nos três idiomas. Saem na hora e sempre iguais.",
+    "groups": {
+      "help": "Ajuda",
+      "health": "Minha saúde",
+      "ask": "Perguntar a um ferido",
+      "officer": "Polícia e papéis",
+      "talk": "Entender-se"
+    },
+    "micStart": "Falar",
+    "micStop": "Já terminei de falar",
+    "listenAgain": "Ouvir",
+    "silence": "Silenciar",
+    "phase": {
+      "preparing": "Um momento…",
+      "listening": "Estou ouvindo. Fale agora.",
+      "writing": "Escrevendo o que você disse…"
+    },
+    "close": "Fechar o tradutor",
+    "swap": "Trocar os idiomas de lado",
+    "sameSide": "Estamos do mesmo lado",
+    "faceToFace": "Estamos frente a frente",
+    "stop": "Parar a tradução",
+    "type": "Escrever em vez de falar",
+    "all": "Ver tudo o que foi dito",
+    "chooseLang": "Em que idioma você fala?",
+    "typeTitle": "Escreva o que quer dizer",
+    "translate": "Traduzir",
+    "allTitle": "O que falamos",
+    "notSaved": "Não fica guardado: ao fechar o tradutor, tudo é apagado.",
+    "nothingYet": "Ainda não se falou nada.",
+    "noTranslation": "Sem tradução",
+    "converse": "Conversar",
+    "converseStop": "Parar",
+    "converseHint": "Toque em “Conversar” e falem um de cada vez, sem tocar em mais nada: o NIDO ouve em que idioma cada pessoa fala.",
+    "fix": "Corrigir o que eu disse",
+    "fixTitle": "Corrija o que foi ouvido",
+    "offer": "Há um modelo feito só para traduzir, e ele acerta muito mais que o do chat. Você baixa uma vez ({{size}}) e depois funciona sem internet.",
+    "offerOpen": "Ver o download",
+    "noRoom": "O modelo de traduzir não cabe agora na memória e quem está traduzindo é o do chat. Para o que é importante, use as frases já escritas.",
+    "smallModel": "Seu modelo é um dos menores e erra muitas frases. Para o que importa, use as frases prontas ou escolha um modelo maior."
   }
 }
