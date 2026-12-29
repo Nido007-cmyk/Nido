@@ -31,3 +31,15 @@ def studio():
 
 
 P.studio = studio
+
+
+# La pelusa, más corta y más tumbada: con la luz de figura, las fibras largas dejaban
+# motas grises en el lado oscuro de la cara. Acabado de figura flocada, no de peluche.
+_fuzz = P.fuzz
+
+
+def fuzz(objects, color, density=4600, length=0.024, radius=0.0010, lay=0.55, seed=5):
+    return _fuzz(objects, color, density=int(density * 0.7), length=length * 0.4, radius=radius, lay=max(lay, 0.85), seed=seed)
+
+
+P.fuzz = fuzz

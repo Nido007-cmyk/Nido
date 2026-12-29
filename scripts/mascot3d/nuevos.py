@@ -154,10 +154,10 @@ COPAS = {"boina": _copa((0.0, 0.10, 2.58), *BOINA_LADO), "chistera": _copa((0.0,
 # Lo que tiene mango (tallo, cono, puño) pasa por dentro del puño: la mano lo agarra, no lo lleva pegado delante.
 EN_MANO = {
     "girasol": (girasol, dict(sube=0.02, delante=0.02, k=1.2)),
-    "helado": (helado, dict(sube=0.14, delante=0.02, k=1.6)),
-    "cantimplora": (cantimplora, dict(sube=0.06, delante=0.15, fuera=0.03, k=1.45)),
+    "helado": (helado, dict(sube=0.0, delante=0.02, k=1.6)),
+    "cantimplora": (cantimplora, dict(sube=-0.42, delante=0.02, fuera=0.02, k=1.45)),
     "radio": (radio, dict(sube=0.04, delante=0.20, fuera=0.02, k=1.55)),
-    "pelota": (pelota, dict(sube=-0.02, delante=0.24, fuera=0.02, k=1.55)),
+    "pelota": (pelota, dict(sube=0.10, delante=0.08, fuera=0.02, k=1.55)),
     "paraguas": (paraguas, dict(sube=0.0, delante=0.02, fuera=0.02, k=1.1, giro=4)),
 }
 
