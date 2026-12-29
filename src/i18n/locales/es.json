@@ -707,7 +707,7 @@
     "benchRunRange": "Pasada {{pp}}/{{tg}}: lee a {{speedPp}} tok/s ({{ppMin}}–{{ppMax}}) y genera a {{speedTg}} tok/s ({{tgMin}}–{{tgMax}})",
     "benchLoad": "Carga del modelo: {{s}} s",
     "translatorTitle": "Traductor cara a cara",
-    "translatorDesc": "Un modelo hecho solo para traducir. Lo usa el traductor cara a cara y no contesta en el chat. Si no lo descargas, traduce el modelo del chat, que se equivoca más.",
+    "translatorDesc": "Un modelo hecho solo para traducir. Lo usan el traductor cara a cara y «Traducir» en los mensajes; no contesta en el chat. Si no lo descargas, traduce el modelo del chat, que se equivoca más.",
     "photoTitle": "Preguntar sobre fotos",
     "photoDesc": "Para preguntar sobre una foto sin internet. En teléfonos pequeños: descarga LFM2-VL-450M y su parte de visión (unos 323 MB en total; responde en español e inglés). Si usas Gemma 4 E4B, descarga su parte de visión (unos 990 MB) y contestará él, en los tres idiomas."
   },

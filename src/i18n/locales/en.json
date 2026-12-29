@@ -223,7 +223,7 @@
     "benchRunRange": "Run {{pp}}/{{tg}}: reads at {{speedPp}} tok/s ({{ppMin}}–{{ppMax}}) and generates at {{speedTg}} tok/s ({{tgMin}}–{{tgMax}})",
     "benchLoad": "Model load: {{s}} s",
     "translatorTitle": "Face-to-face translator",
-    "translatorDesc": "A model made only for translating. The face-to-face translator uses it, and it doesn't answer in the chat. If you don't download it, the chat model translates, and it makes more mistakes.",
+    "translatorDesc": "A model made only for translating. The face-to-face translator and “Translate” in messages use it; it doesn't answer in the chat. If you don't download it, the chat model translates, and it makes more mistakes.",
     "photoTitle": "Ask about photos",
     "photoDesc": "To ask about a photo without internet. On small phones: download LFM2-VL-450M and its vision part (about 323 MB in total; it answers in Spanish and English). If you use Gemma 4 E4B, download its vision part (about 990 MB) and it will answer, in all three languages."
   },
