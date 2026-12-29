@@ -507,10 +507,13 @@ function fixRelationWord(word: string, relations: readonly string[]): string | n
   });
   return hits.length === 1 ? hits[0] : null;
 }
+const EN_REL_POSSESSIVE = new RegExp(`(\\bmy (?:${EN_REL}))(?:’s|'s|s'?|s’)(\\s+(?:name|birthday)\\b)`, "giu");
 export function fixRelationTypos(text: string): string {
   const es = ES_REL.split("|");
   const pt = PT_REL.split("|");
   return text
+    // El apóstrofo curvo que pone el teclado, y el que nadie escribe: «my moms name is Carmen».
+    .replace(EN_REL_POSSESSIVE, "$1's$2")
     .replace(/(\bmi\s+)(\p{L}+)(\s+se\s+llama\b)/iu, (all, a, w, b) => {
       const f = fixRelationWord(w, es);
       return f ? a + f + b : all;

@@ -18,7 +18,7 @@
  * Pure functions; the pack reading lives in guideAnswerRun.ts.
  */
 import type { RetrievedChunk } from "./retrieve.types";
-import { guideTitleOf, parsePackChunkId, type PackSourceDoc } from "./packSource";
+import { guideSourceLine, guideTitleOf, parsePackChunkId, type PackSourceDoc } from "./packSource";
 import { detectTextLang, splitSentences, type GroundingLang } from "./grounding";
 import type { SentenceProvenance } from "./provenance";
 import { BGE_SMALL_EN_PROFILE, guideMinScore, type EmbeddingProfile } from "./embeddingProfile";
@@ -627,15 +627,6 @@ export const CHILD_IF_NO_SIGNS: Record<GroundingLang, string> = {
   pt: "Se você não vir nenhum destes sinais, um farmacêutico ou o pediatra podem dizer o que dar e quanto. Marque uma consulta se não melhorar em alguns dias, se piorar ou se isso preocupar você.",
 };
 
-/**
- * La línea de fuentes es texto fijo de NIDO, no de la guía: el título de la
- * guía que trae («NIDO — Severe bleeding…») se escribe con « · » como en las
- * tarjetas de fuentes (displaySourceTitle), sin guion largo en lo que se ve
- * (foto del dueño, 2026-12-16). El texto de la guía no se toca.
- */
-function sourceLine(source: string): string {
-  return source.trim().replace(/\s+—\s+/g, " · ");
-}
 const CALL: Record<GroundingLang, string> = {
   es: "Si alguien está en peligro, llama primero al número de emergencias.",
   en: "If someone is in danger, call your emergency number first.",
@@ -708,7 +699,7 @@ export function composeGuideAnswer(doc: PackSourceDoc, lang: GroundingLang, opts
   }
   const out = [anchor > 0 ? HEAD_ANCHORED[lang](doc.title, pack) : HEAD[lang](doc.title, pack), "", joinGuideParts(parts)];
   if (cut) out.push("", MORE[lang]);
-  if (doc.source.trim()) out.push("", `${SOURCE[lang]}: ${sourceLine(doc.source)}`);
+  if (doc.source.trim()) out.push("", `${SOURCE[lang]}: ${guideSourceLine(doc.source, lang)}`);
   out.push("", CALL[lang]);
   return out.join("\n");
 }
@@ -731,7 +722,7 @@ export function composeShortGuideAnswer(doc: PackSourceDoc, lang: GroundingLang,
     used += body.length;
   }
   const out = [HEAD_SHORT[lang](doc.title, literalRoutePackName(packId, lang, route)), "", joinGuideParts(parts), "", MORE_SHORT[lang]];
-  if (doc.source.trim()) out.push("", `${SOURCE[lang]}: ${sourceLine(doc.source)}`);
+  if (doc.source.trim()) out.push("", `${SOURCE[lang]}: ${guideSourceLine(doc.source, lang)}`);
   out.push("", CALL[lang]);
   return out.join("\n");
 }
