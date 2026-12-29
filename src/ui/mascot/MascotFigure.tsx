@@ -22,6 +22,7 @@ import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useReducedMotion } from "../kit/useReducedMotion";
 import { useScreenReader } from "../kit/useScreenReader";
 import { armStep } from "./armSteps";
+import { HOP } from "./hop";
 import { MASCOT_GLOW, MASCOT_LAYERS, MASCOT_SHADOW, type LayerName } from "./layers.generated";
 import { BROW_AT, EYE_AT, GRID, LIGHT_AT, SPROUT_AT } from "./measures.generated";
 import { placed, type Box, type Point } from "./placed";
@@ -289,7 +290,7 @@ function useGroupStyles(m: Motion, k: number, look: MascotLook, face: MascotFace
     return {
       root: {
         transform: [
-          { translateY: px(m.jump, 0, -46) },
+          { translateY: px(m.jump, 0, -HOP.jump) },
           ...around(FEET, k, [
             { rotate: m.lean.interpolate({ inputRange: [-1, 1], outputRange: ["-4.5deg", "4.5deg"] }) },
             { scaleX: m.squash.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.96, 1, 1.045] }) },
@@ -357,6 +358,8 @@ function Piece({ name, look, face, k, onReady }: { name: LayerName; look: Mascot
 }
 
 const RAISED_PIECE = /-(?:lift\d|up)-(?:left|right)$/;
+/** Los nombres de las piezas del brazo que se levanta, en una sola clave. */
+const raisedOf = (list: ReadonlyArray<{ name: string }>) => list.filter((l) => RAISED_PIECE.test(l.name)).map((l) => l.name).join();
 /** Lo más que se espera para enseñarlo si alguna pieza no llega. */
 const SHOW_BY_MS = 1200;
 
@@ -367,7 +370,11 @@ const SHOW_BY_MS = 1200;
  */
 function usePainted(layers: ReadonlyArray<{ name: string }>): { ready: boolean; set: boolean; onReady: (name: LayerName) => void } {
   const [ready, setReady] = useState(false);
-  const [set, setSet] = useState(false);
+  // Las piezas del brazo que se levanta que ya están todas pintadas, por su lista de nombres.
+  // Auditoría de la mascota (2026-12-25, F4): antes era un sí o un no que no se
+  // volvía a mirar al cambiar de ropa, y saludaba con la manga de la anterior.
+  // Ahora el sí vale para esas piezas y no para otras, desde el mismo cuadro.
+  const [setFor, setSetFor] = useState<string | null>(null);
   const painted = useRef(new Set<string>());
   const wanted = useRef(layers);
   wanted.current = layers;
@@ -376,7 +383,9 @@ function usePainted(layers: ReadonlyArray<{ name: string }>): { ready: boolean; 
     (name: LayerName) => {
       painted.current.add(name);
       const raised = RAISED_PIECE.test(name);
-      if (done(raised)) (raised ? setSet : setReady)(true);
+      if (!done(raised)) return;
+      if (raised) setSetFor(raisedOf(wanted.current));
+      else setReady(true);
     },
     [done],
   );
@@ -385,9 +394,12 @@ function usePainted(layers: ReadonlyArray<{ name: string }>): { ready: boolean; 
     return () => clearTimeout(t);
   }, []);
   // Los de arriba van y vienen con lo que esté haciendo; los que ya se pintaron no avisan otra vez.
-  const raises = layers.some((l) => RAISED_PIECE.test(l.name));
-  useEffect(() => setSet(raises && done(true)), [raises, done]);
-  return { ready, set: ready && (set || !raises), onReady };
+  const raisedNames = raisedOf(layers);
+  const raises = raisedNames !== "";
+  useEffect(() => {
+    if (raises && done(true)) setSetFor(raisedNames);
+  }, [raises, raisedNames, done]);
+  return { ready, set: ready && (!raises || setFor === raisedNames), onReady };
 }
 
 /** Las caras que pone al tocarlo, una tras otra. */

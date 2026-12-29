@@ -82,4 +82,28 @@ describe("NIDO saluda cuando el brazo está entero", () => {
     expect(raised()).toBeGreaterThan(0);
     await view.unmount();
   });
+
+  // Auditoría de la mascota (2026-12-25, F4): al cambiar de ropa y de lo que
+  // lleva en la mano, volvía a saludar con las mangas de la ropa anterior.
+  it("con otra ropa espera a las mangas nuevas antes de volver a saludar", async () => {
+    reader(false);
+    const timing = jest.spyOn(Animated, "timing");
+    const raised = () => timing.mock.calls.filter(([, c]) => c.duration === 540).length;
+    const view = await render(<MascotFigure look={OFFICIAL_LOOK} size={200} mood="waving" />);
+    await act(async () => { await Promise.resolve(); });
+    const loadAll = async () => {
+      for (const n of view.container.queryAll((x) => x.type === "Image" && NAMES.has(JSON.stringify(x.props.source)))) await fireEvent(n, "load");
+    };
+    await loadAll();
+    await act(async () => { jest.advanceTimersByTime(3000); });
+    const before = raised();
+    expect(before).toBeGreaterThan(0);
+    await view.rerender(<MascotFigure look={{ ...OFFICIAL_LOOK, outfit: "hoodie-blue", object: "mug" }} size={200} mood="waving" />);
+    await act(async () => { await Promise.resolve(); });
+    await act(async () => { jest.advanceTimersByTime(3000); });
+    expect(raised()).toBe(before);
+    await loadAll();
+    expect(raised()).toBeGreaterThan(before);
+    await view.unmount();
+  });
 });

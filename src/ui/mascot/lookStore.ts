@@ -13,10 +13,14 @@ import { OFFICIAL_LOOK, sameLook, type MascotLook } from "../../mascot/look";
 import { getMascotHidden, getMascotLook, setMascotHidden, setMascotLook } from "../../models/settings";
 
 let look: MascotLook = OFFICIAL_LOOK;
-/** Nadie ha abierto todavía el editor. Hasta leer lo guardado, se supone que sí. */
+/** Nadie ha abierto todavía el editor. Hasta leer lo guardado se da por abierto: así no se ofrece «Vísteme» de más. */
 let untouched = false;
 let loading: Promise<void> | null = null;
+/** Ya se leyó lo guardado (o no se pudo y se sigue con lo de fábrica): el aspecto y si va escondido. */
+let lookRead = false;
+let hiddenRead = false;
 const listeners = new Set<() => void>();
+const tell = () => listeners.forEach((l) => l());
 
 function wear(next: MascotLook, isNew: boolean): void {
   if (sameLook(look, next) && untouched === isNew) return;
@@ -28,9 +32,16 @@ function wear(next: MascotLook, isNew: boolean): void {
 /** Lee lo guardado, una vez. Si no se puede, NIDO va como siempre. */
 export function loadLook(): Promise<void> {
   loading ??= getMascotLook()
-    .then((saved) => wear(saved ?? OFFICIAL_LOOK, saved === null))
+    .then((saved) => {
+      lookRead = true;
+      wear(saved ?? OFFICIAL_LOOK, saved === null);
+      tell();
+    })
     .catch((err) => {
       loading = null;
+      // Sin poder leerlo, NIDO va como de fábrica: no se le hace esperar.
+      lookRead = true;
+      tell();
       console.warn("[mascota] no se pudo leer el aspecto:", err instanceof Error ? err.message : err);
     });
   return loading;
@@ -80,10 +91,16 @@ function setHidden(next: boolean): void {
 export function loadHidden(): Promise<void> {
   hiddenLoading ??= Promise.resolve()
     .then(() => getMascotHidden())
-    .then((saved) => setHidden(saved === true))
+    .then((saved) => {
+      hiddenRead = true;
+      setHidden(saved === true);
+      tell();
+    })
     .catch(() => {
       // silencio-justificado: sin poder leerlo, NIDO se ve, que es lo de fábrica
       hiddenLoading = null;
+      hiddenRead = true;
+      tell();
     });
   return hiddenLoading;
 }
@@ -106,6 +123,15 @@ export function useMascotHidden(): boolean {
   return useSyncExternalStore(subscribe, () => hidden, () => hidden);
 }
 
+/** ¿Ya se sabe cómo va y si va escondido? Hasta entonces, lo que depende de eso espera. */
+export function useMascotLoaded(): boolean {
+  useEffect(() => {
+    void loadLook();
+    void loadHidden();
+  }, []);
+  return useSyncExternalStore(subscribe, () => lookRead && hiddenRead, () => lookRead && hiddenRead);
+}
+
 /** Solo para las pruebas. */
 export function resetLookForTests(): void {
   look = OFFICIAL_LOOK;
@@ -113,5 +139,7 @@ export function resetLookForTests(): void {
   loading = null;
   hidden = false;
   hiddenLoading = null;
+  lookRead = false;
+  hiddenRead = false;
   listeners.clear();
 }

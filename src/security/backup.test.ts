@@ -72,6 +72,15 @@ vi.mock("expo-file-system", () => ({
   },
 }));
 
+// Auditoría de la mascota (2026-12-25, F2): cómo va vestida viaja con el respaldo.
+const mascotx = vi.hoisted(() => ({ look: null as unknown, hidden: false, put: [] as unknown[], putHidden: [] as boolean[] }));
+vi.mock("../models/settings", () => ({
+  getMascotLook: async () => mascotx.look,
+  getMascotHidden: async () => mascotx.hidden,
+  setMascotLook: async (l: unknown) => void mascotx.put.push(l),
+  setMascotHidden: async (h: boolean) => void mascotx.putHidden.push(h),
+}));
+
 // S7: el módulo de avisos, con un espía para la cancelación al restaurar.
 const notifySpy = vi.hoisted(() => ({
   cancelAll: vi.fn().mockResolvedValue(undefined),
@@ -1140,3 +1149,47 @@ describe("VA-05: el respaldo crudo también tiene tope antes de abrirse", () => 
     expect(FileSystem.copyAsync).not.toHaveBeenCalled();
   });
 });
+
+describe("backup.ts — auditoría de la mascota (2026-12-25, F2): el aspecto viaja con el respaldo", () => {
+  const LOOK = { outfit: "hoodie-blue", hat: "headphones", object: "none", face: "joyful", sprout: "star", extra: "none", light: "violet", eyes: "green", wool: "gray" };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sqlx.sql = [];
+    sqlx.failWith = null;
+    sqlx.allowOpen = true;
+    kdbx.sql = [];
+    kdbx.failWith = null;
+    kdbx.events = [];
+    mascotx.look = null;
+    mascotx.hidden = false;
+    mascotx.put = [];
+    mascotx.putHidden = [];
+    (FileSystem.getInfoAsync as any).mockResolvedValue({ exists: true, size: 5000 });
+    (FileSystem.writeAsStringAsync as any).mockReset().mockResolvedValue(undefined);
+    (FileSystem.copyAsync as any).mockReset().mockResolvedValue(undefined);
+    (FileSystem.moveAsync as any).mockReset().mockResolvedValue(undefined);
+  });
+
+  it("el manifest lleva cómo va vestida y si va escondida", async () => {
+    mascotx.look = LOOK;
+    mascotx.hidden = true;
+    const { createBackup } = await import("./backup");
+    await createBackup("/mock/nido-backup-T.db");
+    const written = (FileSystem.writeAsStringAsync as any).mock.calls.find(([uri]: [string]) => uri.includes(".manifest.json"));
+    expect(JSON.parse(written[1]).mascot).toEqual({ look: LOOK, hidden: true });
+  });
+
+  it("al restaurar se pone; lo que no exista vuelve a lo de fábrica, y un respaldo de antes no cambia nada", async () => {
+    const { restoreMascotFromManifest } = await import("./backup");
+    (FileSystem.readAsStringAsync as any).mockResolvedValueOnce(JSON.stringify({ version: 2, mascot: { look: { ...LOOK, hat: "corona-de-oro" }, hidden: true } }));
+    expect(await restoreMascotFromManifest("/mock/x.manifest.json")).toBe(true);
+    expect(mascotx.put).toEqual([{ ...LOOK, hat: "felt-cream" }]);
+    expect(mascotx.putHidden).toEqual([true]);
+    (FileSystem.readAsStringAsync as any).mockResolvedValueOnce(JSON.stringify({ version: 2 }));
+    expect(await restoreMascotFromManifest("/mock/y.manifest.json")).toBe(false);
+    (FileSystem.readAsStringAsync as any).mockResolvedValueOnce("{roto");
+    expect(await restoreMascotFromManifest("/mock/z.manifest.json")).toBe(false);
+    expect(mascotx.put.length).toBe(1);
+  });
+});
+

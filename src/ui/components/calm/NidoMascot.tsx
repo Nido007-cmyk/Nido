@@ -23,6 +23,9 @@
  * Si la persona pidió esconderlo (Ajustes › Tu mascota), no sale, salvo en su
  * propia tarjeta de Ajustes (`always`), que es donde se vuelve a encender.
  *
+ * Si puede saltar, deja encima el aire del salto (`hopRoom`), para que
+ * el brote no se salga ni se corte en lo alto.
+ *
  * Sale con la ropa que eligió la persona (Ajustes › Aspecto › Tu mascota). En
  * pequeño es una sola imagen; desde FIGURE_FROM, la figura viva. Siempre entero:
  * ni recortado ni dentro de un círculo.
@@ -30,11 +33,12 @@
  */
 
 import React from "react";
-import { Image } from "react-native";
+import { Image, View } from "react-native";
 import { isOfficial } from "../../../mascot/look";
 import { avatarUri } from "../../mascot/avatar";
 import { useMascotHidden, useMascotLook } from "../../mascot/lookStore";
 import { MascotFigure, type MascotMood } from "../../mascot/MascotFigure";
+import { hopRoom } from "../../mascot/hop";
 
 export type MascotRole =
   | "brand"
@@ -88,6 +92,12 @@ export function NidoMascot({ role = "guide", size, mood, playful = role !== "rec
   const hidden = useMascotHidden();
   if (hidden && !always) return null;
   const s = size ?? ROLE_SIZE[role];
-  if (s >= FIGURE_FROM) return <MascotFigure look={look} size={s} mood={mood ?? ROLE_MOOD[role]} playful={playful} onTouch={onTouch} />;
+  if (s >= FIGURE_FROM) {
+    const moodNow = mood ?? ROLE_MOOD[role];
+    const figure = <MascotFigure look={look} size={s} mood={moodNow} playful={playful} onTouch={onTouch} />;
+    // Si puede saltar (al tocarlo, o celebrando), trae su aire encima: dentro
+    // de una lista sin margen el brote se cortaba en lo alto del salto.
+    return playful || moodNow === "happy" ? <View style={{ paddingTop: hopRoom(s) }}>{figure}</View> : figure;
+  }
   return <Image source={isOfficial(look) ? require("../../../../assets/mascot/nido.webp") : { uri: avatarUri(look) }} style={{ width: s, height: s }} resizeMode="contain" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors />;
 }

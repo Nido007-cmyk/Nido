@@ -3387,6 +3387,7 @@
       }
     },
     "dressMe": "Dress me up",
+    "nowWearing": "Now wearing: {{list}}.",
     "color": "Color",
     "sets": {
       "home": "At home",

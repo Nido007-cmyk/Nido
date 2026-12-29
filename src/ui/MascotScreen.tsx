@@ -13,8 +13,9 @@
  * derecha.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Image, PixelRatio, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Image, PixelRatio, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FABRIC_COLOR, HATS, isOfficial, LIGHT_COLOR, MASCOT_PARTS, OFFICIAL_LOOK, OUTFITS, PART_ORDER, SET_ORDER, splitOption, surpriseLook, wearSet, wearsSet, WOOL_COLOR, type MascotLook, type MascotPart, type MascotSet } from "../mascot/look";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
@@ -29,6 +30,8 @@ import { MASCOT_THUMBS } from "./mascot/layers.generated";
 import { saveHidden, saveLook, useMascotHidden, useMascotLook, useMascotUntouched } from "./mascot/lookStore";
 import { ListRow } from "./kit/ListRow";
 import { MascotFigure } from "./mascot/MascotFigure";
+import { HOP_REACH } from "./mascot/hop";
+import { useScreenReader } from "./kit/useScreenReader";
 
 /** Desde este ancho, NIDO y las opciones van uno al lado de las otras. */
 const SIDE_BY_SIDE = 720;
@@ -43,6 +46,31 @@ export function stageColor(hex: string, base: string, amount: number): string {
   const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const [a, b] = [rgb(hex), rgb(base)];
   return `#${a.map((v, i) => Math.round(v * amount + b[i] * (1 - amount)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Las piezas están pintadas a 720 px: más allá de estirarlas un cuarto se ven borrosas (auditoría de la mascota, 2026-12-25, F7). */
+const ART_PX = 720 * 1.25;
+
+/**
+ * El tamaño de NIDO en el escenario: cabe a lo ancho, deja encima y debajo el
+ * aire de su salto (F1: antes 12 dp fijos, y en un teléfono alto el brote
+ * subía hasta la barra) y no se estira hasta verse borroso.
+ */
+export function editorFigure(stageWidth: number, stageRoom: number, pixelRatio: number): number {
+  const fits = Math.min(stageWidth * 0.86, 360, stageRoom - HOP_ROOM * 2, stageRoom / (1 + 2 * HOP_REACH), ART_PX / pixelRatio);
+  return Math.max(0, Math.round(fits));
+}
+
+/** Lo que dice el lector de pantalla tras un cambio: las partes que cambiaron, con su nombre. */
+export function describeChange(before: MascotLook, after: MascotLook, t: TFunction): string {
+  const name = (part: MascotPart, option: string) => {
+    if (!COLORED[part]) return t(`mascot.options.${part}.${option}`);
+    const { kind, color } = splitOption(option);
+    const shape = t(`mascot.options.${part}.${kind}`);
+    return color ? `${shape} ${t(`mascot.colors.${color}`).toLocaleLowerCase()}` : shape;
+  };
+  const changed = PART_ORDER.filter((p) => before[p] !== after[p]).map((p) => `${t(`mascot.parts.${p}`)}: ${name(p, after[p])}`);
+  return changed.length ? t("mascot.nowWearing", { list: changed.join(", ") }) : "";
 }
 
 /** Lo que enseña cada opción: su muestra pintada, una pieza suelta o un color. */
@@ -71,14 +99,18 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
     if (untouched) saveLook(look).catch(() => {}); // silencio-justificado: solo se volverá a ofrecer
   }, [untouched, look]);
 
+  const reader = useScreenReader();
   const wear = useCallback(
     (next: MascotLook) => {
       impact(ImpactFeedbackStyle.Light);
       // Si lo que cambia es la cara o los ojos, se queda con ellos a la vista: sonreír los taparía.
       setCheer(({ times }) => ({ times: times + 1, smiling: next.face === look.face && next.eyes === look.eyes }));
       saveLook(next).catch(() => setFailed(true));
+      // Con lector de pantalla NIDO no se ve: se dice cómo quedó (auditoría de la mascota, 2026-12-25, F8).
+      const said = describeChange(look, next, t);
+      if (reader && said) AccessibilityInfo.announceForAccessibility(said);
     },
-    [look.face, look.eyes],
+    [look, reader, t],
   );
 
   const wide = width >= SIDE_BY_SIDE;
@@ -86,9 +118,13 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
   const room = (wide ? width - stageWidth : width) - space[3] * 2;
   // En vertical se ven dos filas enteras de conjuntos (una, si el teléfono es muy bajo) y el resto es para NIDO.
   const [stageRoom, setStageRoom] = useState(Math.round(height * 0.36));
+  // Lo que ocupan la barra, las pestañas, el interruptor y los botones, medido: con la letra grande crece
+  // (auditoría de la mascota, 2026-12-25, F6). Hasta medirlo, lo de siempre agrandado por la letra.
+  const [frame, setFrame] = useState<Record<"top" | "tabs" | "bottom", number> | null>(null);
+  const measured = frame ? frame.top + frame.tabs + frame.bottom : Math.round(FRAME * Math.max(1, PixelRatio.getFontScale())) + insets.bottom;
   const row = rowHeight(room, SETS_IDEAL, SETS_LEAST);
-  const shelf = row * (height - insets.top - insets.bottom - FRAME - row * 2 >= STAGE_LEAST ? 2 : 1);
-  const figure = Math.max(0, Math.round(Math.min(stageWidth * 0.86, 360, stageRoom - HOP_ROOM * 2)));
+  const shelf = row * (height - insets.top - measured - row * 2 >= STAGE_LEAST ? 2 : 1);
+  const figure = editorFigure(stageWidth, stageRoom, PixelRatio.get());
   const stage = useMemo(() => stageColor(FABRIC_COLOR[look.outfit], kit.c.bgPage, kit.dark ? 0.26 : 0.2), [look.outfit, kit.c.bgPage, kit.dark]);
 
   const scene = (
@@ -99,13 +135,18 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={[styles.screen, { backgroundColor: kit.c.bgPage }]}>
-      <TopBar title={t("mascot.title")} subtitle={t("mascot.subtitle")} onBack={onClose} />
+      <View onLayout={(e) => setFrame((f) => ({ tabs: 0, bottom: 0, ...f, top: e.nativeEvent.layout.height }))}>
+        <TopBar title={t("mascot.title")} subtitle={t("mascot.subtitle")} onBack={onClose} />
+      </View>
       <View style={wide ? styles.row : styles.column}>
         {scene}
         <View style={wide ? styles.fill : undefined}>
-          <PartTabs tab={tab} onPick={setTab} />
+          <View onLayout={(e) => setFrame((f) => ({ top: 0, bottom: 0, ...f, tabs: e.nativeEvent.layout.height }))}>
+            <PartTabs tab={tab} onPick={setTab} />
+          </View>
           <View style={wide ? styles.fill : { height: shelf }}>{tab === "sets" ? <Sets look={look} room={room} onWear={wear} /> : <Options key={tab} part={tab} look={look} room={room} onWear={wear} />}</View>
           {/* 2026-12-23: esconder a NIDO en toda la app. De fábrica, apagado: NIDO se ve. Aquí sigue a la vista, para poder volver a encenderlo. */}
+          <View onLayout={(e) => setFrame((f) => ({ top: 0, tabs: 0, ...f, bottom: e.nativeEvent.layout.height }))}>
           <ListRow
             title={t("mascot.hide.title")}
             subtitle={t("mascot.hide.desc")}
@@ -116,6 +157,7 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
           <View style={[styles.actions, { borderTopColor: kit.c.divider, paddingBottom: space[3] + insets.bottom }]}>
             <Button label={t("mascot.surprise")} icon="wizard" variant="secondary" onPress={() => wear(surpriseLook(look))} style={styles.action} />
             <Button label={t("mascot.reset")} variant="tertiary" disabled={isOfficial(look)} onPress={() => wear(OFFICIAL_LOOK)} style={styles.action} />
+          </View>
           </View>
         </View>
       </View>
@@ -174,7 +216,7 @@ function PartTabs({ tab, onPick }: { tab: Tab; onPick: (tab: Tab) => void }) {
 
 /** Lo que mide la muestra de un conjunto y lo que mide la de una pieza, y cuántas caben como poco. */
 const [SETS_IDEAL, SETS_LEAST, PIECES_IDEAL, PIECES_LEAST] = [124, 3, 96, 4];
-/** La barra de arriba, las pestañas, el interruptor de esconderlo y los botones de abajo. */
+/** La barra de arriba, las pestañas, el interruptor de esconderlo y los botones de abajo, hasta medirlos. */
 const FRAME = 272;
 const STAGE_LEAST = 130;
 /** El aire que necesita para saltar sin salirse del escenario. */
@@ -197,7 +239,7 @@ function Shelf({ room, ideal, least, at, children }: { room: number; ideal: numb
   const rows = Math.max(1, Math.floor((tall + 1) / rowHeight(room, ideal, least)));
   const height = Math.floor(tall / rows);
   const width = Math.floor(room / columns);
-  const tile = Math.min(TILE_MOST, width - space[1] * 2, height - labelHeight() - space[3]);
+  const tile = Math.max(0, Math.min(TILE_MOST, width - space[1] * 2, height - labelHeight() - space[3]));
   const first = Math.max(0, Math.floor(at / columns) - rows + 1);
   // Al abrir se ve lo que lleva puesto.
   useEffect(() => {

@@ -452,6 +452,10 @@ async function createBackupInner(destinationUri: string, tmpDest: string): Promi
     knowledgeSha256: knowledgeBackedUp ? await sha256File(tmpKnowledgeDest) : null,
     // FIX 2026-10-09 (K1): fingerprint del DEK para detectar key mismatch en restore.
     dekFingerprint,
+    // Auditoría de la mascota (2026-12-25, F2): cómo va vestido NIDO viaja
+    // con el respaldo. No es un dato privado; al restaurar se valida pieza a
+    // pieza y lo que no exista vuelve a lo de fábrica.
+    mascot: await mascotForBackup(),
   };
   const manifestUri = `${destinationUri}.manifest.json`;
   const tmpManifestUri = `${manifestUri}${tmpDest.slice(destinationUri.length)}`;
@@ -1639,6 +1643,7 @@ export async function restoreBackup(backupUri: string): Promise<{ knowledgeInclu
   try {
     const knowledgeIncluded = (await findKnowledgeBackup(actualUri)) !== null;
     await restoreExtracted(actualUri);
+    await restoreMascotFromManifest(`${actualUri}.manifest.json`);
     return { knowledgeIncluded };
   } finally {
     // 0.1.29 (B-3): los archivos extraídos del bundle (restored.db, su
@@ -1650,6 +1655,42 @@ export async function restoreBackup(backupUri: string): Promise<{ knowledgeInclu
         await FileSystem.deleteAsync(uri, { idempotent: true });
       } catch { /* best-effort */ }
     }
+  }
+}
+
+/** El aspecto de la mascota y si va escondida, para el manifest. Sin poder leerlo, el respaldo sigue sin él. */
+async function mascotForBackup(): Promise<{ look: unknown; hidden: boolean } | null> {
+  try {
+    const { getMascotLook, getMascotHidden } = await import("../models/settings");
+    const look = await getMascotLook();
+    return look ? { look, hidden: await getMascotHidden() } : null;
+  } catch {
+    // silencio-justificado: el aspecto de la mascota no puede impedir un respaldo
+    return null;
+  }
+}
+
+/**
+ * Tras restaurar: si el manifest trae cómo iba vestida la mascota, se pone.
+ * Lo que no se reconozca vuelve a lo de fábrica (`readLook`). Un respaldo de
+ * antes, sin ese campo, no cambia nada.
+ */
+export async function restoreMascotFromManifest(manifestUri: string): Promise<boolean> {
+  try {
+    const info = await FileSystem.getInfoAsync(manifestUri);
+    if (!info.exists) return false;
+    const manifest = JSON.parse(await FileSystem.readAsStringAsync(manifestUri)) as { mascot?: { look?: unknown; hidden?: unknown } | null };
+    const saved = manifest?.mascot;
+    if (!saved || typeof saved !== "object" || !saved.look) return false;
+    const { readLook } = await import("../mascot/look");
+    const { setMascotLook, setMascotHidden } = await import("../models/settings");
+    await setMascotLook(readLook(saved.look));
+    await setMascotHidden(saved.hidden === true);
+    return true;
+  } catch (e) {
+    // El aspecto de la mascota no deshace una restauración que ya salió bien.
+    console.warn("[backup] no se pudo poner la mascota del respaldo:", e instanceof Error ? e.message : String(e));
+    return false;
   }
 }
 
@@ -2320,6 +2361,8 @@ export async function restoreBackupWithKey(
       }
     }
     await restoreBackup(tempMain);
+    // La copia recifrada no lleva manifest: la mascota se lee del original.
+    await restoreMascotFromManifest(`${sourceUri}.manifest.json`);
     return { knowledgeSkipped };
   } finally {
     for (const f of [...temps, ...extracted]) {

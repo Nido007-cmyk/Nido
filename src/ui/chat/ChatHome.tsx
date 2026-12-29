@@ -59,6 +59,8 @@ export function ChatHome({ ctx }: { ctx: ChatHomeContext }) {
     room,
   } = ctx;
   const [texts, setTexts] = useState(0);
+  // Cada toque en el inicio despierta a NIDO si se había dormido.
+  const [pokes, setPokes] = useState(0);
   const { width, fontScale } = useWindowDimensions();
   const alone = oneButtonPerRow({
     width,
@@ -72,8 +74,8 @@ export function ChatHome({ ctx }: { ctx: ChatHomeContext }) {
   return (
     // Las cuatro formas de empezar solo rellenan el campo. Lo de la privacidad
     // ya lo dicen la cabecera y el pie de la caja: aquí no se repite.
-    <View style={styles.emptyState}>
-      <HomeMascot onDress={openMascot} room={room > 0 && texts > 0 ? room - texts : null} />
+    <View style={styles.emptyState} onTouchStart={() => setPokes((n) => n + 1)}>
+      <HomeMascot onDress={openMascot} room={room > 0 && texts > 0 ? room - texts : null} poke={pokes} />
       <View style={styles.homeTexts} onLayout={(e) => setTexts(Math.ceil(e.nativeEvent.layout.height))}>
         <Text style={[styles.homeGreeting, { color: colors.text.secondary }]}>{t(`chatScreen.home.greeting.${greetingAt(new Date().getHours())}`)}</Text>
         <Text style={[styles.homeTitle, { color: colors.text.heading }]} accessibilityRole="header">

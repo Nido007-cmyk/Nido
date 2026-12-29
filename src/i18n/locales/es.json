@@ -3387,6 +3387,7 @@
       }
     },
     "dressMe": "Vísteme",
+    "nowWearing": "Ahora lleva: {{list}}.",
     "color": "Color",
     "sets": {
       "home": "De casa",

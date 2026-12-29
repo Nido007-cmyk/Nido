@@ -34,6 +34,10 @@ import { MascotCard } from "./MascotCard";
 import { MascotScreen } from "./MascotScreen";
 import { MASCOT_LAYERS } from "./mascot/layers.generated";
 import { resetLookForTests } from "./mascot/lookStore";
+import { describeChange, editorFigure } from "./MascotScreen";
+import { NidoMascot } from "./components/calm/NidoMascot";
+import { hopRoom, HOP_REACH } from "./mascot/hop";
+import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
 
 const option = (part: string, name: string) => screen.getByRole("radio", { name: `mascot.parts.${part}: mascot.options.${part}.${name}` });
 const chosen = (part: string, name: string) => option(part, name).props.accessibilityState.checked as boolean;
@@ -135,7 +139,11 @@ describe("en el inicio del chat", () => {
 it("en el inicio NIDO cabe entero o no sale", () => {
   expect(homeMascotSize(null, 900, false)).toBe(180);
   expect(homeMascotSize(320, 900, false)).toBe(240);
-  expect(homeMascotSize(220, 900, false)).toBe(180);
+  // Con el aire de su salto encima (2026-12-25, F1).
+  for (const room of [150, 220, 260, 300]) for (const button of [false, true]) {
+    const size = homeMascotSize(room, 900, button);
+    expect(size + hopRoom(size) + 40 + (button ? 48 : 0)).toBeLessThanOrEqual(room + 1);
+  }
   expect(homeMascotSize(220, 900, true)).toBeLessThanOrEqual(220 - 48);
   // Con el teclado abierto o la letra muy grande no queda sitio.
   expect(homeMascotSize(90, 900, false)).toBe(0);
@@ -184,5 +192,108 @@ describe("2026-12-23: esconder a NIDO", () => {
     await fireEvent.press(hide());
     await waitFor(() => expect(screen.getByText("mascot.notSaved")).toBeTruthy());
     expect(hide().props.accessibilityState.checked).toBe(false);
+  });
+});
+
+/** Auditoría de la mascota (2026-12-25): F1, F3, F5, F6, F7 y F8. */
+describe("auditoría de la mascota", () => {
+  const NAMES = new Map(Object.entries(MASCOT_LAYERS).map(([name, l]) => [JSON.stringify(l.src), name]));
+  const pieces = () => screen.container.queryAll((n) => n.type === "Image").map((n) => NAMES.get(JSON.stringify(n.props.source))).filter(Boolean) as string[];
+  const asleep = () => pieces().includes("lids-closed-left");
+
+  it("F1: si puede saltar, trae encima el aire del salto; si no, no", async () => {
+    mockSaved = OFFICIAL_LOOK;
+    const jumpy = await render(<NidoMascot role="guide" size={100} />);
+    await act(async () => {});
+    expect(jumpy.container.queryAll((n) => StyleSheet.flatten(n.props.style)?.paddingTop === hopRoom(100)).length).toBeGreaterThan(0);
+    await jumpy.unmount();
+    const quiet = await render(<NidoMascot role="guide" size={100} playful={false} />);
+    await act(async () => {});
+    expect(quiet.container.queryAll((n) => StyleSheet.flatten(n.props.style)?.paddingTop === hopRoom(100)).length).toBe(0);
+  });
+
+  it("F1 y F7: en el editor deja el aire del salto y no se estira hasta verse borroso", () => {
+    for (const [width, room, ratio] of [[390, 300, 3], [390, 420, 2.75], [800, 900, 2], [360, 200, 2]]) {
+      const size = editorFigure(width, room, ratio);
+      expect((room - size) / 2).toBeGreaterThanOrEqual(Math.max(12, size * HOP_REACH) - 0.5);
+      expect(size * ratio).toBeLessThanOrEqual(720 * 1.25 + 1);
+    }
+    expect(editorFigure(390, 10, 3)).toBe(0);
+  });
+
+  it("F3: se duerme al minuto, pero tocar el inicio o escribir lo despierta", async () => {
+    jest.useFakeTimers();
+    try {
+      const keys: Record<string, () => void> = {};
+      jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, fn: () => void) => {
+        keys[event] = fn;
+        return { remove: () => {} };
+      }) as never);
+      mockSaved = OFFICIAL_LOOK;
+      const view = await render(<HomeMascot onDress={() => {}} room={320} poke={0} />);
+      await act(async () => {});
+      await act(async () => { jest.advanceTimersByTime(59_000); });
+      await view.rerender(<HomeMascot onDress={() => {}} room={320} poke={1} />);
+      await act(async () => { jest.advanceTimersByTime(59_000); });
+      expect(asleep()).toBe(false);
+      await act(async () => { keys.keyboardDidShow?.(); });
+      await act(async () => { jest.advanceTimersByTime(5 * 60_000); });
+      expect(asleep()).toBe(false);
+      await act(async () => { keys.keyboardDidHide?.(); });
+      await act(async () => { jest.advanceTimersByTime(61_000); });
+      expect(asleep()).toBe(true);
+    } finally {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    }
+  });
+
+  it("F5: hasta saber cómo va, el inicio no lo enseña (y luego no cambia de tamaño)", async () => {
+    let answer: (l: MascotLook | null) => void = () => {};
+    const settings = jest.requireMock("../models/settings") as { getMascotLook: () => Promise<MascotLook | null> };
+    const real = settings.getMascotLook;
+    settings.getMascotLook = () => new Promise((r) => (answer = r));
+    try {
+      await render(<HomeMascot onDress={() => {}} room={320} />);
+      await act(async () => {});
+      expect(screen.toJSON()).toBeNull();
+      await act(async () => answer(null));
+      await waitFor(() => expect(screen.getByTestId("home-dress-mascot")).toBeTruthy());
+    } finally {
+      settings.getMascotLook = real;
+    }
+  });
+
+  it("F6: con la letra grande, las pestañas, el interruptor y los botones siguen en la pantalla", async () => {
+    mockSaved = OFFICIAL_LOOK;
+    jest.spyOn(require("react-native").PixelRatio, "getFontScale").mockReturnValue(2);
+    try {
+      await render(<MascotScreen onClose={() => {}} />);
+      await act(async () => {});
+      expect(screen.getByRole("tab", { name: "mascot.parts.sets" })).toBeTruthy();
+      expect(screen.getByTestId("mascot-hide")).toBeTruthy();
+      expect(screen.getByText("mascot.surprise")).toBeTruthy();
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
+  it("F8: con lector de pantalla dice cómo quedó tras un cambio", async () => {
+    const t = ((k: string, o?: { list?: string }) => (o?.list ? `${k}(${o.list})` : k)) as never;
+    expect(describeChange(OFFICIAL_LOOK, { ...OFFICIAL_LOOK, outfit: "hoodie-blue", face: "wink" }, t)).toBe(
+      "mascot.nowWearing(mascot.parts.outfit: mascot.options.outfit.hoodie mascot.colors.blue, mascot.parts.face: mascot.options.face.wink)",
+    );
+    expect(describeChange(OFFICIAL_LOOK, OFFICIAL_LOOK, t)).toBe("");
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+    const say = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+    try {
+      mockSaved = OFFICIAL_LOOK;
+      await render(<MascotScreen onClose={() => {}} />);
+      await act(async () => {});
+      await fireEvent.press(set("explorer"));
+      expect(say).toHaveBeenCalledWith(expect.stringContaining("mascot.nowWearing"));
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 });
