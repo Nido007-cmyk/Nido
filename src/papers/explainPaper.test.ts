@@ -6,7 +6,8 @@
 
 /** Lo que el modelo escribe de un papel se revisa antes de enseñarlo. */
 import { describe, expect, it, vi } from "vitest";
-import { checkExplanation, explainPaper, MAX_PAPER_CHARS, PaperBusyError, paperPrompt, type PaperEngine } from "./explainPaper";
+import { checkExplanation, explainPaper, MAX_PAPER_CHARS, PaperBusyError, paperPrompt, type PaperEngine, wrongPerson } from "./explainPaper";
+import { PAPER_CASES } from "./paperCases";
 import { readPaper } from "./readPaper";
 
 const NOW = new Date(2026, 11, 29, 10);
@@ -37,6 +38,18 @@ describe("papel en otro idioma", () => {
   });
   it("acepta el día que calculó NIDO", () => {
     expect(check("El plazo termina el 1 de enero de 2027.", EVICTION).text).toContain("1 de enero");
+  });
+  it("si se equivoca de persona, no se enseña nada", () => {
+    // Lo que escribió el modelo el 29 de diciembre, y cómo tenía que decirlo.
+    const paper = PAPER_CASES[0]!.text;
+    const reading = readPaper(paper, "es", new Date(2026, 11, 29));
+    const said = (s: string) => checkExplanation(s, paper, reading, "es", new Date(2026, 11, 29)).text;
+    expect(said("Este papel dice que el dueño de la casa quiere que te pagues $1,225 en 5 días. Si no lo haces, puede llevarlo al juzgado.")).toBe("");
+    expect(said("El dueño de la casa quiere que le pagues $1,225 en 5 días.")).not.toBe("");
+    expect(said("El dueño me debe $1,225.")).toBe("");
+    expect(wrongPerson("Your landlord wants to pay you $1,225.", "en", paper)).toBe(true);
+    expect(wrongPerson("O dono quer que você pague $1,225 a ele.", "pt", paper)).toBe(false);
+    expect(wrongPerson("Te van a devolver $312. Te debe pagar la oficina.", "es", "Your refund is $312.00")).toBe(false);
   });
   it("no le quita importancia al papel", () => {
     for (const s of ["Puedes ignorar este papel.", "No tienes que pagar nada.", "No es necesario responder."]) expect(check(s, EVICTION).text).toBe("");

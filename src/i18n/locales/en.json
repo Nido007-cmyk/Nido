@@ -3564,6 +3564,50 @@
         "who": "Ask whoever signs the paper. If it asks for money or personal details and you weren't expecting it, show it to someone you trust first."
       }
     },
+    "means": {
+      "title": "What it says, in a few words",
+      "hint": "These texts are written and reviewed, not from the model. Tap one to see its line on the paper.",
+      "payee": {
+        "landlord": "your landlord",
+        "company": "the company that gives you the service",
+        "taxes": "the tax office",
+        "collector": "the company collecting the debt",
+        "court": "the court",
+        "clinic": "the clinic or hospital",
+        "insurer": "the insurance company",
+        "office": "the office that signed the paper",
+        "sender": "whoever signed the paper"
+      },
+      "refund": "It is about a refund: that money is for you.",
+      "notBill": "It says it is not a bill.",
+      "pay": "They are asking you to pay {{payee}} {{amount}}.",
+      "payOrLeave": "You have to pay or leave the home by the deadline.",
+      "leave": "They are asking you to leave the home.",
+      "evictionCase": "If you don't, your landlord can take your eviction to court.",
+      "goToCourt": "You have to appear in person on the day it says.",
+      "answerCourt": "You have to answer the court in writing.",
+      "sued": "You have been sued, or you may be sued.",
+      "withoutYou": "If you don't go or don't answer, they can decide the case without you and against you.",
+      "arrest": "If you don't appear, they can order your arrest.",
+      "removal": "It is a case to decide whether you have to leave the country.",
+      "removalWithoutYou": "If you don't go to the hearing, the judge can order your removal without you there.",
+      "shutoff": "If you don't pay, your service can be cut off.",
+      "lateFee": "If you pay late, they charge you more.",
+      "lateFeeAmount": "If you pay late, they charge you a {{amount}} fee.",
+      "collections": "They can pass your debt to a collection agency.",
+      "credit": "They can report it to the credit bureaus, and that can hurt your credit.",
+      "wages": "They can take part of your wages.",
+      "seize": "They can take money or property from you to collect the debt.",
+      "lien": "They can put a legal claim on your home or property because of the debt.",
+      "license": "Your license or registration can be suspended.",
+      "policyEnds": "Your insurance can be cancelled.",
+      "benefitsEnd": "Your benefits or coverage are ending, going down or being denied.",
+      "appeal": "If you disagree, you can ask for a review (an appeal). Check the deadline.",
+      "dispute": "If the debt isn't yours or the amount is wrong, you can say so in writing. Check the deadline.",
+      "sendPapers": "They are asking you to send documents or a form.",
+      "bring": "They are asking you to bring something. Check what on the paper.",
+      "tellBefore": "If you can't go, let them know beforehand."
+    },
     "dates": {
       "title": "By when",
       "none": "I found no date on the paper.",
@@ -3595,7 +3639,8 @@
       "title": "What they ask for",
       "none": "I found no sentence asking you to do something. Look at the full text to be sure.",
       "copied": "These sentences are copied from the paper as they are.",
-      "copiedOther": "These sentences are copied from the paper as they are, in its language. To understand them in yours, use the button below."
+      "copiedOther": "These sentences are copied from the paper as they are, in its language. To understand them in yours, use the button below.",
+      "copiedAbove": "These are sentences from the paper, copied as they are in its language. What matters is above, in yours."
     },
     "phone": {
       "title": "Phone numbers",

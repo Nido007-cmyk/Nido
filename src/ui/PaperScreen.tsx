@@ -18,11 +18,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { reminderWhen } from "../agent/loop/toolRouter";
 import { saveReminderWithStatus } from "../agent/memory/memoryStore";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { scheduleReminderNotification } from "../notify/notifications";
+import { knownClauses, type Clause } from "../papers/knownClauses";
 import { explainPaper, PaperBusyError, type PaperExplanation } from "../papers/explainPaper";
 import { dayLabel, reminderChoices, timeLabel, type ReminderChoice } from "../papers/paperReminders";
 import { discardPaperFile, MAX_PAPER_PAGES, PaperSourceError, photographPaper, readPaperFile, type PaperFile, type PaperSourceErrorCode } from "../papers/paperSource";
@@ -279,8 +281,13 @@ export function PaperScreen({ onClose, ensureModel, modelBusy }: PaperScreenProp
       {partial ? <Banner tone="warning" message={t("paper.partial", { read: partial.read, total: partial.total })} /> : null}
       <Summary reading={reading} lang={lang} onLine={showLine} onRemind={(date, day) => setRemind({ date, day })} onCall={call} />
 
-      <SectionHeader title={t("paper.model.title")} />
-      <ModelPart explained={explained} busy={modelBusy} onExplain={() => void explain()} onStop={() => abort.current?.abort()} />
+      {/* Con lo importante ya dicho en texto revisado, el modelo sobra: solo se ofrece para un papel que NIDO no conoce. */}
+      {knownClauses(reading).length === 0 ? (
+        <>
+          <SectionHeader title={t("paper.model.title")} />
+          <ModelPart explained={explained} busy={modelBusy} onExplain={() => void explain()} onStop={() => abort.current?.abort()} />
+        </>
+      ) : null}
 
       <SectionHeader title={t("paper.who.title")} />
       <Text style={[kit.text("body"), { color: kit.c.textPrimary }]} testID="paper-who">{t(`paper.kinds.${reading.kind}.who`)}</Text>
@@ -367,6 +374,13 @@ function Start({ onCamera, onFiles, banner }: { onCamera: () => void; onFiles: (
   );
 }
 
+/** El texto fijo de lo que dice el papel, con su importe y a quién se paga. */
+function clauseText(t: TFunction, c: Clause): string {
+  if (c.id === "pay") return t("paper.means.pay", { amount: c.amount, payee: t(`paper.means.payee.${c.payee}`) });
+  if (c.id === "lateFee" && c.amount) return t("paper.means.lateFeeAmount", { amount: c.amount });
+  return t(`paper.means.${c.id}`);
+}
+
 /** Lo que NIDO sacó del papel sin modelo: lo primero que se ve. */
 function Summary({ reading, lang, onLine, onRemind, onCall }: {
   reading: PaperReading;
@@ -380,6 +394,7 @@ function Summary({ reading, lang, onLine, onRemind, onCall }: {
   const now = new Date();
   const amount = mainAmount(reading);
   // Con un total elegido, otro no puede llamarse igual: la persona no sabría cuál pagar.
+  const clauses = knownClauses(reading);
   const otherAmounts = reading.amounts.filter((a) => a !== amount);
   const known = reading.kind !== "other";
   const line = (n: number) => t("paper.fromPaper", { line: reading.lines[n] ?? "" });
@@ -401,6 +416,21 @@ function Summary({ reading, lang, onLine, onRemind, onCall }: {
         </View>
       </Card>
       {SERIOUS.has(reading.kind) ? <Banner tone="warning" title={t("paper.serious.title")} message={t("paper.serious.message")} testID="paper-serious" /> : null}
+
+      {clauses.length > 0 ? (
+        <>
+          <SectionHeader title={t("paper.means.title")} />
+          <Card style={styles.list} testID="paper-means">
+            {clauses.map((c) => (
+              <Pressable key={c.id} accessibilityRole="button" accessibilityHint={t("paper.seeLine")} onPress={() => onLine(c.line)} style={styles.meaning} testID={`paper-means-${c.id}`}>
+                <NidoIcon name={c.grave ? "warning" : "check"} size={20} color={c.grave ? kit.c.warningIcon : kit.c.accentText} />
+                <Text style={[kit.text("bodyLg"), styles.flexText, { color: kit.c.textPrimary }]}>{clauseText(t, c)}</Text>
+              </Pressable>
+            ))}
+          </Card>
+          <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("paper.means.hint")}</Text>
+        </>
+      ) : null}
 
       <SectionHeader title={t("paper.dates.title")} />
       {reading.dates.length === 0 ? <Text style={[kit.text("body"), { color: kit.c.textSecondary }]}>{t("paper.dates.none")}</Text> : null}
@@ -440,7 +470,7 @@ function Summary({ reading, lang, onLine, onRemind, onCall }: {
               </Pressable>
             ))}
           </Card>
-          <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t(reading.lang === lang ? "paper.asks.copied" : "paper.asks.copiedOther")}</Text>
+          <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t(reading.lang === lang ? "paper.asks.copied" : clauses.length > 0 ? "paper.asks.copiedAbove" : "paper.asks.copiedOther")}</Text>
         </>
       )}
 
@@ -564,6 +594,7 @@ const styles = StyleSheet.create({
   source: { marginTop: space[2] },
   list: { padding: 0 },
   quotes: { gap: space[3] },
+  meaning: { flexDirection: "row", gap: space[3], alignItems: "flex-start", paddingVertical: space[2] },
   quote: { flexDirection: "row", gap: space[3], minHeight: TOUCH, alignItems: "stretch" },
   quoteBar: { width: 3, borderRadius: radius.pill },
   remind: { marginTop: space[3], alignSelf: "flex-start" },
