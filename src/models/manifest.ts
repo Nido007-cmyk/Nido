@@ -1087,6 +1087,36 @@ export const MODEL_CATALOG: CatalogModel[] = [
     required: false,
   },
   {
+    // Multilingual search: the same text as wiki-cuba, with vectors from multilingual-e5-small. Offered instead of wiki-cuba when multilingual search is on.
+    id: "wiki-cuba-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "Wikipedia Cuba: articles about Cuba in Spanish (multilingual search)",
+    filename: "corpus/wiki-cuba-e5.sqlite",
+    sizeBytes: 19255296,
+    sha256: "fc17a1832542d41782cee1ae7b0d8e2b79b2140f8499254b0858a29b1b7670a2",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v21/wiki-cuba-e5.sqlite",
+    license: "CC BY-SA 4.0 (Wikipedia)",
+    description:
+      "Introductions of 10,929 Spanish Wikipedia articles about Cuba: geography, provinces and municipalities, history, culture, nature and people, searchable offline. ~19MB.",
+    required: false,
+  },
+  {
+    // Wikipedia Cuba (Spanish): introductions of the Spanish Wikipedia articles in the Category:Cuba tree (depth 4 complete, depth 5 filtered to Cuban categories).
+    id: "wiki-cuba",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "Wikipedia Cuba: articles about Cuba in Spanish",
+    filename: "corpus/wiki-cuba.sqlite",
+    sizeBytes: 19255296,
+    sha256: "3443be1e5e14b4074496dad11f7a813d5a7e658cd0d285afa2003b6f6db044c4",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v21/wiki-cuba.sqlite",
+    license: "CC BY-SA 4.0 (Wikipedia)",
+    description:
+      "Introductions of 10,929 Spanish Wikipedia articles about Cuba: geography, provinces and municipalities, history, culture, nature and people, searchable offline. ~19MB.",
+    required: false,
+  },
+  {
     // NIDO Esencial: 58 guides in each of Spanish, English and Portuguese
     // (first aid, health
     // at home, disasters, survival) written by NIDO from IFRC, Red Cross, AHA,
@@ -1119,6 +1149,36 @@ export const MODEL_CATALOG: CatalogModel[] = [
     license: "CC BY 4.0 (NIDO)",
     description:
       "174 offline guides on first aid, health at home, disasters and survival, searchable in Spanish, Portuguese and English. ~1.25MB.",
+    required: false,
+  },
+  {
+    // Multilingual search: the same text as nido-cuba, with vectors from multilingual-e5-small. Offered instead of nido-cuba when multilingual search is on.
+    id: "nido-cuba-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "SALVORA Cuba: emergency & health guides for Cuba (multilingual search)",
+    filename: "corpus/nido-cuba-e5.sqlite",
+    sizeBytes: 258048,
+    sha256: "2dd69a15e839c6a0cbffbe5a6095fd16470c1990b31ba93403285be24e2b25f9",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v20/nido-cuba-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "28 offline guides in Spanish on hurricanes, long blackouts, dengue, safe water and first aid, written for Cuba. Sources named per guide: Red Cross, WHO/PAHO, CDC, AHA, FEMA and Cuba's Civil Defense. ~252KB.",
+    required: false,
+  },
+  {
+    // SALVORA Cuba (Spanish): emergency and health guides written for Cuba — hurricanes, long blackouts, dengue, safe water, first aid. Same text, two search models.
+    id: "nido-cuba",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "SALVORA Cuba: emergency & health guides for Cuba",
+    filename: "corpus/nido-cuba.sqlite",
+    sizeBytes: 258048,
+    sha256: "5645f62139ac348639553012415567182c3308106e7e0b7e89fd9cae5c76818b",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v20/nido-cuba.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "28 offline guides in Spanish on hurricanes, long blackouts, dengue, safe water and first aid, written for Cuba. Sources named per guide: Red Cross, WHO/PAHO, CDC, AHA, FEMA and Cuba's Civil Defense. ~252KB.",
     required: false,
   },
   {
