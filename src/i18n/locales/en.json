@@ -3494,7 +3494,7 @@
       "waiting": "Waiting for the other phone",
       "sending": "Sending: {{name}}",
       "sent": "Sent: {{name}}",
-      "keepOpen": "Keep this screen open. When you leave it, the Wi-Fi turns off.",
+      "keepOpen": "Keep this screen open. When you leave it, this phone stops giving NIDO.",
       "stop": "Finish"
     },
     "receive": {
