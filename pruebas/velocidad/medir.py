@@ -30,10 +30,15 @@ def aperturas(v, n=7):
     F = [lanza() for _ in range(n)][1:]
     di_('ABRIR', v, {k: round(st.median([f[k] for f in F if f.get(k) is not None]), 2) for k in F[-1]}, '| escribible:', [f.get('escribible') for f in F])
 def cierra():
-    for _ in range(3):
-        if caja(): return
-        if not (toca('Close', calla=True) or toca('Cerrar', calla=True)): atras(1)
-        abre(1)
+    for k in range(5):
+        if caja(): return True
+        t = textos()
+        if P not in app(): abre(2); continue
+        # El fondo de la hoja también se llama «Close» y ocupa toda la pantalla: se toca arriba del todo.
+        if 'Prompt ideas' in t and k % 2 == 0: atras(1.5)
+        elif 'Close' in t: pulsa(W // 2, int(H * .06), e=1.5)
+        else: abre(2)
+    di_('  no se cierra', textos()[:12]); return False
 def humano(s):
     c = caja()
     if not c: di_('  sin caja', textos()[:6]); return
@@ -67,9 +72,9 @@ def coste(v):
         if 'VELC' in l: di_('  ', v, l.split('VELC ')[1][:200])
 if __name__ == '__main__':
     monta('en', 'hoy'); abre(2); cierra(); di_('PANTALLA', textos()[:14]); cuenta('montada')
-    if not caja(): foto('atasco'); sys.exit('no llegó al chat')
+    if not caja(): foto('atasco'); di_('CAJAS', [(x['cls'], x['t'][:30], x['b']) for x in dump() if x['c'] or x['cls'] == 'EditText'][:30]); cuenta('atasco'); sys.exit('no llegó al chat')
     for v in ('hoy', 'nueva'):
-        instala(v); raiz(); abre(5); time.sleep(5)
+        instala(v); raiz(); abre(5); time.sleep(5); cierra()
         for paso in (charla, aperturas):
             try: paso(v)
             except Exception as e: di_('FALLO', v, paso.__name__, repr(e)[:300])
