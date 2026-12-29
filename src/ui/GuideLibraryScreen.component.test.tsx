@@ -104,7 +104,7 @@ describe("GuideLibraryScreen", () => {
     await fireEvent.press(await screen.findByText("CPR for adults"));
     expect(await screen.findByText(/Check response first/)).toBeTruthy();
     expect(screen.getByText(/Push in the center/)).toBeTruthy();
-    expect(screen.getByText("sourceReader.source:NIDO — CPR for adults")).toBeTruthy();
+    expect(screen.getByText("sourceReader.source:NIDO · CPR for adults")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("guideLibrary.back"));
     expect(await screen.findByText("Burns")).toBeTruthy();
   });
