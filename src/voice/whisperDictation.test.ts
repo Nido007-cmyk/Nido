@@ -28,7 +28,7 @@ import {
   cleanWhisperText,
   dictationWavPath,
   transcribeWithWhisper,
-  coolWhisper,
+  closestLang, coolWhisper,
   warmWhisper,
   warmWhisperId,
   WHISPER_ECHO_MAX_PEAK,
@@ -260,6 +260,13 @@ describe("0.1.125 — transcribeWithWhisper", () => {
       const said: string[] = [];
       await expect(transcribeWithWhisper("file:///cache/a.wav", base, { uiLanguage: "es", among: ["es", "en"], onLanguage: (l) => said.push(l), runtime: w.rt })).resolves.toBe("en es");
       expect(said).toEqual(["es"]);
+    });
+    it("entre inglés y español, lo que le suena a gallego es español aunque NIDO esté en inglés", async () => {
+      const w = ears("gl");
+      const said: string[] = [];
+      await expect(transcribeWithWhisper("file:///cache/a.wav", base, { uiLanguage: "en", among: ["en", "es"], onLanguage: (l) => said.push(l), runtime: w.rt })).resolves.toBe("en es");
+      expect(said).toEqual(["es"]);
+      expect([closestLang("de", ["en", "pt"]), closestLang("gl", ["es", "pt"]), closestLang("", ["en", "es"])]).toEqual(["en", null, null]);
     });
     it("uno que falla no se guarda para la frase siguiente", async () => {
       const r = runtime(new Error("boom"));

@@ -302,6 +302,20 @@ async function within(p: Promise<unknown>, ms: number): Promise<void> {
   clearTimeout(timer);
 }
 
+/** Lenguas que Whisper confunde con el español y el portugués en una frase corta. */
+const LIKE_SPANISH: ReadonlySet<string> = new Set(["es", "pt", "gl", "ca", "it", "oc", "la", "ro", "fr", "eu"]);
+
+/**
+ * Whisper elige entre un centenar de lenguas, y en una frase corta el español le
+ * suena a gallego. En una charla solo hay dos: gana la única de su familia. Con
+ * español y portugués a la vez no se sabe (null).
+ */
+export function closestLang(heard: string, among: readonly string[]): string | null {
+  if (!heard || heard === "auto") return null;
+  const family = among.filter((l) => LIKE_SPANISH.has(l) === LIKE_SPANISH.has(heard));
+  return family.length === 1 ? family[0]! : null;
+}
+
 /** Espera a Whisper hasta que acaba, hasta que lo cortan (null) o hasta su tope (lanza). */
 async function finishOrStop<T>(promise: Promise<T>, stop: () => Promise<void>, signal?: AbortSignal): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -340,7 +354,7 @@ export async function transcribeWithWhisper(
     signal?: AbortSignal;
     peak?: number;
     keepWav?: boolean;
-    /** Las lenguas de la charla: Whisper dice cuál oyó, y si no es ninguna se vuelve a oír en `uiLanguage`. */
+    /** Las lenguas de la charla: Whisper dice cuál oyó, y si no es ninguna se vuelve a oír en la que más se le parece. */
     among?: readonly string[];
     onLanguage?: (language: string) => void;
   } = {},
@@ -370,9 +384,10 @@ export async function transcribeWithWhisper(
         const heard = (result.language ?? "").slice(0, 2).toLowerCase();
         if (opts.among.includes(heard)) opts.onLanguage?.(heard);
         else {
-          // Ni una ni otra (ruido, una palabra suelta): se oye como la lengua de siempre.
-          result = await hear(lang);
-          opts.onLanguage?.(lang);
+          // Ni una ni otra: se vuelve a oír en la de las dos que más se le parece.
+          const near = closestLang(heard, opts.among) ?? opts.uiLanguage;
+          result = await hear(whisperLanguageFor(near));
+          opts.onLanguage?.(whisperLanguageFor(near));
         }
       }
       failed = false;
