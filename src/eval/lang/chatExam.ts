@@ -8,11 +8,10 @@
  * chatExam.ts: los exámenes. Frases escritas antes de tocar el código, para
  * saber si lo hecho sirve con frases nuevas.
  *
- * CHAT_EXAM_3 da la cifra a ciegas de todo junto; el 1 y el 2 ya se usaron.
- * CHAT_EXAM (29-12-2026) ya se abrió: se miraron sus fallos y de ahí salieron
- * arreglos, así que su cifra a ciegas es la de scripts/idiomas/README.md y
- * ahora se trabaja con él, como con chatCases.ts. De CHAT_EXAM_2 se
- * miraron solo las respuestas de las reglas (cuatro arreglos). Quien arregle algo mirándolo, que escriba otro.
+ * Los tres (29-12-2026) ya se abrieron: se miraron sus fallos y de ahí
+ * salieron arreglos, así que sirven para trabajar, como chatCases.ts, y no para
+ * dar otra cifra a ciegas. La del tercero está en scripts/idiomas/README.md.
+ * Quien quiera otra, que escriba otro examen antes de tocar nada.
  */
 import type { ChatCase, ChatGroup, ChatLang } from "./chatCases";
 
@@ -283,8 +282,7 @@ export const CHAT_EXAM_2: readonly ChatCase[] = [
 ];
 
 /**
- * El tercero (29-12-2026): escrito con las reglas ya hechas y antes de elegir
- * las instrucciones cortas. Da la cifra a ciegas de todo junto.
+ * El tercero: escrito con las reglas ya hechas y medido antes de mirarlo.
  */
 export const CHAT_EXAM_3: readonly ChatCase[] = [
   es("3-paraguas", "person", "Mi cuñada se llevó mi paraguas y me dejó el suyo. ¿Quién tiene mi paraguas?", [/ tu cunada /], [/ mi cunada | mi paraguas | tu tienes tu paraguas /]),
