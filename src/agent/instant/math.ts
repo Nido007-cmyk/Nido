@@ -453,13 +453,14 @@ export function bmiAnswer(body: string, l: Lang, raw: string): string | null {
   if (mts === null || kg < 25 || kg > 350 || mts < 1.2 || mts > 2.3) return null;
   const v = kg / (mts * mts);
   const c = usesComma(raw);
+  // En portugués el decimal va con coma, aunque la pregunta venga con punto.
   const range =
     v < 18.5
-      ? tr(l, "por debajo de 18.5, que la OMS llama bajo peso", "below 18.5, which the WHO calls underweight", "abaixo de 18.5, que a OMS chama de baixo peso")
+      ? tr(l, "por debajo de 18.5, que la OMS llama bajo peso", "below 18.5, which the WHO calls underweight", "abaixo de 18,5, que a OMS chama de baixo peso")
       : v < 25
-        ? tr(l, "entre 18.5 y 24.9, que la OMS llama peso normal", "between 18.5 and 24.9, which the WHO calls normal weight", "entre 18.5 e 24.9, que a OMS chama de peso normal")
+        ? tr(l, "entre 18.5 y 24.9, que la OMS llama peso normal", "between 18.5 and 24.9, which the WHO calls normal weight", "entre 18,5 e 24,9, que a OMS chama de peso normal")
         : v < 30
-          ? tr(l, "entre 25 y 29.9, que la OMS llama sobrepeso", "between 25 and 29.9, which the WHO calls overweight", "entre 25 e 29.9, que a OMS chama de sobrepeso")
+          ? tr(l, "entre 25 y 29.9, que la OMS llama sobrepeso", "between 25 and 29.9, which the WHO calls overweight", "entre 25 e 29,9, que a OMS chama de sobrepeso")
           : tr(l, "30 o más, que la OMS llama obesidad", "30 or above, which the WHO calls obesity", "30 ou mais, que a OMS chama de obesidade");
   return tr(
     l,

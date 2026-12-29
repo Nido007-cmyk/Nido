@@ -597,10 +597,10 @@ const ANSWERS: AnswerTable = {
     es:
       "Esto es lo que puedo hacer. Todo funciona en este dispositivo, sin conexión:\n\n" +
       "• Conversar contigo sobre lo que esté en mi conocimiento offline.\n" +
-      "• Deep Research: ante preguntas complejas las divido en partes, investigo cada " +
+      "• Investigar a fondo: divido las preguntas complejas en partes, investigo cada " +
       "una en mis fuentes offline y redacto una respuesta unificada con citas (se " +
       "activa en Ajustes).\n" +
-      "• Memoria: recuerdo datos, preferencias y metas que me cuentes, y guardo notas " +
+      "• Memoria: recuerdo datos, preferencias y metas que me cuentes, y tomo notas " +
       "que puedes guardar, listar y leer.\n" +
       "• Recordatorios con la alarma del sistema, y la fecha y hora del dispositivo.\n" +
       "• Matemáticas: calculadora y conversor de unidades; también puedo analizar " +
@@ -630,7 +630,7 @@ const ANSWERS: AnswerTable = {
     pt:
       "Isto é o que posso fazer. Tudo roda neste dispositivo, offline:\n\n" +
       "• Conversar com você sobre o que estiver no meu conhecimento offline.\n" +
-      "• Deep Research: diante de perguntas complexas, divido em partes, pesquiso " +
+      "• Pesquisar a fundo: divido as perguntas complexas em partes, pesquiso " +
       "cada uma nas minhas fontes offline e redijo uma resposta unificada com " +
       "citações (ative em Ajustes).\n" +
       "• Memória: lembro de fatos, preferências e metas que você me contar, e guardo " +
@@ -650,8 +650,8 @@ const ANSWERS: AnswerTable = {
       "manter uma conversa mãos-livres no modo conversa e receber o que você " +
       "diz por ditado de voz em vez de digitar.\n" +
       `• De telefone a telefone: emparelhe outro dispositivo ${APP_DISPLAY_NAME} ` +
-      "escaneando o código QR e troque mensagens criptografadas por Bluetooth ou pela " +
-      "Wi-Fi local. O link " +
+      "escaneando o código QR e troque mensagens criptografadas por Bluetooth ou pelo " +
+      "Wi-Fi local. A conexão " +
       "ainda está em testes em hardware real, então trate como experimental.\n" +
       "• De amigo em amigo (novo, experimental): se um contato não está ao " +
       "alcance, uma mensagem pode chegar por meio de outro contato que conheça " +
@@ -693,8 +693,8 @@ const ANSWERS: AnswerTable = {
       "ejecución muestran el tiempo de carga del modelo, tokens por segundo y qué " +
       "fuentes usó cada respuesta.",
     pt:
-      `Por que ${APP_DISPLAY_NAME} em vez de um assistente na nuvem:\n\n` +
-      "• Offline primeiro, zero rede por design: após o download inicial do modelo, " +
+      `Por que o ${APP_DISPLAY_NAME} em vez de um assistente na nuvem:\n\n` +
+      "• Offline primeiro, zero rede por princípio: após o download inicial do modelo, " +
       "tudo roda no seu dispositivo. Sem conta, sem assinatura, sem analytics.\n" +
       "• Seus dados continuam seus: conversas, notas e memória vivem apenas neste " +
       "dispositivo; nada é enviado para nenhuma nuvem e os backups do sistema " +
@@ -740,7 +740,7 @@ const ANSWERS: AnswerTable = {
       "vez.\n\n" +
       "Las funciones llegan cuando están probadas, también en un teléfono real.",
     pt:
-      `Para onde ${APP_DISPLAY_NAME} está indo: direção, não promessas ` +
+      `Para onde o ${APP_DISPLAY_NAME} está indo: direção, não promessas ` +
       "(planejado / em exploração, sem datas):\n\n" +
       "• Mensagens de amigo em amigo (já no app como experimento): testá-las " +
       "com telefones reais e uma revisão externa da sua criptografia.\n" +
@@ -778,8 +778,8 @@ const ANSWERS: AnswerTable = {
       `Cómo usar las funciones principales de ${APP_DISPLAY_NAME}:\n\n` +
       "• Chat: escribe y envía. Usa el botón de detener para interrumpir. Mantén " +
       "pulsado uno de tus mensajes para reutilizarlo. Valora las respuestas con " +
-      "pulgar arriba/abajo; ayuda a mejorar la app.\n" +
-      "• Deep Research: actívalo en Ajustes y haz una pregunta compleja. La divide " +
+      "el pulgar arriba o abajo; ayuda a mejorar la app.\n" +
+      "• Investigar a fondo: actívalo en Ajustes y haz una pregunta compleja. La divide " +
       "en partes, investiga cada una en tus fuentes offline y redacta una respuesta " +
       "unificada con citas.\n" +
       "• Memoria: dime «recuerda que…» y lo guardaré para futuros chats. Los ajustes " +
@@ -797,9 +797,9 @@ const ANSWERS: AnswerTable = {
     pt:
       `Como usar os recursos principais do ${APP_DISPLAY_NAME}:\n\n` +
       "• Chat: digite e envie. Use o botão de parar para interromper. Toque e segure " +
-      "uma das suas mensagens para reutilizá-la. Avalie as respostas com joinha " +
-      "para cima/baixo; ajuda a melhorar o app.\n" +
-      "• Deep Research: ative em Ajustes e faça uma pergunta complexa. Ele divide a " +
+      "uma das suas mensagens para reutilizá-la. Avalie as respostas com o polegar " +
+      "para cima ou para baixo; ajuda a melhorar o app.\n" +
+      "• Pesquisar a fundo: ative em Ajustes e faça uma pergunta complexa. Ele divide a " +
       "pergunta em partes, pesquisa cada uma nas suas fontes offline e redige uma " +
       "resposta unificada com citações.\n" +
       "• Memória: diga «lembre-se de que…» e guardarei para conversas futuras. Os " +
