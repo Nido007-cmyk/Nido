@@ -57,7 +57,7 @@ def manda(*a, puerta=True):
 def comparte(nombre, tipo='image/jpeg'):
     u = uri(nombre)
     if not u: print('  (sin foto ' + nombre + ')'); return False
-    manda(f'-a android.intent.action.SEND -t {tipo} --grant-read-uri-permission -d {u} --eu android.intent.extra.STREAM {u} -n {A}'); time.sleep(2); return True
+    print('  ', manda(f'-a android.intent.action.SEND -t {tipo} --grant-read-uri-permission -d {u} --eu android.intent.extra.STREAM {u} -n {A}')); time.sleep(2); return True
 
 CARTAS = {
  'desalojo': ['#FIVE DAY NOTICE TO PAY OR QUIT', '', 'Date: December 27, 2026', 'To: Tenant, 114 E. Example St, Tucson AZ', '', 'You owe rent in the amount of $1,150.00 and late', 'charges of $75.00.', '', 'You must pay the total of $1,225.00 within 5 days of', 'the date of this notice or vacate the property.', '', 'If you do not pay or move out, the landlord may file', 'an eviction case in Justice Court.', '', 'Landlord: Desert Rentals LLC', 'Phone: (520) 555-0117'],
@@ -372,7 +372,7 @@ def documentos():
     pestana('library'); arriba(3); toca(T('library.tabDocuments'), espera=2); foto('documentos'); ve(); revisa(dump(), 'documentos')
     baja_toca(T('personalDocumentsManager.pickButton'), espera=5)
     foto('elegir-doc'); ve(80, 20)
-    X = [x for x in dump() if 'casa.txt' in x['t']]
-    if not X: toca('Show roots', calla=True, espera=2); toca('Downloads', calla=True, espera=3); X = [x for x in dump() if 'casa.txt' in x['t']]
+    X = [x for x in dump() if x['tx'].strip() == 'casa.txt']
+    if not X: toca('Show roots', calla=True, espera=2); toca('Downloads', calla=True, espera=3); X = [x for x in dump() if x['tx'].strip() == 'casa.txt']
     X and pulsa(*centro(X[0]['b']), e=9); foto('doc-metido'); ve(200)
     nuevo(); di({'es': 'que abre la llave azul?', 'en': 'what does the blue key open?', 'pt': 'o que abre a chave azul?'}[LANG], 240, n=8, ancho=500); foto('doc-respuesta')
