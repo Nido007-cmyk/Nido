@@ -242,6 +242,7 @@ const WIPED_DIRS: Record<string, string> = {
 /** Carpetas que no son de los datos de la app en el teléfono, o que cuelgan de otra borrada. */
 const EXCLUDED_DIRS: Record<string, string> = {
   DocumentPicker: "las copias del selector de archivos: cuelga de cacheDirectory, que el borrado quita entero",
+  papers: "las fotos de «Explícame este papel»: cuelga de cacheDirectory, que el borrado quita entero",
   requests: "eval/requests (EVAL_REQUESTS_DIR): cuelga de EVAL_DIR, que el borrado quita entero",
 };
 
