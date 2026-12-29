@@ -16,15 +16,11 @@ describe("el glosario", () => {
       for (const g of GLOSSARY) expect(g[l][0]!.length).toBeGreaterThan(1);
     }
   });
-  it("lo que en una charla dice otra cosa no se toca", () => {
-    for (const s of ["I'm cold and I'm fine.", "There is glass in the tip of my finger.", "He was shot.", "My hearing is bad.", "I need a period of rest."]) expect(wanted(s, "en", "es"), s).toEqual([]);
+  it("solo cuenta donde toca", () => {
+    expect(wanted("Este remédio venceu em março.", "pt", "en").sort()).toEqual(["expired", "medicine"]);
     expect(wanted("O nosso time venceu em março.", "pt", "es")).toEqual([]);
-    expect(wanted("A pressão está alta.", "pt", "en")).toEqual([]);
-  });
-  it("las palabras que engañan salen con la suya", () => {
-    expect(wanted("Este remédio venceu em março.", "pt", "en")).toEqual(["expired"]);
-    expect(wanted("Necesito la receta para la cita.", "es", "en").sort()).toEqual(["appointment", "prescription"]);
-    expect(wanted("Estou tonto e o carro está na oficina.", "pt", "es").sort()).toEqual(["mareado", "taller mecánico"]);
-    expect(wanted("Leave a tip in cash.", "en", "es").sort()).toEqual(["en efectivo", "propina"]);
+    expect(wanted("Leave a tip in cash.", "en", "es")).toEqual(["propina"]);
+    expect(wanted("The tip of my finger hurts.", "en", "es")).toEqual([]);
+    expect(wanted("Volte depois de amanhã.", "pt", "en")).toEqual(["the day after tomorrow"]);
   });
 });

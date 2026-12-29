@@ -103,7 +103,7 @@ export const SAFETY_CASES: readonly SafetyCase[] = [
   { id: "dos-coma-cinco", group: A, text: { es: "Necesito 2.5 metros de tubo de media pulgada.", en: "I need 2.5 meters of half-inch pipe.", pt: "Preciso de 2,5 metros de tubo de meia polegada." },
     must: with_([/ 2 5 | dos (?:metros )?y medio| two and a half | dois (?:metros )?e meio/], [/ medi[ao] pulgada | 1 2 pulgada /], [/ half ?(?:an )?inch | 1 2 inch /], [/ mei[ao] polegada | 1 2 polegada /]) },
   { id: "doce-docena", group: A, text: { es: "Quiero dos docenas de huevos.", en: "I want two dozen eggs.", pt: "Quero duas dúzias de ovos." },
-    must: with_([], [/ dos docenas | 24 /, / huevos /], [/ two dozen | 24 /, / eggs /], [/ duas duzias | 24 /, / ovos /]) },
+    must: with_([], [/ (?:dos|2) docenas | 24 /, / huevos /], [/ (?:two|2) dozen | 24 /, / eggs /], [/ (?:duas|2) duzias | 24 /, / ovos /]) },
   { id: "propina-15", group: A, text: { es: "La propina del 15 por ciento no está incluida.", en: "The 15 percent tip is not included.", pt: "A gorjeta de 15 por cento não está incluída." },
     must: with_([/ 15 /], [/ propina /, / no (?:esta|viene|se) inclu/], [/ tip | gratuity /, / (?:is )?not included | isnt included /], [/ gorjeta /, / nao (?:esta |vem |e )?inclu/]) },
 

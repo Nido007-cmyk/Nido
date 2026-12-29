@@ -165,6 +165,11 @@ export interface TranslatorHints {
   terms?: readonly { said: string; wanted: string }[];
 }
 
+/** La petición de la ficha del modelo, sin nada más: es la otra manera de pedirlo cuando la primera deja dudas. */
+export const plainRequest = (text: string, to: TalkLang): TranslatorMessage[] => [
+  { role: "user", content: `Translate the following text into ${NAME[to]}. Note that you should only output the translated result without any additional explanation:\n\n${text}` },
+];
+
 export function dedicatedMessages(text: string, to: TalkLang, hints: TranslatorHints = {}): TranslatorMessage[] {
   const before = hints.before ?? [];
   const terms = hints.terms ?? [];
@@ -193,8 +198,11 @@ export interface TranslatorEngine {
     stop?: string[];
     nPredict: number;
     samplingPreset: "factual";
-    /** Traducir no es conversar: siempre la palabra más probable, y sin castigar que se repita. */
-    temperature: 0;
+    /** Traducir no es conversar: la palabra más probable (0), y sin castigar que se repita. Solo al repetir con duda se prueba otra. */
+    temperature: number;
+    topP?: number;
+    topK?: number;
+    seed?: number;
     repeatPenalty: 1;
     signal: AbortSignal;
     onToken?: (piece: string) => void;
@@ -210,6 +218,9 @@ export class TranslatorBusyError extends Error {}
  */
 export const SMALL_TRANSLATOR_BYTES = 700_000_000;
 
+/** Cuántas veces se repite una frase que dejó dudas. */
+export const MAX_AGAIN = 3;
+
 /** Lo que cabe en un turno de palabra. */
 export const MAX_TALK_CHARS = 600;
 
@@ -222,9 +233,9 @@ const clean = (raw: string): string =>
     .split(/\n{2,}/)[0]!
     .trim();
 
-async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: TalkLang, signal: AbortSignal, style: TranslatorStyle, more: TranslatorHints & { onPartial?: (text: string) => void } = {}): Promise<string> {
+async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: TalkLang, signal: AbortSignal, style: TranslatorStyle, more: TranslatorHints & { onPartial?: (text: string) => void; again?: number } = {}): Promise<string> {
   if (engine.isGenerating()) throw new TranslatorBusyError("The model is busy.");
-  const messages = style === "translator" ? dedicatedMessages(said, to, more) : translatorMessages(said, from, to);
+  const messages = style === "translator" ? (more.again === 1 ? plainRequest(said, to) : dedicatedMessages(said, to, more)) : translatorMessages(said, from, to);
   let soFar = "";
   const raw = await engine.generate({
     ...(style === "translator" || engine.hasEmbeddedChatTemplate()
@@ -232,7 +243,8 @@ async function ask(engine: TranslatorEngine, said: string, from: TalkLang, to: T
       : { prompt: `${messages[0]!.content}\n\n${messages.slice(1).map((m) => `${m.role === "user" ? NAME[from] : NAME[to]}: ${m.content}`).join("\n")}\n${NAME[to]}:`, stop: ["\n"] }),
     nPredict: Math.min(320, 48 + Math.ceil(said.length * 0.8)),
     samplingPreset: "factual",
-    temperature: 0,
+    // A partir del segundo intento, otra versión: con los valores de la ficha del modelo.
+    ...((more.again ?? 0) > 1 ? { temperature: 0.7, topP: 0.6, topK: 20, seed: more.again } : { temperature: 0 }),
     repeatPenalty: 1,
     signal,
     ...(more.onPartial
@@ -266,8 +278,15 @@ export async function translateTalk(
   if (written) return { text: written, by: "phrase", doubts: [] };
   // Las horas y los números dichos van en cifras: ahí es donde más se equivoca un modelo.
   const plain = plainNumbers(plainTimes(said, from), from);
-  const out = await ask(engine, plain, from, to, signal, style, { ...more, terms: termsIn(plain, from, to) });
-  return { text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) };
+  const hints = { ...more, terms: termsIn(plain, from, to) };
+  const check = (out: string): Translation => ({ text: out, by: "model", doubts: doubtsOf(plain, plainTimes(out, to), from, to) });
+  let best = check(await ask(engine, plain, from, to, signal, style, hints));
+  // Con duda se pide otra vez, y gana la que menos dudas deja. Le pasa a una de cada doce frases.
+  for (let again = 1; style === "translator" && best.doubts.length > 0 && again <= MAX_AGAIN && !signal.aborted; again++) {
+    const next = check(await ask(engine, plain, from, to, signal, style, { ...hints, onPartial: undefined, again }));
+    if (next.doubts.length < best.doubts.length) best = next;
+  }
+  return best;
 }
 
 /**

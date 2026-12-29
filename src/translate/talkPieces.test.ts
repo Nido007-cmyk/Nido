@@ -36,7 +36,7 @@ describe("un mensaje largo se traduce entero", () => {
       },
     };
     const r = await translateLong(engine, "Compra 3 panes para la cena.\nNos vemos mañana en la casa.", "es", "en", new AbortController().signal, "translator");
-    expect(asked).toHaveLength(2);
+    expect([...new Set(asked)]).toHaveLength(2);
     expect(r.text).toBe("Buy 4 breads for dinner.\nSee you tomorrow at home.");
     expect(r.doubts).toContain("numbers");
   });
