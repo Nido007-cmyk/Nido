@@ -65,12 +65,14 @@ export interface PaperScreenProps {
   ensureModel: () => Promise<boolean>;
   /** El chat está escribiendo: el modelo es uno solo. */
   modelBusy: boolean;
+  /** Fotos o PDF que llegaron compartidos: se leen al abrir. */
+  initialFiles?: PaperFile[];
 }
 
 type Working = { page: number; total: number } | null;
 type Explained = { state: "idle" } | { state: "writing" } | { state: "done"; result: PaperExplanation & { cut: boolean } } | { state: "failed"; why: "noModel" | "busy" | "failed" };
 
-export function PaperScreen({ onClose, ensureModel, modelBusy }: PaperScreenProps) {
+export function PaperScreen({ onClose, ensureModel, modelBusy, initialFiles }: PaperScreenProps) {
   const kit = useKit();
   const { t, i18n } = useTranslation();
   const lang = displayLang(i18n.language);
@@ -170,6 +172,15 @@ export function PaperScreen({ onClose, ensureModel, modelBusy }: PaperScreenProp
       return r.canceled ? [] : r.assets.map((a) => ({ uri: a.uri, name: a.name ?? "" }));
     });
   }, [get]);
+
+  const shared = useRef(initialFiles);
+  useEffect(() => {
+    const files = shared.current;
+    shared.current = undefined;
+    if (files?.length) void get(async () => files);
+    // Solo al abrir: lo compartido se lee una vez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const startOver = useCallback(() => {
     abort.current?.abort();

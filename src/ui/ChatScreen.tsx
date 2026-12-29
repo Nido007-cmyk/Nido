@@ -112,7 +112,8 @@ import { SendGuard } from "./sendGuard";
 import { Toast } from "./Toast";
 import { ModelLoadErrorCard } from "./components/ModelLoadErrorCard";
 import { SourceReader } from "./components/SourceReader";
-import { onLaunchAction, registerShortcuts, takeLaunchAction } from "../services/launchActions";
+import { onLaunchAction, registerShortcuts, takeLaunchAction, takeSharedFiles, type SharedFile } from "../services/launchActions";
+import { discardPickedFiles } from "../services/pickedFileCleanup";
 import { recordRouterSample, type StageDropReason } from "../services/routerStats";
 import { addMemoryPressureListener, getAvailableMemory } from "ram-monitor";
 
@@ -132,6 +133,7 @@ import type { Message } from "./chat/chatScreenModel";
 import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { ChatHome } from "./chat/ChatHome";
 import { ChatComposer } from "./chat/ChatComposer";
+import { IncomingSheet, type FilesChoice, type Incoming, type SelectionChoice } from "./chat/IncomingSheet";
 import type { DictationPhase } from "./VoiceInputButton";
 import { useEmergencyAsk } from "./chat/useEmergencyAsk";
 import { BackgroundSummary } from "./chat/backgroundSummary";
@@ -206,6 +208,12 @@ export function ChatScreen({
   const [showMascot, setShowMascot] = useState(false);
   const [showPaper, setShowPaper] = useState(false);
   const [showTalk, setShowTalk] = useState(false);
+  /** Lo que otra app compartió, a la espera de que la persona diga qué hacer. */
+  const [incoming, setIncoming] = useState<Incoming | null>(null);
+  const [paperFiles, setPaperFiles] = useState<SharedFile[] | undefined>(undefined);
+  const [documentFiles, setDocumentFiles] = useState<SharedFile[] | undefined>(undefined);
+  /** Entraron por «Hablar»: se escucha en cuanto el chat está listo. */
+  const [voiceWanted, setVoiceWanted] = useState(false);
   const [showKnowledgeBase, setShowKnowledgeBase] = useState(false);
   /** El mapa abierto, y el punto que hay que enseñar si vino en un mensaje. */
   const [openMap, setOpenMap] = useState<{ at: Place | null } | null>(null);
@@ -448,13 +456,14 @@ export function ChatScreen({
     setPhoto(null);
     if (prev) void import("../vision/photoQuestion").then(({ deletePhotoCopy }) => deletePhotoCopy(prev.uri));
   }, [setPhoto]);
-  const pickPhoto = useCallback(async () => {
+  /** Pone una foto para la próxima pregunta: la que llega compartida, o la que se elige. */
+  const pickPhoto = useCallback(async (shared?: { uri: string; name: string }) => {
     // H-1: con el dictado grabando o transcribiendo, no se elige foto.
     if (dictatingRef.current) return;
     try {
       const { photoRouteNow, deletePhotoCopy, sweepStalePhotoCopies } = await import("../vision/photoQuestion");
       // Copias de fotos de una sesión cortada antes de preguntar: fuera.
-      await sweepStalePhotoCopies(pendingPhotoRef.current?.uri ?? null);
+      await sweepStalePhotoCopies(shared?.uri ?? pendingPhotoRef.current?.uri ?? null);
       const active = await resolveActiveModel("llm").catch(() => undefined);
       if (!(await photoRouteNow(active))) {
         const go = await showSecureAlert({
@@ -467,13 +476,15 @@ export function ChatScreen({
           setSettingsSearch(t("modelSetupScreen.photoTitle"));
           selectTabRef.current?.("settings");
         }
+        if (shared) await deletePhotoCopy(shared.uri);
         return;
       }
-      const r = await pickFiles({ type: "image/*", copyToCacheDirectory: true, multiple: false });
-      if (r.canceled || !r.assets?.[0]) return;
+      const r = shared ? null : await pickFiles({ type: "image/*", copyToCacheDirectory: true, multiple: false });
+      const chosen = shared ?? (r && !r.canceled ? r.assets?.[0] : undefined);
+      if (!chosen) return;
       const prev = pendingPhotoRef.current;
       if (prev) await deletePhotoCopy(prev.uri);
-      setPhoto({ uri: r.assets[0].uri, name: r.assets[0].name ?? "" });
+      setPhoto({ uri: chosen.uri, name: chosen.name ?? "" });
     } catch {
       // El selector del sistema falló o se cerró: no hay foto.
     }
@@ -1175,13 +1186,62 @@ export function ChatScreen({
       setActiveTab("nido");
       return;
     }
+    // SOS del widget, con NIDO ya abierto.
+    if (action.action === "emergency") {
+      selectTabRef.current?.("emergency");
+      return;
+    }
     // 0.1.55 (auditoría): «Compartir → NIDO» o el atajo de nuevo chat con otra
     // pestaña abierta dejaba el texto escondido en el chat.
     selectTabRef.current?.("chat");
+    if (action.action === "paper") {
+      setPaperFiles(undefined);
+      setShowPaper(true);
+      return;
+    }
+    if (action.action === "selection") {
+      setIncoming({ text: action.text });
+      return;
+    }
+    if (action.action === "files") {
+      const got = await takeSharedFiles();
+      if (got.files.length > 0) setIncoming(got);
+      else setToast(t("incoming.allFailed"));
+      return;
+    }
     await resetToNewChat();
+    if (action.action === "voice") setVoiceWanted(true);
     // 0.1.38: lo compartido queda cercado: si se envía, el router no lo mira.
     if (action.action === "share") updateInput(action.text, "shared");
-  }, [resetToNewChat]);
+  }, [resetToNewChat, setToast, t]);
+
+  const dropIncoming = useCallback(() => {
+    if (incoming && "files" in incoming) void discardPickedFiles(incoming.files.map((f) => f.uri));
+    setIncoming(null);
+  }, [incoming]);
+
+  const takeIncomingFiles = async (choice: FilesChoice, files: SharedFile[]) => {
+    setIncoming(null);
+    if (choice === "paper") {
+      setPaperFiles(files);
+      setShowPaper(true);
+    } else if (choice === "documents") {
+      setDocumentFiles(files);
+      setShowKnowledgeBase(true);
+    } else {
+      await resetToNewChat();
+      await pickPhoto(files[0]);
+    }
+  };
+
+  const takeIncomingText = async (choice: SelectionChoice, text: string) => {
+    setIncoming(null);
+    await resetToNewChat();
+    const prompt = choice === "ask" ? "" : `${t(`incoming.text.${choice}.prompt`)}\n\n`;
+    // La orden es de NIDO; el texto, de otra app: va cercado y el router no lo mira.
+    if (prompt) updateInput(prompt, "example");
+    updateInput(prompt + text, "shared");
+  };
 
   useEffect(() => {
     void applyLaunchAction();
@@ -1563,6 +1623,16 @@ export function ChatScreen({
   }, [chatOnScreen, endHandsFreeSession]);
   // V-9 y VN-14: si se puede dictar, mirado otra vez cada vez que vuelve el chat.
   const voiceAvailable = useVoiceAvailable(chatOnScreen);
+  const startTalking = useStable(() => {
+    if (voiceInputEnabled && voiceAvailable) handsFree.start();
+    // Sin forma de dictar, se escribe.
+    else inputRef.current?.focus();
+  });
+  useEffect(() => {
+    if (!voiceWanted || !ready || !chatOnScreen) return;
+    setVoiceWanted(false);
+    startTalking();
+  }, [voiceWanted, ready, chatOnScreen, startTalking]);
 
   const selectTab = (tab: MainTab) => {
     if (tab !== "settings") setSettingsSearch("");
@@ -1609,7 +1679,7 @@ export function ChatScreen({
     stopGeneration: useStable(stopGeneration),
     cycleTone: useStable(cycleTone),
     toggleDeepResearch: useStable(toggleDeepResearch),
-    pickPhoto: useStable(pickPhoto),
+    pickPhoto: useStable(() => pickPhoto()),
     openPaper: useStable(() => setShowPaper(true)),
     handleEmergencySend: useStable(handleEmergencySend),
     startHandsFree: useStable(() => handsFree.start()),
@@ -1701,7 +1771,7 @@ export function ChatScreen({
   if (showKnowledgeBase) {
     return (
       <ReadingColumn>
-        <KnowledgeBaseScreen onClose={() => setShowKnowledgeBase(false)} />
+        <KnowledgeBaseScreen incoming={documentFiles?.map((f) => ({ uri: f.uri, name: f.name, mimeType: f.mime, lastModified: 0 }))} onClose={() => { setShowKnowledgeBase(false); setDocumentFiles(undefined); }} />
       </ReadingColumn>
     );
   }
@@ -1728,7 +1798,7 @@ export function ChatScreen({
   if (showPaper) {
     return (
       <ReadingColumn>
-        <PaperScreen onClose={() => setShowPaper(false)} ensureModel={ensureChatModel} modelBusy={generating} />
+        <PaperScreen initialFiles={paperFiles} onClose={() => { setShowPaper(false); setPaperFiles(undefined); }} ensureModel={ensureChatModel} modelBusy={generating} />
       </ReadingColumn>
     );
   }
@@ -1979,6 +2049,12 @@ export function ChatScreen({
           />
         )}
 
+        <IncomingSheet
+          incoming={incoming}
+          onFiles={(choice, files) => void takeIncomingFiles(choice, files)}
+          onText={(choice, text) => void takeIncomingText(choice, text)}
+          onDismiss={dropIncoming}
+        />
         {showPromptIdeas && (
           <PromptIdeas
             onDismiss={() => setShowPromptIdeas(false)}

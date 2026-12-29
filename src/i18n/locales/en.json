@@ -2006,6 +2006,63 @@
     "shortcutNewChat": "New chat",
     "shortcutP2P": "NIDO messages"
   },
+  "incoming": {
+    "filesTitle": "What should I do with this?",
+    "textTitle": "What should I do with this text?",
+    "oneFile": "A shared file",
+    "manyFiles": "{{n}} shared files",
+    "someFailed": "Couldn't be opened: {{n}}. Share them again.",
+    "allFailed": "The other app didn't let NIDO read what you shared, or it isn't a photo or a PDF. Try sharing it again.",
+    "files": {
+      "paper": {
+        "title": "Explain this paper",
+        "hint": "What it is, what it asks for, how much and by when."
+      },
+      "photo": {
+        "title": "Ask about the photo",
+        "hint": "It goes into the chat and you write the question."
+      },
+      "documents": {
+        "title": "Save it to my documents",
+        "hint": "NIDO looks in it when you ask. It stays encrypted on your phone."
+      }
+    },
+    "text": {
+      "explain": {
+        "title": "Explain it in plain words",
+        "prompt": "Explain this text to me in plain words:"
+      },
+      "summarize": {
+        "title": "Summarize it",
+        "prompt": "Summarize this text in a few sentences:"
+      },
+      "translate": {
+        "title": "Translate it into English",
+        "prompt": "Translate this text into English:"
+      },
+      "ask": {
+        "title": "I'll write the question"
+      }
+    },
+    "textNote": "It is written in the chat for you to review. Nothing is sent on its own."
+  },
+  "handy": {
+    "title": "NIDO at hand",
+    "words": "widget home screen assistant button share shortcut select",
+    "widget": {
+      "title": "Put the widget on the home screen",
+      "hint": "Ask, talk, explain a paper and SOS, in one tap.",
+      "byHand": "Press and hold an empty spot on the home screen, tap Widgets and look for NIDO."
+    },
+    "assistant": {
+      "title": "Use NIDO as the assistant",
+      "hint": "Press and hold the home or power button and NIDO listens. Android asks you to choose it yourself.",
+      "on": "Calling the phone's assistant opens NIDO, and it listens.",
+      "yes": "Yes",
+      "failed": "This phone didn't open that screen. Look for \"digital assistant\" in Android settings."
+    },
+    "other": "You can also share a photo, a PDF or a text with NIDO from any app, or select a text and pick NIDO in the menu that appears. NIDO doesn't see what is on your screen."
+  },
   "guide": {
     "title": "Learn to use NIDO",
     "subtitle": "Tap an example and it's typed into the chat, ready to send. Nothing is sent on its own.",
@@ -2378,7 +2435,9 @@
             "title": "NIDO from any app",
             "what": "Use NIDO without opening it first.",
             "steps": [
-              "Share → NIDO: select text in any app, tap Share and pick NIDO. A new chat opens with the text typed in, not sent.",
+              "Share → NIDO: with a text, a new chat opens with it typed in, not sent. With photos or a PDF, NIDO asks you: explain the paper, ask about the photo or save it to your documents.",
+              "Select a text in any app and pick NIDO in the menu that appears: it explains it, sums it up or translates it, always after you review it.",
+              "In Settings, under “$t(handy.title)”, put the widget on your home screen and choose NIDO as the phone's assistant.",
               "Long-press the NIDO icon for New chat and NIDO messages.",
               "Add the “Ask NIDO” tile to your Quick Settings (edit Quick Settings)."
             ]
