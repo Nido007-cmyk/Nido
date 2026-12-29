@@ -21,6 +21,7 @@ import premium as P
 import mundo as W
 import capas as C
 import cara as K
+import nuevos  # noqa: F401  (apunta lo nuevo en las listas de mundo.py)
 
 OUT = str(M.OUT)
 SOLO = [p for p in M.opt("--solo", "").split(",") if p]
@@ -46,9 +47,10 @@ HAT = {
     "mushroom": W.hongo, "acorn": W.bellota, "ranger": W.explorador, "straw": W.paja, "rain": W.lluvia,
     "cap-forest": W.gorra, "cap-coral": lambda: W.gorra("#cf6f58", "#f6ecd9"),
     "nightcap": W.SOMBRERO["dormir"], "santa": W.SOMBRERO["navidad"], "helmet": W.casco, "chef": W.cocinero, "headphones": W.solo_audifonos,
+    "beret": W.SOMBRERO["boina"], "tophat": W.SOMBRERO["chistera"], "flowercrown": W.SOMBRERO["corona"],
 }
-COPA = {"ranger": "explorador", "straw": "paja", "rain": "lluvia", "nightcap": "dormir", "santa": "navidad", "helmet": "casco", "chef": "cocinero", "headphones": "audifonos", "none": "ninguno"}
-OBJECT = {"lantern": "farol", "mug": "taza", "magnifier": "lupa", "compass": "brujula", "firstaid": "botiquin", "plant": "maceta", "gift": "regalo", "spoon": "cuchara", "notebook": "libreta", "map": "mapa", "book": "libro"}
+COPA = {"beret": "boina", "tophat": "chistera", "flowercrown": "corona", "ranger": "explorador", "straw": "paja", "rain": "lluvia", "nightcap": "dormir", "santa": "navidad", "helmet": "casco", "chef": "cocinero", "headphones": "audifonos", "none": "ninguno"}
+OBJECT = {"lantern": "farol", "mug": "taza", "magnifier": "lupa", "compass": "brujula", "firstaid": "botiquin", "plant": "maceta", "gift": "regalo", "spoon": "cuchara", "notebook": "libreta", "map": "mapa", "book": "libro", "sunflower": "girasol", "icecream": "helado", "bottle": "cantimplora", "radio": "radio", "ball": "pelota", "umbrella": "paraguas"}
 EXTRA = {"glasses": "gafas", "neckwarmer": "bufandita"}
 SPROUT = {"leaves": "hojas", "autumn": "otono", "daisy": "margarita", "blossom": "cerezo", "clover": "trebol", "star": "estrella"}
 LIGHT = {"amber": ("#e8892a", "#ffe9bf"), "mint": ("#2fa585", "#d6fbea"), "sky": ("#3d8fd1", "#dbefff"), "rose": ("#dc5f8b", "#ffe0ea"), "violet": ("#8763d6", "#ebe0ff")}
