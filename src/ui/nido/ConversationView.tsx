@@ -199,7 +199,7 @@ export function renderConversation(ctx: ConversationContext) {
       />
       <View style={styles.composer}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, styles.composerInput]}
           value={draft}
           onChangeText={setDraft}
           placeholder={t("nido.messagePlaceholder")}

@@ -1644,7 +1644,8 @@ export function ChatScreen({
   const withTabs = (node: React.ReactNode) => (
     <View style={styles.flex}>
       <View style={styles.flex}>{node}</View>
-      <BottomTabBar active={effectiveTab} onSelect={openTab} />
+      {/* La conversación ya deja libre el alto del teclado: con la barra debajo, la caja flotaba un hueco por encima. */}
+      {(keyboardHeight === 0 || effectiveTab !== "nido") && <BottomTabBar active={effectiveTab} onSelect={openTab} />}
     </View>
   );
 
