@@ -49,6 +49,7 @@ function pause(ms: number): { over: Promise<void>; cut: () => void } {
 
 export class BackgroundSummary {
   private current: Job | null = null;
+  private running = false;
   /** Hasta qué mensaje llega el resumen, y de qué conversación. */
   private covered: { conversation: string; id: string } | null = null;
 
@@ -67,12 +68,21 @@ export class BackgroundSummary {
     const quiet = pause(QUIET_MS);
     const job: Job = { alive: true, wake: quiet.cut, done: Promise.resolve() };
     job.done = Promise.all([this.current?.done, quiet.over])
-      .then(() => (job.alive && this.canStart() ? work(() => job.alive) : undefined))
+      .then(async () => {
+        if (!job.alive || !this.canStart()) return;
+        this.running = true;
+        await work(() => job.alive).finally(() => (this.running = false));
+      })
       .catch((e: unknown) => console.warn("[chat] resumen en segundo plano:", e instanceof Error ? e.message : String(e)))
       .finally(() => {
         if (this.current === job) this.current = null;
       });
     this.current = job;
+  }
+
+  /** ¿Está usando el modelo ahora mismo? */
+  get working(): boolean {
+    return this.running;
   }
 
   /** Que lo deje, sin esperar a que lo haga. */

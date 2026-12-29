@@ -1579,6 +1579,74 @@ export interface ChatMessage {
 }
 
 /**
+ * Con qué llega un turno al modelo, que es lo que decide el final del mensaje
+ * de sistema: con fuentes, sin ninguna tras buscarlas, o sin haberlas buscado
+ * (charla, ideas, cuentas).
+ */
+export type TurnSources = "sources" | "none" | "plain";
+
+/** El principio del mensaje de sistema que no cambia con el turno: el estilo elegido y los límites de siempre. */
+export function chatPublicPrefix(systemPrompt?: string): string {
+  const instruction =
+    systemPrompt && systemPrompt.trim().length > 0
+      ? systemPrompt.trim()
+      : "You are an offline research assistant.";
+  // 0.1.61 (velocidad): ver assemblePrompt; prefijo estable primero.
+  return `${instruction} ${GROUNDING_INSTRUCTION}`;
+}
+
+/** El mensaje de sistema del chat. Único sitio que lo escribe: el turno y la lectura por adelantado salen de aquí. */
+function chatSystemContent(systemPrompt: string | undefined, sources: TurnSources, summary: string | null | undefined): string {
+  // Honest no-result behavior - see assemblePrompt for the rationale.
+  // FIX 2026-10-09 (Phase 3): the 0.5B model hallucinates confidently when
+  // permitted to answer from "general knowledge". Instead of allowing it,
+  // require an honest "I don't know" for factual questions without sources.
+  const turnInstruction =
+    sources === "sources"
+      ? GROUNDED_CONTEXT_INSTRUCTION
+      : sources === "none"
+        ? " No relevant sources were found in the offline index for this question. " +
+          "Do NOT invent facts. If this is a factual question you cannot answer " +
+          "reliably without sources, say honestly that you don't know the answer " +
+          "and suggest what the user could check. Only answer from general knowledge " +
+          "for non-factual requests (opinions, creative writing, simple calculations)."
+        : "";
+  const summarySection =
+    summary && summary.trim().length > 0 ? `\n\nSummary of earlier conversation:\n${summary.trim()}` : "";
+  return `${chatPublicPrefix(systemPrompt)}${turnInstruction}${summarySection}`;
+}
+
+/**
+ * Lo que el próximo turno va a poner DELANTE de la pregunta: el mensaje de
+ * sistema y la conversación que cabe. Es el mismo texto, letra a letra, que
+ * pondrá assembleChatMessages si el turno llega con esas fuentes; así el motor
+ * puede leerlo mientras la persona escribe (LlamaEngine.primeTurn).
+ *
+ * `currentTokens`: lo que ocupará la pregunta con sus fuentes. No se sabe
+ * todavía; se pasa lo que ocupó la anterior. Si no casa, el motor aprovecha
+ * lo que coincida y lee el resto, como siempre.
+ */
+export function chatTurnPrefix(args: {
+  systemPrompt?: string;
+  history?: ConversationHistory;
+  sources: TurnSources;
+  budget: { nCtx: number; reserveGeneration: number };
+  currentTokens: number;
+}): ChatMessage[] {
+  const system: ChatMessage = { role: "system", content: chatSystemContent(args.systemPrompt, args.sources, args.history?.summary) };
+  const turns: ChatMessage[] = (args.history?.turns ?? []).map((t) => ({ role: t.role, content: t.text }));
+  const reserve = effectiveReserveGeneration(args.budget.reserveGeneration, args.budget.nCtx, defaultTokenCounter(system.content) + args.currentTokens);
+  try {
+    const kept = applyContextBudget(system, turns, { role: "user", content: "" }, budgetConfigFor(args.budget.nCtx, reserve), (text) =>
+      text === "" ? args.currentTokens : defaultTokenCounter(text),
+    );
+    return [system, ...(kept.history as ChatMessage[])];
+  } catch {
+    return [system]; // silencio-justificado: no cabe ni la pregunta anterior; el turno decidirá qué recorta
+  }
+}
+
+/**
  * Same inputs and content as assemblePrompt, structured as a role-separated
  * messages array instead of one hand-built string - for models that need
  * their own real chat/instruction template applied (see
@@ -1608,41 +1676,13 @@ export function assembleChatMessages(
   // ajustada que entró en el prompt, para quien juzga después.
   onFitted?: (fitted: RetrievedChunk[]) => void
 ): ChatMessage[] {
-  const instruction =
-    systemPrompt && systemPrompt.trim().length > 0
-      ? systemPrompt.trim()
-      : "You are an offline research assistant.";
-
-  const summarySection =
-    history?.summary && history.summary.trim().length > 0
-      ? `\n\nSummary of earlier conversation:\n${history.summary.trim()}`
-      : "";
-
   // R-01: system and current-user are built from a chunk list so the
   // budget path can rebuild them with the fitted list. With the original
   // list the output is byte-identical to before.
-  const buildSystemMessage = (cs: RetrievedChunk[]): ChatMessage => {
-    const hasContext = cs.length > 0;
-    const contextInstruction = hasContext ? GROUNDED_CONTEXT_INSTRUCTION : "";
-    // Honest no-result behavior - see assemblePrompt for the rationale.
-    // FIX 2026-10-09 (Phase 3): the 0.5B model hallucinates confidently when
-    // permitted to answer from "general knowledge". Instead of allowing it,
-    // require an honest "I don't know" for factual questions without sources.
-    const noSourcesInstruction =
-      noSourcesFoundNote && !hasContext
-        ? " No relevant sources were found in the offline index for this question. " +
-          "Do NOT invent facts. If this is a factual question you cannot answer " +
-          "reliably without sources, say honestly that you don't know the answer " +
-          "and suggest what the user could check. Only answer from general knowledge " +
-          "for non-factual requests (opinions, creative writing, simple calculations)."
-        : "";
-    return {
-      role: "system",
-      content:
-        // 0.1.61 (velocidad): ver assemblePrompt; prefijo estable primero.
-        `${instruction} ${GROUNDING_INSTRUCTION}${contextInstruction}${noSourcesInstruction}${summarySection}`,
-    };
-  };
+  const buildSystemMessage = (cs: RetrievedChunk[]): ChatMessage => ({
+    role: "system",
+    content: chatSystemContent(systemPrompt, cs.length > 0 ? "sources" : noSourcesFoundNote ? "none" : "plain", history?.summary),
+  });
 
   const buildCurrentUser = (cs: RetrievedChunk[]): ChatMessage => {
     // RAG-GROUNDING 2026-10-11: las fuentes van en el turno del usuario,

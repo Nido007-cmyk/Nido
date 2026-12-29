@@ -71,6 +71,7 @@ import {
   publicSliceFromFormatted,
   type PromptCacheOutcome,
 } from "./promptDiskCache";
+import { nextCut, nextSliceChars, PRIME_FIRST_CHARS, sharedChars } from "./primePlan";
 import { APP_VERSION } from "../security/backup";
 import { PROVEN_LOADS_FILE, parseProvenLoads, recordProvenLoad, type ProvenLoads } from "./provenLoads";
 import {
@@ -86,6 +87,15 @@ import LLAMA_RN_PACKAGE from "llama.rn/package.json";
 export interface ChatMessageInput {
   role: string;
   content: string;
+}
+
+/** Lo que la caché del prompt en disco le pide al contexto nativo; cada función puede faltar según la compilación. */
+interface PromptCacheContext {
+  getFormattedChat?: (m: unknown[], t?: string | null, p?: Record<string, unknown>) => Promise<unknown>;
+  loadSession?: (path: string) => Promise<{ tokens_loaded?: number }>;
+  saveSession?: (path: string, o?: { tokenSize: number }) => Promise<number>;
+  tokenize?: (t: string) => Promise<{ tokens: unknown[] }>;
+  completion?: (p: Record<string, unknown>, cb?: (d: { token: string }) => void) => Promise<unknown>;
 }
 
 export interface GenerateOptions {
@@ -711,6 +721,13 @@ export class LlamaEngine {
    * después de una conversación escribiría también su memoria.
    */
   private freshContext: unknown = null;
+  /**
+   * Lo último que leyó este contexto, para saber desde dónde seguir leyendo por
+   * adelantado (primeTurn) y si conviene traer del disco el tramo público. Es
+   * una pista, no una promesa: quien decide qué se reutiliza es el motor, que
+   * compara símbolo a símbolo.
+   */
+  private seen: { context: unknown; messages?: ChatMessageInput[]; prompt?: string; thinking?: boolean; tail: string } | null = null;
   private lastPromptCacheOutcome: PromptCacheOutcome | null = null;
   /** 0.1.122: qué hizo la caché del prompt en el último arranque en frío. */
   get lastPromptCache(): PromptCacheOutcome | null {
@@ -722,6 +739,12 @@ export class LlamaEngine {
    * procesando SOLO el texto público y lo guarda antes de que el
    * contexto vea el mensaje real. Nunca lanza: cualquier fallo deja el
    * turno exactamente como sin caché.
+   *
+   * 2026-12-29: también en un contexto que ya trabajó, pero solo para TRAER,
+   * nunca para guardar. El chat y las herramientas empiezan distinto, y pasar
+   * de uno a otras hacía releer el catálogo entero (unos 1.700 símbolos)
+   * aunque estuviera guardado. Se trae solo si lo que el contexto tiene leído
+   * coincide menos de la mitad con lo guardado; si no, ya está casi todo.
    */
   private async applyPromptDiskCache(
     messages: ChatMessageInput[],
@@ -729,22 +752,54 @@ export class LlamaEngine {
     enableThinking: boolean | undefined,
     signal: AbortSignal | undefined,
   ): Promise<void> {
-    const ctx = this.context as unknown as {
-      getFormattedChat?: (m: unknown[], t?: string | null, p?: Record<string, unknown>) => Promise<unknown>;
-      loadSession?: (path: string) => Promise<{ tokens_loaded?: number }>;
-      saveSession?: (path: string, o?: { tokenSize: number }) => Promise<number>;
-      tokenize?: (t: string) => Promise<{ tokens: unknown[] }>;
-      completion?: (p: Record<string, unknown>, cb?: (d: { token: string }) => void) => Promise<unknown>;
-    } | null;
+    const ctx = this.context as unknown as PromptCacheContext | null;
     const fresh = ctx !== null && this.freshContext === this.context;
     this.freshContext = null;
-    const outcome = (o: PromptCacheOutcome) => {
-      this.lastPromptCacheOutcome = o;
-    };
-    if (!fresh) return;
+    if (!fresh && !this.seen) return;
+    const file = await this.publicCacheFile(messages, publicPrefix, enableThinking);
+    if ("reason" in file) {
+      if (fresh) this.lastPromptCacheOutcome = { kind: "skipped", reason: file.reason };
+      return;
+    }
+    if (!fresh) {
+      if (file.exists && (await this.worthLoading(file.slice))) await this.loadPublicCache(file);
+      return;
+    }
+    if (file.exists) {
+      await this.loadPublicCache(file);
+      return;
+    }
+    if (signal?.aborted) {
+      this.lastPromptCacheOutcome = { kind: "skipped", reason: "aborted" };
+      return;
+    }
+    try {
+      // El contexto procesa SOLO el texto público (y escribe un token).
+      await ctx!.completion!({ prompt: file.slice, n_predict: 1, temperature: 0 }, () => {});
+      this.seen = { context: this.context, prompt: file.slice, tail: "" };
+    } catch {
+      this.lastPromptCacheOutcome = { kind: "failed", stage: "save" };
+      return;
+    }
+    await this.savePublicCache(file);
+  }
+
+  /** ¿Lo guardado adelanta más de la mitad de lo que este contexto tendría que leer? */
+  private async worthLoading(slice: string): Promise<boolean> {
+    const had = await this.seenText();
+    return had !== null && sharedChars(had, slice) * 2 < slice.length;
+  }
+
+  /** El tramo público con la plantilla del modelo y el fichero que le toca; o por qué no hay. */
+  private async publicCacheFile(
+    messages: ChatMessageInput[],
+    publicPrefix: string,
+    enableThinking: boolean | undefined,
+  ): Promise<{ slice: string; dir: string; path: string; exists: boolean } | { reason: "no-prefix" | "unsupported" | "template" | "mismatch" }> {
+    const ctx = this.context as unknown as PromptCacheContext | null;
     const first = messages[0];
     if (!first || first.role !== "system" || typeof first.content !== "string" || !first.content.startsWith(publicPrefix)) {
-      return outcome({ kind: "skipped", reason: "no-prefix" });
+      return { reason: "no-prefix" };
     }
     if (
       !ctx ||
@@ -756,59 +811,193 @@ export class LlamaEngine {
       !FileSystem.cacheDirectory ||
       !this.modelInfo
     ) {
-      return outcome({ kind: "skipped", reason: "unsupported" });
+      return { reason: "unsupported" };
     }
-    const fmtParams: Record<string, unknown> = { jinja: true, ...(enableThinking !== undefined ? { enable_thinking: enableThinking } : {}) };
-    const promptOf = (r: unknown): string =>
-      typeof r === "string" ? r : typeof (r as { prompt?: unknown })?.prompt === "string" ? (r as { prompt: string }).prompt : "";
-    let slice: string | null;
-    try {
-      // Solo texto público entra aquí: el tramo fijo y el marcador.
-      slice = publicSliceFromFormatted(promptOf(await ctx.getFormattedChat(probeMessages(publicPrefix), null, fmtParams)), publicPrefix);
-      if (!slice) return outcome({ kind: "skipped", reason: "template" });
-      // Si el prompt real no empieza igual, la caché nunca encajaría.
-      const real = promptOf(await ctx.getFormattedChat(messages, null, fmtParams));
-      if (!real.startsWith(slice)) return outcome({ kind: "skipped", reason: "mismatch" });
-    } catch {
-      return outcome({ kind: "skipped", reason: "template" });
-    }
+    // Solo texto público entra aquí: el tramo fijo y el marcador.
+    const probe = await this.formatted(probeMessages(publicPrefix), enableThinking);
+    const slice = probe === null ? null : publicSliceFromFormatted(probe, publicPrefix);
+    if (!slice) return { reason: "template" };
+    // Si el prompt real no empieza igual, la caché nunca encajaría.
+    const real = await this.formatted(messages, enableThinking);
+    if (real === null) return { reason: "template" };
+    if (!real.startsWith(slice)) return { reason: "mismatch" };
     const dir = `${FileSystem.cacheDirectory}${PROMPT_CACHE_DIRNAME}/`;
-    const name = promptCacheFileName({
+    const path = `${dir}${promptCacheFileName({
       modelFile: this.modelInfo.filename,
       nCtx: this.modelInfo.nCtx,
       profile: String(this.modelInfo.memoryProfile ?? "cpu"),
       engineVersion: String((LLAMA_RN_PACKAGE as { version?: string }).version ?? "?"),
       appVersion: APP_VERSION,
       publicSlice: slice,
-    });
-    const path = `${dir}${name}`;
+    })}`;
     const info = await FileSystem.getInfoAsync(path).catch(() => ({ exists: false }));
-    if (info.exists) {
-      try {
-        const r = await ctx.loadSession(path);
-        return outcome({ kind: "loaded", tokens: Number(r?.tokens_loaded) || 0 });
-      } catch {
-        await FileSystem.deleteAsync(path, { idempotent: true }).catch(() => {});
-        return outcome({ kind: "failed", stage: "load" });
-      }
-    }
-    if (signal?.aborted) return outcome({ kind: "skipped", reason: "aborted" });
+    return { slice, dir, path, exists: info.exists };
+  }
+
+  private async loadPublicCache(file: { slice: string; path: string }): Promise<boolean> {
     try {
-      const tokens = (await ctx.tokenize(slice))?.tokens?.length ?? 0;
-      if (tokens <= 0) return outcome({ kind: "skipped", reason: "template" });
-      // El contexto procesa SOLO el texto público (y escribe un token).
-      await ctx.completion({ prompt: slice, n_predict: 1, temperature: 0 }, () => {});
-      await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => {});
+      const r = await (this.context as unknown as PromptCacheContext).loadSession!(file.path);
+      this.seen = { context: this.context, prompt: file.slice, tail: "" };
+      this.lastPromptCacheOutcome = { kind: "loaded", tokens: Number(r?.tokens_loaded) || 0 };
+      return true;
+    } catch {
+      this.seen = null;
+      await FileSystem.deleteAsync(file.path, { idempotent: true }).catch(() => {});
+      this.lastPromptCacheOutcome = { kind: "failed", stage: "load" };
+      return false;
+    }
+  }
+
+  /** Guarda lo leído. Solo la llama quien acaba de leer el tramo público en un contexto que no vio nada más. */
+  private async savePublicCache(file: { slice: string; dir: string; path: string }): Promise<void> {
+    const ctx = this.context as unknown as PromptCacheContext;
+    try {
+      const tokens = (await ctx.tokenize!(file.slice))?.tokens?.length ?? 0;
+      if (tokens <= 0) {
+        this.lastPromptCacheOutcome = { kind: "skipped", reason: "template" };
+        return;
+      }
+      await FileSystem.makeDirectoryAsync(file.dir, { intermediates: true }).catch(() => {});
       // Escritura a un temporal y luego se mueve: un cierre a medias no
       // deja un fichero roto con el nombre bueno.
-      const tmp = `${path}.tmp`;
-      const saved = await ctx.saveSession(tmp, { tokenSize: tokens });
-      await FileSystem.moveAsync({ from: tmp, to: path });
-      await this.prunePromptCache(dir);
-      return outcome({ kind: "saved", tokens: Number(saved) || tokens });
+      const tmp = `${file.path}.tmp`;
+      const saved = await ctx.saveSession!(tmp, { tokenSize: tokens });
+      await FileSystem.moveAsync({ from: tmp, to: file.path });
+      await this.prunePromptCache(file.dir);
+      this.lastPromptCacheOutcome = { kind: "saved", tokens: Number(saved) || tokens };
     } catch {
-      await FileSystem.deleteAsync(`${path}.tmp`, { idempotent: true }).catch(() => {});
-      return outcome({ kind: "failed", stage: "save" });
+      await FileSystem.deleteAsync(`${file.path}.tmp`, { idempotent: true }).catch(() => {});
+      this.lastPromptCacheOutcome = { kind: "failed", stage: "save" };
+    }
+  }
+
+  /** El texto que este contexto tiene leído, o null si no se sabe. */
+  private async seenText(): Promise<string | null> {
+    const seen = this.seen;
+    if (!seen || seen.context !== this.context) return null;
+    if (seen.prompt === undefined && seen.messages) {
+      const text = await this.formatted(seen.messages, seen.thinking);
+      if (text === null) return null;
+      seen.prompt = text;
+      seen.messages = undefined;
+    }
+    return seen.prompt === undefined ? null : seen.prompt + seen.tail;
+  }
+
+  /** Los mensajes con la plantilla del modelo cargado, o null si no se puede. Nunca lanza. */
+  private async formatted(messages: ChatMessageInput[], thinking: boolean | undefined): Promise<string | null> {
+    const ctx = this.context as unknown as {
+      getFormattedChat?: (m: unknown[], t?: string | null, p?: Record<string, unknown>) => Promise<unknown>;
+    } | null;
+    if (typeof ctx?.getFormattedChat !== "function") return null;
+    try {
+      const r = await ctx.getFormattedChat(messages, null, { jinja: true, ...(thinking !== undefined ? { enable_thinking: thinking } : {}) });
+      const text = typeof r === "string" ? r : (r as { prompt?: unknown } | null)?.prompt;
+      return typeof text === "string" && text.length > 0 ? text : null;
+    } catch {
+      return null; // silencio-justificado: sin plantilla no hay adelanto; el turno se lee entero, como siempre
+    }
+  }
+
+  /**
+   * Lee por adelantado lo que irá delante de la próxima pregunta, para que al
+   * enviarla solo quede por leer la pregunta (primePlan.ts). No escribe nada y
+   * no cambia lo que se contesta: el turno manda su texto entero igual, y el
+   * motor sigue desde donde coincide.
+   *
+   * Va a trozos y cede: con una generación pedida, el modelo descargado o la
+   * señal abortada, no empieza el siguiente. Quien necesite el motor espera
+   * como mucho el trozo en curso. Nunca lanza.
+   */
+  async primeTurn(o: { messages: ChatMessageInput[]; publicPrefix?: string; signal: AbortSignal }): Promise<"done" | "stopped" | "skipped"> {
+    const context = this.context;
+    const alive = () => !o.signal.aborted && this.context === context && this.generationsInLine === 0 && !this.contextSuspect;
+    if (!context || !alive()) return "skipped";
+    const thinking = this.modelInfo?.noThink ? false : undefined;
+    const mark = "\u2060NIDO\u2060";
+    const target = await this.formatted([...o.messages, { role: "user", content: mark }], thinking);
+    const end = target === null ? -1 : target.lastIndexOf(mark);
+    if (target === null || end <= 0) return "skipped";
+    const text = target.slice(0, end);
+    let at = -1;
+    let size = PRIME_FIRST_CHARS;
+    let halted = false;
+    // Mientras el contexto solo haya visto el tramo público, se puede guardar.
+    let toSave: { slice: string; dir: string; path: string } | null = null;
+    while (at < text.length) {
+      if (!alive()) return "stopped";
+      const ok = await this.primeStep(async (ctx) => {
+        if (at < 0) {
+          const fresh = this.freshContext === context;
+          const file = o.publicPrefix ? await this.publicCacheFile(o.messages, o.publicPrefix, thinking) : null;
+          if (file && "slice" in file) {
+            if (file.exists && (fresh || (await this.worthLoading(file.slice)))) await this.loadPublicCache(file);
+            else if (fresh && !file.exists) toSave = file;
+          }
+          const had = await this.seenText();
+          at = had === null ? 0 : sharedChars(had, text);
+          // Todo leído ya: pedirle un trozo más corto le haría olvidar el resto.
+          if (at >= text.length) return;
+        }
+        const limit = toSave && at < toSave.slice.length ? toSave.slice.length : text.length;
+        // Lo que viene detrás del tramo público puede ser de la persona: ese contexto ya no se guarda.
+        if (limit === text.length) this.freshContext = null;
+        const cut = Math.min(limit, nextCut(text, at, size));
+        const stops = this.stopCounter;
+        const t0 = Date.now();
+        await ctx.completion({ prompt: text.slice(0, cut), n_predict: 0, temperature: 0 }, () => {});
+        this.seen = { context, prompt: text.slice(0, cut), tail: "" };
+        // Parado a medias: lo leído vale, pero no se sabe hasta dónde llega y no se guarda.
+        if (this.stopCounter !== stops) {
+          halted = true;
+          this.freshContext = null;
+          return;
+        }
+        size = nextSliceChars(cut - at, Date.now() - t0);
+        at = cut;
+        if (toSave && at === toSave.slice.length) {
+          if (this.freshContext === context) await this.savePublicCache(toSave);
+          this.freshContext = null;
+          toSave = null;
+        }
+      });
+      if (!ok || halted) return "stopped";
+    }
+    return "done";
+  }
+
+  /** Un trozo de primeTurn, en la misma fila que las generaciones: nunca hay dos trabajos a la vez en el contexto. */
+  private async primeStep(work: (ctx: { completion: (p: Record<string, unknown>, cb: () => void) => Promise<unknown> }) => Promise<void>): Promise<boolean> {
+    const context = this.context;
+    if (!context) return false;
+    nativeGateBegin();
+    this.generationsInLine++;
+    // Como generateOnce: arranca dentro de la cola de carga y se espera fuera,
+    // para que una descarga pueda esperarlo sin quedar los dos parados.
+    const run = this.enqueue(async () => {
+      if (this.context !== context) throw new Error("LlamaEngine: model not loaded");
+      const working = work(context as never);
+      this.inFlight.add(working);
+      return { working };
+    }).then(async ({ working }) => {
+      try {
+        await working;
+      } finally {
+        this.inFlight.delete(working);
+      }
+    });
+    this.generationChain = run.catch(() => {});
+    try {
+      await run;
+      return true;
+    } catch {
+      // Un trozo que falla deja la memoria del modelo a medias: el turno la rehace antes de usarla.
+      if (this.context === context) this.contextSuspect = true;
+      this.seen = null;
+      return false;
+    } finally {
+      this.generationsInLine--;
+      nativeGateEnd();
     }
   }
 
@@ -1917,6 +2106,7 @@ export class LlamaEngine {
     }
     const context = this.context;
     this.context = null;
+    this.seen = null;
     this.modelInfo = null;
     this.loadSampling = { ...LLAMA_CPP_SAMPLING_DEFAULTS, declared: {} };
     await context?.release();
@@ -2400,6 +2590,7 @@ export class LlamaEngine {
         // 0.1.127: aceptación del borrador especulativo (si lo hubo).
         this.lastDraftStats = draftAcceptance(result);
         const settled = text ?? started.getFull();
+        if (this.seen && this.seen.context === this.context) this.seen.tail = settled;
         // m-78 (F2-m7): el recorte de bucle sobre el texto asentado
         // SOLO si la guarda marcó bucle durante ESTA generación. Hasta
         // la 0.1.98 se aplicaba siempre que el texto final «pareciera»
@@ -2650,6 +2841,11 @@ export class LlamaEngine {
       : { prompt: prompt!, n_predict: nPredict, temperature: sampling.temperature, stop: stop ?? DEFAULT_STOP_SEQUENCES, ...extraParams };
 
     let full = "";
+    this.seen = imagePath
+      ? null
+      : messages
+        ? { context: this.context, messages, thinking: thinkingParam, tail: "" }
+        : { context: this.context, prompt: prompt!, tail: "" };
     const completion = this.context.completion(completionParams, (data) => {
       full += data.token;
       onToken?.(data.token);

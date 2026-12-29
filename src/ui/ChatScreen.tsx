@@ -33,7 +33,7 @@ import { NidoIcon, type IconName } from "./components/icons/NidoIcon";
 import * as Clipboard from "expo-clipboard";
 import { useTranslation } from "react-i18next";
 import { llamaEngine } from "../inference/LlamaEngine";
-import { refreshDevicePressure } from "../inference/devicePressure";
+import { currentDevicePressure, refreshDevicePressure } from "../inference/devicePressure";
 import { embeddingEngine } from "../rag/embed";
 import { embeddingIdleUnloadDue } from "../rag/embedPolicy";
 import { isNativeGateTaken } from "../inference/nativeGate";
@@ -57,6 +57,7 @@ import {
   getDeepResearchMode,
   setDeepResearchMode,
   getVoiceInputEnabled,
+  getAdaptiveRoutingEnabled,
   takeSettingsRecoveryNotice,
   takeSettingsVersionNotice,
   clearSettings,
@@ -123,9 +124,13 @@ import type { MainTab } from "./navigation/tabs";
 import { EmergencyScreen } from "./EmergencyScreen";
 import { LibraryScreen, type LibrarySection } from "./LibraryScreen";
 import type { GuideTarget } from "./library/useGuideSections";
-import { planRetry } from "./chatRetry";
+import { historyForModel, planRetry } from "./chatRetry";
+import { plannedChatModel } from "../services/adaptiveChat";
+import { expectedTurnShape } from "../rag/turnShape";
+import { Prewarm } from "./chat/prewarm";
+import { draftNeedsModel, readTurnAhead } from "./chat/chatPrewarm";
 import { getStyles } from "./ChatScreen.styles";
-import { resolveActiveModel, embeddingLoadFailureNote, llmLoadFailureNote } from "./chat/chatScreenModel";
+import { resolveActiveModel, embeddingLoadFailureNote, llmLoadFailureNote, verbatimTurns } from "./chat/chatScreenModel";
 import type { Message } from "./chat/chatScreenModel";
 import { ChatMessageRow } from "./chat/ChatMessageRow";
 import { ChatHome } from "./chat/ChatHome";
@@ -177,6 +182,8 @@ export function ChatScreen({
   const [guideReaderChunkId, setGuideReaderChunkId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [ready, setReady] = useState(false);
+  const readyRef = useRef(false);
+  readyRef.current = ready;
   const [loadStatus, setLoadStatus] = useState<string | null>(t("chatScreen.initializingCore"));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -833,6 +840,8 @@ export function ChatScreen({
   const backgroundedAtRef = useRef<number | null>(null);
   const lastBackgroundDoneRef = useRef<number | null>(null);
   const modelLoadingRef = useRef<Promise<boolean> | null>(null);
+  /** La última carga fue por adelantado (prewarm.ts): si falló, nadie lo ha dicho todavía. */
+  const loadingQuietRef = useRef(false);
 
   // 2026-11-11 (carga cuando se necesita): el error real de la última carga fallida, para que el
   // turno que necesitaba el modelo lo enseñe en su burbuja con el mismo
@@ -848,7 +857,7 @@ export function ChatScreen({
    * memoria, así que la tarjeta sigue siendo la de memoria cuando el
    * motivo es la RAM).
    */
-  const ensureChatModel = useCallback(async (): Promise<boolean> => {
+  const ensureChatModel = useCallback(async (planned?: CatalogModel, quiet = false): Promise<boolean> => {
     // F6-8 (ROMPER Tanda F): la foto de presión se refresca en CADA
     // paso por aquí, también cuando el modelo ya está cargado (antes
     // ese retorno temprano se saltaba el refresco y la generación
@@ -858,9 +867,34 @@ export function ChatScreen({
     // M-06: refrescar la foto no bajaba los hilos de un modelo ya
     // cargado (se fijan al cargar). Solo se recarga para APRETAR: al
     // aflojar la presión, el modelo se queda como está.
-    if (llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap) return true;
+    const resident = () =>
+      llamaEngine.isLoaded && !llamaEngine.exceedsThreadCap && (!planned || llamaEngine.getModelInfo()?.filename === planned.filename);
+    if (resident()) return true;
+    // Si ya se está cargando (la preparación mientras se escribe, prewarm.ts), se
+    // aprovecha esa carga: quien espera la respuesta la ve, y si falló o era otro
+    // modelo, lo intenta por su cuenta y enseña su error.
+    while (modelLoadingRef.current) {
+      if (!quiet) setLoadStatus(t("chatScreen.loadingModel"));
+      const loading = modelLoadingRef.current;
+      const ok = await loading.finally(() => {
+        if (!quiet) setLoadStatus(null);
+      });
+      if (resident()) return true;
+      if (!ok && !loadingQuietRef.current) return false;
+    }
     if (!modelLoadingRef.current) {
+      loadingQuietRef.current = quiet;
       modelLoadingRef.current = (async () => {
+        if (quiet) {
+          try {
+            await llamaEngine.load((planned ?? (await resolveActiveModel("llm"))).filename);
+            return true;
+          } catch {
+            return false; // silencio-justificado: era por adelantado; al enviar se intenta otra vez y se dice por qué
+          } finally {
+            modelLoadingRef.current = null;
+          }
+        }
         try {
           setLoadError(null);
           lastModelLoadErrorRef.current = null;
@@ -868,14 +902,14 @@ export function ChatScreen({
           // clave homónima de catalogItemCard es otra: aquella vive
           // en la tarjeta del catálogo, esta en la franja del chat).
           setLoadStatus(t("chatScreen.loadingModel"));
-          const llm = await resolveActiveModel("llm");
+          const llm = planned ?? (await resolveActiveModel("llm"));
           setActiveModel(llm);
           await llamaEngine.load(llm.filename);
           return true;
         } catch (e: any) {
           lastModelLoadErrorRef.current = e;
           try {
-            const llm = await resolveActiveModel("llm");
+            const llm = planned ?? (await resolveActiveModel("llm"));
             setLoadError(llmLoadFailureNote(llm.label, e?.message ?? String(e)));
           } catch {
             setLoadError(e?.message ?? String(e));
@@ -893,6 +927,37 @@ export function ChatScreen({
   useEffect(() => {
     initModels();
   }, [initModels]);
+
+  // NIDO se prepara mientras se le escribe (chat/prewarm.ts): trae el modelo que
+  // va a contestar y lee lo que irá delante de la pregunta.
+  const prewarmRef = useRef<Prewarm | null>(null);
+  prewarmRef.current ??= new Prewarm({
+    allowed: () => {
+      refreshDevicePressure();
+      const { threadCap } = currentDevicePressure();
+      return (
+        readyRef.current && threadCap === null && AppState.currentState === "active" && !generatingRef.current &&
+        !deepResearchModeRef.current && pendingPhotoRef.current === null && !background.working
+      );
+    },
+    worth: draftNeedsModel,
+    load: async (draft) => {
+      lastChatActivityRef.current = Date.now();
+      await embeddingEngine.ensureLoaded().catch(() => {}); // silencio-justificado: sin buscador por significado se busca por palabras
+      return ensureChatModelRef.current((await getAdaptiveRoutingEnabled()) ? await plannedChatModel(draft) : undefined, true);
+    },
+    read: (draft, signal) =>
+      readTurnAhead(draft, { summary: sessionSummaryRef.current, turns: verbatimTurns(historyForModel(messagesRef.current)) }, signal),
+  });
+  const prewarm = prewarmRef.current;
+  useEffect(() => {
+    if (input.length > 0 && !generating) {
+      prewarm.typing(input, (draft) =>
+        [llamaEngine.getModelInfo()?.filename, activeSessionIdRef.current, messagesRef.current.length, sessionSummaryRef.current?.length, expectedTurnShape(draft).sources].join("|"),
+      );
+    }
+  }, [input, generating, prewarm]);
+  useEffect(() => () => prewarm.drop(), [prewarm]);
 
   // Descargas por inactividad y presión (fases 1, 4 y 5): un pulso
   // de 30 s decide con la política pura; el paso a segundo plano se
@@ -1136,6 +1201,7 @@ export function ChatScreen({
   const resetToNewChat = useCallback(async () => {
     await stopAndAwaitGeneration();
     background.drop();
+    prewarmRef.current?.drop();
     if (messagesRef.current.length > 0) setListKey((n) => n + 1);
     setMessages([]);
     earlierRef.current = null;
@@ -1196,6 +1262,7 @@ export function ChatScreen({
   const selectSession = useCallback(async (id: string) => {
     await stopAndAwaitGeneration();
     background.drop();
+    prewarmRef.current?.drop();
     const page = await getMessagesPage(id);
     chatScroll.opened(); // Una conversación de antes se abre por el final.
     setListKey((n) => n + 1);
@@ -1289,8 +1356,8 @@ export function ChatScreen({
   );
 
   const send = useCallback(async (override?: { text: string; draft: string; segments?: Segment[] }) => {
-    return runChatSend(override, { pendingPhotoRef, input, t, generating, ready, dictatingRef, sendGuardRef, lastChatActivityRef, ensureChatModel, lastModelLoadErrorRef, segmentsRef, setStaged, inputValueRef, i18n, deepResearchModeRef, pendingGuideKeyRef, stagedRef, updateInput, setGeneratingNow, stopRequestedRef, activeSessionId, setActiveSessionId, setMessages, setProcessing, activeModelRef, lastTurnLangRef, choiceStoreRef, dropPhoto, memorySettingsRef, refreshSessions, setStopping, setPhoto, agentAbortRef, messagesRef, sessionSummaryRef, setDeepResearchActive, setActiveModel, background, activeSessionIdRef, openMap: showMapAt });
-  }, [input, generating, ready, activeSessionId, background, refreshSessions, updateInput, t, i18n, ensureChatModel]);
+    return runChatSend(override, { pendingPhotoRef, input, t, generating, ready, dictatingRef, sendGuardRef, lastChatActivityRef, ensureChatModel, lastModelLoadErrorRef, segmentsRef, setStaged, inputValueRef, i18n, deepResearchModeRef, pendingGuideKeyRef, stagedRef, updateInput, setGeneratingNow, stopRequestedRef, activeSessionId, setActiveSessionId, setMessages, setProcessing, activeModelRef, lastTurnLangRef, choiceStoreRef, dropPhoto, memorySettingsRef, refreshSessions, setStopping, setPhoto, agentAbortRef, messagesRef, sessionSummaryRef, setDeepResearchActive, setActiveModel, background, prewarm, activeSessionIdRef, openMap: showMapAt });
+  }, [input, generating, ready, activeSessionId, background, prewarm, refreshSessions, updateInput, t, i18n, ensureChatModel]);
 
   // send() itself isn't awaited by its callers (onPress/onSubmitEditing) —
   // stopAndAwaitGeneration needs a handle on the in-flight promise so a

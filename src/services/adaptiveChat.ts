@@ -44,19 +44,8 @@ export interface AdaptiveChatResult extends PipelineResult {
   taskType: TaskType;
 }
 
-/**
- * Resolves current on-device state (which models are downloaded, the
- * user's routing preset/overrides, device RAM) and runs one adaptive
- * routing pass: classify -> plan -> execute. Every step reuses existing,
- * already-tested infrastructure (classify.ts, profiles.ts, router.ts,
- * executor.ts) — nothing here reimplements routing logic, it only wires
- * pieces that previously had no caller.
- */
-export async function runAdaptiveChat(
-  input: PipelineInput,
-  maxTokens: number,
-  callbacks: PipelineCallbacks = {}
-): Promise<AdaptiveChatResult> {
+/** Estado del aparato y plan del turno: qué modelo contestará a esto y con qué pasos. */
+async function planTurn(query: string, maxTokens: number) {
   const [statuses, preset, overrides, fallbackId] = await Promise.all([
     modelManager.statusAll(),
     getRoutingPreset(),
@@ -77,20 +66,50 @@ export async function runAdaptiveChat(
     deviceRamBytes = 0;
   }
 
-  const taskType = classifyTask(input.query);
-  const profiles = buildModelProfiles(preset, available, overrides, deviceRamBytes, fallbackId ?? undefined);
-
+  const taskType = classifyTask(query);
   const context: RoutingContext = {
     taskType,
-    query: input.query,
+    query,
     hasLocalKnowledgeBase: true,
     retrievalAvailable: true,
-    availableModels: profiles,
+    availableModels: buildModelProfiles(preset, available, overrides, deviceRamBytes, fallbackId ?? undefined),
     preset,
     budget: { maxTokens, allowVerification: true, allowRetrieval: true },
   };
+  return { available, taskType, plan: planRoute(context) };
+}
 
-  const plan = planRoute(context);
+/**
+ * El modelo que contestará a esto por la ruta adaptativa, para cargar ESE.
+ * Hasta la 0.1.160 el envío cargaba primero el modelo elegido en Ajustes y el
+ * plan lo cambiaba acto seguido por el suyo: con dos modelos instalados, dos
+ * cargas seguidas cada vez que el modelo no estaba en memoria. undefined: que
+ * decida el de Ajustes.
+ */
+export async function plannedChatModel(query: string): Promise<CatalogModel | undefined> {
+  try {
+    const { plan, available } = await planTurn(query, 512);
+    const id = plan.steps.find((s) => s.type === "generate")?.modelId;
+    return available.find((a) => a.present && a.model.id === id)?.model;
+  } catch {
+    return undefined; // silencio-justificado: sin plan carga el de Ajustes, como antes, y la ruta enseña su error
+  }
+}
+
+/**
+ * Resolves current on-device state (which models are downloaded, the
+ * user's routing preset/overrides, device RAM) and runs one adaptive
+ * routing pass: classify -> plan -> execute. Every step reuses existing,
+ * already-tested infrastructure (classify.ts, profiles.ts, router.ts,
+ * executor.ts) — nothing here reimplements routing logic, it only wires
+ * pieces that previously had no caller.
+ */
+export async function runAdaptiveChat(
+  input: PipelineInput,
+  maxTokens: number,
+  callbacks: PipelineCallbacks = {}
+): Promise<AdaptiveChatResult> {
+  const { available, taskType, plan } = await planTurn(input.query, maxTokens);
 
   const modelById = new Map<string, ExecutableModel>(
     available
