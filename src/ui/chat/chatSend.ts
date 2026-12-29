@@ -24,6 +24,7 @@ import { llamaEngine } from "../../inference/LlamaEngine";
 import { retrieve, assemblePrompt, RetrievedChunk, ConversationTurn } from "../../rag/retrieve";
 import { fixPaySlip } from "../../lang/relay";
 import { fixPersons, forModel } from "../../agent/told";
+import { inOwnWords, shortInstructions } from "../../agent/told/ownWords";
 import { personExamples } from "../../rag/personExamples";
 import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, turnLanguage, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
 import { classifyTask, isRetrievalIrrelevant, isCreativeRequest } from "../../routing/classify";
@@ -63,7 +64,7 @@ import { buildJudgeSemanticContext } from "../../rag/semanticContext";
 import { snapshot as loadMemorySnapshot } from "../../agent/memory/memoryStore";
 import { type SentenceProvenance } from "../../rag/provenance";
 import { guideAnswerProvenance } from "../../rag/guideAnswer";
-import { getPersonality } from "../../constants/personalities";
+import { DEFAULT_PERSONALITY_ID, getPersonality } from "../../constants/personalities";
 import { createSession, addMessage as persistMessage, addAssistantDraft, finishAssistantMessage, deleteMessage, setSessionTitle, setSessionSummary, pruneSessions } from "../../services/chatHistory";
 import { summarizeConversation } from "../../services/summarize";
 import type { BackgroundSummary } from "./backgroundSummary";
@@ -1418,8 +1419,15 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // Lo que la persona cuenta de sí misma va ya dicho a ella: es lo que
           // más confundían (src/agent/told). Con fuentes, la frase no se toca.
           const asked = c.length === 0 ? forModel(query) : query;
+          // Si la respuesta ya está en su mensaje, sobran las reglas de las
+          // fuentes: le hacían contestar «no tengo acceso a tus datos»
+          // (ownWords.ts). La personalidad que la persona eligió se respeta.
+          const usual = activePersonalityId === DEFAULT_PERSONALITY_ID;
+          const own = c.length === 0 && absent === true && !turnIsHealth && !careContext ? inOwnWords(query, uiLang) : null;
           const directMessages = useChatTemplate
-            ? assembleChatMessages(asked, c, systemPrompt, withExamples, styleReminder, absent, budget, onFitted)
+            ? own
+              ? assembleChatMessages(asked, [], usual ? shortInstructions(own) : systemPrompt, withExamples, usual ? undefined : styleReminder, false, budget, onFitted, true)
+              : assembleChatMessages(asked, c, systemPrompt, withExamples, styleReminder, absent, budget, onFitted)
             : undefined;
           const directPrompt = useChatTemplate
             ? undefined
