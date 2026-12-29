@@ -9,7 +9,7 @@ name: Emulador
 
 on:
   push:
-    branches: [pruebas/emulador]
+    branches: [pruebas/emulador-ideas]
     paths: ['.github/workflows/emulador.yml']
 
 concurrency:
@@ -21,7 +21,7 @@ permissions:
   checks: write
 
 env:
-  VERSION: e22843a2ae7bbdd76a7685574e0ecc3f8ee99442
+  VERSION: b15af5d7e6c0e794270de67affca461e5c7fc3c3
 
 jobs:
   # El APK publicado es solo arm64. Traducido a x86_64 por el emulador, ONNX
@@ -75,7 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: pruebas/emulador
+          ref: pruebas/emulador-ideas
       - name: Aceleración, sitio en el disco y herramientas
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -105,7 +105,7 @@ jobs:
           pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=altavoz > /dev/null; pactl load-module module-null-sink sink_name=voz > /dev/null
           pactl load-module module-remap-source master=voz.monitor source_name=micro > /dev/null; pactl set-default-sink altavoz; pactl set-default-source micro
           nohup "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -audio pa -allow-host-audio -no-boot-anim -gpu swiftshader_indirect \
-            -no-snapshot -camera-back none -camera-front none > emulador.log 2>&1 &
+            -no-snapshot -camera-back emulated -camera-front none > emulador.log 2>&1 &
           timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulador.log; exit 1; }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -183,3 +183,4 @@ jobs:
 # construcción: 20:48 PR 868 aviso sin voz del sistema
 # construcción: 03:48 0.1.159 para regrabar inicio y avion con una sola señal
 # construcción: 03:49 v0.1.160-alpha para regrabar el video largo
+# construcción: ideas, explícame este papel
