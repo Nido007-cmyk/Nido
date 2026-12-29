@@ -84,7 +84,7 @@ const MAX_CONTEXT_FACTS = 5;
 export function allergensIn(text: string): string[] {
   const out: string[] = [];
   const add = (words: string[]) => words.forEach((w) => out.some((x) => fold(x) === fold(w)) || out.push(w));
-  const said = text.slice(0, 1000);
+  const said = text.slice(0, 4000).replace(/\s+/gu, " ").slice(0, 1000);
   for (const re of ALLERGY_LIST_RES) {
     for (const m of said.matchAll(re)) {
       if (!NOT_ALLERGIC_RE.test(said.slice(0, m.index))) add(listed(said.slice(m.index! + m[0].length)));
