@@ -361,6 +361,12 @@ function AppContent() {
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   /** «Recibir de otro NIDO» desde el asistente de inicio. */
   const [receiveOpen, setReceiveOpen] = useState(false);
+  const emergencyOpenRef = useRef(false);
+  emergencyOpenRef.current = emergencyOpen;
+  // Estaba en Emergencia y el teléfono se desbloqueó: el chat sigue ahí, en su
+  // pestaña. La capa solo existe con el bloqueo o el asistente, así que se
+  // perdía de vista (y el lector de pantalla seguía sin poder leer el chat).
+  const [chatInEmergency, setChatInEmergency] = useState(false);
   // Al salir de las pantallas desbloqueadas (re-bloqueo, pérdida de
   // clave, error de arranque) la biblioteca se cierra de verdad, no
   // solo se deja de pintar: sin este reseteo, al desbloquear de nuevo
@@ -441,6 +447,8 @@ function AppContent() {
     if (screenRef.current !== "locked") return; // se volvió a bloquear mientras se miraba la carpeta
     holdLaunchActions(false);
     setUsbNote(note);
+    setChatInEmergency(modelsReady && emergencyOpenRef.current);
+    if (modelsReady) setEmergencyOpen(false);
     setScreen(note ? "usb-import" : modelsReady ? "chat" : "required-setup");
   };
 
@@ -1008,6 +1016,7 @@ function AppContent() {
       {screen === "chat" && !devPreview && (
         <View style={styles.container} importantForAccessibility={under}>
           <ChatScreen
+            startInEmergency={chatInEmergency}
             onRelaunchWizard={() => void afterWipe()}
             onOpenLibrary={(target) => setLibraryOpen(target?.packId ? target : "all")}
             onFilesArrived={() => void lookForUsb()}

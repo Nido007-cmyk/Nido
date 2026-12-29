@@ -117,6 +117,21 @@ All notable changes to NIDO are recorded here. Versions follow
 - **It adds to what was there.** The word lists, the crisis text and the
   emergency numbers answer first, as before. It runs on the phone, with the
   search model you already have, and downloads nothing.
+### Found by walking through the app on emulated phones
+
+- **What another app shares is not lost behind the lock.** With NIDO
+  already open, a shared file or a shortcut waits until you come back in.
+  "Ideas to ask" no longer covers it.
+- **NIDO messages reconnect on their own over Wi-Fi.** When a contact's
+  phone comes back, queued messages leave without tapping Connect. With
+  the chat open, "sent" now turns into "delivered".
+- **The first tap works while you type.** In four screens it only closed
+  the keyboard.
+- **Appointments keep the time you typed.** "Schedule dentist Friday
+  10am", "agenda dentista viernes 16h" and "agende dentista sexta as 10"
+  were saved at 9:00.
+- **A question about the sky does not open a head injury guide.**
+- **"My moms name is Carmen" is remembered**, with any apostrophe or none.
 
 ## 0.1.160-alpha - 2026-12-24
 
