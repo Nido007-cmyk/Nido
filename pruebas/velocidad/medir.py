@@ -26,6 +26,11 @@ def lanza():
 def aperturas(v, n=7):
     F = [lanza() for _ in range(n)][1:]
     di_('ABRIR', v, {k: round(st.median([f[k] for f in F if f.get(k) is not None]), 2) for k in F[-1]}, '| escribible:', [f.get('escribible') for f in F])
+def cierra():
+    for _ in range(3):
+        if caja(): return
+        if not (toca('Close', calla=True) or toca('Cerrar', calla=True)): atras(1)
+        abre(1)
 def humano(s):
     c = caja()
     if not c: di_('  sin caja', textos()[:6]); return
@@ -34,7 +39,7 @@ def humano(s):
 ENV = ('Enviar mensaje', 'Send message', 'Enviar mensagem')
 CONV = [["Dame tres ideas para una tarde de lluvia con ninos", "Dame tres ideas mas sin pantallas ni juguetes caros", "Escribe un cuento corto sobre un faro y una gaviota", "Escribe otro cuento parecido pero con un final alegre", "Por que el cielo se ve azul durante el dia", "Escribe un poema corto sobre el mar en invierno"]]
 def charla(v):
-    mata(); abre(4); nuevo(); F = []
+    mata(); abre(4); cierra(); nuevo(); F = []
     for i, q in enumerate(CONV[0]):
         limpia(); sh('dumpsys', 'gfxinfo', P, 'reset'); c0 = cpu(); t0 = time.time(); humano(q); ms = time.time() - t0
         g = sh('dumpsys', 'gfxinfo', P); jank = re.search(r'Janky frames: (\d+) \(([\d.]+)%', g); p95 = re.search(r'95th percentile: (\d+)', g)
@@ -58,8 +63,8 @@ def coste(v):
     for l in adb('logcat', '-d', '-s', 'ReactNativeJS:*').split('\n'):
         if 'VELC' in l: di_('  ', v, l.split('VELC ')[1][:200])
 if __name__ == '__main__':
-    monta('es', 'hoy'); [di_('  carga', e) for e in vel() if e['k'] == 'carga']
-    V = ['hoy', 'nueva', 'perezosa']
+    monta('en', 'hoy'); [di_('  carga', e) for e in vel() if e['k'] == 'carga']
+    V = ['hoy', 'nueva']
     for v in V:
         instala(v); raiz(); abre(5); time.sleep(5); ve()
         for paso in (aperturas, charla, coste):
@@ -67,3 +72,6 @@ if __name__ == '__main__':
             except Exception as e: di_('FALLO', v, paso.__name__, repr(e)[:300])
         errores()
     for v in V: instala(v); aperturas(v)
+    instala('perfil'); lanza(); mata(); lanza(); time.sleep(8)
+    for e in vel():
+        if e['k'] in ('fn', 'larga', 'hueco', 'json', 'resumen'): di_('PERFIL', json.dumps({a: b for a, b in e.items() if a != 't'}, ensure_ascii=False))

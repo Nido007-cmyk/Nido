@@ -6,6 +6,7 @@ on:
     paths: ['.github/workflows/velocidad-app.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   compilar:
     runs-on: ubuntu-24.04
@@ -14,15 +15,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nombre: hoy, ref: 9488214c27521eac61fb2a6f75bdf830d1f41174 }
-          - { nombre: nueva, ref: 0800112ee754cdacdda73af128aa53de34ce34fd }
-          - { nombre: perezosa, ref: 0800112ee754cdacdda73af128aa53de34ce34fd }
+          - { nombre: nueva, ref: f036b92133f46bc8f38caf7c7169ca4eee405397 }
+          - { nombre: perfil, ref: f036b92133f46bc8f38caf7c7169ca4eee405397 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ matrix.ref }}
       - run: |
-          git fetch -q --depth=1 origin pruebas/velocidad-app && git show FETCH_HEAD:pruebas/velocidad/instrumenta.py > /tmp/i.py && python3 /tmp/i.py ${{ matrix.nombre }}
+          git fetch -q --depth=1 origin pruebas/velocidad-app && git show FETCH_HEAD:pruebas/velocidad/instrumenta.py > /tmp/i.py && python3 /tmp/i.py ${{ matrix.nombre }} && { [ ${{ matrix.nombre }} != perfil ] || git show FETCH_HEAD:pruebas/velocidad/perfil.cjs > /tmp/perfil.cjs; }
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL" || true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -36,6 +36,8 @@ jobs:
         with:
           packages: platform-tools ndk;27.0.12077973
       - run: npm ci
+      - if: matrix.nombre == 'perfil'
+        run: node /tmp/perfil.cjs
       - run: npm run notices
       - run: npx expo prebuild -p android --clean --non-interactive
       - working-directory: android
@@ -57,7 +59,7 @@ jobs:
     timeout-minutes: 120
     env:
       IMAGEN: system-images;android-35;google_apis;x86_64
-      APARATO: es
+      APARATO: en
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Textos de la app
@@ -92,6 +94,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: apks
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: apk-hoy
+          path: apks/apk-hoy
+          run-id: 52585486413
+          github-token: ${{ github.token }}
       - name: Órdenes
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"

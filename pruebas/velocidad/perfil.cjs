@@ -1,0 +1,16 @@
+// Solo para medir: envuelve cada función síncrona de la app con un reloj y apunta lo que tarda.
+const path=require('path'),fs=require('fs');const ts=require(path.resolve('node_modules/typescript'));
+const files=[];const walk=d=>{for(const f of fs.readdirSync(d)){const p=path.join(d,f);if(fs.statSync(p).isDirectory()){if(f!=='dev'&&f!=='eval')walk(p)}else if(/\.tsx?$/.test(f)&&!/\.test\.|\.d\.ts$/.test(f))files.push(p)}};walk('src');files.push('App.tsx');
+let n=0;for(const f of files){const src=fs.readFileSync(f,'utf8');const s=ts.createSourceFile(f,src,99,true,f.endsWith('x')?4:3);const edits=[];
+const name=x=>{const p=x.parent;const l=s.getLineAndCharacterOfPosition(x.getStart()).line+1;let q=x.name?x.name.getText():p&&p.name&&p.name.getText?p.name.getText():p&&ts.isCallExpression(p)?p.expression.getText().slice(-24):'';return path.basename(f)+':'+l+' '+q.replace(/[^\w.]/g,'')};
+const v=x=>{if((ts.isFunctionDeclaration(x)||ts.isArrowFunction(x)||ts.isFunctionExpression(x)||ts.isMethodDeclaration(x))&&x.body&&ts.isBlock(x.body)&&!x.asteriskToken&&!(x.modifiers||[]).some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)&&x.body.statements.length&&!(x.type&&ts.isTypePredicateNode(x.type))&&x.getEnd()-x.getStart()>160){const first=x.body.statements[0];if(!(ts.isExpressionStatement(first)&&ts.isStringLiteral(first.expression))){edits.push([x.body.getStart()+1,` const __p=(globalThis as any).__pi(); try {`]);edits.push([x.body.getEnd()-1,`} finally { (globalThis as any).__po(${JSON.stringify(name(x))},__p); }`]);n++}}ts.forEachChild(x,v)};v(s);
+edits.sort((a,b)=>b[0]-a[0]);let o=src;for(const[e,t]of edits)o=o.slice(0,e)+t+o.slice(e);if(edits.length)fs.writeFileSync(f,o)}
+fs.appendFileSync('vel0.ts',`
+const __T = new Map<string, number[]>(); let __c = 0;
+(globalThis as any).__pi = () => { const o = [performance.now(), __c]; __c = 0; return o; };
+(globalThis as any).__po = (k: string, p: number[]) => { const d = performance.now() - p[0]!; const r = __T.get(k) ?? [0, 0, 0]; r[0]! += d - __c; r[1]! += d; r[2]!++; __T.set(k, r); __c = p[1]! + d; if (d > 60) (globalThis as any).vel("larga", { f: k, ms: Math.round(d), propio: Math.round(d) }); };
+let __ult = Date.now(); setInterval(() => { const a = Date.now(); if (a - __ult > 60) (globalThis as any).vel("hueco", { ms: a - __ult }); __ult = a; }, 10);
+const __JP = JSON.parse; let __jt = 0, __jn = 0; JSON.parse = ((s: string, r?: any) => { const t = performance.now(); try { return __JP(s, r); } finally { const d = performance.now() - t; __jt += d; __jn++; if (d > 15) (globalThis as any).vel("json", { ms: Math.round(d), n: s?.length }); } }) as any;
+const __RX = RegExp; let __rt = 0, __rn = 0; (globalThis as any).RegExp = new Proxy(__RX, { construct(t, a) { const x = performance.now(); try { return Reflect.construct(t, a); } finally { __rt += performance.now() - x; __rn++; } } });
+for (const ms of [1500, 6000]) setTimeout(() => { (globalThis as any).vel("resumen", { ms, jsonMs: Math.round(__jt), json: __jn, reMs: Math.round(__rt), re: __rn }); [...__T].sort((a, b) => b[1][0]! - a[1][0]!).slice(0, 45).forEach(([k, r]) => (globalThis as any).vel("fn", { f: k, propio: Math.round(r[0]!), total: Math.round(r[1]!), n: r[2] })); }, ms);
+`);console.log('envueltas',n);
