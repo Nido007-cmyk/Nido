@@ -15,6 +15,10 @@ Escribe:
   NIDO pequeño de la cabecera y de cada mensaje.
 - assets/mascot/nido.webp: el NIDO de fábrica, entero y ya compuesto, a 192 px, y assets/mascot-nido.png,
   a 480 px, el del README.
+
+Si las piezas vienen pintadas más grandes que la cuadrícula (1440 px, el doble), las medidas, las muestras y el
+NIDO pequeño se sacan igual, a 720; y cada pieza se guarda con todo su detalle, al doble de píxeles, en el mismo
+recuadro de la cuadrícula: la app la estira a su sitio y en pantallas grandes se ve nítida.
 """
 import base64
 import json
@@ -52,14 +56,29 @@ SHORT = ("overalls", "apron")
 
 def load(name):
     im = Image.open(SRC / f"{name}.png").convert("RGBA")
-    if im.width != GRID:  # solo para ensayos con piezas pequeñas
-        im = im.resize((GRID, GRID), Image.LANCZOS)
+    if im.width != GRID:  # pintada más grande (o un ensayo más pequeño): a la cuadrícula, con el color pesado por su opacidad
+        im = im.convert("RGBa").resize((GRID, GRID), Image.LANCZOS).convert("RGBA")
     return np.array(im)
+
+
+def load_hi(name):
+    """La pieza tal como se pintó, con todo su detalle."""
+    return np.array(Image.open(SRC / f"{name}.png").convert("RGBA"))
+
+
+def escala(im):
+    """Cuántas veces la cuadrícula mide esta imagen: los radios y los desplazamientos crecen con ella."""
+    return im.shape[0] / GRID
+
+
+def odd(n):
+    n = max(1, int(round(n)))
+    return n if n % 2 else n + 1
 
 
 def half(im, side):
     out = np.zeros_like(im)
-    m = GRID // 2
+    m = im.shape[1] // 2
     if side == "left":
         out[:, :m] = im[:, :m]
     else:
@@ -85,17 +104,19 @@ def blur(im, r):
 def comb(im):
     """Peina la pelusa: fuera las fibras sueltas que brillan de más, y el borde, suave en vez de dentado."""
     rgb, a = im[..., :3].astype(np.int16), im[..., 3]
-    calm = np.array(Image.fromarray(im[..., :3]).filter(ImageFilter.MedianFilter(5))).astype(np.int16)
-    solid = np.array(Image.fromarray(a).filter(ImageFilter.MinFilter(5))) == 255
+    f = escala(im)
+    calm = np.array(Image.fromarray(im[..., :3]).filter(ImageFilter.MedianFilter(odd(5 * f)))).astype(np.int16)
+    solid = np.array(Image.fromarray(a).filter(ImageFilter.MinFilter(odd(5 * f)))) == 255
     out = im.copy()
     out[..., :3] = np.where(solid[..., None], np.clip(rgb, calm - 9, calm + 9), rgb).astype(np.uint8)
-    edge = np.array(Image.fromarray(np.where((a > 0) & (a < 255), 255, 0).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
-    return np.where(edge[..., None], blur(out, 0.9), out)
+    edge = np.array(Image.fromarray(np.where((a > 0) & (a < 255), 255, 0).astype(np.uint8)).filter(ImageFilter.MaxFilter(odd(3 * f)))) > 0
+    return np.where(edge[..., None], blur(out, 0.9 * f), out)
 
 
 def rest(im, strength):
     """La sombra de contacto: lo que hace que un ojo o una boca se apoyen en la lana."""
-    a = Image.fromarray(np.roll(im[..., 3], (3, 1), (0, 1))).filter(ImageFilter.GaussianBlur(3.2))
+    f = escala(im)
+    a = Image.fromarray(np.roll(im[..., 3], (round(3 * f), round(f)), (0, 1))).filter(ImageFilter.GaussianBlur(3.2 * f))
     shade = tint((np.array(a) * strength).astype(np.uint8), (74, 48, 32))
     p, q = premultiply(im), premultiply(shade)
     return straighten(p + q * (1 - p[..., 3:4] / 255))
@@ -105,8 +126,9 @@ def lining(hat, body):
     """El forro del sombrero, metido un poco por detrás de la cabeza: al mirar a los lados no se abre una rendija."""
     wide = lambda m, n: np.any([np.roll(m, d, 1) for d in range(-n, n + 1)], axis=0)  # noqa: E731
     # Solo hacia los lados: por debajo del ala asomaría un pico.
-    out = blur(hat, 4)
-    out[..., 3] = np.where(wide(hat[..., 3] > 128, 6) & wide(body[..., 3] < 128, 10) & (body[..., 3] > 0), 255, 0)
+    f = escala(hat)
+    out = blur(hat, 4 * f)
+    out[..., 3] = np.where(wide(hat[..., 3] > 128, round(6 * f)) & wide(body[..., 3] < 128, round(10 * f)) & (body[..., 3] > 0), 255, 0)
     return out
 
 
@@ -144,39 +166,82 @@ def tiny(im):
     return box, base64.b64encode(np.stack([(q[..., 0] << 4 | q[..., 1]), (q[..., 2] << 4 | q[..., 3])], axis=-1).astype(np.uint8).tobytes()).decode()
 
 
-def soft(cx, cy, rx, ry, peak, color=(255, 255, 255)):
-    """Una mancha suave: el resplandor del pecho y la sombra del suelo."""
-    y, x = np.mgrid[0:GRID, 0:GRID].astype(np.float32)
+def soft(cx, cy, rx, ry, peak, color=(255, 255, 255), size=GRID):
+    """Una mancha suave: el resplandor del pecho y la sombra del suelo. `size`: el lado de la imagen."""
+    f = size / GRID
+    y, x = (np.mgrid[0:size, 0:size].astype(np.float32) + 0.5) / f - 0.5
     d = np.sqrt(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2)
     a = np.where(d < 1, (0.5 + 0.5 * np.cos(np.pi * np.minimum(d, 1))) ** 1.5, 0) * peak * 255
-    im = np.zeros((GRID, GRID, 4), np.uint8)
+    im = np.zeros((size, size, 4), np.uint8)
     im[..., :3], im[..., 3] = color, a.astype(np.uint8)
     return im
 
 
-def hat_shade():
+def hat_shade(get=None):
     """La sombra del sombrero en la frente: lo que se oscurece el cuerpo al ponérselo."""
-    bare, worn = load("body-cream").astype(np.float32), load("body-shade").astype(np.float32)
+    get = get or load
+    bare, worn = get("body-cream").astype(np.float32), get("body-shade").astype(np.float32)
+    f = escala(bare)
     lum = lambda a: a[..., :3].mean(-1) + 1  # noqa: E731
     r = np.clip(1 - lum(worn) / lum(bare), 0, 0.85) * (bare[..., 3] > 250)
-    r[int(GRID * 0.60) :] = 0
-    a = Image.fromarray((r * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6))
+    r[int(bare.shape[0] * 0.60) :] = 0
+    a = Image.fromarray((r * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6 * f))
     return tint(np.array(a), (52, 34, 20))
 
 
 def tint(alpha, color):
-    im = np.zeros((GRID, GRID, 4), np.uint8)
+    im = np.zeros(alpha.shape[:2] + (4,), np.uint8)
     im[..., :3], im[..., 3] = color, alpha
     return im
 
 
-def arm_shade(pose, side):
+def arm_shade(pose, side, get=None):
     """La sombra blanda del brazo sobre la prenda. Una para todas: se mide con la sudadera."""
-    a = np.maximum(half(load(f"hand-cream-under-{pose}"), side)[..., 3], half(load(f"sleeve-hoodie-blue-{pose}"), side)[..., 3])
-    a = np.roll(a, (7, 4 if side == "left" else -4), (0, 1))
-    a = np.array(Image.fromarray(a).filter(ImageFilter.GaussianBlur(9))).astype(np.float32)
-    inside = np.array(Image.fromarray(load("outfit-hoodie-blue")[..., 3]).filter(ImageFilter.MinFilter(7))).astype(np.float32) / 255
+    get = get or load
+    a = np.maximum(half(get(f"hand-cream-under-{pose}"), side)[..., 3], half(get(f"sleeve-hoodie-blue-{pose}"), side)[..., 3])
+    f = escala(a)
+    a = np.roll(a, (round(7 * f), round((4 if side == "left" else -4) * f)), (0, 1))
+    a = np.array(Image.fromarray(a).filter(ImageFilter.GaussianBlur(9 * f))).astype(np.float32)
+    inside = np.array(Image.fromarray(get("outfit-hoodie-blue")[..., 3]).filter(ImageFilter.MinFilter(odd(7 * f)))).astype(np.float32) / 255
     return tint((a * inside * 0.40).astype(np.uint8), (58, 40, 28))
+
+
+def treat(n, im):
+    """Lo que se le hace a cada pieza antes de guardarla: peinar la pelusa, suavizar las mejillas, la sombra de contacto."""
+    if n.startswith(WOOLLY):
+        im = comb(im)
+    if n == "cheeks":
+        im = blur(im, 4 * escala(im))
+    for pre, strength in RESTS.items():
+        if n.startswith(pre):
+            im = rest(im, strength)
+    return im
+
+
+HI = Image.open(next(SRC.glob("body-cream.png"))).width / GRID if (SRC / "body-cream.png").exists() else 1.0
+_hi = {}
+
+
+def hi_piece(n):
+    """La pieza `n`, como la guarda la app, pero con los píxeles con que se pintó."""
+    if n in _hi:
+        return _hi[n]
+    side = n.rsplit("-", 1)[1] if n.endswith(("-left", "-right")) else None
+    if n == "shade-hat":
+        im = hat_shade(load_hi)
+    elif n.startswith("shade-arm-"):
+        _, _, pose, s = n.split("-")
+        im = arm_shade(pose, s, load_hi)
+    elif n.startswith("back-"):
+        im = lining(hi_piece(f"hat-{n[5:]}"), hi_piece("body-cream"))
+    else:
+        src = n[: -len(side) - 1] if side and n.startswith(PAIRS) else n
+        im = treat(src, load_hi(src))
+        if side and n.startswith(PAIRS):
+            im = half(im, side)
+    if n in ("body-cream",) or n.startswith("hat-"):
+        _hi[n] = im  # los forros los vuelven a pedir
+    return im
 
 
 def place(im, dx=0.0, dy=0.0, s=1.0, at=(0.0, 0.0)):
@@ -228,14 +293,7 @@ def main():
         n = f.stem
         if n == "body-shade" or not re.match(r"^(body|outfit|sleeve|hand|light|hat|object|extra|sprout|eyes|pupils|shines|lids|brows|cheeks|mouth)(-|$)", n):
             continue
-        im = load(n)
-        if n.startswith(WOOLLY):
-            im = comb(im)
-        if n == "cheeks":
-            im = blur(im, 4)
-        for k, strength in RESTS.items():
-            if n.startswith(k):
-                im = rest(im, strength)
+        im = treat(n, load(n))
         if n.startswith(PAIRS):
             for side in ("left", "right"):
                 pieces[f"{n}-{side}"] = half(im, side)
@@ -255,9 +313,14 @@ def main():
 
     layers, small, total = {}, {}, 0
 
-    def save(name, im, floor=3, quality=88, pad=2):
+    def save(name, im, floor=3, quality=88, pad=2, hi=None):
+        """Recorta y guarda. El recuadro sale de la pieza a 720; con piezas más grandes, se guarda ese recuadro del original."""
         nonlocal total
         cut, box = crop(im, floor, pad)
+        if HI > 1:
+            big = hi if hi is not None else hi_piece(name)
+            x, y, w, h = (round(v * HI) for v in box)
+            cut = big[y : y + h, x : x + w]
         f = ART / f"{name}.webp"
         Image.fromarray(cut, "RGBA").save(f, "WEBP", quality=quality, alpha_quality=90, method=6)
         total += f.stat().st_size
@@ -271,7 +334,9 @@ def main():
         small[n] = tiny(small_size(im, SMALL))
     base = light["base"]["at"]
     glow, shadow = soft(*base, 150, 150, 0.62), soft(360, 692, 196, 24, 0.34, (38, 36, 28))
-    glow_box, shadow_box = save("glow", glow, 1, 80), save("shadow", shadow, 1, 80)
+    S = round(GRID * HI)
+    glow_box = save("glow", glow, 1, 80, hi=soft(*base, 150, 150, 0.62, size=S))
+    shadow_box = save("shadow", shadow, 1, 80, hi=soft(360, 692, 196, 24, 0.34, (38, 36, 28), size=S))
     small["glow"] = tiny(small_size(glow, SMALL))
 
     app = from_app()

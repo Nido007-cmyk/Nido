@@ -5,7 +5,7 @@
 Pinta todas las piezas de NIDO y su guardarropa, cada una en su PNG de 720 px y con el mismo encuadre.
 Las dos mangas (o las dos manos, o los dos ojos) salen juntas: empaqueta.py las separa por la mitad.
 
-Uso: python piezas.py salida/ [--solo prefijo,prefijo] [--posturas rest,up] [--carril 0/2] [--px 720] [--muestras 48] [--detalle] [--figura]
+Uso: python piezas.py salida/ [--solo prefijo,prefijo] [--posturas rest,up] [--carril 0/2] [--px 720] [--muestras 48] [--detalle] [--figura] [--lista]
 Con --posturas pinta solo las mangas y las manos de esas posturas.
 """
 import json
@@ -152,6 +152,14 @@ def medidas(sc):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if "--lista" in __import__("sys").argv:
+        # El censo: cada PNG que saldrá, sin pintar nada. Para comprobar antes de una tanda larga.
+        for n, tipo, d in lista():
+            print(n)
+            if tipo == "outfit" and d[0] != "bufanda":
+                for p in POSTURAS or POSE:
+                    print(f"sleeve-{d[2]}-{d[3]}-{p}")
+        raise SystemExit(0)
     sc = R.estudio()
     bpy.data.objects["pecho"].data.energy = 0.8
     sc.render.use_persistent_data = True
