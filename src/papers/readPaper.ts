@@ -303,6 +303,15 @@ const DATE_CUES = [
   ["appointment", APPOINTMENT],
 ] as const satisfies readonly (readonly [DateCue, RegExp])[];
 
+/** La señal con la que acaba una línea cortada («…antes del», «…due», «…su cita es el»). */
+function endsWithCue(tail: string): DateCue | null {
+  for (const [role, re] of DATE_CUES) {
+    const last = [...tail.matchAll(new RegExp(re.source, "g" + re.flags.replace("g", "")))].at(-1);
+    if (last && /^(?: (?:el|la|dia|o|a|no|on|is|es|e))*$/.test(tail.slice(last.index! + last[0].length))) return role;
+  }
+  return null;
+}
+
 /** El plazo contado: «within 30 days», «dentro de dos (2) semanas», «You have 20 calendar days to…». */
 const WITHIN =
   /\b(?:within|in the next|dentro de|en (?:un plazo de|los (?:proximos|siguientes))|en (?:el )?plazo de|no prazo de|em ate|nos proximos|dentro do prazo de)(?: (?:the|los|las|os|next|proximos|siguientes))*(?: \p{L}+)? ?\(?(\d{1,3})\)? (calendar|business|working|dias|days|day|dia|weeks?|semanas?)\b(?: (days|habiles|laborables|uteis|naturales|corridos))?/u;
@@ -328,6 +337,12 @@ function readDates(lines: readonly string[], lang: PaperLang, today: CalendarDay
       const before = s.slice(k > 0 ? here[k - 1]!.end : 0, r.at).trimEnd();
       const after = s.slice(r.end, here[k + 1]?.at ?? s.length);
       let cue: DateCue | null = nearest<DateCue>(before, after, DATE_CUES);
+      // La frase puede partirse justo antes de la fecha: «devuélvalo antes del» y, debajo, «8 de enero».
+      if (!cue && i > 0 && k === 0 && !/[\p{L}\d]/u.test(before)) {
+        const above = fold(lines[i - 1]!).trimEnd();
+        const tail = above.slice((raw[i - 1]!.at(-1)?.end ?? 0)).split(" ").slice(-4).join(" ");
+        cue = /[.:;!?]$/.test(above) ? null : endsWithCue(tail);
+      }
       // El rótulo suele ir en la línea de arriba («Due date» y debajo la fecha).
       if (!cue && i > 0 && raw[i - 1]!.length === 0 && (before + after).trim().split(/\s+/).filter(Boolean).length <= 3) {
         const above = fold(lines[i - 1]!);

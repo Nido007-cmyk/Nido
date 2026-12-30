@@ -13,7 +13,6 @@
  * solo quedan las fuentes que hablan de animales y los documentos del dueño.
  */
 import { isEssentialsChunk } from "./guideAnswer";
-import type { GroundingLang } from "./grounding";
 import { foldText } from "./packFacts";
 import { parsePackChunkId } from "./packSource";
 import type { RetrievedChunk } from "./retrieve.types";
@@ -24,14 +23,9 @@ const VET = / (?:veterinar[a-z]*|canine (?!tooth|teeth)|feline|felin[oa]s?|moqui
 const IN_TITLE = new RegExp(` ${PET_WORD} `);
 const IN_BODY = new RegExp(`(?<= )${PET_WORD}(?= )`, "g");
 
-/** El título de la guía de NIDO Campo para ellos, y con lo que se busca cuando la pregunta no la trae. */
-export const PET_GUIDE_SEARCH: Record<GroundingLang, string> = {
-  es: "primeros auxilios para perros y gatos",
-  en: "first aid for dogs and cats",
-  pt: "primeiros socorros para cães e gatos",
-};
-
-const PET_GUIDE_TITLES = Object.values(PET_GUIDE_SEARCH).map(foldText);
+/** La guía de NIDO Campo para ellos: su clave, y su título en cada idioma. */
+export const PET_GUIDE_KEY = "campo-mascotas";
+const PET_GUIDE_TITLES = ["primeros auxilios para perros y gatos", "first aid for dogs and cats", "primeiros socorros para cães e gatos"].map(foldText);
 
 export function isPetGuideChunk(c: RetrievedChunk): boolean {
   if (!/^nido-campo(?:-e5)?$/.test(parsePackChunkId(c.chunkId)?.packId ?? "")) return false;
@@ -53,11 +47,12 @@ export function talksAboutPets(c: RetrievedChunk): boolean {
 /** Las fuentes de esa respuesta: primero la guía de perros y gatos, si está; luego lo demás que hable de animales. */
 export async function sourcesForPet(
   found: readonly RetrievedChunk[],
-  search: (query: string) => Promise<RetrievedChunk[]>,
-  lang: GroundingLang,
+  petGuide: () => Promise<RetrievedChunk[]>,
   max: number,
 ): Promise<RetrievedChunk[]> {
   const own = found.filter(talksAboutPets);
-  const guide = own.some(isPetGuideChunk) ? [] : (await search(PET_GUIDE_SEARCH[lang]).catch(() => [])).filter(isPetGuideChunk);
-  return [...guide.slice(0, 2), ...own].slice(0, max);
+  if (own.some(isPetGuideChunk)) return own.slice(0, max);
+  // Sin esa guía se contesta con lo que ya había; una guía de menos no deja a nadie sin respuesta.
+  const guide = await petGuide().catch(() => []); // silencio-justificado: lo de la línea de arriba
+  return [...guide, ...own].slice(0, max);
 }

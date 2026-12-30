@@ -45,13 +45,16 @@ class UsbImportModule : Module() {
   /**
    * Antes de Android 11 la carpeta es una privada de NIDO: la computadora no llega
    * a ella (igual que antes), y sirve para lo que pasa otro teléfono
-   * (nido-p2p/HandoffModule.kt). java.nio.file existe desde Android 8.
+   * (nido-p2p/HandoffModule.kt).
    */
   private fun folder(): File? = when {
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> null
     Build.VERSION.SDK_INT < Build.VERSION_CODES.R -> File(context.filesDir, "usb-import")
     else -> context.getExternalFilesDir(null)?.let { File(it, "usb-import") }
   }
+
+  /** java.nio.file existe desde Android 8: antes, la misma carpeta con java.io. */
+  private val core: FolderCore
+    get() = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) PrivateFolderCore else UsbFolderCore
 
   private fun requireFolder(): File = folder() ?: throw IllegalStateException("no USB folder")
 
@@ -64,17 +67,17 @@ class UsbImportModule : Module() {
 
     /** Los ficheros que hay, con su tamaño. Vacío si no hay carpeta. Sin enlaces (DN-4). */
     AsyncFunction("list") {
-      folder()?.let { dir -> UsbFolderCore.list(dir).map { (name, size) -> mapOf("name" to name, "size" to size.toDouble()) } }.orEmpty()
+      folder()?.let { dir -> core.list(dir).map { (name, size) -> mapOf("name" to name, "size" to size.toDouble()) } }.orEmpty()
     }.runOnQueue(folderScope)
 
     /** Un texto corto (el recado de la computadora), o null si no está. */
     AsyncFunction("read") { name: String ->
-      UsbFolderCore.read(requireFolder(), name)
+      core.read(requireFolder(), name)
     }.runOnQueue(folderScope)
 
     /** Lo que va pasando, para la computadora, que lo lee por adb. */
     AsyncFunction("write") { name: String, text: String ->
-      UsbFolderCore.write(requireFolder(), name, text)
+      core.write(requireFolder(), name, text)
       true
     }.runOnQueue(folderScope)
 
@@ -82,16 +85,16 @@ class UsbImportModule : Module() {
     AsyncFunction("take") { name: String, destination: String, sha256: String ->
       val dest = BundledAssetsCore.fileOf(destination)
       require(BundledAssetsCore.inside(context.filesDir, dest)) { "outside NIDO's files" }
-      UsbFolderCore.open(requireFolder(), name).use { input ->
+      core.open(requireFolder(), name).use { input ->
         BundledAssetsCore.copy(input, dest, sha256) { done -> sendEvent("onBytes", mapOf("name" to name, "bytes" to done.toDouble())) }
       }
     }.runOnQueue(copyScope)
 
-    AsyncFunction("remove") { name: String -> UsbFolderCore.remove(requireFolder(), name) }.runOnQueue(folderScope)
+    AsyncFunction("remove") { name: String -> core.remove(requireFolder(), name) }.runOnQueue(folderScope)
 
     /** DN-2: vacía la carpeta, con cualquier nombre dentro. Lanza si queda algo. */
     AsyncFunction("clear") {
-      folder()?.let(UsbFolderCore::clear)
+      folder()?.let(core::clear)
       true
     }.runOnQueue(folderScope)
 

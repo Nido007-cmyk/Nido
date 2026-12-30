@@ -73,6 +73,8 @@ const DECLARED: ReadonlyArray<readonly [string, string, string, string]> = [
   ["esencial-bajada-de-azucar-diabetes", "i took too much insulin", "me puse demasiada insulina", "tomei insulina demais"],
   ["esencial-intoxicaciones-y-monoxido", "my son ate wild mushrooms", "mi hijo comió hongos del jardín", "meu filho comeu cogumelos do mato"],
   ["esencial-intoxicaciones-y-monoxido", "my toddler ate grandma's pills", "mi hijo se tomó mis pastillas", "meu filho tomou meus remédios"],
+  // Sin apóstrofo, como se teclea en un teléfono.
+  ["esencial-intoxicaciones-y-monoxido", "my toddler ate grandmas pills", "mi niña se comió las pastillas de la abuela", "minha filha comeu os remédios da vovó"],
   ["esencial-mordeduras-y-picaduras", "a dog bit my daughter", "un perro mordió a mi hija", "um cachorro mordeu minha filha"],
 ];
 const RESCUED: ReadonlyArray<readonly [string, string, string, string]> = [
@@ -472,5 +474,17 @@ describe("un niño dicho por su edad", () => {
   it("y le toca su guía", () => {
     expect(guideForStatement("my 8 month old has a fever")).toBe("ninos-fiebre-por-edad");
     expect(guideForStatement("my 8 month old is not breathing")).toBe("esencial-rcp-ninos-y-bebes");
+  });
+});
+
+describe("una molestia que dura meses sigue siendo de ahora", () => {
+  it.each([
+    "tengo tos desde hace 3 meses", "hace tres meses que tengo tos", "me duele la espalda desde hace más de 2 años", "mi hijo tiene tos desde hace un mes",
+    "i've had a cough for 3 months", "tenho tosse há 3 meses", "estou com dor nas costas há mais de um ano",
+  ])("«%s»: se dice que no hay guía, y cuándo no esperar", (q) => {
+    expect(withoutGuide(q)).toBe("health");
+  });
+  it.each(["hace 3 meses tuve tos", "tuve gripe hace un año", "i had a cough 3 months ago", "tive tosse há 3 meses"])("«%s» es un recuerdo", (q) => {
+    expect(withoutGuide(q)).toBeNull();
   });
 });

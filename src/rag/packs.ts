@@ -241,6 +241,35 @@ export async function readPackGuide(packId: string, guideId: number): Promise<Pa
   };
 }
 
+/**
+ * De una guía de NIDO Campo, por su clave y en el idioma de la persona: su
+ * comienzo y su última parte, que es la de lo que NUNCA hay que hacer. Vacía si
+ * el paquete no está. La de perros y gatos se pide así porque buscarla por su
+ * nombre no siempre la traía (teléfono emulado en español, 2026-12-30).
+ */
+export async function fieldGuideEnds(guideKey: string, lang: string): Promise<RetrievedChunk[]> {
+  for (const pack of await knowledgePacks()) {
+    if (!/^nido-campo(?:-e5)?$/.test(pack.id)) continue;
+    const mine = (await listPackGuides(pack.id)).filter((g) => g.key === guideKey);
+    const guide = mine.find((g) => g.lang === lang) ?? mine.find((g) => g.lang === "en");
+    const open = guide ? await openPack(pack) : null;
+    if (!guide || !open) continue;
+    const rows = await open.db.getAllAsync<{ id: number; title: string; body: string }>("SELECT id, title, body FROM chunks WHERE guide = ? ORDER BY id", [guide.id]);
+    if (rows.length === 0) continue;
+    const ends = rows.length > 1 ? [rows[0], rows[rows.length - 1]] : rows;
+    return ends.map((c) => ({
+      chunkId: `pack:${pack.id}:${c.id}`,
+      docId: `pack:${pack.id}:${c.title}`,
+      title: c.title,
+      body: c.body,
+      score: 1,
+      sourceKind: "pack" as const,
+      matchType: "lexical" as const,
+    }));
+  }
+  return [];
+}
+
 /** Lo que la resolución por clave devuelve: la guía y un fragmento real suyo. */
 export interface PackGuideByKey {
   guideId: number;

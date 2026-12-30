@@ -91,3 +91,16 @@ export function sectionLikePattern(guideTitle: string): string {
   return `${guideTitle.replace(/[\\%_]/g, (c) => `\\${c}`)} — %`;
 }
 
+const BASED_ON: Record<string, string> = { es: "(basado en: ", en: "(based on: ", pt: "(com base em: " };
+
+/**
+ * La línea de fuentes de una guía, como se enseña: con « · » en vez de guion largo y
+ * el «basado en» en el idioma de la persona. Los paquetes en portugués lo traen en
+ * inglés y van firmados: el dato no se toca, solo se cambia al pintarlo.
+ */
+export function guideSourceLine(source: string, lang: string): string {
+  return source
+    .trim()
+    .replace(/\s+—\s+/g, " · ")
+    .replace(/\((?:based on|basado en): /, BASED_ON[lang.slice(0, 2)] ?? BASED_ON.en);
+}

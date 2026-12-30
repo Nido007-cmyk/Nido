@@ -8,8 +8,8 @@
  * unrelated section never appears as source 1). Never throws.
  */
 import { retrieve, activeRetrievalProfile } from "./retrieve";
-import { knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
-import { isAllAboutIt, mayAnswerLiterally } from "./guideFit";
+import { fieldGuideEnds, knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
+import { hasNothingToDoWithIt, isAllAboutIt, mayAnswerLiterally } from "./guideFit";
 import { guideTitleOf, parsePackChunkId } from "./packSource";
 import { crisisGuideFor, guideForStatement, namesChild, withoutGuide } from "./saidGuide";
 import { ANSWER_CONTEXT_CHUNKS, buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
@@ -21,7 +21,7 @@ import { adultGuideFor, composeGuideAnswer, isEssentialsChunk, isLiteralGuideChu
 import { verifiedImportedPacks } from "../services/packImporter";
 import { isEmergencySituation } from "../routing/emergencyGate";
 import { petIsThePatient } from "../routing/petPatient";
-import { sourcesForPet } from "./petSources";
+import { PET_GUIDE_KEY, sourcesForPet } from "./petSources";
 import { foldText } from "./packFacts";
 
 export interface GuideAnswer {
@@ -133,7 +133,7 @@ export async function answerFromGuide(
     // de personas; la de NIDO Campo sí va (petSources.ts).
     if (!short && petIsThePatient(foldText(query))) {
       retrieved = await retrieve(retrievalQuery ?? query, ANSWER_CONTEXT_CHUNKS);
-      return { answer: null, retrieved: await sourcesForPet(retrieved, (q) => retrieve(q, GUIDE_PICK_CHUNKS), lang, ANSWER_CONTEXT_CHUNKS) };
+      return { answer: null, retrieved: await sourcesForPet(retrieved, () => fieldGuideEnds(PET_GUIDE_KEY, lang), ANSWER_CONTEXT_CHUNKS) };
     }
     // Quien dice lo que le pasa a alguien va derecho a su guía (saidGuide.ts).
     const first = short ? null : guideForStatement(query, true);
@@ -301,10 +301,20 @@ export async function answerFromGuide(
         }
       }
     }
-    // Nadie nombra a un niño: la de adultos sobre lo mismo, desde su primer paso.
+    // Nadie nombra a un niño: la de adultos sobre lo mismo, desde su primer paso. Si ninguna
+    // de las dos nombra nada de lo que se pregunta, no: «por que o céu é azul» se parecía a la
+    // de caídas de niños y abría la de golpes en la cabeza.
     const adults = short ? null : adultGuideFor(pick, candidates, query, lang);
-    const forAdults = adults ? await answerFromGuideKey(adults, lang) : null;
-    if (forAdults) return { answer: forAdults, retrieved };
+    const adultChunk = adults ? await chunkOfGuide(adults, lang) : null;
+    if (adults && adultChunk) {
+      const both = [...((await namesOfGuide(adultChunk)) ?? []), ...((await namesOfGuide(pick.chunkId)) ?? [])];
+      if (both.length > 0 && !guideForStatement(query) && [query, searchedQuery].every((q) => hasNothingToDoWithIt(q, both))) {
+        // Ni se enseña ni se le da al modelo, que diría que sus fuentes no hablan del cielo.
+        return { answer: null, retrieved: retrieved.filter((c) => !isEssentialsChunk(c.chunkId)) };
+      }
+      const forAdults = await answerFromGuideKey(adults, lang);
+      if (forAdults) return { answer: forAdults, retrieved };
+    }
     // Parecerse no basta para enseñarla tal cual (guideFit.ts). Con arrastre, vale el tema que se trae.
     const chosen = pick;
     const names = !short && isEssentialsChunk(chosen.chunkId) ? await namesOfGuide(chosen.chunkId) : null;

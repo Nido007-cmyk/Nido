@@ -18,13 +18,16 @@ import { petIsThePatient } from "../../routing/petPatient";
 import { answerFromGuide, answerFromGuideKey, coherenceSubstitute, crisisFirstAid } from "../../rag/guideAnswerRun";
 import { crisisNeedsHelpNow, withFirstAid } from "../../rag/saidGuide";
 import { verifiedImportedPacks } from "../../services/packImporter";
+import { listCustomCollections } from "../../rag/db";
 import { notification, NotificationFeedbackType } from "../../services/haptics";
 import { isBlankMessageText } from "./blankText";
 import { llamaEngine } from "../../inference/LlamaEngine";
 import { retrieve, assemblePrompt, RetrievedChunk, ConversationTurn } from "../../rag/retrieve";
 import { fixPaySlip } from "../../lang/relay";
+import { fixPersons, forModel } from "../../agent/told";
+import { inOwnWords, OWN_WORDS_NOTE, takesOwnWordsNote } from "../../agent/told/ownWords";
 import { personExamples } from "../../rag/personExamples";
-import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
+import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, turnLanguage, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
 import { classifyTask, isRetrievalIrrelevant, isCreativeRequest } from "../../routing/classify";
 import { fallbackOutcome } from "./fallbackOutcome";
 import { shouldReasonThisTurn } from "../../routing/calculationQuestion";
@@ -42,10 +45,11 @@ import { tokensPerSecond } from "../../eval/evalHarness.pure";
 import { showSecureAlert } from "nido-secure-dialog";
 import { errorReason } from "../userFacingError";
 import { classifyIntent } from "../../agent/loop/intent";
-import { asksSomething, isCareQuestion, isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness } from "../../agent/loop/memoryQuery";
+import { asksSomething, isCareQuestion, isGenericMemoryQuestionShape, memoryFullCoverageHit, memoryGateHit, memoryProbeWitness, onlyYouKnow } from "../../agent/loop/memoryQuery";
 import { allergyWarning, careContextBlock, careContextFacts } from "../../agent/loop/careMemory";
 import { beginUserTurn, choiceTurnKind, resetConversationState } from "../../agent/loop/toolRouter";
 import { answersOpenQuestion, directTurn } from "../../agent/instant/turn";
+import { withoutSentenceCount } from "../../agent/instant/lengthAsk";
 import { planSend } from "../../agent/input/sendPlan";
 import { gateActionClaims } from "../../agent/loop/actionClaims";
 import { runAgentLoop, assertPromptBudget, estimatePromptTokens, agentExitNeedsGroundingNet } from "../../agent/loop/agentLoop";
@@ -62,7 +66,7 @@ import { buildJudgeSemanticContext } from "../../rag/semanticContext";
 import { snapshot as loadMemorySnapshot } from "../../agent/memory/memoryStore";
 import { type SentenceProvenance } from "../../rag/provenance";
 import { guideAnswerProvenance } from "../../rag/guideAnswer";
-import { getPersonality } from "../../constants/personalities";
+import { DEFAULT_PERSONALITY_ID, getPersonality } from "../../constants/personalities";
 import { createSession, addMessage as persistMessage, addAssistantDraft, finishAssistantMessage, deleteMessage, setSessionTitle, setSessionSummary, pruneSessions } from "../../services/chatHistory";
 import { summarizeConversation } from "../../services/summarize";
 import type { BackgroundSummary } from "./backgroundSummary";
@@ -141,6 +145,16 @@ export interface ChatSendContext {
   activeSessionIdRef: RefObject<string | null>;
   /** Abre el mapa, con un punto señalado o sin él. */
   openMap: (at: Place | null) => void;
+}
+
+/** ¿Hay documentos o paquetes de la persona donde buscar? Si no se puede saber, se supone que sí. */
+async function hasOwnDocuments(): Promise<boolean> {
+  try {
+    if ((await listCustomCollections()).some((c) => c.active)) return true;
+    return (await verifiedImportedPacks()).size > 0;
+  } catch {
+    return true;
+  }
 }
 
 export async function runChatSend(override: { text: string; draft: string; segments?: Segment[] } | undefined, ctx: ChatSendContext) {
@@ -777,6 +791,14 @@ export async function runChatSend(override: { text: string; draft: string; segme
         // loop: no se paga dos veces en los turnos que entran.
         probedMemory = snap;
         probeWitness = memoryProbeWitness(query, snap);
+      } else if (snap && onlyYouKnow(query) && !(await hasOwnDocuments())) {
+        // «¿Cuál es mi color favorito?» sin habérselo contado: ni la
+        // enciclopedia ni las guías lo saben, y el modelo recitaba el
+        // artículo «Color». Con documentos propios puede estar en ellos y
+        // el turno sigue su camino; sin ellos, el loop dice que no lo
+        // encuentra en lo contado.
+        agentIntent = "recordar";
+        probedMemory = snap;
       }
     }
     // 0.1.25: si hay una elección pendiente («¿cuál nota?»), la
@@ -1106,7 +1128,10 @@ export async function runChatSend(override: { text: string; draft: string; segme
       // seguimiento fino («¿En qué sala?») hereda los términos de la
       // pregunta anterior. La pregunta original sigue siendo la que se
       // enseña y la que responde el modelo; solo cambia la búsqueda.
-      const retrievalQuery = contextualizeQuery(query, history);
+      // Sin el «en dos frases»: buscarlo traía la guía del asma («hablar
+      // frases enteras») a quien preguntaba por el cielo.
+      const topic = withoutSentenceCount(query);
+      const retrievalQuery = contextualizeQuery(topic, history);
 
       let firstToken = true;
       let firstTokenTime = 0;
@@ -1264,7 +1289,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
           if (!forcedGuide) await background.free();
           const g = forcedGuide
             ? { answer: forcedGuide, retrieved: null }
-            : await answerFromGuide(query, uiLang, retrievalQuery);
+            : await answerFromGuide(topic, uiLang, retrievalQuery);
           preRetrieved = g.retrieved;
           if (g.answer) {
             guideAnswered = true;
@@ -1414,12 +1439,20 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // recortan si no caben.
           const examples = c.length === 0 && useChatTemplate ? personExamples(query, loadedEntry?.id) : [];
           const withExamples = examples.length > 0 ? { ...history, turns: [...examples, ...(history.turns ?? [])] } : history;
+          // Lo que la persona cuenta de sí misma va ya dicho a ella: es lo que
+          // más confundían (src/agent/told). Con fuentes, la frase no se toca.
+          const asked = c.length === 0 ? forModel(query) : query;
+          // Si la respuesta ya está en su mensaje, sobra «no encontré fuentes, di
+          // que no lo sabes»: hacía contestar «no tengo acceso a tus datos»
+          // (ownWords.ts). El estilo que la persona eligió se respeta.
+          const own = takesOwnWordsNote(loadedEntry?.id) && c.length === 0 && absent === true && !turnIsHealth && !careContext && inOwnWords(query, uiLang) !== null;
+          const style = own && activePersonalityId === DEFAULT_PERSONALITY_ID ? OWN_WORDS_NOTE : styleReminder;
           const directMessages = useChatTemplate
-            ? assembleChatMessages(query, c, systemPrompt, withExamples, styleReminder, absent, budget, onFitted)
+            ? assembleChatMessages(asked, c, systemPrompt, withExamples, style, own ? false : absent, budget, onFitted)
             : undefined;
           const directPrompt = useChatTemplate
             ? undefined
-            : assemblePrompt(query, c, systemPrompt, history, styleReminder, absent, budget, onFitted);
+            : assemblePrompt(asked, c, systemPrompt, history, styleReminder, absent, budget, onFitted);
           const promptText = useChatTemplate ? directMessages!.map((m) => m.content).join("\n") : directPrompt!;
           // R-01: suelo de generación degradable — si tras el recorte el
           // prompt no deja 512 tokens, el suelo baja por peldaños
@@ -1786,7 +1819,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
         if (!guideAnswered && !gateSafeServed && !deepTurn) {
           finalText = gateActionClaims(finalText, query, false, uiLang);
           // «Tu casero quiere que te pagues»: lo escribió el modelo, no una guía.
-          finalText = fixPaySlip(finalText);
+          finalText = fixPersons(fixPaySlip(finalText), query, turnLanguage(query) ?? uiLang);
         }
         if (stripThinking(finalText).trim().length === 0) {
           finalText = agentFallbackText("emptyAnswer", uiLang);

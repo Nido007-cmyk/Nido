@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { PET_GUIDE_SEARCH, sourcesForPet, talksAboutPets } from "./petSources";
+import { sourcesForPet, talksAboutPets } from "./petSources";
 import type { RetrievedChunk } from "./retrieve.types";
 
 const chunk = (chunkId: string, title: string, body: string, more: Partial<RetrievedChunk> = {}): RetrievedChunk =>
@@ -38,18 +38,16 @@ describe("las fuentes para un perro o un gato enfermo", () => {
     expect(talksAboutPets(chunk("pack:nido-esencial-e5:3", "Mordeduras y picaduras", "Un perro, un perro, un gato y un perro."))).toBe(false);
   });
 
-  it.each(["es", "en", "pt"] as const)("%s: si la pregunta no trae la guía de perros y gatos, se busca, y va primero", async (lang) => {
-    const search = vi.fn(async () => [chunk("pack:nido-campo:9", "Rabia", "x"), GUIDE[lang]]);
+  it.each(["es", "en", "pt"] as const)("%s: si la pregunta no trae la guía de perros y gatos, se pide, y va primero", async (lang) => {
     const dog = article("en", "Dog");
-    expect(await sourcesForPet([article("en", "Whooping cough"), dog], search, lang, 4)).toEqual([GUIDE[lang], dog]);
-    expect(search).toHaveBeenCalledWith(PET_GUIDE_SEARCH[lang]);
+    expect(await sourcesForPet([article("en", "Whooping cough"), dog], async () => [GUIDE[lang]], 4)).toEqual([GUIDE[lang], dog]);
   });
 
-  it("si ya la trae, no se busca otra vez; y sin nada de animales no queda nada", async () => {
-    const search = vi.fn(async (): Promise<RetrievedChunk[]> => []);
-    expect(await sourcesForPet([GUIDE.es], search, "es", 4)).toEqual([GUIDE.es]);
-    expect(search).not.toHaveBeenCalled();
-    expect(await sourcesForPet([article("en", "Whooping cough")], search, "en", 4)).toEqual([]);
-    expect(await sourcesForPet([article("en", "Whooping cough")], async () => Promise.reject(new Error("sin búsqueda")), "en", 4)).toEqual([]);
+  it("si ya la trae, no se pide otra vez; y sin nada de animales no queda nada", async () => {
+    const petGuide = vi.fn(async (): Promise<RetrievedChunk[]> => []);
+    expect(await sourcesForPet([GUIDE.es], petGuide, 4)).toEqual([GUIDE.es]);
+    expect(petGuide).not.toHaveBeenCalled();
+    expect(await sourcesForPet([article("en", "Whooping cough")], petGuide, 4)).toEqual([]);
+    expect(await sourcesForPet([article("en", "Whooping cough")], async () => Promise.reject(new Error("sin paquete")), 4)).toEqual([]);
   });
 });

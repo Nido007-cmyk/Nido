@@ -27,7 +27,7 @@ jest.mock("../theme", () => ({
 }));
 
 jest.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (k: string, opts?: { source?: string }) => (opts?.source ? `${k}:${opts.source}` : k) }),
+  useTranslation: () => ({ i18n: { language: "en" }, t: (k: string, opts?: { source?: string }) => (opts?.source ? `${k}:${opts.source}` : k) }),
 }));
 
 jest.mock("../../rag/packs", () => ({

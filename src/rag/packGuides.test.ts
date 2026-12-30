@@ -178,3 +178,18 @@ describe("guide document reader (no model)", () => {
     expect(embeddingLoad).not.toHaveBeenCalled();
   });
 });
+
+it("de la guía de perros y gatos: su comienzo y lo que NUNCA hay que hacer, en el idioma de la persona", async () => {
+  expect(await packs.fieldGuideEnds("campo-mascotas", "es")).toEqual([]); // sin NIDO Campo instalado
+  const campo = catalog.CORPUS_CATALOG.find((c) => c.id === "nido-campo-e5")!;
+  Object.assign(W(), {
+    installed: { filename: campo.filename, size: campo.sizeBytes },
+    journal: W().journal.replaceAll("wiki-vital5", campo.id).replace(/"sizeBytes":\d+/, `"sizeBytes":${campo.sizeBytes}`).replace(/"sha256":"\w+"/, `"sha256":"${campo.sha256}"`),
+    guides: ["en", "es", "pt"].map((lang, i) => ({ ...GUIDE_1, id: i + 1, key: "campo-mascotas", lang, title: `guía ${lang}` })),
+    chunks: [10, 20, 30].flatMap((from, i) => ["principio", "medio", "nunca"].map((body, j) => ({ id: from + j, title: `guía ${i + 1}`, body, source: "", guide: i + 1 }))),
+  });
+  const got = await packs.fieldGuideEnds("campo-mascotas", "es");
+  expect(got.map((c) => [c.chunkId, c.body])).toEqual([["pack:nido-campo-e5:20", "principio"], ["pack:nido-campo-e5:22", "nunca"]]);
+  expect((await packs.fieldGuideEnds("campo-mascotas", "fr")).map((c) => c.chunkId)).toEqual(["pack:nido-campo-e5:10", "pack:nido-campo-e5:12"]);
+  expect(await packs.fieldGuideEnds("otra", "es")).toEqual([]);
+});
