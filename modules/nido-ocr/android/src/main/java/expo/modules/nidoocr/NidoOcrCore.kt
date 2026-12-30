@@ -31,6 +31,25 @@ internal object NidoOcrCore {
     return maxOf(1, (width * scale).toInt()) to maxOf(1, (height * scale).toInt())
   }
 
+  /** How much BitmapFactory may skip and still leave at least [targetW]×[targetH]: a power of two. */
+  fun sampleSize(width: Int, height: Int, targetW: Int, targetH: Int): Int {
+    var size = 1
+    while (width / (size * 2) >= targetW && height / (size * 2) >= targetH) size *= 2
+    return size
+  }
+
+  /** What the camera marked (EXIF orientation, 1 to 8): degrees to turn, after mirroring left to right if true. */
+  fun orientation(exif: Int): Pair<Int, Boolean> = when (exif) {
+    2 -> 0 to true
+    3 -> 180 to false
+    4 -> 180 to true
+    5 -> 270 to true
+    6 -> 90 to false
+    7 -> 90 to true
+    8 -> 270 to false
+    else -> 0 to false
+  }
+
   /** Bitmap size for a PDF page of [width]×[height] points: 300 dpi, capped. */
   fun renderSize(width: Int, height: Int): Pair<Int, Int> {
     val scale = min(
