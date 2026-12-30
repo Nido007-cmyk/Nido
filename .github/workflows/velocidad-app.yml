@@ -9,51 +9,7 @@ permissions:
   actions: read
   checks: write
 jobs:
-  compilar:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { nombre: nueva, ref: a98023ed7f2fe19034a2488c35c26e6e6643af46 }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ matrix.ref }}
-      - run: |
-          git fetch -q --depth=1 origin pruebas/velocidad-app && git show FETCH_HEAD:pruebas/velocidad/instrumenta.py > /tmp/i.py && python3 /tmp/i.py ${{ matrix.nombre }} && { [ ${{ matrix.nombre }} != perfil ] || git show FETCH_HEAD:pruebas/velocidad/perfil.cjs > /tmp/perfil.cjs; }
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL" || true
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 24
-          cache: npm
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
-        with:
-          packages: platform-tools ndk;27.0.12077973
-      - run: npm ci
-      - if: matrix.nombre == 'perfil'
-        run: node /tmp/perfil.cjs
-      - run: npm run notices
-      - run: npx expo prebuild -p android --clean --non-interactive
-      - working-directory: android
-        run: |
-          set -o pipefail
-          G() { ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PrnllamaBuildFromSource=false --console=plain | tail -60; }
-          for i in 1 2 3 4 5 6; do G && exit 0; echo "intento $i sin suerte"; sleep 60; done; exit 1
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: apk-${{ matrix.nombre }}
-          path: android/app/build/outputs/apk/release/app-release.apk
-          retention-days: 1
-          compression-level: 0
-
   aparato:
-    needs: compilar
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -92,14 +48,12 @@ jobs:
             timeout 900 "$ADB" -s emulator-$((5552+2*n)) wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulador$n.log; exit 1; }
           done
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with: { name: apk-nueva, path: apks/apk-nueva }
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with: { name: apk-hoy, path: apks/apk-hoy, run-id: 52585486413, github-token: "${{ github.token }}" }
+        with: { name: apk-nueva, path: apks/apk-nueva, run-id: 52647429992, github-token: "${{ github.token }}" }
       - name: Órdenes
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          python3 -u pruebas/velocidad/medir.py
+          python3 -u pruebas/velocidad/boton.py
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: fotos, path: /tmp/fs, retention-days: 1 }
-# intento 6: con el último cambio de verdad
+# el botón de Ajustes, visto
