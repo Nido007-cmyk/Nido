@@ -147,9 +147,8 @@ jobs:
           # see it. The floor recorded in the release ledger is compared
           # against the built tables here, before anything is uploaded.
           node scripts/check-pack-floor.mjs "build/knowledge-pack/$PACK.sqlite" "build/knowledge-pack/$PACK-e5.sqlite"
-      - run: python3 pruebas/comparar.py
-      # Los dos ficheros quedan en esta misma rama de prueba, para mirarlos y llevarlos a la propuesta.
-      - run: |
-          mkdir -p paquete && cp build/knowledge-pack/*.sqlite build/knowledge-pack/*.json paquete/ && ls -la paquete
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f paquete && git commit -qm "Paquete de guías construido para revisar" && git push origin HEAD:pruebas/guias-paquete
+      - name: Las mismas preguntas con el paquete publicado
+        run: |
+          for x in "bundled-packs assets/bundled-packs" "nuevo build/knowledge-pack"; do set -- $x; echo "=== $1"
+          node scripts/check-pack-retrieval.mjs $2/nido-esencial-e5.sqlite knowledge-packs/nido-esencial/retrieval-checks.json --model assets/models/embedding-multilingual.gguf --top 3 --min 0.9
+          node scripts/check-pack-retrieval.mjs $2/nido-esencial-e5.sqlite knowledge-packs/nido-esencial/retrieval-checks.json --model assets/models/embedding-multilingual.gguf --top 1 --min 0.1; done
