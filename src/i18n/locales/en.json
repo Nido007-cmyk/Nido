@@ -3028,6 +3028,8 @@
     "needs": "it needs about {{need}} GB of free memory and there are about {{free}} GB now (of {{total}} GB in total).",
     "afterCrash": "After a close caused by low memory, NIDO only uses {{pct}}% of what is free, so it doesn't close again.",
     "advice": "Close other apps or choose a smaller model, such as Qwen2.5-0.5B.",
+    "adviceSmallest": "Close other apps and try again.",
+    "alone": "The model doesn't fit right now: {{reason}}",
     "refusedNow": "Doesn't fit right now: needs about {{need}} GB free, {{free}} GB available"
   },
   "catalogNames": {

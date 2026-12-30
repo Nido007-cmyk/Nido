@@ -35,7 +35,7 @@ export function errorReason(t: TFunction, e: unknown, lang = "en"): string {
 /** Un texto completo, para cuando el error se muestra solo. */
 export function userFacingError(t: TFunction, e: unknown, lang = "en"): string {
   const ram = ramBudgetReason(t, e, lang);
-  if (ram) return ram;
+  if (ram) return t("ramBudget.alone", { reason: ram });
   const detail = technicalDetail(e);
   const d = diagnose(detail, t as never);
   if (d.category === "storage" || d.category === "context") return `${d.title}. ${d.recommendation}`;

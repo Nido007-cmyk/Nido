@@ -16,6 +16,7 @@ vi.mock("ram-monitor", () => ({
 import es from "../i18n/locales/es.json";
 import { RamBudgetError } from "../inference/ramBudget";
 import { loadErrorText, ramBudgetReason } from "./ramBudgetMessage";
+import { userFacingError } from "./userFacingError";
 
 const GB = 1024 * 1024 * 1024;
 
@@ -36,6 +37,18 @@ describe("mensaje de memoria insuficiente", () => {
     expect(text).toContain("80 %");
     expect(text).toContain("Qwen2.5-0.5B");
     expect(text).not.toMatch(/needs roughly|RAM, but/);
+  });
+
+  it("con el más pequeño puesto no aconseja ese mismo", () => {
+    const e = new RamBudgetError('"models/qwen2.5-0.5b-instruct-q4km.gguf" needs roughly 0.4GiB', 0.4 * GB, 0.5 * GB, 2.9 * GB, null, null, 0.8);
+    const text = ramBudgetReason(t, e, "es")!;
+    expect(text).not.toContain("Qwen");
+    expect(text).toMatch(/Cierra otras apps y vuelve a intentarlo\.$/);
+  });
+
+  it("cuando sale solo en el chat es una frase entera", () => {
+    const e = new RamBudgetError("x", GB, 0.5 * GB, 3 * GB, null, null, null);
+    expect(userFacingError(t, e, "es")).toMatch(/^El modelo necesita unos 1,0 GB/);
   });
 
   it("sin cierre previo no habla de él", () => {
