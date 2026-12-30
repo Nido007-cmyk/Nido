@@ -3307,7 +3307,7 @@
       "onPhone": "{{count}} no telefone",
       "covers": "Cobre onde você está",
       "download": "Baixar ({{size}})",
-      "downloading": "Baixando: {{percent}} %",
+      "downloading": "Baixando: {{percent}}%",
       "use": "Ver no mapa",
       "showing": "Na tela",
       "remove": "Apagar",
@@ -3700,7 +3700,7 @@
     "extras": {
       "what": "Chapéus, coisas para segurar e lugares novos, como download à parte.",
       "download": "Baixar complementos ({{size}})",
-      "downloading": "Baixando… {{percent}} %",
+      "downloading": "Baixando… {{percent}}%",
       "remove": "Apagar complementos ({{size}})",
       "failed": "Não deu para baixar. Tente de novo."
     },
