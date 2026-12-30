@@ -152,6 +152,17 @@ describe("si nadie nombra a un niño, la guía es la de adultos", () => {
     expect(shownTitle((await run.answerFromGuide(query, lang)).answer)).toBe(titleIn(lang, "esencial-quemaduras"));
   });
 
+  it("la de adultos tampoco se enseña a quien pregunta otra cosa", async () => {
+    // Tableta emulada, 29 dic: «por qué el cielo es azul» se parecía a la de caídas de niños y abría la de golpes en la cabeza.
+    world.found = [kids("ninos-golpes-caidas")];
+    for (const [lang, q] of [["pt", "explique em duas frases por que o ceu e azul"], ["es", "explica en dos frases por qué el cielo es azul"], ["en", "explain in two sentences why the sky is blue"]] as const) {
+      const r = await run.answerFromGuide(q, lang);
+      expect(r.answer, q).toBeNull();
+      expect(r.retrieved).toEqual([]);
+    }
+    expect(shownTitle((await run.answerFromGuide("bati a cabeça e estou tonto", "pt")).answer)).toBe(titleIn("pt", "esencial-golpe-en-la-cabeza-y-columna"));
+  });
+
   it("a quien nombra a un niño no se la cambia", async () => {
     world.found = [kids("ninos-quemaduras")];
     for (const q of ["mi hijo se quemó la mano", "un bebé de 8 meses se quemó"]) expect(shownTitle((await run.answerFromGuide(q, "es")).answer), q).not.toBe(titleIn("es", "esencial-quemaduras"));
