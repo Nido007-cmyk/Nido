@@ -70,7 +70,8 @@
       "projector": "Projector",
       "tts": "Read aloud",
       "voice": "Reading voice",
-      "map": "Map"
+      "map": "Map",
+      "mascot": "Add-ons"
     },
     "default": "Default",
     "compat": {
@@ -3096,7 +3097,8 @@
     "kokoro-voice-pt": "Portuguese voice",
     "lfm2-vl-450m-q4_0": "Photos, small model (LFM2-VL)",
     "lfm2-vl-450m-mmproj-q8_0": "Photos, the small model's eyes (LFM2-VL)",
-    "gemma-4-e4b-it-mmproj": "Photos, Gemma 4's eyes"
+    "gemma-4-e4b-it-mmproj": "Photos, Gemma 4's eyes",
+    "mascot-extras": "NIDO add-ons"
   },
   "catalogDescriptions": {
     "phi-3_5-mini-instruct-q4km": "Good at hard questions and detailed explanations. It is slower and takes more space, so it suits questions that can wait (~2.4GB).",
@@ -3148,7 +3150,8 @@
     "corpus-full": "4,000 more topics from Wikipedia, to answer without internet.",
     "lfm3-1_7b-br-q4km": "Made for questions in Brazilian Portuguese: light and quick, for everyday questions (~1.1GB).",
     "lfm3-1_7b-q4km": "A newer model of the same size as the recommended one, for Spanish, English and Portuguese. Optional while we check it on phones (~1.1GB).",
-    "hy-mt3-1_8b-q4km": "Made only for translating between Spanish, English and Portuguese, face to face and in messages. Optional (~1.35GB)."
+    "hy-mt3-1_8b-q4km": "Made only for translating between Spanish, English and Portuguese, face to face and in messages. Optional (~1.35GB).",
+    "mascot-extras": "Hats, things to hold and places for NIDO, made for the app."
   },
   "groundingBadge": {
     "verified": "Checked against the sources",
@@ -3624,7 +3627,8 @@
       "extra": "Extra",
       "light": "Light",
       "eyes": "Eyes",
-      "wool": "Wool"
+      "wool": "Wool",
+      "scene": "Place"
     },
     "options": {
       "outfit": {
@@ -3653,6 +3657,9 @@
         "nightcap": "Nightcap",
         "santa": "Santa",
         "headphones": "Headphones",
+        "beret": "Beret",
+        "tophat": "Top hat",
+        "flowercrown": "Flowers",
         "none": "None"
       },
       "object": {
@@ -3667,7 +3674,13 @@
         "firstaid": "First aid",
         "plant": "Plant",
         "spoon": "Spoon",
-        "gift": "Gift"
+        "gift": "Gift",
+        "sunflower": "Sunflower",
+        "icecream": "Ice cream",
+        "bottle": "Water bottle",
+        "radio": "Radio",
+        "ball": "Ball",
+        "umbrella": "Umbrella"
       },
       "face": {
         "smile": "Smile",
@@ -3715,9 +3728,24 @@
         "rose": "Rose",
         "gray": "Gray",
         "cocoa": "Cocoa"
+      },
+      "scene": {
+        "none": "None",
+        "meadow": "Meadow",
+        "beach": "Beach",
+        "snow": "Snow",
+        "night": "Night"
       }
     },
     "dressMe": "Dress me up",
+    "nowWearing": "Now wearing: {{list}}.",
+    "extras": {
+      "what": "New hats, things to hold and places, as a separate download.",
+      "download": "Download add-ons ({{size}})",
+      "downloading": "Downloading… {{percent}}%",
+      "remove": "Delete add-ons ({{size}})",
+      "failed": "The download didn't finish. Try again."
+    },
     "color": "Color",
     "sets": {
       "home": "At home",

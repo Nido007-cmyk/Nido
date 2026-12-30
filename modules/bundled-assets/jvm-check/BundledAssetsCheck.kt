@@ -63,6 +63,7 @@ fun main() {
     val blocked = try { BundledAssetsCore.copy(ByteArrayInputStream(data), File(file, "x.bin")); false } catch (_: IOException) { true }
     check("si la carpeta no se puede crear, lo dice", blocked)
     usbFolderChecks(dir, data, sha)
+    privateFolderChecks(dir, data, sha)
     partChecks(dir, data)
   } finally {
     dir.deleteRecursively()
@@ -149,4 +150,27 @@ private fun usbFolderChecks(dir: File, data: ByteArray, sha: String) {
   UsbFolderCore.clear(usb)
   check("clear borra el enlace y deja lo privado", !Files.exists(usb.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) && secret.isFile && taken.isFile)
   check("write vuelve a crear la carpeta de verdad", runCatching { UsbFolderCore.write(usb, "status.json", "ok") }.isSuccess && UsbFolderCore.usable(usb))
+}
+
+/** La misma carpeta en Android 7, con java.io. */
+private fun privateFolderChecks(dir: File, data: ByteArray, sha: String) {
+  val folder = File(dir, "files/usb-import-7")
+  val core: FolderCore = PrivateFolderCore
+  check("Android 7: sin carpeta, la lista está vacía y leer falla", core.list(folder).isEmpty() && runCatching { core.read(folder, "import.json") }.isFailure)
+  core.write(folder, "import.json", "uno")
+  core.write(folder, "import.json", "dos")
+  check("Android 7: escribe, reemplaza y no deja temporal", core.read(folder, "import.json") == "dos" && core.list(folder) == listOf("import.json" to 3L))
+  check("Android 7: lo que no está es null", core.read(folder, "handoff.json") == null)
+  check("Android 7: solo nombres, sin rutas", runCatching { core.write(folder, "../x", "a") }.isFailure && runCatching { core.remove(folder, "../x") }.isFailure)
+  File(folder, "grande.json").writeBytes(ByteArray(FOLDER_MAX_TEXT.toInt()))
+  check("Android 7: no lee un texto demasiado grande", core.read(folder, "grande.json") == null)
+  File(folder, "modelo.gguf").writeBytes(data)
+  val taken = File(dir, "files/models/siete.gguf")
+  check("Android 7: copia un modelo con su huella", core.open(folder, "modelo.gguf").use { BundledAssetsCore.copy(it, taken, sha) } == data.size.toLong() && taken.readBytes().contentEquals(data))
+  check("Android 7: borra uno", core.remove(folder, "modelo.gguf") && !File(folder, "modelo.gguf").exists() && !core.remove(folder, "modelo.gguf"))
+  File(folder, "sub carpeta").mkdirs()
+  File(folder, "sub carpeta/con acento ñ.txt").writeText("x")
+  core.clear(folder)
+  check("Android 7: vaciar deja la carpeta vacía", folder.isDirectory && folder.list()!!.isEmpty())
+  check("Android 7: vaciar lo que no existe no falla", runCatching { core.clear(File(dir, "no-existe-7")) }.isSuccess)
 }
