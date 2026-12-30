@@ -764,7 +764,7 @@ export function SetupWizardScreen({ onReady, onSkip, onKeyLossError, onOpenEmerg
   // device's RAM. Honest per-model info: download size + estimated RAM.
   const renderModelPicker = () => {
     // El recomendado no sale marcado: pesa bastante más y eso lo decide la persona.
-    const better = hardware.scanned ? recommendedLlm({ totalBytes: hardware.totalRamBytes, advertisedBytes: hardware.advertisedRamBytes }) : null;
+    const better = hardware.scanned ? recommendedLlm({ totalBytes: hardware.totalRamBytes, advertisedBytes: hardware.advertisedRamBytes }, lang) : null;
     const recommendedId = better?.id ?? (hardware.scanned ? preselectLlmId(hardware.totalRamBytes) : null);
     return (
       <View style={styles.modelSection}>
