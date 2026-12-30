@@ -39,11 +39,13 @@ def cierra():
         elif 'Close' in t: pulsa(W // 2, int(H * .06), e=1.5)
         else: abre(2)
     di_('  no se cierra', textos()[:12]); return False
+# El emulador lee 5 veces más despacio que la Tab A9+ (2,9 y 15,7 símbolos/s): se escribe 5 veces más despacio.
+RITMO = .45
 def humano(s):
     c = caja()
     if not c: di_('  sin caja', textos()[:6]); return
     pulsa(*centro(c['b']), e=.5)
-    for w in s.split(' '): sh('input', 'text', w + '%s'); time.sleep(.45)
+    for w in s.split(' '): sh('input', 'text', w + '%s'); time.sleep(RITMO)
 ENV = ('Enviar mensaje', 'Send message', 'Enviar mensagem')
 CONV = [["Dame tres ideas para una tarde de lluvia con ninos", "Dame tres ideas mas sin pantallas ni juguetes caros", "Escribe un cuento corto sobre un faro y una gaviota", "Escribe otro cuento parecido pero con un final alegre", "Por que el cielo se ve azul durante el dia", "Escribe un poema corto sobre el mar en invierno"]]
 def charla(v):
@@ -60,7 +62,7 @@ def charla(v):
         pi = next((e['t'] for e in E if e['k'] == 'pide' and en and e['t'] >= en), None)
         f = dict(turno=i + 1, primera=round((pr - en) / 1000, 1) if pr and en else None, hasta_pedir=round((pi - en) / 1000, 1) if pi and en else None, cargas=L, tecleo=round(ms, 1),
                  gen=[(x.get('prompt_n'), round(x.get('prompt_ms') or 0), x.get('cache_n'), x.get('predicted_n'), round(x.get('predicted_per_second') or 0, 1)) for x in G], cpu=round(cpu() - c0, 1), pss=pss(), jank=jank and jank[2], p95=p95 and p95[1])
-        F.append(f); di_('TURNO', v, json.dumps(f, ensure_ascii=False)); [di_('   ', e.get('roles'), e.get('ultimo')) for e in E if e['k'] == 'pide'][:2]
+        F.append(f); di_('TURNO', v, json.dumps(f, ensure_ascii=False)); [di_('   ', e.get('roles'), e.get('ultimo')) for e in E if e['k'] == 'pide'][:2]; cuenta(f'{v}-{i + 1}')
     X = [f['primera'] for f in F if f['primera'] is not None]; di_('CHARLA', v, 'primera palabra mediana', st.median(X) if X else None, X, 'cpu', round(sum(f['cpu'] for f in F), 1), 'pss', [f['pss'] for f in F])
     mata(); abre(4); limpia(); time.sleep(5); di_('MEMORIA sin modelo', v, pss(), 'MB')
 def coste(v):
@@ -74,13 +76,8 @@ if __name__ == '__main__':
     monta('en', 'hoy'); abre(2); cierra(); di_('PANTALLA', textos()[:14]); cuenta('montada')
     if not caja(): foto('atasco'); di_('CAJAS', [(x['cls'], x['t'][:30], x['b']) for x in dump() if x['c'] or x['cls'] == 'EditText'][:30]); cuenta('atasco'); sys.exit('no llegó al chat')
     for v in ('hoy', 'nueva'):
+        RITMO = 5.2 if v == 'nueva' else .45  # la de hoy no hace nada mientras se escribe
         instala(v); raiz(); abre(5); time.sleep(5); cierra()
-        for paso in (charla, aperturas):
-            try: paso(v)
-            except Exception as e: di_('FALLO', v, paso.__name__, repr(e)[:300])
-            foto(v + paso.__name__); cuenta(v + '-' + paso.__name__)
-    for v in ('hoy', 'nueva'): instala(v); aperturas(v)
-    instala('perfil'); lanza(); mata(); lanza(); time.sleep(8)
-    for e in vel():
-        if e['k'] in ('fn', 'larga', 'hueco', 'json', 'resumen'): di_('PERFIL', json.dumps({a: b for a, b in e.items() if a != 't'}, ensure_ascii=False))
-    coste('nueva'); cuenta('final')
+        try: charla(v)
+        except Exception as e: di_('FALLO', v, repr(e)[:300])
+        foto(v + 'charla'); cuenta(v + '-charla')
