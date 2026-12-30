@@ -310,6 +310,36 @@ function tokenize(text: string): string[] {
 }
 
 /**
+ * Frases de encuadre ENTERAS: dicen cómo se quiere la respuesta, no de qué
+ * trata, y se quitan de la pregunta ya plegada (sin tildes, en minúsculas)
+ * antes de trocearla. Es la frase, no la palabra: por eso no van a
+ * LEXICAL_STOPWORDS, que caza palabra a palabra. «Palabras» suelta sigue
+ * siendo tema («qué palabras sencillas riman con…» no lleva la preposición
+ * de encuadre y no se toca), y «sencillas» puede ser el tema de una
+ * pregunta de gramática. Sin quitar la frase, «explícame con palabras
+ * sencillas por qué se oxida el hierro» buscaba también «palabras» y
+ * «sencillas», y una guía de duelo que las dice ganó a la del óxido
+ * (prueba rápida del relevo, 2026-12-29; mismo caso que 9157876b, que
+ * quitó las palabras sueltas de encuadre en es/pt).
+ */
+const FRAMING_PHRASE_RES: readonly RegExp[] = [
+  /\b(?:con|en) palabras (?:sencillas|simples)\b/g,
+  /\ben pocas palabras\b/g,
+  /\bin (?:plain|simple) words\b/g,
+  /\b(?:com|em) palavras simples\b/g,
+  /\bem poucas palavras\b/g,
+];
+
+function withoutFramingPhrases(text: string): string {
+  let folded = text
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+  for (const re of FRAMING_PHRASE_RES) folded = folded.replace(re, " ");
+  return folded;
+}
+
+/**
  * Turns a natural-language question into an FTS5 query of its content
  * words, OR-ed so a document doesn't have to contain the question verbatim.
  * Returns null when nothing meaningful is left ("tell me something"), so
@@ -320,7 +350,7 @@ function tokenize(text: string): string[] {
 export function buildLexicalQuery(query: string): LexicalQuery | null {
   const seen = new Set<string>();
   const terms: LexicalTerm[] = [];
-  for (const token of tokenize(query)) {
+  for (const token of tokenize(withoutFramingPhrases(query))) {
     if (token.length < 2 || LEXICAL_STOPWORDS.has(token)) continue;
     const forms = [token, ...singularsOf(token)];
     if (forms.some((f) => seen.has(f))) continue;
@@ -342,7 +372,7 @@ export function buildLexicalQuery(query: string): LexicalQuery | null {
  */
 export function rareWordCandidates(query: string): string[] {
   const out: string[] = [];
-  for (const t of tokenize(query)) {
+  for (const t of tokenize(withoutFramingPhrases(query))) {
     if (t.length < 4 || LEXICAL_STOPWORDS.has(t) || /^\d+$/.test(t) || out.includes(t)) continue;
     out.push(t);
     if (out.length >= MAX_LEXICAL_TERMS) break;
