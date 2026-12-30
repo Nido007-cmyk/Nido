@@ -56,4 +56,4 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: fotos, path: /tmp/fs, retention-days: 1 }
-# el botón de Ajustes, visto
+# el botón de Ajustes, visto (2)
