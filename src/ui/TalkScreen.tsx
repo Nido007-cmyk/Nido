@@ -102,7 +102,7 @@ export function TalkScreen({ onClose, ensureModel, smallModel, onOpenTranslators
       <View style={[styles.half, { backgroundColor: side === "far" ? kit.c.bgSunken : kit.c.bgPage }, side === "far" && facing && styles.turned]} testID={`talk-${side}`}>
         <View style={styles.head}>
           <Chip label={tr(`translate.names.${lang}`)} icon="language" onPress={() => setLangFor(side)} />
-          <Text style={[kit.text("caption"), styles.grow, { color: kit.c.textSecondary }]} numberOfLines={2}>{tr("translate.hint")}</Text>
+          <Text style={[kit.text("caption"), styles.grow, { color: kit.c.textSecondary }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{tr("translate.hint")}</Text>
         </View>
         <ScrollView style={styles.flex} contentContainerStyle={styles.words} accessibilityLiveRegion="polite">
           {/* Delante de lo ya dicho: debajo de una frase larga, el aviso quedaba fuera de la vista. */}
