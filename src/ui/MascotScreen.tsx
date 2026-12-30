@@ -13,10 +13,11 @@
  * derecha.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Image, PixelRatio, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Image, PixelRatio, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FABRIC_COLOR, HATS, isOfficial, LIGHT_COLOR, MASCOT_PARTS, OFFICIAL_LOOK, OUTFITS, PART_ORDER, SET_ORDER, splitOption, surpriseLook, wearSet, wearsSet, WOOL_COLOR, type MascotLook, type MascotPart, type MascotSet } from "../mascot/look";
+import { ADDON_OPTIONS, FABRIC_COLOR, HATS, isAddon, isOfficial, LIGHT_COLOR, MASCOT_PARTS, OFFICIAL_LOOK, OUTFITS, PART_ORDER, SET_ORDER, splitOption, surpriseLook, wearSet, wearsSet, WOOL_COLOR, type MascotLook, type MascotPart, type MascotSet } from "../mascot/look";
 import { impact, ImpactFeedbackStyle } from "../services/haptics";
 import { Pressable } from "./components/Pressable";
 import { NidoIcon } from "./components/icons/NidoIcon";
@@ -29,6 +30,10 @@ import { MASCOT_THUMBS } from "./mascot/layers.generated";
 import { saveHidden, saveLook, useMascotHidden, useMascotLook, useMascotUntouched } from "./mascot/lookStore";
 import { ListRow } from "./kit/ListRow";
 import { MascotFigure } from "./mascot/MascotFigure";
+import { ExtrasRow } from "./mascot/ExtrasRow";
+import { getExtras, useExtras } from "./mascot/extras";
+import { HOP_REACH } from "./mascot/hop";
+import { useScreenReader } from "./kit/useScreenReader";
 
 /** Desde este ancho, NIDO y las opciones van uno al lado de las otras. */
 const SIDE_BY_SIDE = 720;
@@ -45,13 +50,41 @@ export function stageColor(hex: string, base: string, amount: number): string {
   return `#${a.map((v, i) => Math.round(v * amount + b[i] * (1 - amount)).toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** Las piezas están pintadas a 720 px: más allá de estirarlas un cuarto se ven borrosas (auditoría de la mascota, 2026-12-25, F7). */
+const ART_PX = 720 * 1.25;
+
+/**
+ * El tamaño de NIDO en el escenario: cabe a lo ancho, deja encima y debajo el
+ * aire de su salto (F1: antes 12 dp fijos, y en un teléfono alto el brote
+ * subía hasta la barra) y no se estira hasta verse borroso.
+ */
+export function editorFigure(stageWidth: number, stageRoom: number, pixelRatio: number): number {
+  const fits = Math.min(stageWidth * 0.86, 360, stageRoom - HOP_ROOM * 2, stageRoom / (1 + 2 * HOP_REACH), ART_PX / pixelRatio);
+  return Math.max(0, Math.round(fits));
+}
+
+/** Lo que dice el lector de pantalla tras un cambio: las partes que cambiaron, con su nombre. */
+export function describeChange(before: MascotLook, after: MascotLook, t: TFunction): string {
+  const name = (part: MascotPart, option: string) => {
+    if (!COLORED[part]) return t(`mascot.options.${part}.${option}`);
+    const { kind, color } = splitOption(option);
+    const shape = t(`mascot.options.${part}.${kind}`);
+    return color ? `${shape} ${t(`mascot.colors.${color}`).toLocaleLowerCase()}` : shape;
+  };
+  const changed = PART_ORDER.filter((p) => before[p] !== after[p]).map((p) => `${t(`mascot.parts.${p}`)}: ${name(p, after[p])}`);
+  return changed.length ? t("mascot.nowWearing", { list: changed.join(", ") }) : "";
+}
+
 /** Lo que enseña cada opción: su muestra pintada, una pieza suelta o un color. */
-type Sample = { image: number; fill?: boolean } | { color: string; ring?: boolean } | null;
+type Sample = { image: number | { uri: string }; fill?: boolean } | { color: string; ring?: boolean } | null;
 function sampleOf(part: MascotPart, option: string): Sample {
   if (part === "wool") return { color: WOOL_COLOR[option as MascotLook["wool"]] };
   if (part === "light") return { color: LIGHT_COLOR[option as MascotLook["light"]], ring: true };
-  const thumb = MASCOT_THUMBS[`${part}-${option}`];
-  return thumb === undefined ? null : { image: thumb, fill: part === "outfit" || part === "hat" };
+  const key = `${part}-${option}`;
+  // Las muestras de los complementos llegan con su paquete.
+  const extra = getExtras().thumbs[key];
+  const thumb: number | { uri: string } | undefined = MASCOT_THUMBS[key] ?? (extra ? { uri: extra } : undefined);
+  return thumb === undefined ? null : { image: thumb, fill: part === "outfit" || part === "hat" || part === "scene" };
 }
 
 export function MascotScreen({ onClose }: { onClose: () => void }) {
@@ -71,14 +104,18 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
     if (untouched) saveLook(look).catch(() => {}); // silencio-justificado: solo se volverá a ofrecer
   }, [untouched, look]);
 
+  const reader = useScreenReader();
   const wear = useCallback(
     (next: MascotLook) => {
       impact(ImpactFeedbackStyle.Light);
       // Si lo que cambia es la cara o los ojos, se queda con ellos a la vista: sonreír los taparía.
       setCheer(({ times }) => ({ times: times + 1, smiling: next.face === look.face && next.eyes === look.eyes }));
       saveLook(next).catch(() => setFailed(true));
+      // Con lector de pantalla NIDO no se ve: se dice cómo quedó (auditoría de la mascota, 2026-12-25, F8).
+      const said = describeChange(look, next, t);
+      if (reader && said) AccessibilityInfo.announceForAccessibility(said);
     },
-    [look.face, look.eyes],
+    [look, reader, t],
   );
 
   const wide = width >= SIDE_BY_SIDE;
@@ -86,9 +123,14 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
   const room = (wide ? width - stageWidth : width) - space[3] * 2;
   // En vertical se ven dos filas enteras de conjuntos (una, si el teléfono es muy bajo) y el resto es para NIDO.
   const [stageRoom, setStageRoom] = useState(Math.round(height * 0.36));
+  // Lo que ocupan la barra, las pestañas, el interruptor y los botones, medido: con la letra grande crece
+  // (auditoría de la mascota, 2026-12-25, F6). Hasta medirlo, lo de siempre agrandado por la letra.
+  // La altura se lee al momento: React Native recicla el evento y, cuando corre la función de setFrame, nativeEvent ya es null.
+  const [frame, setFrame] = useState<Record<"top" | "tabs" | "bottom", number> | null>(null);
+  const measured = frame ? frame.top + frame.tabs + frame.bottom : Math.round(FRAME * Math.max(1, PixelRatio.getFontScale())) + insets.bottom;
   const row = rowHeight(room, SETS_IDEAL, SETS_LEAST);
-  const shelf = row * (height - insets.top - insets.bottom - FRAME - row * 2 >= STAGE_LEAST ? 2 : 1);
-  const figure = Math.max(0, Math.round(Math.min(stageWidth * 0.86, 360, stageRoom - HOP_ROOM * 2)));
+  const shelf = row * (height - insets.top - measured - row * 2 >= STAGE_LEAST ? 2 : 1);
+  const figure = editorFigure(stageWidth, stageRoom, PixelRatio.get());
   const stage = useMemo(() => stageColor(FABRIC_COLOR[look.outfit], kit.c.bgPage, kit.dark ? 0.26 : 0.2), [look.outfit, kit.c.bgPage, kit.dark]);
 
   const scene = (
@@ -99,13 +141,18 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={[styles.screen, { backgroundColor: kit.c.bgPage }]}>
-      <TopBar title={t("mascot.title")} subtitle={t("mascot.subtitle")} onBack={onClose} />
+      <View testID="mascot-frame-top" onLayout={(e) => { const h = e.nativeEvent.layout.height; setFrame((f) => ({ tabs: 0, bottom: 0, ...f, top: h })); }}>
+        <TopBar title={t("mascot.title")} subtitle={t("mascot.subtitle")} onBack={onClose} />
+      </View>
       <View style={wide ? styles.row : styles.column}>
         {scene}
         <View style={wide ? styles.fill : undefined}>
-          <PartTabs tab={tab} onPick={setTab} />
+          <View testID="mascot-frame-tabs" onLayout={(e) => { const h = e.nativeEvent.layout.height; setFrame((f) => ({ top: 0, bottom: 0, ...f, tabs: h })); }}>
+            <PartTabs tab={tab} onPick={setTab} />
+          </View>
           <View style={wide ? styles.fill : { height: shelf }}>{tab === "sets" ? <Sets look={look} room={room} onWear={wear} /> : <Options key={tab} part={tab} look={look} room={room} onWear={wear} />}</View>
           {/* 2026-12-23: esconder a NIDO en toda la app. De fábrica, apagado: NIDO se ve. Aquí sigue a la vista, para poder volver a encenderlo. */}
+          <View testID="mascot-frame-bottom" onLayout={(e) => { const h = e.nativeEvent.layout.height; setFrame((f) => ({ top: 0, tabs: 0, ...f, bottom: h })); }}>
           <ListRow
             title={t("mascot.hide.title")}
             subtitle={t("mascot.hide.desc")}
@@ -114,8 +161,9 @@ export function MascotScreen({ onClose }: { onClose: () => void }) {
             testID="mascot-hide"
           />
           <View style={[styles.actions, { borderTopColor: kit.c.divider, paddingBottom: space[3] + insets.bottom }]}>
-            <Button label={t("mascot.surprise")} icon="wizard" variant="secondary" onPress={() => wear(surpriseLook(look))} style={styles.action} />
+            <Button label={t("mascot.surprise")} icon="wizard" variant="secondary" onPress={() => wear(surpriseLook(look, Math.random, getExtras().ready))} style={styles.action} />
             <Button label={t("mascot.reset")} variant="tertiary" disabled={isOfficial(look)} onPress={() => wear(OFFICIAL_LOOK)} style={styles.action} />
+          </View>
           </View>
         </View>
       </View>
@@ -174,7 +222,7 @@ function PartTabs({ tab, onPick }: { tab: Tab; onPick: (tab: Tab) => void }) {
 
 /** Lo que mide la muestra de un conjunto y lo que mide la de una pieza, y cuántas caben como poco. */
 const [SETS_IDEAL, SETS_LEAST, PIECES_IDEAL, PIECES_LEAST] = [124, 3, 96, 4];
-/** La barra de arriba, las pestañas, el interruptor de esconderlo y los botones de abajo. */
+/** La barra de arriba, las pestañas, el interruptor de esconderlo y los botones de abajo, hasta medirlos. */
 const FRAME = 272;
 const STAGE_LEAST = 130;
 /** El aire que necesita para saltar sin salirse del escenario. */
@@ -197,7 +245,7 @@ function Shelf({ room, ideal, least, at, children }: { room: number; ideal: numb
   const rows = Math.max(1, Math.floor((tall + 1) / rowHeight(room, ideal, least)));
   const height = Math.floor(tall / rows);
   const width = Math.floor(room / columns);
-  const tile = Math.min(TILE_MOST, width - space[1] * 2, height - labelHeight() - space[3]);
+  const tile = Math.max(0, Math.min(TILE_MOST, width - space[1] * 2, height - labelHeight() - space[3]));
   const first = Math.max(0, Math.floor(at / columns) - rows + 1);
   // Al abrir se ve lo que lleva puesto.
   useEffect(() => {
@@ -236,14 +284,21 @@ function Options({ part, look, room, onWear }: { part: MascotPart; look: MascotL
   const kinds = COLORED[part];
   const label = t(`mascot.parts.${part}`);
   const put = (option: string) => onWear({ ...look, [part]: option });
+  // Los complementos se ofrecen cuando están descargados; mientras, la fila de abajo dice cuánto pesan.
+  const { ready: addons } = useExtras();
+  const offers = ADDON_OPTIONS[part] !== undefined;
+  const extrasRow = offers ? <ExtrasRow /> : null;
   if (!kinds) {
-    const options = MASCOT_PARTS[part] as readonly string[];
+    const options = (MASCOT_PARTS[part] as readonly string[]).filter((o) => addons || !isAddon(part, o));
     // Las caras se enseñan con el personaje entero: piden una muestra más grande.
     const whole = part === "face";
     return (
+      <>
       <Shelf room={room} ideal={whole ? SETS_IDEAL : PIECES_IDEAL} least={whole ? SETS_LEAST : PIECES_LEAST} at={options.indexOf(look[part])}>
         {(cell) => options.map((option) => <Tile key={option} label={label} name={t(`mascot.options.${part}.${option}`)} sample={sampleOf(part, option)} full={whole} selected={look[part] === option} cell={cell} onPress={() => put(option)} />)}
       </Shelf>
+      {extrasRow}
+      </>
     );
   }
   const worn = splitOption(look[part]);
@@ -268,13 +323,16 @@ function Options({ part, look, room, onWear }: { part: MascotPart; look: MascotL
       </View>
       <Shelf room={room} ideal={PIECES_IDEAL} least={PIECES_LEAST} at={Object.keys(kinds).indexOf(worn.kind)}>
         {(cell) =>
-          Object.entries(kinds).map(([kind, tones]) => {
+          Object.entries(kinds)
+            .filter(([kind]) => addons || !isAddon(part, kind))
+            .map(([kind, tones]) => {
             const on = kind === worn.kind;
             const option = on ? look[part] : tones.length ? `${kind}-${tones[0]}` : kind;
             return <Tile key={kind} label={label} name={t(`mascot.options.${part}.${kind}`)} sample={sampleOf(part, option)} selected={on} cell={cell} onPress={() => put(option)} />;
           })
         }
       </Shelf>
+      {extrasRow}
     </>
   );
 }

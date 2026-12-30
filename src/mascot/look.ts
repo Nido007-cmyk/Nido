@@ -40,6 +40,9 @@ export const HATS = {
   nightcap: [],
   santa: [],
   headphones: [],
+  beret: [],
+  tophat: [],
+  flowercrown: [],
   none: [],
 } as const;
 
@@ -55,13 +58,15 @@ const join = (all: Readonly<Record<string, readonly string[]>>) => Object.entrie
 export const MASCOT_PARTS = {
   outfit: join(OUTFITS) as unknown as readonly Outfit[],
   hat: join(HATS) as unknown as readonly Hat[],
-  object: ["none", "lantern", "mug", "map", "book", "notebook", "magnifier", "compass", "firstaid", "plant", "spoon", "gift"],
+  object: ["none", "lantern", "mug", "map", "book", "notebook", "magnifier", "compass", "firstaid", "plant", "spoon", "gift", "sunflower", "icecream", "bottle", "radio", "ball", "umbrella"],
   face: ["smile", "cheerful", "joyful", "wink", "curious", "playful", "brave", "surprised", "starry", "loving", "sleepy"],
   sprout: ["leaves", "autumn", "daisy", "blossom", "clover", "star"],
   extra: ["none", "glasses", "neckwarmer"],
   light: ["amber", "mint", "sky", "rose", "violet"],
   eyes: ["amber", "green", "blue", "hazel", "violet"],
   wool: ["cream", "cinnamon", "rose", "gray", "cocoa"],
+  // Dónde está: un fondo que va detrás, aparte del muñeco. Al final de la lista, para que las claves de antes no cambien.
+  scene: ["none", "meadow", "beach", "snow", "night"],
 } as const;
 
 export type MascotPart = keyof typeof MASCOT_PARTS;
@@ -80,7 +85,30 @@ export const OFFICIAL_LOOK: MascotLook = Object.freeze({
   light: "amber",
   eyes: "amber",
   wool: "cream",
+  scene: "none",
 });
+
+/**
+ * Los complementos: lo que no viene con la app y se descarga aparte, en un paquete
+ * que se puede borrar (src/ui/mascot/extras.ts). Sin el paquete, NIDO se ve con lo
+ * de fábrica en esas partes y todo lo demás como lo dejaste.
+ */
+export const ADDON_OPTIONS: Readonly<Partial<Record<MascotPart, readonly string[]>>> = {
+  hat: ["beret", "tophat", "flowercrown"],
+  object: ["sunflower", "icecream", "bottle", "radio", "ball", "umbrella"],
+  scene: ["meadow", "beach", "snow", "night"],
+};
+
+/** ¿Esta opción viene en el paquete de complementos? */
+export const isAddon = (part: MascotPart, option: string): boolean => (ADDON_OPTIONS[part] ?? []).includes(option);
+
+/** El aspecto que se puede enseñar: sin el paquete, cada complemento cede su sitio a lo de fábrica. */
+export function wearable(look: MascotLook, addons: boolean): MascotLook {
+  if (addons || !PART_ORDER.some((p) => isAddon(p, look[p]))) return look;
+  const out = { ...look } as Record<MascotPart, string>;
+  for (const p of PART_ORDER) if (isAddon(p, look[p])) out[p] = OFFICIAL_LOOK[p];
+  return out as MascotLook;
+}
 
 /** Conjuntos ya combinados: ropa, sombrero, lo que lleva y su cara. Lo demás se queda como esté. */
 export const MASCOT_SETS = {
@@ -132,11 +160,16 @@ export const isOfficial = (look: MascotLook): boolean => sameLook(look, OFFICIAL
 export const lookKey = (look: MascotLook): string => PART_ORDER.map((p) => (MASCOT_PARTS[p] as readonly string[]).indexOf(look[p])).join(".");
 
 /** «Sorpréndeme»: siempre sale uno distinto del que lleva puesto. */
-export function surpriseLook(current: MascotLook, random: () => number = Math.random): MascotLook {
+/** `addons`: si están los complementos, también los elige. El lugar no lo cambia: es dónde está, no lo que lleva. */
+export function surpriseLook(current: MascotLook, random: () => number = Math.random, addons = false): MascotLook {
   for (let tries = 0; tries < 8; tries++) {
     const next = {} as Record<MascotPart, string>;
     for (const part of PART_ORDER) {
-      const options = MASCOT_PARTS[part] as readonly string[];
+      if (part === "scene") {
+        next[part] = current.scene;
+        continue;
+      }
+      const options = (MASCOT_PARTS[part] as readonly string[]).filter((o) => addons || !isAddon(part, o));
       next[part] = options[Math.min(options.length - 1, Math.floor(random() * options.length))];
     }
     if (!sameLook(next as MascotLook, current)) return next as MascotLook;
@@ -205,7 +238,8 @@ export const TWO_HANDED: ReadonlySet<string> = new Set(["map", "book"]);
 /** Prendas de manga corta: se ve más brazo. */
 const SHORT_SLEEVES: ReadonlySet<string> = new Set(["overalls", "apron"]);
 /** Sin nada que dé sombra en la frente. */
-const BARE_HEAD: ReadonlySet<string> = new Set(["none", "headphones"]);
+// La corona de flores va ceñida y deja la cabeza al aire: ni forro detrás ni sombra de ala en la frente.
+const BARE_HEAD: ReadonlySet<string> = new Set(["none", "headphones", "flowercrown"]);
 
 function arm(look: MascotLook, side: Side, pose: ArmPose): string[] {
   const { kind } = splitOption(look.outfit);

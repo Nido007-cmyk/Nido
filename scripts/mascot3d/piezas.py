@@ -5,7 +5,7 @@
 Pinta todas las piezas de NIDO y su guardarropa, cada una en su PNG de 720 px y con el mismo encuadre.
 Las dos mangas (o las dos manos, o los dos ojos) salen juntas: empaqueta.py las separa por la mitad.
 
-Uso: python piezas.py salida/ [--solo prefijo,prefijo] [--posturas rest,up] [--carril 0/2] [--px 720] [--muestras 48]
+Uso: python piezas.py salida/ [--solo prefijo,prefijo] [--posturas rest,up] [--carril 0/2] [--px 720] [--muestras 48] [--detalle] [--figura] [--lista]
 Con --posturas pinta solo las mangas y las manos de esas posturas.
 """
 import json
@@ -21,6 +21,12 @@ import premium as P
 import mundo as W
 import capas as C
 import cara as K
+import nuevos  # noqa: F401  (apunta lo nuevo en las listas de mundo.py)
+
+if "--detalle" in __import__("sys").argv:
+    import detalle  # noqa: F401  (más detalle en el NIDO de siempre: ver detalle.py)
+if "--figura" in __import__("sys").argv:
+    import figura  # noqa: F401  (luz de figura de colección: ver figura.py)
 
 OUT = str(M.OUT)
 SOLO = [p for p in M.opt("--solo", "").split(",") if p]
@@ -46,9 +52,10 @@ HAT = {
     "mushroom": W.hongo, "acorn": W.bellota, "ranger": W.explorador, "straw": W.paja, "rain": W.lluvia,
     "cap-forest": W.gorra, "cap-coral": lambda: W.gorra("#cf6f58", "#f6ecd9"),
     "nightcap": W.SOMBRERO["dormir"], "santa": W.SOMBRERO["navidad"], "helmet": W.casco, "chef": W.cocinero, "headphones": W.solo_audifonos,
+    "beret": W.SOMBRERO["boina"], "tophat": W.SOMBRERO["chistera"], "flowercrown": W.SOMBRERO["corona"],
 }
-COPA = {"ranger": "explorador", "straw": "paja", "rain": "lluvia", "nightcap": "dormir", "santa": "navidad", "helmet": "casco", "chef": "cocinero", "headphones": "audifonos", "none": "ninguno"}
-OBJECT = {"lantern": "farol", "mug": "taza", "magnifier": "lupa", "compass": "brujula", "firstaid": "botiquin", "plant": "maceta", "gift": "regalo", "spoon": "cuchara", "notebook": "libreta", "map": "mapa", "book": "libro"}
+COPA = {"beret": "boina", "tophat": "chistera", "flowercrown": "corona", "ranger": "explorador", "straw": "paja", "rain": "lluvia", "nightcap": "dormir", "santa": "navidad", "helmet": "casco", "chef": "cocinero", "headphones": "audifonos", "none": "ninguno"}
+OBJECT = {"lantern": "farol", "mug": "taza", "magnifier": "lupa", "compass": "brujula", "firstaid": "botiquin", "plant": "maceta", "gift": "regalo", "spoon": "cuchara", "notebook": "libreta", "map": "mapa", "book": "libro", "sunflower": "girasol", "icecream": "helado", "bottle": "cantimplora", "radio": "radio", "ball": "pelota", "umbrella": "paraguas"}
 EXTRA = {"glasses": "gafas", "neckwarmer": "bufandita"}
 SPROUT = {"leaves": "hojas", "autumn": "otono", "daisy": "margarita", "blossom": "cerezo", "clover": "trebol", "star": "estrella"}
 LIGHT = {"amber": ("#e8892a", "#ffe9bf"), "mint": ("#2fa585", "#d6fbea"), "sky": ("#3d8fd1", "#dbefff"), "rose": ("#dc5f8b", "#ffe0ea"), "violet": ("#8763d6", "#ebe0ff")}
@@ -145,6 +152,14 @@ def medidas(sc):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if "--lista" in __import__("sys").argv:
+        # El censo: cada PNG que saldrá, sin pintar nada. Para comprobar antes de una tanda larga.
+        for n, tipo, d in lista():
+            print(n)
+            if tipo == "outfit" and d[0] != "bufanda":
+                for p in POSTURAS or POSE:
+                    print(f"sleeve-{d[2]}-{d[3]}-{p}")
+        raise SystemExit(0)
     sc = R.estudio()
     bpy.data.objects["pecho"].data.energy = 0.8
     sc.render.use_persistent_data = True
