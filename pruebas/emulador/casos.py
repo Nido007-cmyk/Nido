@@ -346,7 +346,7 @@ def respaldo():
     grupo('backup'); recorre('respaldo', 3); arriba(2); (baja_toca(B('createButton'), espera=8) or baja_toca(B('createNow'), espera=8)); foto('respaldo-creado'); ve(300, 20); revisa(dump(), 'respaldo')
     toca(B('understood'), calla=True, espera=2) or toca(B('close'), calla=True, espera=2)
     baja_toca(B('saveToDownloads'), espera=5); foto('carpeta'); ve(80, 14)
-    for q in ('Use this folder', 'USE THIS FOLDER', 'Usar esta carpeta', 'Allow', 'ALLOW', 'Permitir'): toca(q, calla=True, espera=3)
+    for q in ('SELECT', 'Select', 'Use this folder', 'USE THIS FOLDER', 'Usar esta carpeta', 'Allow', 'ALLOW', 'Permitir'): toca(q, calla=True, espera=3)
     foto('guardado'); ve(200, 14); any(toca(q, calla=True) for q in ('OK', 'Entendido', 'Entendi', 'Got it', B('close'))); print(sh('find', '/sdcard', '-iname', '*nido*')[:600])
     nuevo(); di({'es': 'guarda una nota: despues del respaldo', 'en': 'take a note: after the backup', 'pt': 'anote: depois do backup'}[LANG], n=3); si(calla=True); di(Q['notas'], n=5)
     grupo('backup'); baja_toca(B('restoreButton'), espera=5); foto('elegir-archivo'); ve(100, 20)
