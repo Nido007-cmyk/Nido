@@ -13,6 +13,7 @@
  * solo quedan las fuentes que hablan de animales y los documentos del dueño.
  */
 import { isEssentialsChunk } from "./guideAnswer";
+import type { GroundingLang } from "./grounding";
 import { foldText } from "./packFacts";
 import { parsePackChunkId } from "./packSource";
 import type { RetrievedChunk } from "./retrieve.types";
@@ -25,12 +26,17 @@ const IN_BODY = new RegExp(`(?<= )${PET_WORD}(?= )`, "g");
 
 /** La guía de NIDO Campo para ellos: su clave, y su título en cada idioma. */
 export const PET_GUIDE_KEY = "campo-mascotas";
-const PET_GUIDE_TITLES = ["primeros auxilios para perros y gatos", "first aid for dogs and cats", "primeiros socorros para cães e gatos"].map(foldText);
+const PET_GUIDE_TITLE: Record<GroundingLang, string> = {
+  es: foldText("primeros auxilios para perros y gatos"),
+  en: foldText("first aid for dogs and cats"),
+  pt: foldText("primeiros socorros para cães e gatos"),
+};
 
-export function isPetGuideChunk(c: RetrievedChunk): boolean {
+/** De esa guía, en ese idioma; sin decirlo, en cualquiera. */
+export function isPetGuideChunk(c: RetrievedChunk, lang?: GroundingLang): boolean {
   if (!/^nido-campo(?:-e5)?$/.test(parsePackChunkId(c.chunkId)?.packId ?? "")) return false;
   const title = foldText(c.title);
-  return PET_GUIDE_TITLES.some((t) => title.startsWith(t));
+  return (lang ? [PET_GUIDE_TITLE[lang]] : Object.values(PET_GUIDE_TITLE)).some((t) => title.startsWith(t));
 }
 
 const noHotDogs = (t: string): string => t.replace(/ (?:hot dogs?|perr(?:o|ito)s? calientes?|cachorros? quentes?)(?= )/g, "");
@@ -50,20 +56,26 @@ export function talksAboutPets(c: RetrievedChunk): boolean {
  * guía, y la respuesta citaba su definición (teléfono emulado, 2026-12-30).
  */
 function helpsASickPet(c: RetrievedChunk): boolean {
-  if (isPetGuideChunk(c) || c.sourceKind === "user") return true;
+  if (c.sourceKind === "user") return true;
   const title = foldText(c.title);
   return VET.test(title) || (!IN_TITLE.test(title) && / veterinar/.test(foldText(c.body)));
 }
 
-/** Las fuentes de esa respuesta: primero la guía de perros y gatos, si está; luego lo demás que hable de animales. */
+/**
+ * Las fuentes de esa respuesta: primero la guía de perros y gatos, si está;
+ * luego lo demás que hable de animales. La guía, en el idioma de la persona:
+ * «mi gato está vomitando» traía la portuguesa, que también dice «gato».
+ */
 export async function sourcesForPet(
   found: readonly RetrievedChunk[],
   petGuide: () => Promise<RetrievedChunk[]>,
+  lang: GroundingLang,
   max: number,
 ): Promise<RetrievedChunk[]> {
   const own = found.filter(talksAboutPets);
-  if (own.some(isPetGuideChunk)) return own.filter(helpsASickPet).slice(0, max);
+  const mine = own.filter((c) => isPetGuideChunk(c, lang));
   // Sin esa guía se contesta con lo que ya había; una guía de menos no deja a nadie sin respuesta.
-  const guide = await petGuide().catch(() => []); // silencio-justificado: lo de la línea de arriba
-  return guide.length > 0 ? [...guide, ...own.filter(helpsASickPet)].slice(0, max) : own.slice(0, max);
+  const guide = mine.length > 0 ? mine : await petGuide().catch(() => []); // silencio-justificado: lo de la línea de arriba
+  if (guide.length === 0) return own.slice(0, max);
+  return [...guide, ...own.filter((c) => !isPetGuideChunk(c) && helpsASickPet(c))].slice(0, max);
 }

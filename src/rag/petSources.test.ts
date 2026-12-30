@@ -40,21 +40,26 @@ describe("las fuentes para un perro o un gato enfermo", () => {
 
   it.each(["es", "en", "pt"] as const)("%s: si la pregunta no trae la guía de perros y gatos, se pide, y va primero", async (lang) => {
     const vet = article("en", "Veterinary medicine");
-    expect(await sourcesForPet([article("en", "Whooping cough"), vet], async () => [GUIDE[lang]], 4)).toEqual([GUIDE[lang], vet]);
+    expect(await sourcesForPet([article("en", "Whooping cough"), vet], async () => [GUIDE[lang]], lang, 4)).toEqual([GUIDE[lang], vet]);
   });
 
   it("con la guía delante, el artículo de la especie sobra; sin ella, es lo que hay", async () => {
     const species = [article("es", "Canis familiaris"), article("es", "Perro")];
-    expect(await sourcesForPet(species, async () => [GUIDE.es], 4)).toEqual([GUIDE.es]);
-    expect(await sourcesForPet([...species, GUIDE.es], async () => [], 4)).toEqual([GUIDE.es]);
-    expect(await sourcesForPet(species, async () => [], 4)).toEqual(species);
+    expect(await sourcesForPet(species, async () => [GUIDE.es], "es", 4)).toEqual([GUIDE.es]);
+    expect(await sourcesForPet([...species, GUIDE.es], async () => [], "es", 4)).toEqual([GUIDE.es]);
+    expect(await sourcesForPet(species, async () => [], "es", 4)).toEqual(species);
+  });
+
+  it("la guía va en el idioma de la persona, aunque la búsqueda traiga la de otro", async () => {
+    expect(await sourcesForPet([GUIDE.pt], async () => [GUIDE.es], "es", 4)).toEqual([GUIDE.es]);
+    expect(await sourcesForPet([GUIDE.pt, GUIDE.es], async () => [], "es", 4)).toEqual([GUIDE.es]);
   });
 
   it("si ya la trae, no se pide otra vez; y sin nada de animales no queda nada", async () => {
     const petGuide = vi.fn(async (): Promise<RetrievedChunk[]> => []);
-    expect(await sourcesForPet([GUIDE.es], petGuide, 4)).toEqual([GUIDE.es]);
+    expect(await sourcesForPet([GUIDE.es], petGuide, "es", 4)).toEqual([GUIDE.es]);
     expect(petGuide).not.toHaveBeenCalled();
-    expect(await sourcesForPet([article("en", "Whooping cough")], petGuide, 4)).toEqual([]);
-    expect(await sourcesForPet([article("en", "Whooping cough")], async () => Promise.reject(new Error("sin paquete")), 4)).toEqual([]);
+    expect(await sourcesForPet([article("en", "Whooping cough")], petGuide, "es", 4)).toEqual([]);
+    expect(await sourcesForPet([article("en", "Whooping cough")], async () => Promise.reject(new Error("sin paquete")), "es", 4)).toEqual([]);
   });
 });

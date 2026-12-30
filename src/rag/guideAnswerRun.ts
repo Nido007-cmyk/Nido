@@ -158,7 +158,7 @@ export async function answerFromGuide(
     // de personas; la de NIDO Campo sí va (petSources.ts).
     if (!short && petIsThePatient(foldText(query))) {
       retrieved = await retrieve(retrievalQuery ?? query, ANSWER_CONTEXT_CHUNKS);
-      return { answer: null, retrieved: await sourcesForPet(retrieved, () => fieldGuideEnds(PET_GUIDE_KEY, lang), ANSWER_CONTEXT_CHUNKS) };
+      return { answer: null, retrieved: await sourcesForPet(retrieved, () => fieldGuideEnds(PET_GUIDE_KEY, lang), lang, ANSWER_CONTEXT_CHUNKS) };
     }
     // Quien dice lo que le pasa a alguien va derecho a su guía (saidGuide.ts).
     const first = short ? null : guideForStatement(query, true);
