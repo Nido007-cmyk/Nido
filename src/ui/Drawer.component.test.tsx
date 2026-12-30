@@ -9,6 +9,7 @@
 // siempre quedan a mano.
 import { jest, describe, it, expect } from "@jest/globals";
 import React from "react";
+import { StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 jest.mock("./theme", () => ({
@@ -46,6 +47,22 @@ const sessions = (n: number) =>
   }));
 
 const items = [{ key: "settings", icon: "settings", label: "Ajustes", onPress: () => {} }];
+
+describe("el menú se queda los toques que caen sobre él", () => {
+  // Android reparte el toque por elevación, no por lo que se ve encima: con la
+  // caja del chat a elevación 1 y el menú a 0, arrastrar desde la parte de
+  // abajo del menú no lo movía y sacaba el teclado (visto en Android 8 y 13).
+  it("tiene vista propia y va por encima de las tarjetas, y por debajo del aviso", async () => {
+    await render(<Drawer open onClose={() => {}} items={items} />);
+    const layer = screen.getByTestId("drawer-layer");
+    const style = StyleSheet.flatten(layer.props.style);
+    expect(layer.props.collapsable).toBe(false);
+    expect(style.elevation).toBeGreaterThan(4);
+    expect(style.elevation).toBeLessThan(10);
+    expect(style.position).toBe("absolute");
+    expect(layer.props.pointerEvents ?? style.pointerEvents).toBe("auto");
+  });
+});
 
 describe("menú lateral con muchos chats", () => {
   it("un solo scroll, con barra visible; los atajos siguen ahí", async () => {

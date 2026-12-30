@@ -31,6 +31,9 @@ All notable changes to NIDO are recorded here. Versions follow
 - **Getting NIDO from another phone explains the browser's warning.** Chrome
   says the file can't be downloaded securely; the page now says what to tap.
 - **A chat without a title yet is named in your language**, not "New chat".
+- **The whole side menu scrolls.** Swiping or tapping its lower part also
+  touched the writing box behind it and brought up the keyboard. With the
+  menu open, TalkBack no longer reads the chat behind it.
 - **Out of free memory, NIDO no longer suggests the model already in use.**
 - **Android 7 and 8 can read photos.** "Explain this paper" and documents in
   pictures always failed on those versions.
