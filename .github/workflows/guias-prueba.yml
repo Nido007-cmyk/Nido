@@ -1,0 +1,154 @@
+# Construye el paquete de guías para revisarlo, sin tocar ninguna entrega. No se fusiona.
+name: Guías, solo construir
+
+on:
+  push:
+    branches: [pruebas/guias-paquete]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guias-${{ github.sha }}
+  cancel-in-progress: true
+
+env:
+  # A push to pack/<name> builds <name> when knowledge-packs/<name> exists
+  # (pack/nido-local → nido-local); otherwise NIDO Essentials.
+  PACK: nido-esencial
+  # v3, v4, v5 and v6 are published and pinned by the signed catalog:
+  # never overwrite them. v5 (0.1.55): NIDO Local. v6: the set the
+  # signed catalog in this tree offers.
+  # A published release is never changed (apps only accept the exact bytes
+  # their catalog names). A new pack version needs a NEW tag here (v7, v8…),
+  # new sourceUrls in src/models/manifest.ts and new lines in
+  # knowledge-packs/release-ledger.json (checked by packReleaseLedger.test.ts).
+  # Full audit 2026-10-31 (F7-07): the tag was pinned to v5, so this
+  # workflow could not produce what the signed catalog offers; it is
+  # now a dispatch input defaulting to v7.
+  RELEASE_TAG: ninguna
+  # Fixed so a rebuild from the same text gives the same file.
+  BUILT_AT: '2026-10-28T00:00:00Z'
+  VITAL_BGE_URL: https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v1/wiki-vital5.sqlite
+  VITAL_BGE_SHA256: d3b87d562baba3489f6878bf99783f50d504db94c347029771e53f6d1aecc666
+  VITAL_E5_URL: https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/wiki-vital5-e5.sqlite
+  VITAL_E5_SHA256: 6eda30dfc736faaad2925ada3f346a51e0211e57353e9842ccb897885da33886
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        cual: [antes, ahora]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # «antes» son las guías de hoy: si sale igual que lo publicado, lo único que cambia en «ahora» son las diez frases.
+      - if: matrix.cual == 'antes'
+        run: git fetch -q --depth 1 origin main && git checkout FETCH_HEAD -- knowledge-packs
+      - name: Kind, name and size of the pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$PACK" in
+            nido-esencial) NAME="NIDO Essentials: first aid, health, disasters and survival" ;;
+            nido-local) NAME="NIDO Local: emergency numbers and official alerts by country" ;;
+            emergency-survival) NAME="Emergencies and survival" ;;
+            *) NAME="$PACK" ;;
+          esac
+          if [ -d "knowledge-packs/$PACK" ]; then
+            echo "KIND=guides" >> "$GITHUB_ENV"
+            echo "SOURCE_ARGS=--guides knowledge-packs/$PACK" >> "$GITHUB_ENV"
+            n=$(find "knowledge-packs/$PACK" -name '*.md' ! -iname 'readme.md' | wc -l)
+            echo "::notice title=Knowledge pack::$PACK: $n guides"
+          else
+            test -f "knowledge-packs/$PACK.txt"
+            echo "KIND=wikipedia" >> "$GITHUB_ENV"
+            echo "SOURCE_ARGS=--titles knowledge-packs/$PACK.txt" >> "$GITHUB_ENV"
+            echo "::notice title=Knowledge pack::$PACK: $(grep -c . knowledge-packs/$PACK.txt) titles"
+          fi
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+      - name: Build (bge, English search)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/build-knowledge-pack.mjs $SOURCE_ARGS --id "$PACK" \
+            --name "$NAME" --embedding bge --built-at "$BUILT_AT" --threads 4
+      - name: Build (e5, multilingual search)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/build-knowledge-pack.mjs $SOURCE_ARGS --id "$PACK-e5" \
+            --name "$NAME (multilingual search)" --embedding e5 --built-at "$BUILT_AT" --threads 4
+      - name: Summary
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            for (const id of [process.env.PACK, `${process.env.PACK}-e5`]) {
+              const s = JSON.parse(fs.readFileSync(`build/knowledge-pack/${id}.sqlite.json`, "utf8"));
+              console.log(`::notice title=Knowledge pack (${id})::${s.articles} ${process.env.KIND === "guides" ? "guides" : "articles"}, ${s.chunks} chunks, ${(s.sizeBytes/1e6).toFixed(2)} MB, sha256 ${s.sha256}`);
+            }
+            if (process.env.KIND === "wikipedia") {
+              const want = fs.readFileSync(`knowledge-packs/${process.env.PACK}.txt`, "utf8").split("\n").map(s => s.trim()).filter(Boolean);
+              const s = JSON.parse(fs.readFileSync(`build/knowledge-pack/${process.env.PACK}.sqlite.json`, "utf8"));
+              if (s.articles < want.length) console.log(`::warning title=Knowledge pack::${want.length - s.articles} titles gave no article (missing page, or the same article reached through two titles)`);
+            }
+          '
+      - name: Parity with the published Vital packs (Wikipedia packs)
+        if: env.KIND == 'wikipedia'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ref
+          curl -fsSL --retry 3 "$VITAL_BGE_URL" -o ref/vital.sqlite
+          curl -fsSL --retry 3 "$VITAL_E5_URL" -o ref/vital-e5.sqlite
+          echo "$VITAL_BGE_SHA256  ref/vital.sqlite" | sha256sum -c -
+          echo "$VITAL_E5_SHA256  ref/vital-e5.sqlite" | sha256sum -c -
+          node scripts/check-pack-parity.mjs "build/knowledge-pack/$PACK.sqlite" ref/vital.sqlite --github
+          node scripts/check-pack-parity.mjs "build/knowledge-pack/$PACK-e5.sqlite" ref/vital-e5.sqlite --github
+      - name: Real questions find the right guide (guide packs)
+        if: env.KIND == 'guides'
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHECKS="knowledge-packs/$PACK/retrieval-checks.json"
+          test -f "$CHECKS"
+          # bge is an English model: English questions only.
+          node scripts/check-pack-retrieval.mjs "build/knowledge-pack/$PACK.sqlite" "$CHECKS" \
+            --model assets/models/embedding.gguf --langs en --top 3 --min 0.9 --github
+          # e5 is the multilingual model the app uses for Spanish and Portuguese.
+          node scripts/check-pack-retrieval.mjs "build/knowledge-pack/$PACK-e5.sqlite" "$CHECKS" \
+            --model assets/models/embedding-multilingual.gguf --top 3 --min 0.9 --github
+          # 0.1.60 (evaluación v2): las preguntas de primeros auxilios
+          # (casos FA-* de src/eval/cases/v2.json) tienen que acertar TODAS:
+          # --min 0.9 es un porcentaje global y dejaría pasar un fallo aquí.
+          FA="knowledge-packs/$PACK/first-aid-checks.json"
+          if [ -f "$FA" ]; then
+            node scripts/check-pack-retrieval.mjs "build/knowledge-pack/$PACK.sqlite" "$FA" \
+              --model assets/models/embedding.gguf --langs en --top 3 --min 1.0 --github
+            node scripts/check-pack-retrieval.mjs "build/knowledge-pack/$PACK-e5.sqlite" "$FA" \
+              --model assets/models/embedding-multilingual.gguf --top 3 --min 1.0 --github
+          fi
+      - name: Local never shrinks below the last published set
+        if: env.PACK == 'nido-local'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Correction 0.1.68: the v9 draft built from the app tree's old
+          # facts copy carried 32 regions / 71 facts against v8's
+          # published 69 / 155, and no internal-consistency check could
+          # see it. The floor recorded in the release ledger is compared
+          # against the built tables here, before anything is uploaded.
+          node scripts/check-pack-floor.mjs "build/knowledge-pack/$PACK.sqlite" "build/knowledge-pack/$PACK-e5.sqlite"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: guias-${{ matrix.cual }}
+          path: build/knowledge-pack/
+          retention-days: 5
