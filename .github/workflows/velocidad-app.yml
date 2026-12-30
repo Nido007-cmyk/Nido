@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nombre: nueva, ref: d3a2f095f67a7f9fc2dc859024d2cbe92b5d455b }
+          - { nombre: nueva, ref: a98023ed7f2fe19034a2488c35c26e6e6643af46 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -102,4 +102,4 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: fotos, path: /tmp/fs, retention-days: 1 }
-# intento 5: la nueva corregida, escribiendo al ritmo que tocaría
+# intento 6: con el último cambio de verdad
