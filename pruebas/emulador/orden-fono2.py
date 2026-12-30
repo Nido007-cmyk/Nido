@@ -1,11 +1,9 @@
-# menu-mascota | tope=1100
+# menu-mascota-b | tope=900
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo6:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
 import casos, lib
-monta('es')
-capturas()
-for q in ('hola', 'cuanto es 245 * 38', 'que hago con una quemadura?', 'que hora es'): di(q, 60, n=2, calla=True); nuevo()
+atras(1); print('lista:', lista()); actualiza(); capturas()
 M = {'es': 'Historial de chats y atajos', 'en': 'Chat history and shortcuts', 'pt': 'Histórico de conversas e atalhos'}[LANG]
 def txt(): return [(n['t'][:20], n['b'][1]) for n in dump() if n['t'] and n['b'][1] > 150][:14]
 def prueba(escala):

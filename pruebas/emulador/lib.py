@@ -218,6 +218,7 @@ def monta(idioma=None, apk='nueva'):
         if X: pulsa(*centro(X[0]['b']), e=2); break
         desliza(.42, .2, ms=700)
     fin = esperado = None; t0 = time.time(); tapado = False
+    if hay('Ideas para preguntar') and hay('Cerrar'): atras(1.5)
     while time.time() - t0 < 600:
         d = dump(); X = [x for x in d if x['c'] and x['en'] and x['t']]
         if any(x['t'] in [I[l]['tabs']['library'] for l in I] and x['b'][1] > H * .8 for x in d): break
