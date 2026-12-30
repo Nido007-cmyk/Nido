@@ -981,7 +981,7 @@ export function ChatScreen({
   useEffect(() => {
     if (input.length > 0 && !generating) {
       prewarm.typing(input, (draft) =>
-        [llamaEngine.getModelInfo()?.filename, activeSessionIdRef.current, messagesRef.current.length, sessionSummaryRef.current?.length, expectedTurnShape(draft).sources].join("|"),
+        [llamaEngine.getModelInfo()?.filename, activeSessionIdRef.current, messagesRef.current.length, sessionSummaryRef.current?.length, expectedTurnShape(draft)?.sources].join("|"),
       );
     }
   }, [input, generating, prewarm]);

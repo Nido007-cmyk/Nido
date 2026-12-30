@@ -58,6 +58,15 @@ describe("qué se lee por adelantado", () => {
     expect(primed()).not.toHaveProperty("publicPrefix");
   });
 
+  it("con la conversación ya leída espera a saber qué se pregunta, para no borrarla", async () => {
+    const talk = { summary: null, turns: [{ role: "user" as const, text: "Hola" }, { role: "assistant" as const, text: "Hola, ¿qué tal?" }] };
+    expect(await readTurnAhead("Escribe un", talk, signal)).toBe("skipped");
+    expect(engine.primeTurn).not.toHaveBeenCalled();
+    expect(await readTurnAhead("Escribe un cuento", talk, signal)).toBe("done");
+    // En la primera pregunta no hay nada que perder.
+    expect(await readTurnAhead("Escribe un", NONE, signal)).toBe("done");
+  });
+
   it("no lee nada si el turno se armará de otra forma, no hay modelo o ya se envió", async () => {
     engine.template = false;
     expect(await readTurnAhead("¿Qué es un agujero negro?", NONE, signal)).toBe("skipped");

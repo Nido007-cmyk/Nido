@@ -40,11 +40,23 @@ export function noteTurnShape(sources: TurnSources, messages: readonly { content
   if (sources !== "plain") lastSearched = sources;
 }
 
-/** La forma esperada para lo que se está escribiendo. */
-export function expectedTurnShape(draft: string): TurnShape {
-  const sources: TurnSources = isRetrievalIrrelevant(classifyTask(draft)) ? "plain" : lastSearched;
+/** «Escribe un…» todavía puede acabar en cuento o en pregunta: hasta aquí no se apuesta. */
+export const SHAPE_MIN_CHARS = 24;
+
+/**
+ * La forma esperada para lo que se está escribiendo, o null si aún no se sabe.
+ * Apostar pronto sale caro: leer con la forma equivocada borra la conversación
+ * que el modelo ya tenía leída, y al enviar hay que leerla otra vez.
+ */
+export function expectedTurnShape(draft: string): TurnShape | null {
+  const plain = isRetrievalIrrelevant(classifyTask(draft));
+  if (!plain && draft.trim().length < SHAPE_MIN_CHARS) return null;
+  const sources: TurnSources = plain ? "plain" : lastSearched;
   return seen[sources] ?? USUAL[sources];
 }
+
+/** La de la última pregunta que buscó en las guías. */
+export const usualTurnShape = (): TurnShape => seen[lastSearched] ?? USUAL[lastSearched];
 
 /** Solo pruebas. */
 export function resetTurnShape(): void {

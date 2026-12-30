@@ -11,7 +11,7 @@ import { getPersonality } from "../../constants/personalities";
 import { MODEL_CATALOG } from "../../models/manifest";
 import { getAdaptiveRoutingEnabled, getCustomSystemPrompt, getMaxTokens, getPersonalityId } from "../../models/settings";
 import { chatPublicPrefix, chatTurnPrefix, type ConversationHistory } from "../../rag/pure";
-import { expectedTurnShape } from "../../rag/turnShape";
+import { expectedTurnShape, usualTurnShape } from "../../rag/turnShape";
 import { isEmergencySituation, isHealthQuestion } from "../../routing/emergencyGate";
 import { classifyTask } from "../../routing/classify";
 
@@ -36,7 +36,9 @@ export async function readTurnAhead(draft: string, history: ConversationHistory,
   const [maxTokens, style, custom] = await Promise.all([getMaxTokens(), getPersonalityId(), getCustomSystemPrompt()]);
   const own = style === "custom";
   const systemPrompt = own ? custom : getPersonality(style).systemPrompt;
-  const shape = expectedTurnShape(draft);
+  // En la primera pregunta no hay conversación que perder: se empieza ya, que casi todo es texto fijo.
+  const shape = expectedTurnShape(draft) ?? ((history.turns?.length ?? 0) === 0 ? usualTurnShape() : null);
+  if (!shape) return "skipped";
   const messages = chatTurnPrefix({
     systemPrompt,
     history,

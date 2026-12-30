@@ -57,8 +57,13 @@ describe("con qué forma llegará la pregunta", () => {
   beforeEach(resetTurnShape);
 
   it("espera fuentes para una pregunta y nada para una charla", () => {
-    expect(expectedTurnShape("¿Qué es un agujero negro?").sources).toBe("sources");
-    expect(expectedTurnShape("Escribe un poema corto sobre el mar").sources).toBe("plain");
+    expect(expectedTurnShape("¿Qué es un agujero negro?")?.sources).toBe("sources");
+    expect(expectedTurnShape("Escribe un poema corto sobre el mar")?.sources).toBe("plain");
+  });
+
+  it("con la frase a medias no apuesta: podría acabar en cuento", () => {
+    for (const q of ["Escribe un", "Dame tres", "Write a short"]) expect(expectedTurnShape(q), q).toBeNull();
+    expect(expectedTurnShape("Escribe un cuento")?.sources).toBe("plain");
   });
 
   it("aprende de la vez anterior", () => {
@@ -67,8 +72,8 @@ describe("con qué forma llegará la pregunta", () => {
     expect(next).toEqual({ sources: "none", currentTokens: defaultTokenCounter("una pregunta sin fuentes") });
     // Una charla de en medio no cambia lo que se espera de una pregunta.
     noteTurnShape("plain", [{ content: "un poema" }]);
-    expect(expectedTurnShape("¿Quién inventó la rueda?").sources).toBe("none");
+    expect(expectedTurnShape("¿Quién inventó la rueda?")?.sources).toBe("none");
     noteTurnShape("sources", []);
-    expect(expectedTurnShape("¿Quién inventó la rueda?").sources).toBe("none");
+    expect(expectedTurnShape("¿Quién inventó la rueda?")?.sources).toBe("none");
   });
 });

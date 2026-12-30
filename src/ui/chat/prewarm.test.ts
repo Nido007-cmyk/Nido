@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Prewarm, PREWARM_PAUSE_MS, type PrewarmDeps } from "./prewarm";
+import { Prewarm, PREWARM_MAX_WAIT_MS, PREWARM_PAUSE_MS, type PrewarmDeps } from "./prewarm";
 
 const KEY = () => "conversación|modelo|0";
 const Q = "¿Qué es un agujero negro?";
@@ -57,6 +57,43 @@ describe("prepararse mientras se escribe", () => {
     p.typing(Q, KEY);
     await pause();
     expect(deps.load).not.toHaveBeenCalled();
+  });
+
+  it("a quien escribe de corrido, sin pausas, también se le prepara", async () => {
+    const p = new Prewarm(deps);
+    for (let t = 0; t <= PREWARM_MAX_WAIT_MS; t += 100) {
+      p.typing(Q + "x".repeat(t / 100), KEY);
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(deps.read).toHaveBeenCalledTimes(1);
+  });
+
+  it("si la frase resulta ser de otro tipo, deja lo que leía y lee lo que toca, de uno en uno", async () => {
+    const ends: (() => void)[] = [];
+    const cuts: AbortSignal[] = [];
+    deps.read.mockImplementation(((_d: string, s: AbortSignal) => {
+      cuts.push(s);
+      return new Promise((r) => ends.push(() => r("stopped")));
+    }) as never);
+    const p = new Prewarm(deps);
+    p.typing("Escribe un algo", () => "pregunta");
+    await pause();
+    p.typing("Escribe un cuento", () => "cuento");
+    await pause();
+    expect(cuts[0]!.aborted).toBe(true);
+    expect(deps.read).toHaveBeenCalledTimes(1);
+    let free = false;
+    ends[0]!();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(deps.read).toHaveBeenCalledTimes(2);
+    expect(cuts[1]!.aborted).toBe(false);
+    p.drop();
+    void p.free().then(() => (free = true));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(free).toBe(false);
+    ends[1]!();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(free).toBe(true);
   });
 
   it("al enviar corta la lectura; quien necesita el motor espera solo al trozo en curso", async () => {

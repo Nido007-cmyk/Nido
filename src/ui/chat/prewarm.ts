@@ -26,6 +26,8 @@
 
 /** Pausa al teclear antes de mirar qué se escribió. */
 export const PREWARM_PAUSE_MS = 350;
+/** Quien escribe de corrido no hace pausas: se mira igual cada tanto. */
+export const PREWARM_MAX_WAIT_MS = 1200;
 /** Con menos, todavía no se sabe si será un «hola» o una pregunta. */
 export const PREWARM_MIN_CHARS = 10;
 
@@ -42,7 +44,9 @@ export interface PrewarmDeps {
 
 export class Prewarm {
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private job: { cut: AbortController; reading: Promise<unknown> | null } | null = null;
+  /** Desde cuándo se escribe sin que se haya mirado. */
+  private since: number | null = null;
+  private job: { key: string; cut: AbortController; reading: Promise<unknown> | null } | null = null;
   /** Lo ya preparado: la misma conversación con otra letra más no se prepara otra vez. */
   private readyFor: string | null = null;
 
@@ -55,21 +59,34 @@ export class Prewarm {
   typing(draft: string, key: (draft: string) => string): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
-    if (draft.trim().length < PREWARM_MIN_CHARS) return;
+    if (draft.trim().length < PREWARM_MIN_CHARS) {
+      this.since = null;
+      return;
+    }
+    this.since ??= Date.now();
     this.timer = setTimeout(() => {
       this.timer = null;
-      if (this.job || !this.deps.allowed()) return;
+      this.since = null;
       const k = key(draft);
+      if (this.job?.key === k || !this.deps.allowed()) return;
       // Lo último, porque lee la frase entera: con todo ya listo no se vuelve a mirar en cada pausa.
       if (k === this.readyFor || !this.deps.worth(draft)) return;
       void this.prepare(draft, k);
-    }, PREWARM_PAUSE_MS);
+    }, Math.max(0, Math.min(PREWARM_PAUSE_MS, this.since + PREWARM_MAX_WAIT_MS - Date.now())));
   }
 
   private async prepare(draft: string, key: string): Promise<void> {
-    const job = { cut: new AbortController(), reading: null as Promise<unknown> | null };
+    // La frase resultó ser de otro tipo: lo que se leía ya no sirve.
+    const before = this.job;
+    before?.cut.abort();
+    const job = { key, cut: new AbortController(), reading: null as Promise<unknown> | null };
     this.job = job;
     try {
+      if (before?.reading) {
+        // Hasta que suelte el motor, también para quien envíe mientras tanto.
+        job.reading = before.reading.catch(() => {}); // silencio-justificado: solo se espera; el fallo lo trata el trabajo de antes
+        await job.reading;
+      }
       if (!(await this.deps.load(draft)) || job.cut.signal.aborted || !this.deps.allowed()) return;
       job.reading = this.deps.read(draft, job.cut.signal);
       if ((await job.reading) === "done" && !job.cut.signal.aborted) this.readyFor = key;
@@ -84,6 +101,7 @@ export class Prewarm {
   drop(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    this.since = null;
     this.readyFor = null;
     this.job?.cut.abort();
   }
