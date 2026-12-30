@@ -12,8 +12,9 @@
  * enseñan la misma imagen. No pasa por ningún fichero: es un PNG en memoria.
  */
 import { Buffer } from "buffer";
-import { layersOf, lookKey, type MascotLook } from "../../mascot/look";
+import { layersOf, lookKey, wearable, type MascotLook } from "../../mascot/look";
 import { AVATAR, AVATAR_LAYERS, WHOLE } from "./avatar.generated";
+import { getExtras } from "./extras";
 import { placed, resting } from "./placed";
 
 /** Las piezas, una sobre otra, en RGBA de 96 × 96. */
@@ -21,7 +22,8 @@ export function composeAvatar(look: MascotLook): Uint8Array {
   const out = new Uint8Array(AVATAR * AVATAR * 4);
   const k = WHOLE.side / AVATAR;
   for (const { name, group } of layersOf(look).flatMap((l) => (l.group === "chest" ? [l, { name: "glow", group: l.group }] : [l]))) {
-    const layer = AVATAR_LAYERS[name];
+    // Las de los complementos llegan con su paquete.
+    const layer = AVATAR_LAYERS[name] ?? getExtras().avatar[name];
     if (!layer) continue; // la sombra de los brazos no se ve a este tamaño
     const px = Buffer.from(layer.rgba, "base64");
     const tint = name === "glow" ? GLOW_TINT[look.light] : null;
@@ -120,7 +122,9 @@ export function encodePng(rgba: Uint8Array, width: number, height: number): Uint
 let made: { key: string; uri: string } | null = null;
 
 /** La imagen del aspecto, lista para un <Image>. Se guarda la última: casi nunca cambia. */
-export function avatarUri(look: MascotLook): string {
+export function avatarUri(asked: MascotLook): string {
+  // Sin el paquete, lo que se llevaba de él se ve con lo de fábrica.
+  const look = wearable(asked, getExtras().ready);
   const key = lookKey(look);
   if (made?.key !== key) made = { key, uri: `data:image/png;base64,${Buffer.from(encodePng(composeAvatar(look), AVATAR, AVATAR)).toString("base64")}` };
   return made.uri;

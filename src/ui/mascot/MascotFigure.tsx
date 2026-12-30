@@ -17,14 +17,16 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, PixelRatio, StyleSheet, View, type ImageStyle } from "react-native";
-import { FACES, freeArms, layersOf, LIGHT_COLOR, RAISING, REACH, splitOption, TWO_HANDED, type LayerGroup, type MascotFace, type MascotLook, type Side } from "../../mascot/look";
+import { FACES, freeArms, layersOf, LIGHT_COLOR, RAISING, REACH, splitOption, TWO_HANDED, wearable, type LayerGroup, type MascotFace, type MascotLook, type Side } from "../../mascot/look";
 import { impact, ImpactFeedbackStyle } from "../../services/haptics";
 import { useReducedMotion } from "../kit/useReducedMotion";
 import { useScreenReader } from "../kit/useScreenReader";
 import { armStep } from "./armSteps";
+import { HOP } from "./hop";
 import { MASCOT_GLOW, MASCOT_LAYERS, MASCOT_SHADOW, type LayerName } from "./layers.generated";
-import { BROW_AT, EYE_AT, GRID, LIGHT_AT, SPROUT_AT } from "./measures.generated";
-import { placed, type Box, type Point } from "./placed";
+import { getExtras, useExtras } from "./extras";
+import { BROW_AT, EYE_AT, GRID, LIGHT_AT } from "./measures.generated";
+import { placed, sproutAt, type Box, type Point } from "./placed";
 
 /** Qué está haciendo. */
 export type MascotMood = "calm" | "waving" | "thinking" | "asleep" | "happy" | "sorry";
@@ -64,7 +66,7 @@ function around(point: Point, k: number, moves: Moves): Moves {
 
 type Motion = Record<"breath" | "sway" | "pulse" | "blink" | "gazeX" | "gazeY" | "jump" | "squash" | "lean" | "wag" | Side, Animated.Value>;
 
-const newMotion = (): Motion => ({
+export const newMotion = (): Motion => ({
   breath: new Animated.Value(0),
   sway: new Animated.Value(0.5),
   pulse: new Animated.Value(0),
@@ -155,10 +157,18 @@ const fidget = (m: Motion) => {
   return hop(m);
 };
 
-/** `set`: los brazos que se levantan ya están pintados. */
-function useMotion(mood: MascotMood, still: boolean, set: boolean, arms: readonly Side[], rest: Point, held: Point | null, fidgety: boolean): Motion {
+/**
+ * Lo que tarda en volver a su sitio lo que estaba haciendo cuando cambia de estado.
+ * Auditoría de movimientos (2026-12-29): antes volvía de golpe, y el brazo que
+ * saludaba caía en un cuadro.
+ */
+export const SETTLE_MS = 220;
+
+/** `set`: los brazos que se levantan ya están pintados. `celebrating`: está celebrando, y ya salta. */
+function useMotion(mood: MascotMood, still: boolean, set: boolean, arms: readonly Side[], rest: Point, held: Point | null, fidgety: boolean): { m: Motion; celebrating: React.MutableRefObject<boolean> } {
   const ref = useRef<Motion | null>(null);
   const m = (ref.current ??= newMotion());
+  const celebrating = useRef(false);
   const free = arms.join();
 
   // Lo que hace al empezar cada estado: saludar o celebrar, cuando el brazo que
@@ -167,10 +177,15 @@ function useMotion(mood: MascotMood, still: boolean, set: boolean, arms: readonl
     if (still || !set) return;
     const hands = (free ? free.split(",") : []) as Side[];
     const act = mood === "waving" ? greet(m, hands) : mood === "happy" ? celebrate(m, hands) : null;
-    act?.start();
+    celebrating.current = mood === "happy" && act !== null;
+    act?.start(() => {
+      celebrating.current = false;
+    });
     return () => {
       act?.stop();
-      [m.jump, m.squash, m.lean, m.wag, m.left, m.right].forEach((v) => v.setValue(0));
+      celebrating.current = false;
+      // Cada uno por su lado: si otro gesto toma uno de estos valores, los demás siguen volviendo.
+      [m.jump, m.squash, m.lean, m.wag, m.left, m.right].forEach((v) => go(v, 0, SETTLE_MS).start());
     };
   }, [m, mood, still, set, free]);
 
@@ -238,58 +253,79 @@ function useMotion(mood: MascotMood, still: boolean, set: boolean, arms: readonl
     };
   }, [m, mood, still, fidgety, restX, restY, heldX, heldY]);
 
-  return m;
+  return { m, celebrating };
 }
+
+/** Cuándo se ha ido del todo la sombra del brazo bajado: en cuanto deja de verse ese brazo, no más tarde. */
+export const SHADE_GONE = 1 / (RAISING.length - 1);
 
 /** Cómo se mueve cada grupo de piezas. */
 function useGroupStyles(m: Motion, k: number, look: MascotLook, face: MascotFace): Record<LayerGroup | "root" | "shadow" | "glow", object> {
+  const { hat, outfit, object } = look;
+  return useMemo(() => groupStyles(m, k, { hat, outfit, object }, face), [m, k, hat, outfit, object, face]);
+}
+
+/**
+ * Cómo se mueve cada grupo de piezas.
+ *
+ * Auditoría de movimientos (2026-12-29): todo lo que va pegado al cuerpo (cara,
+ * sombrero, brote, luz, brazos y lo que lleva en las manos) respira con el cuerpo,
+ * con la misma cuenta y desde los mismos pies. Antes cada grupo subía su cantidad
+ * (la cara 5, los brazos 3, el libro 4, la luz 3) y se deslizaban unos sobre otros:
+ * los ojos sobre la cabeza y las manos sobre el libro.
+ */
+export function groupStyles(m: Motion, k: number, look: Pick<MascotLook, "hat" | "outfit" | "object">, face: MascotFace): Record<LayerGroup | "root" | "shadow" | "glow", object> {
   const { hat, outfit } = look;
-  return useMemo(() => {
+  const both = TWO_HANDED.has(look.object);
+  {
     const px = (v: Animated.Value, from: number, to: number) => v.interpolate({ inputRange: [0, 1], outputRange: [from * k, to * k] });
     const gaze = (v: Animated.Value, reach: number) => v.interpolate({ inputRange: [-1, 1], outputRange: [-reach * k, reach * k] });
-    // Al respirar crece un poco desde los pies, y lo de arriba sube con él.
-    const rise = px(m.breath, 0, -5);
-    // Al mirar a un lado la cabeza gira un poco: la cara y el sombrero se corren, y dentro de los ojos, las pupilas.
-    const lift = (reach: Point, up: Animated.AnimatedInterpolation<number>): Moves => [{ translateX: gaze(m.gazeX, reach.x) }, { translateY: Animated.add(gaze(m.gazeY, reach.y), up) }];
+    // Al respirar crece un poco desde los pies, y todo lo que lleva encima sube con él, lo mismo que él.
     const breathe: Moves = around(FEET, k, [{ scaleY: m.breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.009] }) }]);
+    // Al mirar a un lado la cabeza gira un poco: la cara y el sombrero se corren, y dentro de los ojos, las pupilas.
+    const lift = (reach: Point): Moves => [...breathe, { translateX: gaze(m.gazeX, reach.x) }, { translateY: gaze(m.gazeY, reach.y) }];
     const spec = FACES[face];
     // Lo de dentro del ojo se corre antes de cerrar el párpado: al parpadear no se sale.
     const eye = (inside?: Point): Moves => [
-      ...lift(REACH.face, rise),
+      ...lift(REACH.face),
       ...around(EYES, k, [{ scaleY: m.blink.interpolate({ inputRange: [0, 1], outputRange: [1, 0.07] }) }]),
       ...(inside ? [{ translateX: gaze(m.gazeX, inside.x - REACH.face.x) }, { translateY: gaze(m.gazeY, inside.y - REACH.face.y) }] : []),
     ];
 
     const brow = (side: Side) => {
       const b = spec.brows?.[side] ?? { up: 0, turn: 0 };
-      return { transform: [...lift(REACH.face, rise), { translateY: -b.up * k }, ...around(BROW_AT[side], k, [{ rotate: `${b.turn}deg` }])] };
+      return { transform: [...lift(REACH.face), { translateY: -b.up * k }, ...around(BROW_AT[side], k, [{ rotate: `${b.turn}deg` }])] };
     };
     // El brazo sube y baja pasando por sus posturas pintadas, siempre entero: se ve
     // una cada vez, y cada una gira lo justo para empalmar con la siguiente.
     const arm = (side: Side, step: number) => {
       const { at, shown, turn, reach, x, y } = armStep(side, step);
       const lifted = (range: { input: number[]; output: number[] }, scale = 1) => m[side].interpolate({ inputRange: range.input, outputRange: range.output.map((v) => v * scale), extrapolate: "clamp" });
-      // Caído, se mece al respirar; arriba, saluda.
-      const own = step === 0 ? m.breath.interpolate({ inputRange: [0, 1], outputRange: [0, side === "left" ? 2 : -2] }) : step === RAISING.length - 1 ? Animated.multiply(m.wag, 13) : null;
+      // Caído, se mece al respirar (si no sujeta nada con las dos manos: se separarían de lo que llevan); arriba, saluda.
+      const own = step === 0 && !both ? m.breath.interpolate({ inputRange: [0, 1], outputRange: [0, side === "left" ? 2 : -2] }) : step === RAISING.length - 1 ? Animated.multiply(m.wag, 13) : null;
       const angle = own ? Animated.add(lifted(turn), own) : lifted(turn);
       return {
         opacity: lifted(shown),
         transform: [
+          ...breathe,
           { translateX: lifted(x, k) },
-          { translateY: Animated.add(lifted(y, k), px(m.breath, 0, -3)) },
+          { translateY: lifted(y, k) },
           ...around(at, k, [{ rotate: angle.interpolate({ inputRange: [-90, 90], outputRange: ["-90deg", "90deg"] }) }, { scale: lifted(reach) }]),
         ],
       };
     };
-    const shade = (side: Side) => ({ opacity: m[side].interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), transform: breathe });
-    const tip = SPROUT_AT[hat] ?? { x: 0, y: 0 };
+    const shade = (side: Side) => ({ opacity: m[side].interpolate({ inputRange: [0, SHADE_GONE], outputRange: [1, 0], extrapolate: "clamp" }), transform: breathe });
+    const tip = sproutAt(hat);
     const chest = LIGHT_AT[splitOption(outfit).kind] ?? LIGHT_AT.base;
-    const glowing: Moves = [{ translateY: px(m.breath, 0, -3) }];
+    const glowing: Moves = breathe;
+    // Las hojas llegan un poco tarde: se aplastan al agacharse, se estiran al despegar y se quedan atrás al ladearse.
+    const sway = m.sway.interpolate({ inputRange: [0, 1], outputRange: [-3.8, 3.8] });
+    const sproutTurn = Animated.add(sway, Animated.multiply(m.lean, -2.2)).interpolate({ inputRange: [-90, 90], outputRange: ["-90deg", "90deg"] });
 
     return {
       root: {
         transform: [
-          { translateY: px(m.jump, 0, -46) },
+          { translateY: px(m.jump, 0, -HOP.jump) },
           ...around(FEET, k, [
             { rotate: m.lean.interpolate({ inputRange: [-1, 1], outputRange: ["-4.5deg", "4.5deg"] }) },
             { scaleX: m.squash.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.96, 1, 1.045] }) },
@@ -301,18 +337,27 @@ function useGroupStyles(m: Motion, k: number, look: MascotLook, face: MascotFace
         opacity: m.jump.interpolate({ inputRange: [0, 1], outputRange: [1, 0.45] }),
         transform: around(FEET, k, [{ scale: m.jump.interpolate({ inputRange: [0, 1], outputRange: [1, 0.8] }) }]),
       },
-      sprout: { transform: [...lift(REACH.face, rise), ...around({ x: STEM.x + tip.x, y: STEM.y + tip.y }, k, [{ rotate: m.sway.interpolate({ inputRange: [0, 1], outputRange: ["-3.8deg", "3.8deg"] }) }])] },
+      sprout: {
+        transform: [
+          ...lift(REACH.face),
+          ...around({ x: STEM.x + tip.x, y: STEM.y + tip.y }, k, [
+            { rotate: sproutTurn },
+            { scaleX: m.squash.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.05, 1, 0.95] }) },
+            { scaleY: m.squash.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.9, 1, 1.1] }) },
+          ]),
+        ],
+      },
       body: { transform: breathe },
-      face: { transform: lift(REACH.face, rise) },
+      face: { transform: lift(REACH.face) },
       eyes: { transform: eye() },
       pupils: { transform: eye(REACH.pupils) },
       shines: { transform: eye(REACH.shines) },
       "brow-left": brow("left"),
       "brow-right": brow("right"),
-      mouth: { transform: lift(REACH.mouth, rise) },
+      mouth: { transform: lift(REACH.mouth) },
       chest: { transform: glowing },
-      hat: { transform: lift(REACH.face, rise) },
-      held: { transform: [{ translateY: px(m.breath, 0, -4) }] },
+      hat: { transform: lift(REACH.face) },
+      held: { transform: breathe },
       "arm-left": arm("left", 0),
       "arm-right": arm("right", 0),
       "arm-left-lift1": arm("left", 1),
@@ -330,7 +375,7 @@ function useGroupStyles(m: Motion, k: number, look: MascotLook, face: MascotFace
         transform: [...glowing, ...around(chest, k, [{ scale: m.pulse.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.06] }) }])],
       },
     };
-  }, [m, k, hat, outfit, face]);
+  }
 }
 
 /** El recuadro de una pieza, ajustado a píxeles enteros para que no bailen entre sí. */
@@ -341,10 +386,21 @@ function box(b: Box, k: number): ImageStyle {
   return { position: "absolute", left, top, width: r((b.x + b.w) * k) - left, height: r((b.y + b.h) * k) - top };
 }
 
+/** Una pieza: de las que trae la app, o de los complementos descargados. */
+function layerOf(name: string): Box & { src: number | { uri: string } } {
+  const own = (MASCOT_LAYERS as Readonly<Record<string, Box & { src: number }>>)[name];
+  if (own) return own;
+  const extra = getExtras().layers[name];
+  return extra ? { ...extra, src: { uri: extra.uri } } : { x: 0, y: 0, w: 0, h: 0, src: { uri: "" } };
+}
+
 /** Una pieza. Al cambiarla, la anterior se queda debajo hasta que la nueva está pintada. */
 function Piece({ name, look, face, k, onReady }: { name: LayerName; look: MascotLook; face: MascotFace; k: number; onReady: (name: LayerName) => void }) {
   const [shown, setShown] = useState<{ name: LayerName; look: MascotLook }>({ name, look });
-  const draw = (n: LayerName, l: MascotLook, onLoad?: () => void) => <Image key={n} source={MASCOT_LAYERS[n].src} onLoad={onLoad} fadeDuration={0} resizeMode="stretch" style={box(placed(n, MASCOT_LAYERS[n], l, face), k)} />;
+  const draw = (n: LayerName, l: MascotLook, onLoad?: () => void) => {
+    const layer = layerOf(n);
+    return <Image key={n} source={layer.src} onLoad={onLoad} fadeDuration={0} resizeMode="stretch" style={box(placed(n, layer, l, face), k)} />;
+  };
   return (
     <>
       {shown.name !== name && draw(shown.name, shown.look)}
@@ -357,6 +413,8 @@ function Piece({ name, look, face, k, onReady }: { name: LayerName; look: Mascot
 }
 
 const RAISED_PIECE = /-(?:lift\d|up)-(?:left|right)$/;
+/** Los nombres de las piezas del brazo que se levanta, en una sola clave. */
+const raisedOf = (list: ReadonlyArray<{ name: string }>) => list.filter((l) => RAISED_PIECE.test(l.name)).map((l) => l.name).join();
 /** Lo más que se espera para enseñarlo si alguna pieza no llega. */
 const SHOW_BY_MS = 1200;
 
@@ -367,7 +425,11 @@ const SHOW_BY_MS = 1200;
  */
 function usePainted(layers: ReadonlyArray<{ name: string }>): { ready: boolean; set: boolean; onReady: (name: LayerName) => void } {
   const [ready, setReady] = useState(false);
-  const [set, setSet] = useState(false);
+  // Las piezas del brazo que se levanta que ya están todas pintadas, por su lista de nombres.
+  // Auditoría de la mascota (2026-12-25, F4): antes era un sí o un no que no se
+  // volvía a mirar al cambiar de ropa, y saludaba con la manga de la anterior.
+  // Ahora el sí vale para esas piezas y no para otras, desde el mismo cuadro.
+  const [setFor, setSetFor] = useState<string | null>(null);
   const painted = useRef(new Set<string>());
   const wanted = useRef(layers);
   wanted.current = layers;
@@ -376,7 +438,9 @@ function usePainted(layers: ReadonlyArray<{ name: string }>): { ready: boolean; 
     (name: LayerName) => {
       painted.current.add(name);
       const raised = RAISED_PIECE.test(name);
-      if (done(raised)) (raised ? setSet : setReady)(true);
+      if (!done(raised)) return;
+      if (raised) setSetFor(raisedOf(wanted.current));
+      else setReady(true);
     },
     [done],
   );
@@ -385,9 +449,12 @@ function usePainted(layers: ReadonlyArray<{ name: string }>): { ready: boolean; 
     return () => clearTimeout(t);
   }, []);
   // Los de arriba van y vienen con lo que esté haciendo; los que ya se pintaron no avisan otra vez.
-  const raises = layers.some((l) => RAISED_PIECE.test(l.name));
-  useEffect(() => setSet(raises && done(true)), [raises, done]);
-  return { ready, set: ready && (set || !raises), onReady };
+  const raisedNames = raisedOf(layers);
+  const raises = raisedNames !== "";
+  useEffect(() => {
+    if (raises && done(true)) setSetFor(raisedNames);
+  }, [raises, raisedNames, done]);
+  return { ready, set: ready && (!raises || setFor === raisedNames), onReady };
 }
 
 /** Las caras que pone al tocarlo, una tras otra. */
@@ -396,7 +463,11 @@ const FACE: Record<MascotMood, MascotFace | null> = { calm: null, waving: null, 
 /** Desde este tamaño se le nota un gesto suelto. */
 const FIDGET_FROM = 100;
 
-export function MascotFigure({ look, size, mood = "calm", playful = false, onTouch, cheer, still = false, testID }: Props) {
+export function MascotFigure({ look: asked, size, mood = "calm", playful = false, onTouch, cheer, still = false, testID }: Props) {
+  // Sin el paquete de complementos, lo que se llevaba de él se ve con lo de fábrica.
+  const { ready: addons, scenes } = useExtras();
+  const look = useMemo(() => wearable(asked, addons), [asked, addons]);
+  const scene = look.scene === "none" ? undefined : scenes[look.scene];
   const reduced = useReducedMotion();
   // Con un lector de pantalla cada movimiento le avisa de que algo cambió, y NIDO
   // aquí es un adorno: se queda quieto y el lector va más ligero.
@@ -412,14 +483,15 @@ export function MascotFigure({ look, size, mood = "calm", playful = false, onTou
   const raises = !quiet && (mood === "waving" || mood === "happy");
   const layers = layersOf(look, face, raises ? (mood === "waving" ? arms.slice(0, 1) : arms) : []);
   const { ready, set, onReady } = usePainted(layers);
-  const m = useMotion(mood, quiet, set, arms, FACES[face].gaze ?? NOWHERE, held, playful && size >= FIDGET_FROM);
+  const { m, celebrating } = useMotion(mood, quiet, set, arms, FACES[face].gaze ?? NOWHERE, held, playful && size >= FIDGET_FROM);
   const move = useGroupStyles(m, k, look, face);
 
   const calm = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(calm.current), []);
+  // Celebrando ya salta: un salto suelto le quitaría el suyo y lo dejaría con los brazos arriba.
   const jump = useCallback(() => {
-    if (!quiet) hop(m).start();
-  }, [m, quiet]);
+    if (!quiet && !celebrating.current) hop(m).start();
+  }, [m, quiet, celebrating]);
   const smile = useCallback(
     (as: MascotFace) => {
       setTouched(as);
@@ -444,6 +516,12 @@ export function MascotFigure({ look, size, mood = "calm", playful = false, onTou
 
   const figure = (
     <View style={{ width: size, height: size, opacity: ready ? 1 : 0 }} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" testID={testID}>
+      {scene && (
+        // El lugar va detrás y no se mueve: su suelo cae bajo los pies (escenas.py lo pinta con la misma cámara).
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: scene.sky, borderRadius: size * 0.08, overflow: "hidden" }]} testID={testID ? `${testID}-scene` : undefined}>
+          <Image source={{ uri: scene.uri }} fadeDuration={0} resizeMode="stretch" style={StyleSheet.absoluteFill} />
+        </View>
+      )}
       <Animated.View style={[StyleSheet.absoluteFill, move.shadow]}>
         <Image source={MASCOT_SHADOW.src} fadeDuration={0} resizeMode="stretch" style={box(MASCOT_SHADOW, k)} />
       </Animated.View>
