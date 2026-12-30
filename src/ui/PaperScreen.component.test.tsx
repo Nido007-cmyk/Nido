@@ -31,7 +31,7 @@ jest.mock("../agent/memory/memoryStore", () => ({ saveReminderWithStatus: (r: { 
 jest.mock("../models/settings", () => ({ getEmergencyRegion: async () => "US" }));
 jest.mock("../notify/notifications", () => ({ scheduleReminderNotification: (...a: unknown[]) => mockRing(...a) }));
 jest.mock("../inference/LlamaEngine", () => ({ llamaEngine: { isGenerating: () => false, hasEmbeddedChatTemplate: () => true, generate: (o: { signal: AbortSignal }) => mockGenerate(o) } }));
-jest.mock("../agent/loop/toolRouter", () => ({ reminderWhen: () => " pronto", formatDay: (d: Date) => `${d.getDate()}/${d.getMonth() + 1}` }));
+jest.mock("../agent/loop/toolRouter", () => ({ reminderWhen: () => " pronto", formatDay: (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`, onDay: (d: Date) => `el ${d.getDate()}/${d.getMonth() + 1}` }));
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (k: string, v?: Record<string, unknown>) => (v ? `${k} ${Object.values(v).join("|")}` : k), i18n: { language: "es" } }),
 }));

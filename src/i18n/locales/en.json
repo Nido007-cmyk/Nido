@@ -928,6 +928,22 @@
     "unexpectedNoDetail": "Something went wrong. Please try again."
   },
   "evaluation": {
+    "quick": "Quick",
+    "full": "Full",
+    "sizeLabel": "What to measure",
+    "quickSubtitle_one": "{{count}} everyday question",
+    "quickSubtitle_other": "{{count}} everyday questions",
+    "quickBody": "The same five questions for each model, in your language. Tick the ones you want to compare: you'll see how long each one takes and what it answers.",
+    "fullBody": "The full set of questions, in English. On a modest phone it can take more than fifteen minutes per model.",
+    "compareTitle": "Comparison",
+    "compareFirst": "Starts answering",
+    "compareTotal": "Finishes answering",
+    "compareSpeed": "Speed",
+    "compareLoad": "Time to load",
+    "compareMemory": "Peak memory",
+    "compareAnswered": "Answered",
+    "compareAnsweredOf": "{{done}} of {{total}}",
+    "compareNote": "These are medians, without counting the time to load the model. Speed isn't everything: read the answers below and see which one explains better.",
     "title": "Evaluation",
     "subtitle_one": "Set v{{version}} · {{count}} query",
     "subtitle_other": "Set v{{version}} · {{count}} queries",
@@ -2731,7 +2747,7 @@
       "baby": "There is a baby",
       "children": "There are children",
       "pets": "There are pets",
-      "source": "This is the official list from {{page}}, read on {{day}}. Water: one gallon (almost 4 liters) per person per day. NIDO counts {{days}} days, for up to 12 people. Remove what you don't need.",
+      "source": "This is the official list from {{page}}, read {{onDay}}. Water: one gallon (almost 4 liters) per person per day. NIDO counts {{days}} days, for up to 12 people. Remove what you don't need.",
       "amounts": {
         "litres": "{{n}} liters",
         "meals": "{{days}} days for {{n}}",
@@ -2766,7 +2782,7 @@
         "petFood": "Food and water for pets"
       },
       "state": {
-        "expired": "Expired on {{day}}",
+        "expired": "Expired {{onDay}}",
         "tomorrow": "Expires tomorrow",
         "today": "Expires today",
         "soon": "{{n}} days left, until {{day}}",
@@ -2774,8 +2790,8 @@
         "undated": "No date"
       },
       "deleted": "Removed from the list",
-      "reminderText": "Check the go bag: {{name}} expires on {{day}}",
-      "savedRings": "Saved. I'll remind you on {{day}}.",
+      "reminderText": "Check the go bag: {{name}} expires {{onDay}}",
+      "savedRings": "Saved. I'll remind you {{onDay}}.",
       "savedNoReminder": "Saved, but the reminder couldn't be set. Try again.",
       "savedSilent": "Saved, with a reminder for {{day}}. NIDO's notifications are off, so it won't ring."
     },
@@ -2792,7 +2808,7 @@
       "dateHint": "As printed on the package. If it only has month and year, leave the day empty.",
       "badDate": "That date doesn't exist. Enter at least the month and the year.",
       "remind": "Remind me before",
-      "remindOn": "On {{day}}, at 9",
+      "remindOn": "{{onDay}}, at 9",
       "tooLate": "It's too late to remind you before.",
       "delete": "Remove from the list"
     }
@@ -3058,6 +3074,8 @@
     "needs": "it needs about {{need}} GB of free memory and there are about {{free}} GB now (of {{total}} GB in total).",
     "afterCrash": "After a close caused by low memory, NIDO only uses {{pct}}% of what is free, so it doesn't close again.",
     "advice": "Close other apps or choose a smaller model, such as Qwen2.5-0.5B.",
+    "adviceSmallest": "Close other apps and try again.",
+    "alone": "The model doesn't fit right now: {{reason}}",
     "refusedNow": "Doesn't fit right now: needs about {{need}} GB free, {{free}} GB available"
   },
   "catalogNames": {
@@ -3136,6 +3154,7 @@
     "corpus-standard": "1,000 more topics from Wikipedia, to answer without internet.",
     "corpus-full": "4,000 more topics from Wikipedia, to answer without internet.",
     "lfm3-1_7b-br-q4km": "Made for questions in Brazilian Portuguese: light and quick, for everyday questions (~1.1GB).",
+    "lfm3-1_7b-q4km": "A newer model of the same size as the recommended one, for Spanish, English and Portuguese. Optional while we check it on phones (~1.1GB).",
     "mascot-extras": "Hats, things to hold and places for NIDO, made for the app."
   },
   "groundingBadge": {
@@ -3870,7 +3889,7 @@
       "intro": "NIDO is an assistant that works without internet. You are getting it from the phone next to you.",
       "download": "Download NIDO {{version}} ({{size}})",
       "noApp": "That phone can't give you the app. If you already have NIDO, go to step 3.",
-      "step1": "Download NIDO and open the file.",
+      "step1": "Download NIDO and open the file. If the browser says it can't be downloaded securely, tap \"Keep\": it comes from that phone, not from the internet.",
       "step2": "If Android asks, allow your browser to install apps. Install it only if you know the person giving it to you.",
       "step3": "Open NIDO, still on this Wi-Fi, and tap \"{{button}}\".",
       "trouble": "Some phones need internet to check who made an app. If yours doesn't let you install it, go online for a moment and open the file again."
@@ -4116,7 +4135,7 @@
     "footer": "NIDO reads printed text and can make mistakes. Before you pay or sign, compare the figures with the paper. When you close this screen, the text is gone.",
     "help": {
       "title": "Official help",
-      "from": "Source: {{source}}, read on {{day}}",
+      "from": "Source: {{source}}, read {{onDay}}",
       "scamTitle": "Careful: this may be a scam",
       "scam": "This paper asks for payment in a way that is very common in scams. Don't pay yet, and don't give your details. Look up the office's number on your own and ask if it's true.",
       "cp14": "CP14 is the first notice that you owe taxes. They usually give 21 days; go by the date on your letter. If you can't pay it all, you can ask for a payment plan.",

@@ -6,7 +6,7 @@
 
 /** Los avisos de un papel: solo los que llegan a tiempo. */
 import { describe, expect, it } from "vitest";
-import { dayLabel, reminderChoices } from "./paperReminders";
+import { dayLabel, onDayLabel, reminderChoices } from "./paperReminders";
 import type { PaperDate } from "./readPaper";
 
 const NOW = new Date(2026, 11, 29, 10);
@@ -33,5 +33,10 @@ describe("avisos", () => {
     expect(dayLabel({ y: 2027, m: 1, d: 15 }, "es")).toBe("viernes, 15 de enero de 2027");
     expect(dayLabel({ y: 2027, m: 1, d: 15 }, "en")).toBe("Friday, January 15, 2027");
     expect(dayLabel({ y: 2027, m: 1, d: 15 }, "pt")).toBe("sexta-feira, 15 de janeiro de 2027");
+    // «lida em domingo» se veía en pantalla: el artículo cambia con el día.
+    expect(onDayLabel({ y: 2027, m: 1, d: 15 }, "pt")).toBe("na sexta-feira, 15 de janeiro de 2027");
+    expect(onDayLabel({ y: 2026, m: 12, d: 27 }, "pt")).toBe("no domingo, 27 de dezembro de 2026");
+    expect(onDayLabel({ y: 2026, m: 12, d: 27 }, "es")).toBe("el domingo, 27 de diciembre de 2026");
+    expect(onDayLabel({ y: 2026, m: 12, d: 27 }, "en")).toBe("on Sunday, December 27, 2026");
   });
 });

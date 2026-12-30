@@ -6,6 +6,18 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+### New in the catalog
+
+- **LFM3 1.7B**, a newer model of the same size as the recommended one,
+  for Spanish, English and Portuguese. It is an optional download: the
+  recommended model stays the same while we measure both on real phones.
+
+### Compare models on your own phone
+
+- **A quick test of five everyday questions**, in your language, under
+  Measurements › Evaluation. It asks each model the same thing and puts
+  side by side how long each one takes to start, to finish and to load,
+  its speed and its memory, with the answers below.
 ### Face-to-face translator
 
 - **Two people, one phone between them, no internet.** Each talks in
@@ -81,8 +93,24 @@ All notable changes to NIDO are recorded here. Versions follow
 - **"My moms name is Carmen" is remembered**, with any apostrophe or none.
 - **"My toddler ate grandmas pills" opens the poisoning guide at once**, also
   without the apostrophe.
+- **Getting NIDO from another phone explains the browser's warning.** Chrome
+  says the file can't be downloaded securely; the page now says what to tap.
+- **A chat without a title yet is named in your language**, not "New chat".
+- **Dates in "My people" read right in Portuguese**: "venceu no domingo",
+  not "em domingo".
+- **The widget no longer cuts its text.** Where "Ask NIDO" does not fit, only
+  NIDO is shown; TalkBack still reads the full name.
+- **"Talk to NIDO" says why when the phone cannot listen.** On phones without
+  speech recognition the widget and the assistant opened the chat and nothing
+  else; now it explains it and offers NIDO's own dictation.
+- **The whole side menu scrolls.** Swiping or tapping its lower part also
+  touched the writing box behind it and brought up the keyboard. With the
+  menu open, TalkBack no longer reads the chat behind it.
+- **Out of free memory, NIDO no longer suggests the model already in use.**
 - **Android 7 and 8 can read photos.** "Explain this paper" and documents in
   pictures always failed on those versions.
+- **Android 7 can pick a folder for the backup.** The list of folders came
+  up empty; the phone's own storage is there from the start now.
 - **Android 7 can receive NIDO from another phone.** It always failed there,
   saying the connection was cut.
 - **Android 7.0 can download the models.** That version does not know the
@@ -196,7 +224,13 @@ All notable changes to NIDO are recorded here. Versions follow
 - **Heart attack signs open their guide first.** "My left arm hurts and
   I feel nauseous" now always opens the chest pain and heart attack
   guide, whatever the search brings.
-- **A dog or cat with a cough no longer opens a guide for people.**
+- **A sick dog or cat no longer gets advice for people.** No guide for
+  people opens, and the answer no longer leans on articles about human
+  illnesses. NIDO opens its first aid guide for dogs and cats.
+- **"I have had a cough for 3 months" counts as something happening
+  now.** NIDO says it has no guide for it, when to see a doctor and
+  which signs cannot wait, instead of showing a guide that does not
+  apply.
 
 ### Maps
 
