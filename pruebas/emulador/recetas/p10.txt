@@ -1,0 +1,1 @@
+print('lista:', lista()); ve(); capturas(); corrector(False); familia(); amano(); telefono(); arreglos(); avisos(); saber()

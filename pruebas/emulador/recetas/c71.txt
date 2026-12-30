@@ -1,0 +1,2 @@
+subprocess.run('pkill -f "adb install"', shell=True); sh('pm', 'uninstall', P)
+t0 = time.time(); print('lista:', lista(), round(time.time() - t0), 's'); corrector(False); capturas(); foto('listo'); ve(); arreglos(); papel(('escuela',), modelo=False); pantallas()

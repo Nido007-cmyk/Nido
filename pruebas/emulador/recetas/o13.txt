@@ -1,0 +1,2 @@
+print('lista:', lista()); actualiza(); corrector(False); capturas()
+documentos(); respaldo()
