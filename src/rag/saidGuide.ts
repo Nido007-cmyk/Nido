@@ -110,7 +110,7 @@ const ALARM = ALARM_SIGNS.flatMap((s) => [...s.from, ...(s.said ? [s.said] : [])
 
 const WITH_MORE = ALARM + "|golp|cai |cayo|caid|caer|choqu|accident|torc|romp|quebr|fractur|cort|quem|pico|mordi|sangr|hinch|entro|clav|hit |fell|fall|crash|twist|sprain|broke|cut |burn|sting|stung|bit |bitten|bleed|swell|swollen|stuck|bati |bateu|caiu|queda|pancad|queim|picou|mordeu|inch|entrou|fiebre|calentura|fever|febre|embaraz|pregnan|gravid|rigid|stiff|perr|bark|cachorr|mover|move|mexer|monox|carbon|gas |alarm|brasero|estufa|calentador|calefac|heater|stove|furnace|aquecedor|fogao|fogoes|generador|generator|gerador|humo|smoke|fumaca|emergenc|urgenc|hospital|grave|serious|doctor|medico|pastilla|pill|comprimid|ibuprofen|paracetamol|acetaminofen|acetaminophen|tylenol|aspirin|remedi|medicin|medicament|morir|morrer|die |matar|vivi|viver|live |tenemos|nos duele|todos|todas|we all|we have|everyone|temos";
 
-const HAVE = "(?:tengo|tiene|estoy con|ando con|agarre|me dio|i have|has|i got|i ve got|estou com|esta com|tenho|tem|peguei)";
+const HAVE = "(?:tengo|tiene|estoy con|ando con|agarre|me dio|i have|has|i got|i ve got|i ve had|has had|estou com|esta com|tenho|tem|peguei)";
 const AM = "(?:estoy|ando|me siento|estou|me sinto|i m|im|i am|i feel|feeling)";
 const WHAT_TO_DO = "(?:que (?:hago|hacemos|hacer|debo hacer)|what (?:do|should) (?:i|we) do|what to do|o que (?:eu )?(?:faco|fazer|devo fazer)|e[nm] caso de|in case of)";
 const DISASTERS = [
@@ -250,6 +250,9 @@ const ABOUT = /^ (?:que (?:es(?! lo que)|son|significa)|what (?:is|are|does)|o q
 export const ABOUT_WORDS = /^ (?:(?:me )?(?:traduce(?:me)?|traducir|traduza|traduz|translate)|como se (?:dice|escribe|diz|escreve)|how do (?:you|i) (?:say|spell)|(?:un |el |um |o |a |an |the )?(?:sinonimos?|antonimos?|synonyms?|antonyms?|opposite)) /;
 /** Lo cuenta después, o habla de quien ya murió: no hay a quien atender. */
 const NOT_NOW = / (?:hace (?:[a-z0-9]+ )?(?:anos|meses)|ha (?:[a-z0-9]+ )?(?:anos|meses)|(?:years?|months?) ago|last year|el ano pasado|no ano passado|cuando (?:era|tenia)|when (?:i|he|she) was|quando (?:era|tinha)|(?:murio|fallecio|morreu|faleceu) (?:de|del|por|en|el|la|hace|ayer|na|no|em|ontem)|died (?:of|from|in|on|last|yesterday)|passed away) /;
+/** Desde cuándo: «desde hace 3 meses», «hace un año que», «há 2 meses». Las molestias sin guía ya se dicen en presente. */
+const SINCE = / (?:desde )?(?:hace|ha) (?:(?:mas|menos) de |mais de |casi |quase |como |unos |uns )?(?:[a-z0-9]+ )?(?:anos?|mes|meses|semanas?)(?: que)?(?= )/g;
+
 /** Más largo que esto es un texto pegado, no alguien pidiendo ayuda. */
 const MAX_CHARS = 300;
 
@@ -274,7 +277,8 @@ export function guideForStatement(text: string, leads = false): string | null {
  * es de salud («health») o no («tengo hambre»: «other»).
  */
 export function withoutGuide(text: string): "health" | "other" | null {
-  const t = foldText((text ?? "").slice(0, MAX_CHARS + 1));
+  // «Tengo tos desde hace 3 meses» sigue siendo ahora: el tiempo que lleva no la vuelve un recuerdo.
+  const t = foldText((text ?? "").slice(0, MAX_CHARS + 1)).replace(SINCE, " ");
   const hit = ruleFor(t);
   if (!hit || hit.key) return null;
   if (hit.health) return "health";

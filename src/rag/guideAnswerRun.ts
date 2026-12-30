@@ -8,7 +8,7 @@
  * unrelated section never appears as source 1). Never throws.
  */
 import { retrieve, activeRetrievalProfile } from "./retrieve";
-import { knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
+import { fieldGuideEnds, knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
 import { hasNothingToDoWithIt, isAllAboutIt, mayAnswerLiterally } from "./guideFit";
 import { guideTitleOf, parsePackChunkId } from "./packSource";
 import { crisisGuideFor, guideForStatement, namesChild, withoutGuide } from "./saidGuide";
@@ -21,7 +21,7 @@ import { adultGuideFor, composeGuideAnswer, isEssentialsChunk, isLiteralGuideChu
 import { verifiedImportedPacks } from "../services/packImporter";
 import { isEmergencySituation } from "../routing/emergencyGate";
 import { petIsThePatient } from "../routing/petPatient";
-import { sourcesForPet } from "./petSources";
+import { PET_GUIDE_KEY, sourcesForPet } from "./petSources";
 import { foldText } from "./packFacts";
 
 export interface GuideAnswer {
@@ -133,7 +133,7 @@ export async function answerFromGuide(
     // de personas; la de NIDO Campo sí va (petSources.ts).
     if (!short && petIsThePatient(foldText(query))) {
       retrieved = await retrieve(retrievalQuery ?? query, ANSWER_CONTEXT_CHUNKS);
-      return { answer: null, retrieved: await sourcesForPet(retrieved, (q) => retrieve(q, GUIDE_PICK_CHUNKS), lang, ANSWER_CONTEXT_CHUNKS) };
+      return { answer: null, retrieved: await sourcesForPet(retrieved, () => fieldGuideEnds(PET_GUIDE_KEY, lang), ANSWER_CONTEXT_CHUNKS) };
     }
     // Quien dice lo que le pasa a alguien va derecho a su guía (saidGuide.ts).
     const first = short ? null : guideForStatement(query, true);
