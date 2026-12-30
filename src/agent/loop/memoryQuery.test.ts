@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import {
+import { onlyYouKnow,
   answerMemoryQuery,
   asksSomething,
   factHasDatumInstance,
@@ -419,7 +419,7 @@ describe("G-M1-R1 — «¿cuál es el nombre de mi X?» entra en la ruta de nomb
 
   it("variantes reales: fusionada, dictada sin signos y con cortesía", () => {
     expect(answerMemoryQuery("¿cuál es el nombre de mima?", CARD, "es")).toBe("Tu mamá se llama Ana.");
-    expect(answerMemoryQuery("cual es el nombre de mi mama", CARD, "es")).toBe("Tu mama se llama Ana.");
+    expect(answerMemoryQuery("cual es el nombre de mi mama", CARD, "es")).toBe("Tu mamá se llama Ana.");
     expect(answerMemoryQuery("¿cuál es el nombre de mi mamá, por favor?", CARD, "es")).toBe("Tu mamá se llama Ana.");
   });
 
@@ -636,7 +636,7 @@ describe("ADV-F-C2 — el posesivo pt sale de la ficha servida, no de la pregunt
   const onlyGrandpa: MemoryQueryData = { facts: [], people: [{ name: "José", relationship: "avô" }] };
 
   it("asiento de la ficha: «minha avo» sin acento sirve el posesivo del abuelo", () => {
-    expect(answerMemoryQuery("como se chama minha avo?", onlyGrandpa, "pt")).toBe("Seu avo se chama José.");
+    expect(answerMemoryQuery("como se chama minha avo?", onlyGrandpa, "pt")).toBe("Seu avô se chama José.");
     const both: MemoryQueryData = {
       facts: [],
       people: [
@@ -644,9 +644,9 @@ describe("ADV-F-C2 — el posesivo pt sale de la ficha servida, no de la pregunt
         { name: "María", relationship: "avó" },
       ],
     };
-    expect(answerMemoryQuery("como se chama minha avo?", both, "pt")).toBe("Seu avo se chama José.");
+    expect(answerMemoryQuery("como se chama minha avo?", both, "pt")).toBe("Seu avô se chama José.");
     const onlyGrandma: MemoryQueryData = { facts: [], people: [{ name: "María", relationship: "avó" }] };
-    expect(answerMemoryQuery("como se chama minha avo?", onlyGrandma, "pt")).toBe("Sua avo se chama María.");
+    expect(answerMemoryQuery("como se chama minha avo?", onlyGrandma, "pt")).toBe("Sua avó se chama María.");
   });
 
   it("asiento del hecho: la palabra del hecho, con su acento, manda", () => {
@@ -654,7 +654,7 @@ describe("ADV-F-C2 — el posesivo pt sale de la ficha servida, no de la pregunt
       facts: [{ content: "meu avô se chama José", category: "general" }],
       people: [],
     };
-    expect(answerMemoryQuery("como se chama minha avo?", fact, "pt")).toBe("Seu avo se chama José.");
+    expect(answerMemoryQuery("como se chama minha avo?", fact, "pt")).toBe("Seu avô se chama José.");
   });
 
   it("suelo: la forma acentuada queda idéntica, y la ficha sin acento conserva el suelo de B9", () => {
@@ -689,19 +689,19 @@ describe("ADV-F2-C3+C4+C5 — cumpleaños pt: guardia, posesivo del registro y l
 
   it("C5: la pregunta por el abuelo entra en la rama y sirve SU fecha por plantilla", () => {
     const r = answerMemoryQuery("quando é o aniversário do meu avô?", onlyGrandpa, "pt");
-    expect(r).toContain("O aniversário de seu avô é em");
+    expect(r).toContain("O aniversário de seu avô é no domingo, 20 de junho.");
     expect(r).toContain("20 de junho");
   });
 
   it("C4: sin acento, el posesivo sale del registro servido (ficha y hecho)", () => {
     const ficha = answerMemoryQuery("quando é o aniversário da minha avo?", onlyGrandpa, "pt");
-    expect(ficha).toContain("O aniversário de seu avo é em");
+    expect(ficha).toContain("O aniversário de seu avo é no domingo, 20 de junho.");
     expect(ficha).toContain("20 de junho");
     const hecho: MemoryQueryData = {
       people: [],
       facts: [{ content: "o aniversário do meu avô é 20 de junho", category: "event" }],
     };
-    expect(answerMemoryQuery("quando é o aniversário da minha avo?", hecho, "pt")).toContain("O aniversário de seu avo é em");
+    expect(answerMemoryQuery("quando é o aniversário da minha avo?", hecho, "pt")).toContain("O aniversário de seu avo é no domingo, 20 de junho.");
   });
 
   it("suelo: con los dos guardados, cada pregunta sirve su fecha", () => {
@@ -723,7 +723,7 @@ describe("ADV-F2-C3+C4+C5 — cumpleaños pt: guardia, posesivo del registro y l
     expect(ava).toContain("15 de março");
     // Suelo declarado de la adversaria: la abuela guardada y la
     // pregunta sin acento sirven «sua avo» con su fecha.
-    expect(answerMemoryQuery("quando é o aniversário da minha avo?", onlyGrandma, "pt")).toContain("O aniversário de sua avo é em");
+    expect(answerMemoryQuery("quando é o aniversário da minha avo?", onlyGrandma, "pt")).toContain("O aniversário de sua avo é no domingo, 20 de junho.");
   });
 });
 
@@ -1587,7 +1587,7 @@ describe("B3+B10 — «meu» en las formas clásicas pt y posesivo según el par
       people: [],
     };
     const r = answerMemoryQuery("quando é o aniversário do meu pai?", fact, "pt");
-    expect(r).toContain("O aniversário de seu pai é em");
+    expect(r).toContain("O aniversário de seu pai é na segunda-feira, 15 de março.");
     expect(r).toContain("15 de março");
     expect(isMemoryStyleQuery("quando é o aniversário do meu pai?")).toBe(true);
   });
@@ -1605,7 +1605,7 @@ describe("B3+B10 — «meu» en las formas clásicas pt y posesivo según el par
       people: [],
     };
     const maeBday = answerMemoryQuery("quando é o aniversário da minha mãe?", fact, "pt");
-    expect(maeBday).toContain("O aniversário de sua mãe é em");
+    expect(maeBday).toContain("O aniversário de sua mãe é na segunda-feira, 3 de maio.");
     expect(maeBday).toContain("3 de maio");
   });
 });
@@ -1825,5 +1825,30 @@ describe("la pregunta sin signos encuentra lo guardado", () => {
     for (const s of ["qué hago si me quemo la mano", "¿qué hago si me quemo la mano?", "what should I do if I burn my hand", "o que eu faço se queimar a minha mão"]) expect(isGenericMemoryQuestionShape(s), s).toBe(false);
     expect(isGenericMemoryQuestionShape("¿qué tengo que hacer mañana?")).toBe(true);
     for (const s of ["quien es mi hermana la que vive en otra ciudad", "who is my neighbor according to the bible"]) expect(isMemoryStyleQuery(s), s).toBe(false);
+  });
+});
+
+// Teléfono emulado, 2026-12-29: olvidado el color favorito, «whats my favorite
+// color?» recitaba el artículo «Color» de la enciclopedia.
+describe("lo que solo la persona sabe se contesta desde la memoria, esté o no", () => {
+  const EMPTY = { facts: [], people: [] };
+  it.each([
+    ["¿cuál es mi color favorito?", "es"],
+    ["cual es mi comida preferida", "es"],
+    ["¿dónde vivo?", "es"],
+    ["¿cuántos años tengo?", "es"],
+    ["what's my favorite color?", "en"],
+    ["whats my favorite color?", "en"],
+    ["where do I live?", "en"],
+    ["how old am I?", "en"],
+    ["qual é a minha cor favorita?", "pt"],
+    ["qual é meu filme preferido?", "pt"],
+    ["onde eu moro?", "pt"],
+  ] as const)("%s", (q, lang) => {
+    expect(onlyYouKnow(q)).toBe(true);
+    expect(answerMemoryQuery(q, EMPTY, lang)).toMatch(/No lo encuentro|I can't find|Não encontro/);
+  });
+  it.each(["¿cuál es el color favorito de Picasso?", "¿dónde vivo mejor, en la costa o en la sierra?", "what is my best option for a loan?"])("%s no", (q) => {
+    expect(onlyYouKnow(q)).toBe(false);
   });
 });

@@ -27,7 +27,7 @@ jest.mock("../theme", () => ({
 }));
 
 jest.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (k: string, opts?: { source?: string }) => (opts?.source ? `${k}:${opts.source}` : k) }),
+  useTranslation: () => ({ i18n: { language: "en" }, t: (k: string, opts?: { source?: string }) => (opts?.source ? `${k}:${opts.source}` : k) }),
 }));
 
 jest.mock("../../rag/packs", () => ({
@@ -64,6 +64,21 @@ describe("SourceReader", () => {
     await render(<SourceReader chunkId="pack:1:1" onClose={() => {}} />);
     expect(await screen.findByText(/Sal a pie y llama desde fuera/)).toBeTruthy();
     expect(screen.getByText("sourceReader.usedPart")).toBeTruthy();
+  });
+
+  // Simulador, 2026-12-30: la del atragantamiento se abría por la parte de los bebés.
+  it("nada de la guía se puede enfocar: se abre siempre por el principio", async () => {
+    const { SourceReader } = require("./SourceReader");
+    await render(<SourceReader chunkId="pack:1:1" onClose={() => {}} />);
+    expect((await screen.findByText("sourceReader.source:PHMSA")).props.selectable).toBeFalsy();
+  });
+
+  it("una guía ofrecida no dice que NIDO la usó para contestar", async () => {
+    const { SourceReader } = require("./SourceReader");
+    await render(<SourceReader chunkId="pack:1:1" used={false} onClose={() => {}} />);
+    expect(await screen.findByText(/Sal a pie y llama desde fuera/)).toBeTruthy();
+    expect(screen.queryByText("sourceReader.usedPart")).toBeNull();
+    expect(screen.queryByText("sourceReader.hint")).toBeNull();
   });
 
   it("0.1.90: la pantalla suma el inset superior a su padding y el contenido suma el inferior", async () => {

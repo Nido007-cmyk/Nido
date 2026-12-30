@@ -97,7 +97,7 @@ export function renderContactsTab(ctx: ContactsTabContext) {
     setReportedPks,
   } = ctx;
   return (
-    <ScrollView contentContainerStyle={styles.body}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.cardTitle}>{t("nido.myCodeTitle")}</Text>
         <Text style={styles.paragraph}>{t("nido.myCodeBody")}</Text>

@@ -276,6 +276,12 @@ etiqueta de licencia de arriba ya está en `src/legal/licenses.ts` (con su
 nota en los tres idiomas); si el flujo escribiera otra, añádela también
 allí, o falla `licenses.test.ts`.
 
+La lista de mapas sale agrupada por país. El país se deduce del id
+(`map-cuba-…` es Cuba): un mapa de un país nuevo necesita su línea en
+`COUNTRY_BY_ID` (`src/maps/mapPacks.ts`) y su nombre en
+`mapScreen.packs.country`, o falla `mapPackMeta.test.ts`. Cuando dos mapas
+se solapan, la app abre el que deja a la persona más lejos del borde.
+
 ## Agregar un mapa desde un fichero (y actualizar uno)
 
 Un mapa publicado solo llega a la lista dentro de la app cuando sale

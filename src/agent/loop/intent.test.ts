@@ -414,3 +414,53 @@ describe("B11 — classifyIntent trae «guarda na memória» a recordar", () => 
     expect(classifyIntent("guarda uma nota: comprar pão")).toBe("actuar");
   });
 });
+
+// Teléfono emulado, 2026-12-29: con un documento dentro, «¿qué abre la llave
+// azul?» entraba al loop de herramientas por el «abre» y salía con «No supe
+// qué acción hacer». Una pregunta que usa un verbo de orden no es una orden.
+describe("una pregunta con un verbo de orden no es una orden", () => {
+  it.each([
+    "¿qué abre la llave azul?",
+    "que abre la llave azul?",
+    "o que abre a chave azul?",
+    "a que hora abre el banco?",
+    "que horas abre o banco?",
+    "¿cómo abrir una cuenta de banco?",
+    "quiero abrir un restaurante, ¿por dónde empiezo?",
+    "quero abrir uma empresa",
+    "¿es malo abrir la nevera durante un apagón?",
+    "¿cómo se llama a una ambulancia en Japón?",
+    "¿quién llama a la policía si estoy solo?",
+    "¿cómo se anota un gol?",
+    "¿qué es una agenda política?",
+    "¿cómo se convierte el agua en hielo?",
+    "how do I convert to Judaism?",
+    "¿cuánto es lo normal de fiebre?",
+    "quanto é o normal de febre?",
+    "what is 5G?",
+    "¿qué notas tiene un acorde de do mayor?",
+  ])("%s → conversar", (q) => {
+    expect(classifyIntent(q)).toBe("conversar");
+  });
+
+  it.each([
+    "abre la app de cámara",
+    "por favor abre la cámara",
+    "abre whatsapp",
+    "¿puedes abrir youtube?",
+    "quero abrir a câmera",
+    "abre o arquivo notas.txt",
+    "anota comprar leche",
+    "llama a mi mamá",
+    "convierte 5 millas a kilómetros",
+    "¿cuánto es siete por ocho?",
+    "¿cuánto es la mitad de 90?",
+    "quanto é a metade de 90?",
+    "what is 12*7",
+    "¿qué agenda tengo hoy?",
+    "¿qué notas tengo?",
+    "¿cuál es el teléfono de Pedro?",
+  ])("%s → actuar", (q) => {
+    expect(classifyIntent(q)).toBe("actuar");
+  });
+});
