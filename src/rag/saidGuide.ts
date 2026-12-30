@@ -139,6 +139,22 @@ interface Said {
   not?: string;
   leads?: true;
 }
+/**
+ * El dolor de cabeza dicho de las tres maneras, y el olor que no debería estar:
+ * un olor raro en casa con dolor de cabeza es gas o monóxido hasta que se
+ * demuestre lo contrario (medido el 2026-12-29: «huele raro la cocina y me
+ * duele la cabeza» no avisaba de ninguno de los dos). Sin el dolor, un olor
+ * raro es la comida o una batería; sin el olor, el dolor de cabeza es la
+ * molestia de todos los días. El ancla es la casa o lo que calienta en ella:
+ * el olor de la comida no la tiene.
+ */
+const HEADACHE = `(?:${ACHE} (?:[a-z]+ ){0,2}(?:cabeza|head|cabeca)|(?:cabeza|head|cabeca) (?:[a-z]+ ){0,2}${ACHE}|headache)`;
+const GAS_SMELL = "(?:huele|huelen|olor|apesta|apesto) (?:[a-z]+ ){0,2}a gas|(?:smells?|smelling|stinks?) (?:[a-z]+ ){0,2}(?:like|of) gas|(?:cheir[oa]|cheira|cheirando) (?:[a-z]+ ){0,2}(?:de|a) gas";
+const WEIRD_SMELL = "(?:(?:huele|huelen|oliendo|olor|smells?|smelling|cheir[oa]|cheira|cheirando|com (?:um |uma )?cheiro) (?:[a-z]+ ){0,2}(?:rar[oa]s?|extran[oa]s?|fuerte|feo|mal|weird|strange|funny|strong|bad|awful|estranh[oa]s?|forte|ruim|horrivel)|apest[a-z]*|stinks?|reeks?)";
+const HEAT_SOURCE = "(?:estufa|stove|fogao|fogaos|calentador|calefon|heater|furnace|boiler|brasero|aquecedor|esquentador)";
+const SMELL_PLACE = `(?:${HOME_ES}|${HOME_EN}|${HOME_PT}|${HEAT_SOURCE})`;
+const BAD_SMELL = `(?:${GAS_SMELL}|${SMELL_PLACE} .{0,40}(?:${WEIRD_SMELL})|(?:${WEIRD_SMELL}) .{0,40}${SMELL_PLACE})`;
+
 /** Decide la primera que encaja. */
 const SAID: readonly Said[] = [
   { key: "esencial-signos-de-alarma", leads: true, said: "(?:bebe|baby) .{0,30}(?:no|not|dejo|stopped|parou) .{0,14}(?:muev|mueve|movi|moving|move|mex)[a-z]* .{0,24}(?:panza|vientre|barriga|embaraz|belly|womb|pregnan|gravid)|(?:embarazad|pregnan|gravid)[a-z]* .{0,40}(?:sangr|bleed)|(?:sangr|bleed)[a-z]* .{0,40}(?:embaraz|pregnan|gravid)" },
@@ -166,10 +182,14 @@ const SAID: readonly Said[] = [
   { key: "esencial-accidente-de-trafico", leads: true, said: "(?:me|lo|la|nos|le) (?:atropello|atropellaron|arrollo|arrollaron)|(?:se |fue |fui )(?:atropellad[oa])|(?:got|was|been|just) (?:hit|run over|struck) by (?:a |the )?(?:car|truck|bus|motorcycle|van|suv)|(?:car|truck|bus|van) (?:just )?(?:hit|ran over) (?:me|him|her|my)|fui atropelad[oa]|(?:me|foi) atropel(?:ou|aram|ad[oa])", not: "trabajo|work|emociones|sentimientos" },
   { key: "esencial-atragantamiento", said: "atragant|heimlich|(?:is|am|are) choking|engasgad[oa]|(?:se |esta )engasg|" + one("engasg(?:ou|ando) ") + "|no (?:puede|puedo|logra) (?:ni )?toser|(?:cannot|cant|can t|can not) (?:even )?cough|nao (?:consegue|consigo|pode) (?:nem )?tossir|(?:trago|tragado|swallowed|engoliu) .{0,40}(?:respir|breath)" },
   { key: "esencial-atragantamiento", leads: true, said: one("(?:se (?:esta )?)?asfixi(?:a|ando|o) |suffocating|sufocando") + "|ahog(?:a|ando|o) con (?:un|una|el|la|su|algo|comida|pan|carne) |(?:stuck|atorad[oa]|atascad[oa]|trabad[oa]|atravesad[oa]|pres[oa]|entalad[oa]) (?:[a-z]+ ){0,2}(?:garganta|throat)|(?:algo|something|alguma coisa|hueso|bone|osso|moneda|coin|moeda|juguete|toy|brinquedo) .{0,24}(?:garganta|throat|boca|mouth) .{0,24}(?:respir|breath)", not: "humo|gas|smoke|fumaca|deud|debt|trabaj|trabalh|work" },
+  // Morado o azul comiendo: es la comida la que no deja pasar el aire, aunque no se nombre el atragantamiento (2026-12-29).
+  { key: "esencial-atragantamiento", leads: true, said: "(?:se )?(?:puso|poniendo|pusieron|ficou|ficando|turned|turning|went) (?:[a-z]+ ){0,2}(?:morad[oa]s?|azul|azulad[oa]s?|rox[oa]s?|blue|purple|purpura) (?:[a-z]+ ){0,3}(?:comiendo|comendo|eating|cenando|jantando|almorzando|almocando|desayunando)|(?:comiendo|comendo|eating) (?:[a-z]+ ){0,3}(?:se )?(?:puso|poniendo|ficou|ficando|turned|turning) (?:[a-z]+ ){0,2}(?:morad[oa]s?|azul|azulad[oa]s?|rox[oa]s?|blue|purple|purpura)" },
   { key: "esencial-ahogamiento", leads: true, said: "ahogando en (?:el|la|un|una) (?:agua|mar|rio|playa|alberca|piscina|lago|tina)|(?:is|are|am) drowning|afogando|se afogou", not: "debt|work|emails?|homework|paperwork|bills|divid|trabalh|magoa|sorrow" },
   { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: `(?:trago|tomo|bebio|comio|trague|tome|bebi|acab[oa] de (?:tomar|tragar|beber|comer)(?:me|se)?|h[ea] (?:tomado|tragado|bebido)) (?:\\p{L}+ ){0,2}${TOXIC_ES}|(?:swallowed|drank|ate) (?:\\p{L}+ ){0,2}${TOXIC_EN}|took (?:\\p{L}+ )?(?:too many|a lot of|a bunch of) (?:pills|tablets|medicines?)|(?:engoliu|bebeu|tomou|comeu|engoli|bebi|tomei|acab(?:ei|ou) de (?:tomar|beber|engolir)) (?:\\p{L}+ ){0,2}${TOXIC_PT}` },
   { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: "(?:se trago|swallowed|engoliu) (?:[a-z]+ ){0,3}(?:pastillas?|pills?|tablets?|comprimidos?|medicin[a-z]*|medicament[a-z]*|remedios?|pilas?|baterias?|batter(?:y|ies)|iman(?:es)?|magnets?|imas?) " },
   { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: "(?:respir|inhal|aspir|breathed in|breathing in)[a-z]* (?:[a-z]+ ){0,2}(?:gas|humo|smoke|fumes|fumaca|vapor(?:es)?|cloro|bleach|chemicals?|quimicos?) " },
+  // El olor raro en casa y el dolor de cabeza juntos: nadie ha respirado nada que sepa nombrar, y es como se cuenta el gas y el monóxido (2026-12-29).
+  { key: "esencial-intoxicaciones-y-monoxido", leads: true, said: `(?:${BAD_SMELL}) .{0,60}(?:${HEADACHE})|(?:${HEADACHE}) .{0,60}(?:${BAD_SMELL})` },
   { key: "esencial-nariz-ojos-dientes-oidos", said: "(?:cloro|lejia|bleach|jabon|soap|sabao|acido|acid|quimic[a-z]*|chemicals?|cal|cemento|cement|gasolina|gasoline|detergente?|agua sanitaria|spray|pimienta|pepper|chile|arena|sand|vidrio|glass) .{0,16}(?:ojos?|eyes?|olhos?) " },
   { key: "esencial-intoxicaciones-y-monoxido", said: "intoxic|envenen|sobredosis|poisoned|overdosed?" },
   // Quien no puede respirar tras una picadura o una comida necesita la adrenalina, no la postura del asma.
