@@ -1,0 +1,42 @@
+name: Una lectura (medida)
+# Rama de medida: no se funde. ¿Se acierta igual si las instrucciones no cambian de un turno a otro?
+on:
+  push:
+    branches: [pruebas/una-lectura]
+permissions:
+  contents: read
+jobs:
+  medir:
+    name: ${{ matrix.f }} junto=${{ matrix.junto }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        f: [qwen2.5-1.5b-instruct-q4km, qwen2.5-0.5b-instruct-q4km]
+        junto: ["0", "1"]
+    env:
+      JUNTO: ${{ matrix.junto }}
+      MODELO: ${{ matrix.f }}
+      SOLO_MODELO: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - name: Motor y modelo del catálogo, con su huella
+        run: |
+          set -eu
+          python3 - > /tmp/m.txt <<'P'
+          import re,os
+          s=open('src/models/manifest.ts').read(); b=s[s.index('id: "%s"'%os.environ['MODELO']):][:3000]
+          print(re.search(r'sourceUrl:\s*"([^"]+)"',b)[1], re.search(r'sha256:\s*"([0-9a-f]{64})"',b)[1])
+          P
+          read U H < /tmp/m.txt; cd "$RUNNER_TEMP"; curl -fsSL --retry 5 -o m.gguf "$U"; echo "$H  m.gguf" | sha256sum -c
+          curl -fsSL --retry 5 https://github.com/ggml-org/llama.cpp/releases/download/b12445/llama-b12445-bin-ubuntu-x64.tar.gz | tar xz
+          nohup llama-b12445/llama-server -m m.gguf -c 4096 -np 1 -t 4 --port 8080 --jinja > srv.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8080/health && break; sleep 2; done
+          curl -sf http://127.0.0.1:8080/health || { tail -40 srv.log; exit 1; }
+      - run: npx tsx pruebas/velocidad/examen.ts
+      - run: JUEGO=casos,examen,examen3 npx tsx scripts/idiomas/medir.ts http://127.0.0.1:8080 app 2 | grep '^@[TV]'
