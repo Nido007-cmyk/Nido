@@ -1,4 +1,4 @@
-# f3-u12
+# g1-u13
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -167,10 +167,10 @@ cat > /tmp/a.py <<'PYORD'
 import sys; sys.path.insert(0,'/tmp'); from lib import *
 _R=lambda c,t=400: (lambda o:(o.stdout+o.stderr).strip())(subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t))
 for _ in range(60):
-    if os.path.exists('/tmp/apk6/app-release.apk'): break
-    _R('mkdir -p /tmp/apk6; cd /tmp/apk6 && gh run download 52638569559 -R "$GITHUB_REPOSITORY" -n apk-x86_64'); time.sleep(20)
-print(_R('ls -la /tmp/apk6'))
-print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk6/app-release.apk')[-200:]); vuelve(); time.sleep(6)
+    if os.path.exists('/tmp/apk7/app-release.apk'): break
+    _R('mkdir -p /tmp/apk7; cd /tmp/apk7 && gh run download 52646844851 -R "$GITHUB_REPOSITORY" -n apk-x86_64'); time.sleep(20)
+print(_R('ls -la /tmp/apk7'))
+print('instala',_R('adb root >/dev/null; sleep 3; adb wait-for-device; adb install -r /tmp/apk7/app-release.apk')[-200:]); vuelve(); time.sleep(6)
 subprocess.run('adb root >/dev/null; sleep 2; adb wait-for-device',shell=True)
 def todo(ancho=150,hasta=1560): return textos(desde=0,hasta=hasta,ancho=ancho)
 def sin_ideas():
@@ -246,17 +246,12 @@ def arriba(k):
         T=[x['t'][:34] for x in dump() if x['t'] and x['b'][1]>120][:3]; v.append((round(time.time()-t0,1),T))
     print(k); [print('   ',x) for x in v]; foto(k)
 
-idioma('Español'); nuevo(); di(T['es']['ask'],tope=60,muestra=False); time.sleep(8)
-def arbol():
-    o=_R("adb shell dumpsys activity top"); L=o.split('\n'); k=[j for j,l in enumerate(L) if 'ReactScrollView' in l and ('184-720' in l or '160' in l)]
-    j=k[-2] if len(k)>1 else k[-1]; print('\n'.join(l.strip()[:170] for l in L[max(0,j-14):j+45]))
-F=[b for n,b in ids() if n=='offered-esencial-atragantamiento']; pulsa(*centro(F[0]),e=2); arriba('oferta'); arbol(); atras(2)
-print('--- por el botón de la guía entera')
-for _ in range(9):
-    if toca('Abrir la guía completa',calla=True,espera=2): break
-    baja()
-foto('entera'); print([x['t'][:40] for x in dump() if x['t'] and x['b'][1]>120][:5]); atras(2)
-print('--- biblioteca'); print(_R("adb shell dumpsys input | grep -i touchmode; adb shell dumpsys window | grep -iE 'mCurrentFocus|InTouchMode'"))
+def abre(k):
+    F=[b for n,b in ids() if n.startswith('offered-') and 'emergency' not in n]; print(k,len(F))
+    if F: pulsa(*centro(F[0]),e=.5); time.sleep(4); foto(k); print('   ',[x['t'][:40] for x in dump() if x['t'] and x['b'][1]>120][:4]); atras(2)
+idioma('Español'); nuevo(); di(T['es']['ask'],tope=60,muestra=False); time.sleep(8); foto('es-ofrece'); abre('es-a'); abre('es-b')
+idioma('Português'); nuevo(); di('parece que alguem esta sentado no meu peito',tope=60,muestra=False); time.sleep(8); foto('pt-ofrece'); print([n for n,_ in ids() if n.startswith('offered')]); abre('pt-a'); time.sleep(30); foto('pt-fin'); print([n for n,_ in ids() if n.startswith('offered')])
+idioma('Español')
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('f3-u12')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('g1-u13')" 2>&1 | tail -3
