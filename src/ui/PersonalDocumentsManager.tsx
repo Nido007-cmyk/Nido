@@ -97,11 +97,11 @@ function groupWarnings(warnings: ImportWarning[]): WarningGroup[] {
 /**
  * Import, list, toggle, export, and delete the user's own document
  * collections (see src/services/documentImporter.ts) — fully self-contained
- * (no props), so it can be dropped into both Settings > Knowledge Base
+ * (`incoming`: files another app shared, imported on opening), so it can be dropped into both Settings > Knowledge Base
  * (CorpusSettingsTab, alongside the downloadable corpus packs) and its own
  * drawer-accessible screen (KnowledgeBaseScreen) without duplicating logic.
  */
-export function PersonalDocumentsManager() {
+export function PersonalDocumentsManager({ incoming }: { incoming?: Parameters<typeof importDocuments>[0] }) {
   const { t, i18n } = useTranslation();
   const lang = displayLang(i18n.language);
   const { colors, typography } = useTheme();
@@ -160,9 +160,7 @@ export function PersonalDocumentsManager() {
     [t]
   );
 
-  const handleImport = useCallback(async () => {
-    const files = await pickDocuments();
-    if (!files || files.length === 0) return;
+  const importFiles = useCallback(async (files: Parameters<typeof importDocuments>[0]) => {
     // Sin nombre no se para a nadie: el del primer archivo dice lo que es.
     const name = newName.trim() || defaultCollectionName(files.map((f) => f.name));
 
@@ -198,6 +196,20 @@ export function PersonalDocumentsManager() {
       if (!keepForRetry) void discardPickedFiles(files.map((f) => f.uri));
     }
   }, [newName, refresh, alertImportError, t]);
+
+  const handleImport = useCallback(async () => {
+    const files = await pickDocuments();
+    if (files && files.length > 0) await importFiles(files);
+  }, [importFiles]);
+
+  const incomingRef = useRef(incoming);
+  useEffect(() => {
+    const files = incomingRef.current;
+    incomingRef.current = undefined;
+    if (files && files.length > 0) void importFiles(files);
+    // Solo al abrir: lo compartido entra una vez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleImportAnyway = useCallback(
     async (collectionId: string) => {

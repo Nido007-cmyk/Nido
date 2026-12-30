@@ -82,11 +82,12 @@ jest.mock("./src/ui/ChatScreen", () => {
     // App le pasa onOpenLibrary, como el ChatScreen real hace dentro
     // de Ajustes > Biblioteca (CorpusSettingsTab). Sin la prop, el
     // marcador es el de siempre y el botón no existe.
-    ChatScreen: ({ onOpenLibrary }: { onOpenLibrary?: () => void }) =>
+    ChatScreen: ({ onOpenLibrary, startOnEmergency }: { onOpenLibrary?: () => void; startOnEmergency?: boolean }) =>
       ReactLocal.createElement(
         ReactLocal.Fragment,
         null,
         ReactLocal.createElement(TextLocal, null, "CHAT-MARKER"),
+        startOnEmergency ? ReactLocal.createElement(TextLocal, null, "CHAT-EN-EMERGENCIA") : null,
         onOpenLibrary
           ? ReactLocal.createElement(
               PressableLocal,
@@ -269,6 +270,18 @@ jest.mock("./src/privacy/keyManager", () => ({
     }
   },
 }));
+const mockPending: { action: unknown } = { action: null };
+jest.mock("nido-launch", () => ({
+  __esModule: true,
+  default: {
+    getPendingAction: () => {
+      const a = mockPending.action;
+      mockPending.action = null;
+      return a;
+    },
+    addListener: () => ({ remove() {} }),
+  },
+}), { virtual: true });
 jest.mock("./src/security/biometricGate", () => ({
   ensureUnlocked: () => mockState.ensureUnlockedImpl(),
   // Cierre, no captura directa: la factoría se ejecuta durante la
@@ -429,7 +442,7 @@ describe("App · lector de guías sin modelo (integración)", () => {
       fiber = (fiber.return as { elementType?: unknown; return?: unknown } | null) ?? null;
     }
     expect(insideScroll).toBe(true);
-    const expectedSource = en.sourceReader.source.replace("{{source}}", "NIDO — Guía larga de prueba");
+    const expectedSource = en.sourceReader.source.replace("{{source}}", "NIDO · Guía larga de prueba");
     expect(screen.getByText(expectedSource)).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText(en.guideLibrary.back));
@@ -488,6 +501,21 @@ describe("App · lector de guías sin modelo (integración)", () => {
     expect(screen.queryByText(en.guideLibrary.intro)).toBeNull();
     expect(screen.getByLabelText(en.guideLibrary.open)).toBeTruthy();
     expectNoEngines();
+  });
+
+  // Tablet emulada, 2026-12-29: con NIDO abierto detrás, una foto compartida llegaba
+  // al chat que estaba a punto de bloquearse, y se perdía con él.
+  it("lo que otra app comparte espera al chat de después del desbloqueo", async () => {
+    const launch = jest.requireActual("./src/services/launchActions") as typeof import("./src/services/launchActions");
+    const hold = jest.spyOn(launch, "holdLaunchActions");
+    mockState.modelsReady = true;
+    await renderApp();
+    await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 });
+    expect(hold).not.toHaveBeenCalled();
+    await act(async () => { fireAppState("background"); await Promise.resolve(); });
+    expect(hold).toHaveBeenLastCalledWith(true);
+    hold.mockRestore();
+    launch.holdLaunchActions(false);
   });
 
   it("terminado el asistente, salir de NIDO y volver lleva al chat, no otra vez al asistente (tablet emulada, 0.1.157)", async () => {
@@ -569,6 +597,26 @@ describe("App · lector de guías sin modelo (integración)", () => {
     } finally {
       mockState.verifiedReady = null;
     }
+  });
+
+  it("29 dic: lo que otra app comparte con NIDO abierto detrás espera al desbloqueo, no se pierde con el chat que se va", async () => {
+    mockState.modelsReady = true;
+    const { holdLaunchActions, takeLaunchAction } = require("./src/services/launchActions") as typeof import("./src/services/launchActions");
+    await renderApp();
+    expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+    let unlock: () => void = () => {};
+    mockState.ensureUnlockedImpl = () => new Promise<void>((r) => (unlock = r));
+    await act(async () => { fireAppState("background"); await Promise.resolve(); });
+    mockPending.action = { action: "share", text: "de otra app" };
+    // El chat sigue montado y pregunta al volver, antes de que salga el bloqueo.
+    expect(takeLaunchAction()).toBeNull();
+    await act(async () => { fireAppState("active"); await Promise.resolve(); });
+    expect(takeLaunchAction()).toBeNull();
+    await act(async () => { unlock(); await Promise.resolve(); });
+    expect(await screen.findByText("CHAT-MARKER", {}, { timeout: 8000 })).toBeTruthy();
+    // Lo suelta el chat nuevo al montarse; aquí hace de chat un marcador.
+    holdLaunchActions(false);
+    expect(takeLaunchAction()).toEqual({ action: "share", text: "de otra app" });
   });
 
   it("auditoría 2026-12-15 (MS6): con el selector abierto, volver tras más de 5 minutos fuera pide el desbloqueo", async () => {
@@ -795,6 +843,19 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
     expect(await screen.findByText("WIZARD-MARKER")).toBeTruthy();
     expect(handlers).toHaveLength(0);
     spy.mockRestore();
+  });
+
+  // Tablet emulada, 2026-12-29: el SOS del widget abría el chat. NIDO pasa por la
+  // pantalla de bloqueo aunque no pida nada, y la capa se iba al desbloquear.
+  it("si se desbloquea con Emergencia abierta, el chat empieza en Emergencia", async () => {
+    mockState.modelsReady = true;
+    let unlock = () => {};
+    mockState.ensureUnlockedImpl = () => new Promise<void>((done) => { unlock = done; });
+    await renderApp();
+    await fireEvent.press(await screen.findByTestId("lock-open-emergency", {}, { timeout: 8000 }));
+    expect(await screen.findByText(en.emergency.disclaimer)).toBeTruthy();
+    await act(async () => unlock());
+    expect(await screen.findByText("CHAT-EN-EMERGENCIA", { includeHiddenElements: true })).toBeTruthy();
   });
 
   it("con NIDO bloqueado, Emergencia se abre sin PIN: los números y las guías del catálogo, nunca lo importado", async () => {

@@ -43,6 +43,7 @@ function ctx(over: Record<string, unknown> = {}) {
     deepResearchEnabled: false,
     toggleDeepResearch: asyncNoop,
     pickPhoto: asyncNoop,
+    openPaper: noop,
     dictating: false,
     voiceInputEnabled: true,
     voiceAvailable: true,

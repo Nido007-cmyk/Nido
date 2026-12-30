@@ -23,7 +23,7 @@ import { ComposerMenu } from "./ComposerMenu";
 
 const styles = getStyles(daylightTheme, getTypography("standard"));
 const setup = async (over: Partial<React.ComponentProps<typeof ComposerMenu>> = {}) => {
-  const props = { busy: false, canPhoto: true, tone: "Directo", research: false, onPhoto: jest.fn(), onResearch: jest.fn(), onTone: jest.fn(), styles, ...over };
+  const props = { busy: false, canPhoto: true, tone: "Directo", research: false, onPhoto: jest.fn(), onPaper: jest.fn(), onResearch: jest.fn(), onTone: jest.fn(), styles, ...over };
   await render(<ComposerMenu {...props} />);
   return props;
 };
@@ -35,6 +35,14 @@ describe("más opciones", () => {
     await fireEvent.press(screen.getByTestId("composer-more"));
     await fireEvent.press(screen.getByTestId("chat-add-photo"));
     expect(p.onPhoto).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("composer-menu")).toBeNull();
+  });
+
+  it("explicar un papel cierra el menú y abre su pantalla, aunque no haya modelo", async () => {
+    const p = await setup({ canPhoto: false });
+    await fireEvent.press(screen.getByTestId("composer-more"));
+    await fireEvent.press(screen.getByTestId("composer-paper"));
+    expect(p.onPaper).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("composer-menu")).toBeNull();
   });
 

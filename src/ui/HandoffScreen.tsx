@@ -18,7 +18,7 @@ import { useTranslation } from "react-i18next";
 import { readRamSnapshot } from "../inference/ramBudget";
 import { catalogName } from "../models/catalogName";
 import { defaultLlmForDevice, defaultLlmForRam } from "../models/defaultModel";
-import { inOrder, localAddress, spaceNeeded, suggested, wifiQr, type PageText } from "../models/handoff";
+import { inOrder, localAddress, spaceNeeded, searchModelFrom, suggested, wifiQr, type PageText } from "../models/handoff";
 import {
   dropReceived,
   findGiver,
@@ -334,7 +334,7 @@ function Receive({ onReceived }: { onReceived: () => void }) {
         suggested(f.assets, {
           llmId: (ram > 0 ? defaultLlmForRam(ram) : defaultLlmForDevice()).id,
           hasLlm: hasLlm.current,
-          embeddingId: search ?? defaultEmbeddingIdForLanguage(i18n.language),
+          embeddingId: search ?? searchModelFrom(f.assets.filter((a) => a.kind === "embedding").map((a) => a.id), defaultEmbeddingIdForLanguage(i18n.language)),
           packEmbedding: embeddingIdForPack,
         }),
       );

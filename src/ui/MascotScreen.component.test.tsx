@@ -345,3 +345,21 @@ describe("los complementos, aparte", () => {
     expect(mockSaved.hat).toBe("beret");
   });
 });
+
+describe("2026-12-29: abrir el editor en un Android de verdad", () => {
+  // En una tablet emulada, el editor se cerraba al abrirlo: «Cannot read property 'layout' of null».
+  // React Native recicla el evento de onLayout, y la función que se le pasaba a setFrame leía
+  // e.nativeEvent cuando ya era null. La altura se lee al momento.
+  it("las medidas del marco se leen dentro del evento, no después", async () => {
+    await render(<MascotScreen onClose={() => {}} />);
+    for (const [id, h] of [["mascot-frame-top", 80], ["mascot-frame-tabs", 44], ["mascot-frame-bottom", 64]] as const) {
+      const ev: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } | null } = { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: h } } };
+      const onLayout = screen.getByTestId(id).props.onLayout as (e: unknown) => void;
+      await act(async () => {
+        onLayout(ev);
+        ev.nativeEvent = null; // lo que hace React Native en cuanto vuelve el manejador
+      });
+    }
+    expect(screen.getByTestId("mascot-hide")).toBeTruthy();
+  });
+});

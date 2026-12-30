@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { appFileName, buildIndex, handoffPage, inOrder, localAddress, parseIndex, readOffer, spaceNeeded, suggested, wifiQr, type Receiver } from "./handoff";
+import { appFileName, buildIndex, handoffPage, inOrder, localAddress, parseIndex, readOffer, searchModelFrom, spaceNeeded, suggested, wifiQr, type Receiver } from "./handoff";
 import { MODEL_CATALOG } from "./manifest";
 import { embeddingIdForPack } from "../rag/packVariants";
 
@@ -44,6 +44,15 @@ describe("lo que se ofrece y lo que se toma", () => {
     // Si allí no tienen el que le va a este teléfono, el más ligero.
     expect(ids(suggested([asset(LIGHT), asset("lfm2.5-8b-a1b-q4km") ?? asset(LIGHT)], { ...me, llmId: "otro" }))).toEqual([LIGHT]);
     expect(suggested(all, { ...me, embeddingId: BGE }).has("wiki-vital5")).toBe(true);
+  });
+
+  it("sin el buscador de su idioma, se queda con el que haya, y con los paquetes de ese", () => {
+    expect(searchModelFrom([E5, BGE], BGE)).toBe(BGE);
+    expect(searchModelFrom([E5], BGE)).toBe(E5);
+    expect(searchModelFrom([], BGE)).toBe(BGE);
+    const spanishNido = [BIG, E5, "wiki-vital5-e5"].map(asset);
+    const embeddingId = searchModelFrom([E5], BGE);
+    expect(ids(suggested(spanishNido, { ...me, embeddingId }))).toEqual([E5, BIG, "wiki-vital5-e5"].sort());
   });
 
   it("primero lo que hace falta para contestar, y el sitio cuenta la copia que se comprueba", () => {

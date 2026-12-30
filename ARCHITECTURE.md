@@ -166,7 +166,8 @@ practice metronome and camera rate meter), `nido-geo` (offline maps:
 the GPS receiver by satellite only and the compass, nothing sent or
 kept), `nido-keyvault`, `nido-kokoro` (the Kokoro reading voice,
 synthesized on the phone),
-`nido-launch` (shortcuts, share target and the Quick Settings tile),
+`nido-launch` (shortcuts, share target for text, photos and PDFs, selected
+text, the home screen widget, the assistant button and the Quick Settings tile),
 `nido-notify`, `nido-ocr`, `nido-p2p` (Bluetooth transport; the
 cryptography lives in `src/p2p/`), `nido-pdf-text`, `nido-phone`
 (opens an app or a settings screen, sets an alarm and handles the

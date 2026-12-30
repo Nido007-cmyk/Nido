@@ -31,8 +31,9 @@ describe("los ejemplos de las personas", () => {
   it("solo con los modelos en que se midió, y están en el catálogo", () => {
     const q = "Mi suegra me invitó a comer. ¿Quién invitó a quién?";
     expect(kind(q, "gemma-4-e2b-it-q4_0")).toBe("nada");
+    expect(kind(q, "lfm3-1.7b-br-q4km")).toBe("personas");
     expect(personExamples(q, undefined)).toEqual([]);
-    expect(MODEL_CATALOG.map((m) => m.id)).toEqual(expect.arrayContaining([SMALL, "qwen2.5-0.5b-instruct-q4km"]));
+    expect(MODEL_CATALOG.map((m) => m.id)).toEqual(expect.arrayContaining([SMALL, "qwen2.5-0.5b-instruct-q4km", "lfm3-1.7b-br-q4km"]));
   });
 });
 

@@ -25,6 +25,7 @@
  */
 
 import { wordsToDigits } from "../instant/text";
+import { plainHour } from "./cuandoLlano";
 import { classifyPeelingCourtesy, isContentIntroducerTail, isPureCourtesy } from "./courtesy";
 import { mentionsTerm } from "./memoryEquiv";
 import { nextOccurrence } from "../memory/reminderRepeat";
@@ -1019,14 +1020,14 @@ const CAL_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: new RegExp(`^${POLITE}(?:ag[eé]ndame|agenda(?!\\s+(?:um|uma)\\s)|crea(?: un)? evento|crea una cita|a[ñn]ade (?:un |una )?(?:evento|cita)|agrega (?:un |una )?(?:evento|cita)|pon en (?:mi |el )?calendario)(?: (?:al|en (?:mi|el)) calendario)?(?::)?\\s+(.+)$`, "is"), lang: "es" },
   // 0.1.35 (barrido de paridad): «agrega una reunión el lunes a las 9» y
   // «adiciona uma reunião segunda às 9» (el inglés ya casaba).
-  { re: new RegExp(`^${POLITE}(?:agrega|a[ñn]ade|pon|crea)\\s+(?:una?\\s+)?((?:reuni[oó]n|cita|llamada|junta)\\s+.+)$`, "is"), lang: "es" },
+  { re: new RegExp(`^${POLITE}(?:agr[eé]ga(?:me)?|a[ñn][aá]de(?:me)?|pon(?:me)?|crea(?:me)?|h[aá]zme)\\s+(?:una?\\s+)?((?:reuni[oó]n|cita|llamada|junta)\\s+.+)$`, "is"), lang: "es" },
   { re: new RegExp(`^${POLITE}(?:adiciona|adicione|cria|crie|coloca)\\s+(?:uma\\s+|um\\s+)?((?:reuni[aã]o|consulta|encontro|compromisso)\\s+.+)$`, "is"), lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:schedule|create an event|add (?:an? )?(?:event|appointment)(?: to my calendar)?|put on my calendar)(?::)?\\s+(.+)$`, "is"), lang: "en" },
   // 0.1.31: «add a meeting on monday at 9» / «marca reunião segunda às 9»
   // caían al conocimiento. El título conserva la palabra (meeting/reunião).
   // B15 (barrido «revisa todo», clase 1): «create» entra junto a «add» —
   // «create a meeting…» daba null mientras «create an event» sí vivía.
-  { re: new RegExp(`^${POLITE}(?:add|create)\\s+(?:a|an)\\s+((?:meeting|call|appointment|event)\\s+.+)$`, "is"), lang: "en" },
+  { re: new RegExp(`^${POLITE}(?:add|create)\\s+(?!.*\\slist(?:$|\\W))(?:an?\\s+)?((?:meeting|call|appointment|event|lunch|dinner|breakfast|brunch)\\s+.+)$`, "is"), lang: "en" },
   { re: new RegExp(`^${POLITE}(?:marca|marque|agenda)\\s+(?:uma\\s+|um\\s+)?((?:reuni[aã]o|consulta|encontro|compromisso)\\s+.+)$`, "is"), lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:agende|agenda(?=\\s+(?:um|uma)\\s)|marca um compromisso|marque um compromisso|cria um evento|crie um evento|adiciona um evento|adicione um evento)(?::)?\\s+(.+)$`, "is"), lang: "pt" },
 ];
@@ -1696,8 +1697,7 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
     const from = start.getTime() < now.getTime() ? now : start;
-    const day = formatDay(start, lang);
-    const rangeText = lang === "en" ? `on ${day}` : lang === "pt" ? `${wd === 0 || wd === 6 ? "no" : "na"} ${day}` : `el ${day}`;
+    const rangeText = onDay(start, lang);
     return { kind: "calendarList", from: from.toISOString(), to: end.toISOString(), label: "day", lang, rangeText };
   }
 
@@ -1752,6 +1752,8 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     let rest = m[1]
       .trim()
       .replace(/\s+(?:(?:on|to|in)\s+(?:my|the)\s+(?:calendar|agenda|schedule)|en\s+(?:el|mi|la)\s+(?:calendario|agenda)|(?:no|na)\s+(?:meu\s+|minha\s+)?(?:calend[aá]rio|agenda))(?=\s)/i, "");
+    // «friday 10am», «sexta 15h», «sexta as 10»: con la hora en el título, la cita quedaba a las 9.
+    rest = plainHour(rest, now);
     // «de 3 a 5», «from 3 to 5», «das 3 às 5»: el inicio es la primera
     // hora y el fin la segunda (antes el título era «reunión de 3 a» y la
     // hora, las 9 por defecto).
@@ -1792,6 +1794,8 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
       .replace(/^(?:una?|um|uma|an?|the|el|la|o|a)\s+(?:evento|event)\s+(?:con|de|with|com|para|for)?\s*/i, "")
       .replace(/^(?:para|for|pro|pra|de|con|with|com)\s+/i, "")
       .replace(/^(?:una?|um|uma|an?|the|el|la|los|las|o|a)\s+(?=\S{2,})/i, "")
+      // «schedule dentist for friday at 10» se titulaba «dentist for».
+      .replace(/\s+(?:for|on|at|para|pro|pra)$/i, "")
       .trim();
     // «añade una cita con el doctor»: el verbo consumió «una cita»; el
     // título la recupera («cita con el doctor»).
@@ -2379,9 +2383,8 @@ export function reminderWhen(iso: string, lang: RouterLang, now: Date = new Date
     const day = DAYS[lang][d.getDay()];
     return singularOne(lang === "en" ? ` tomorrow, ${day}, at ${formatTime(d, lang)}` : lang === "pt" ? ` amanhã, ${day}, às ${formatTime(d, lang)}` : ` mañana, ${day}, a las ${formatTime(d, lang)}`);
   }
-  if (lang === "en") return singularOne(` on ${formatDay(d, lang)} at ${formatTime(d, lang)}`);
-  if (lang === "pt") return singularOne(` em ${formatDay(d, lang)} às ${formatTime(d, lang)}`);
-  return singularOne(` el ${formatDay(d, lang)} a las ${formatTime(d, lang)}`);
+  const at = lang === "en" ? "at" : lang === "pt" ? "às" : "a las";
+  return singularOne(` ${onDay(d, lang)} ${at} ${formatTime(d, lang)}`);
 }
 
 /** 0.1.32: « cada lunes a las 9:00» / « every day at 9:00» / « toda segunda-feira às 9:00». */
@@ -2400,7 +2403,7 @@ export function reminderRepeatWhen(iso: string, repeat: "day" | "week" | "month"
   if (repeat === "year") {
     const m = MONTHS[lang][d.getMonth()];
     if (lang === "en") return singularOne(` every year on ${m} ${d.getDate()} at ${time}`);
-    if (lang === "pt") return singularOne(` todo ano em ${d.getDate()} de ${m} às ${time}`);
+    if (lang === "pt") return singularOne(` todo ano em ${d.getDate()}${d.getDate() === 1 ? "º" : ""} de ${m} às ${time}`);
     return singularOne(` cada año el ${d.getDate()} de ${m} a las ${time}`);
   }
   if (lang === "en") return repeat === "day" ? ` every day at ${time}` : ` every ${day} at ${time}`;
@@ -2490,7 +2493,18 @@ const MONTHS: Record<RouterLang, string[]> = {
 export function formatDay(d: Date, lang: RouterLang): string {
   const day = DAYS[lang][d.getDay()];
   const month = MONTHS[lang][d.getMonth()];
-  return lang === "en" ? `${day}, ${month} ${d.getDate()}` : `${day}, ${d.getDate()} de ${month}`;
+  if (lang === "en") return `${day}, ${month} ${d.getDate()}`;
+  // En portugués el día uno se dice «primeiro»: «1º de janeiro».
+  return `${day}, ${d.getDate()}${lang === "pt" && d.getDate() === 1 ? "º" : ""} de ${month}`;
+}
+
+/** Cuándo ocurre algo: «on Friday, October 17» · «el viernes, 17 de octubre» · «na sexta-feira, 17 de outubro». */
+export function onDay(d: Date, lang: RouterLang): string {
+  const day = formatDay(d, lang);
+  if (lang === "en") return `on ${day}`;
+  if (lang === "es") return `el ${day}`;
+  // Los días «-feira» son femeninos; «sábado» y «domingo», masculinos.
+  return `${d.getDay() === 0 || d.getDay() === 6 ? "no" : "na"} ${day}`;
 }
 
 export function formatTime(d: Date, lang: RouterLang): string {
@@ -2884,11 +2898,17 @@ function isNewCommand(text: string, now: Date): boolean {
   );
 }
 
+/** Las opciones de «¿cuál?». Si dos se llaman igual van numeradas: con «•» no habría cómo decir cuál. */
+export function choiceLines(labels: readonly string[]): string {
+  const twins = new Set(labels.map((l) => norm(l))).size < labels.length;
+  return labels.map((l, i) => `${twins ? `${i + 1}.` : "•"} ${l}`).join("\n");
+}
+
 /** El texto de la pregunta «¿cuál?», para repetirla tal cual se hizo. */
 export function choiceQuestionText(pending: PendingChoice): string {
   const key =
     pending.action === "reminderDelete" ? "reminderWhich" : pending.action === "numberReading" ? "numberWhich" : "noteWhich";
-  return `${routerMessage(key, pending.lang)}\n${pending.candidates.map((c) => `• ${c.label}`).join("\n")}`;
+  return `${routerMessage(key, pending.lang)}\n${choiceLines(pending.candidates.map((c) => c.label))}`;
 }
 
 /**
@@ -3173,7 +3193,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
         if (!chosen) {
           if (matches.length === 0) return say(routerMessage("noteNotFound", lang, { q: action.query }));
           stashChoice(deps, "noteRead", matches.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-          return say(`${routerMessage("noteWhich", lang)}\n${matches.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
+          return say(`${routerMessage("noteWhich", lang)}\n${choiceLines(matches.slice(0, CHOICE_LIST_CAP).map((n) => n.title))}`);
         }
         const out = await run("read_note", { id: chosen.id });
         return out.ok ? say(out.text) : failure(out);
@@ -3247,7 +3267,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
           if (!chosen) {
             if (matches.length === 0) return say(routerMessage("noteNotFound", lang, { q: action.target.query }));
             stashChoice(deps, "noteDelete", matches.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-            return say(`${routerMessage("noteWhich", lang)}\n${matches.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
+            return say(`${routerMessage("noteWhich", lang)}\n${choiceLines(matches.slice(0, CHOICE_LIST_CAP).map((n) => n.title))}`);
           }
           return deleteSet([{ id: chosen.id, label: chosen.title }], "delete_note", "title",
             (label) => routerMessage("noteDeleted", lang, { title: label }), () => "");
@@ -3255,7 +3275,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
         if (notes.length === 0) return say(routerMessage("noNotes", lang));
         if (action.target.type === "ask" && notes.length > 1) {
           stashChoice(deps, "noteDelete", notes.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-          return say(`${routerMessage("deleteWhichNote", lang)}\n${notes.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
+          return say(`${routerMessage("deleteWhichNote", lang)}\n${choiceLines(notes.slice(0, CHOICE_LIST_CAP).map((n) => n.title))}`);
         }
         return deleteSet(notes.map((n) => ({ id: n.id, label: n.title })), "delete_note", "title",
           (label) => routerMessage("noteDeleted", lang, { title: label }),

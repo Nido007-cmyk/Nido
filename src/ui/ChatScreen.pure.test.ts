@@ -69,9 +69,10 @@ describe("readingGutter · columna de lectura en pantallas grandes", () => {
 });
 
 describe("showIdeasOnStart · las ideas al abrir (0.1.157)", () => {
-  const start = { onboarding: false, restoredMessages: 0, hidden: false };
+  const start = { onboarding: false, restoredMessages: 0, hidden: false, cameWithSomething: false };
   it("salen sobre un chat vacío", () => expect(showIdeasOnStart(start)).toBe(true));
   it("nunca encima de la conversación que se reabre", () => expect(showIdeasOnStart({ ...start, restoredMessages: 1 })).toBe(false));
+  it("ni encima de lo que se vino a hacer", () => expect(showIdeasOnStart({ ...start, cameWithSomething: true })).toBe(false));
   it("ni en la bienvenida, ni si la persona las quitó", () => {
     expect(showIdeasOnStart({ ...start, onboarding: true })).toBe(false);
     expect(showIdeasOnStart({ ...start, hidden: true })).toBe(false);

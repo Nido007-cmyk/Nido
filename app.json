@@ -47,7 +47,44 @@
           "data": [
             {
               "mimeType": "text/plain"
+            },
+            {
+              "mimeType": "image/*"
+            },
+            {
+              "mimeType": "application/pdf"
             }
+          ]
+        },
+        {
+          "action": "SEND_MULTIPLE",
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "mimeType": "image/*"
+            },
+            {
+              "mimeType": "application/pdf"
+            }
+          ]
+        },
+        {
+          "action": "PROCESS_TEXT",
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "mimeType": "text/plain"
+            }
+          ]
+        },
+        {
+          "action": "ASSIST",
+          "category": [
+            "DEFAULT"
           ]
         }
       ],
@@ -105,6 +142,7 @@
       "./plugins/withFlagSecure",
       "./plugins/withHideOverlays",
       "./plugins/with-bluetooth-never-for-location",
+      "./plugins/withDownloadCertificate",
       "./plugins/withLeanManifest",
       "./plugins/withLlamaTrim",
       "./plugins/withBundledPacks",

@@ -13,9 +13,10 @@ import { useTranslation } from "react-i18next";
 import { CatalogModel } from "../models/manifest";
 import { computeCompatibilityDetail, residentReleasableBytes, type Compatibility, type CompatibilityDetail } from "../models/compatibility";
 import { defaultLlmForRam } from "../models/defaultModel";
+import { recommendedLlm } from "../models/recommendedModel";
 import type { LlmMemoryProfile } from "../inference/LlamaEngine";
 import { readRamSnapshot, type RamSnapshot } from "../inference/ramBudget";
-import { getDeviceTotalRamBytes } from "ram-monitor";
+import { getDeviceRamInfo, getDeviceTotalRamBytes } from "ram-monitor";
 import { useTheme } from "./theme";
 import { kitColors } from "./kit/colors";
 import type { Colors } from "./theme/colors";
@@ -156,6 +157,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
   const effectivelyActive = isCorpus || isSpeech || isPhoto || isReadAloud ? present : isActive;
 
   const [deviceRam, setDeviceRam] = useState(0);
+  const [advertisedRam, setAdvertisedRam] = useState(0);
   // F3-14: la foto en vivo de la tarjeta. La insignia es la peor de
   // la canónica (por aparato) y la de este momento: un «cabe»
   // calculado en vacío dejaba de ser verdad con el teléfono ocupado,
@@ -172,6 +174,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
     try {
       setDeviceRam(getDeviceTotalRamBytes());
       setLiveSnapshot(readRamSnapshot());
+      setAdvertisedRam(getDeviceRamInfo()?.advertisedBytes ?? 0);
     } catch {
       // native module fallback
     }
@@ -260,6 +263,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
     item.kind === "llm"
       ? deviceRam > 0 && defaultLlmForRam(deviceRam).id === item.id
       : item.required;
+  const isRecommended = item.kind === "llm" && recommendedLlm({ totalBytes: deviceRam, advertisedBytes: advertisedRam })?.id === item.id;
   const calculating = t("catalogItemCard.calculating");
 
   // Models added from the Hugging Face browser can be dropped from the list even if never downloaded.
@@ -325,6 +329,12 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
               <>
                 <Text style={styles.metaBullet}>•</Text>
                 <Text style={styles.defaultChipText}>{t("catalogItemCard.default")}</Text>
+              </>
+            )}
+            {isRecommended && (
+              <>
+                <Text style={styles.metaBullet}>•</Text>
+                <Text style={styles.defaultChipText}>{t("recommendedModel.chip")}</Text>
               </>
             )}
             {/* G-1: la velocidad medida en este aparato, al final de
@@ -404,6 +414,9 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
       <Text style={styles.description}>
         {catalogDescription(t, item)}
       </Text>
+      {isRecommended && !effectivelyActive && (
+        <Text style={styles.description}>{t("recommendedModel.why")}</Text>
+      )}
 
       {/* 0.1.57: older pack kept and used until the update is verified */}
       {outdated && !row?.downloading && (

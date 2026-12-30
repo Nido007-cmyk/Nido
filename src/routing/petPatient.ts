@@ -20,13 +20,13 @@
  * entonces el herido es una persona.
  */
 const PET =
-  "(?:mi|mis|my|meu|minha|meus|minhas|el|la|los|las|the|our|nuestr[oa]s?|o|a|os|as|su|sus|his|her|their|nosso|nossa) " +
+  "(?:mi|mis|my|meu|minha|meus|minhas|el|la|los|las|the|our|nuestr[oa]s?|o|a|os|as|su|sus|his|her|their|nosso|nossa) (?:[a-z0-9]+ (?:year|month|week)s? old )?" +
   "(?:perr[oa]s?|perrit[oa]s?|gat[oa]s?|gatit[oa]s?|gatinh[oa]s?|mascotas?|cachorr[oa]s?|cachorrinh[oa]s?|caes|cao|dogs?|doggy|pupp(?:y|ies)|cats?|kittens?|kitty|pets?)";
 
 const STATE = [
   "enferm[oa]s?|sick|ill|unwell|doente|malit[oa]",
   "vomit[a-z]*|throwing up|throws up|threw up|diarrea|diarrhea|diarrhoea|diarreia",
-  "fiebre|calentura|fever|febre",
+  "fiebre|calentura|fever|febre|tos|tose|tosiendo|cough(?:s|ing)?|tosse|tossindo",
   "herid[oa]s?|hurt|injured|ferid[oa]s?|machucad[oa]|lastimad[oa]|cojea[a-z]*|limp(?:s|ing)?|mancando|manca",
   "sangr[a-z]*|bleed[a-z]*|envenen[a-z]*|poison[a-z]*|intoxic[a-z]*|convuls[a-z]*|seizur[a-z]*",
   "atragant[a-z]*|chok[a-z]*|engasg[a-z]*|(?:no|not|nao|isn t|isnt) (?:esta )?(?:respira|breathing|respirando)",
@@ -35,7 +35,10 @@ const STATE = [
   "(?:comio|ate|comeu|trago|swallowed|engoliu) (?:[a-z]+ ){0,2}(?:chocolate|uvas|grapes|veneno|poison|raticida|rat poison|anticongelante|antifreeze|pastillas?|pills?|comprimidos?|ibuprofeno?|paracetamol)",
 ].join("|");
 
-const PET_PATIENT_RE = new RegExp(` ${PET} (?:(?!(?:no|not|nao|never|nunca|t) )[a-z0-9]+ ){0,3}(?:${STATE}) `);
+/** «Tiene 3 años y…», entre el animal y lo que le pasa. */
+const PET_AGE = "(?:(?:is|tiene|tem|de) [a-z0-9]+ (?:years? old|months? old|weeks? old|anos?|mes|meses|semanas?) (?:and |y |e )?)?";
+
+const PET_PATIENT_RE = new RegExp(` ${PET} ${PET_AGE}(?:(?!(?:no|not|nao|never|nunca|t) )[a-z0-9]+ ){0,3}(?:${STATE}) `);
 /** Muerde, araña o ataca: el herido es una persona. */
 const ANIMAL_HURTS_SOMEONE_RE = / (?:mordi[a-z]*|muerde|bit|bites|bitten|mordeu|morde|aran[a-z]*|scratch[a-z]*|arranh[a-z]*|ataco|atacou|attack[a-z]*) /;
 /**
