@@ -73,6 +73,8 @@ const DECLARED: ReadonlyArray<readonly [string, string, string, string]> = [
   ["esencial-bajada-de-azucar-diabetes", "i took too much insulin", "me puse demasiada insulina", "tomei insulina demais"],
   ["esencial-intoxicaciones-y-monoxido", "my son ate wild mushrooms", "mi hijo comió hongos del jardín", "meu filho comeu cogumelos do mato"],
   ["esencial-intoxicaciones-y-monoxido", "my toddler ate grandma's pills", "mi hijo se tomó mis pastillas", "meu filho tomou meus remédios"],
+  // Sin apóstrofo, como se teclea en un teléfono.
+  ["esencial-intoxicaciones-y-monoxido", "my toddler ate grandmas pills", "mi niña se comió las pastillas de la abuela", "minha filha comeu os remédios da vovó"],
   ["esencial-mordeduras-y-picaduras", "a dog bit my daughter", "un perro mordió a mi hija", "um cachorro mordeu minha filha"],
 ];
 const RESCUED: ReadonlyArray<readonly [string, string, string, string]> = [

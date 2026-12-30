@@ -36,6 +36,13 @@ fun main(args: Array<String>) {
   check("tira extrema no da 0", C.dimensions(100_000, 1).second == 1)
   check("ancho 0 rechazado", runCatching { C.dimensions(0, 10) }.isFailure)
 
+  // Android 7 y 8 leen la foto con BitmapFactory: se salta puntos, pero nunca de más.
+  check("foto pequeña entera", C.sampleSize(800, 600, 800, 600) == 1)
+  check("12 MP a 4 MP no se salta nada", C.sampleSize(4000, 3000, w, h) == 1)
+  val (gw, gh) = C.dimensions(12000, 9000)
+  check("108 MP se lee a un cuarto y aún cubre lo pedido", C.sampleSize(12000, 9000, gw, gh) == 4 && 12000 / 4 >= gw && 9000 / 4 >= gh)
+  check("las ocho marcas de la cámara", (0..9).map(C::orientation) == listOf(0 to false, 0 to false, 0 to true, 180 to false, 180 to true, 270 to true, 90 to false, 90 to true, 270 to false, 0 to false))
+
   check("A4 a 300 dpi", C.renderSize(595, 842) == (2479 to 3508))
   val (rw, rh) = C.renderSize(5000, 5000)
   check("página enorme ≤12 MP y ≤4096", rw.toLong() * rh <= 12_000_000 && rw <= 4096 && rh <= 4096)

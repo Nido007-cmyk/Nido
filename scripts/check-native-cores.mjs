@@ -194,6 +194,8 @@ const SUITES = [
       "modules/bundled-assets/android/src/main/java/expo/modules/bundledassets/BundledAssetsCore.kt",
       // DN-2, DN-4 (auditoría 2026-12-23): la carpeta usb-import, sin seguir enlaces.
       "modules/bundled-assets/android/src/main/java/expo/modules/bundledassets/UsbFolderCore.kt",
+      // Lo mismo en Android 7, que no trae java.nio.file.
+      "modules/bundled-assets/android/src/main/java/expo/modules/bundledassets/FolderCore.kt",
       "modules/bundled-assets/jvm-check/BundledAssetsCheck.kt",
     ],
     main: "expo.modules.bundledassets.BundledAssetsCheckKt",
