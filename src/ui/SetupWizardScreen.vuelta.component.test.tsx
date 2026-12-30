@@ -128,6 +128,27 @@ describe("SetupWizardScreen · volver a la app", () => {
     expect(screen.getByText(w.step2.knowledgeTitle)).toBeTruthy();
   });
 
+  it("con la letra al doble solo se escribe el paso en curso: los cuatro partían la palabra", async () => {
+    const { Dimensions } = require("react-native") as typeof import("react-native");
+    const before = Dimensions.get("window");
+    Dimensions.set({ window: { width: 411, height: 869, scale: 2.625, fontScale: 2 } });
+    try {
+      await render(<SetupWizardScreen onReady={() => {}} />);
+      await settle();
+      const hidden = { includeHiddenElements: true };
+      // El asistente sigue donde lo dejó la prueba anterior.
+      if (screen.queryByText(w.step2.back)) await fireEvent.press(screen.getByText(w.step2.back));
+      expect(screen.getAllByText(w.steps.device, hidden)).toHaveLength(1);
+      expect(screen.queryByText(w.steps.download, hidden)).toBeNull();
+      expect(screen.getByLabelText(w.steps.download)).toBeTruthy();
+      await fireEvent.press(screen.getByText(w.step1.continue));
+      expect(screen.getAllByText(w.steps.model, hidden)).toHaveLength(1);
+      expect(screen.queryByText(w.steps.device, hidden)).toBeNull();
+    } finally {
+      Dimensions.set({ window: before });
+    }
+  });
+
   it("los modelos se llaman por su nombre, sin la variante ni la cuantización", () => {
     expect(plainModelName("Qwen2.5-1.5B-Instruct (Q4_K_M)")).toBe("Qwen2.5 1.5B");
     expect(plainModelName("Qwen3-0.6B (Q4_K_M)")).toBe("Qwen3 0.6B");

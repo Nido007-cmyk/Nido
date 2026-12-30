@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { StatusBar } from "expo-status-bar";
-import { AppState, BackHandler, StyleSheet, ActivityIndicator, Text, View } from "react-native";
+import { AppState, BackHandler, StyleSheet, ActivityIndicator, Text, View, useWindowDimensions } from "react-native";
 import { Pressable } from "./src/ui/components/Pressable";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -37,6 +37,7 @@ import { MODEL_CATALOG } from "./src/models/manifest";
 import { MANIFEST_SIGNATURE_BASE64 } from "./src/models/manifestSignature";
 import { ThemeProvider } from "./src/ui/theme";
 import { AlertHost, Button, dismissAlerts, fontFace, resumeAlerts, useKit } from "./src/ui/kit";
+import { ENTRY, setupEntriesFit } from "./src/ui/setupFit";
 import { useDialogStyle } from "./src/ui/kit/dialogStyle";
 import { NidoMascot } from "./src/ui/components/calm/NidoMascot";
 import { provideReadingVoice } from "./src/ui/useReadAloud";
@@ -408,6 +409,9 @@ function AppContent() {
   }, [isLocked, screen]);
   const { t } = useTranslation();
   const kit = useKit();
+  // Con la letra grande, «Leer las guías» no cabía al lado de «Emergencia»: cada una en su fila.
+  const win = useWindowDimensions();
+  const setupSideBySide = setupEntriesFit({ width: win.width, fontSize: Number(kit.text("body").fontSize), fontScale: win.fontScale, labels: [t("emergency.title"), t("guideLibrary.open")] });
   useDialogStyle();
   const insets = useSafeAreaInsets();
   // Lo que queda debajo de una capa tampoco se lee: sin esto, el lector de
@@ -935,12 +939,12 @@ function AppContent() {
       )}
       {screen === "required-setup" && !libraryOpen && !emergencyOpen && (
         <View style={[styles.setupEntries, { borderTopColor: kit.c.borderDefault, backgroundColor: kit.c.bgPage }]}>
-          <View style={styles.setupRow}>
+          <View style={setupSideBySide ? styles.setupRow : undefined}>
             <Pressable
               onPress={() => setEmergencyOpen(true)}
               accessibilityRole="button"
               accessibilityLabel={t("emergency.title")}
-              style={styles.setupEntry}
+              style={[styles.setupEntry, setupSideBySide ? styles.setupEntryBeside : styles.setupEntryAlone]}
               testID="setup-open-emergency"
             >
               <NidoIcon name="emergency" size={20} color={kit.c.dangerText} />
@@ -950,7 +954,7 @@ function AppContent() {
               onPress={() => setLibraryOpen("all")}
               accessibilityRole="button"
               accessibilityLabel={t("guideLibrary.open")}
-              style={styles.setupEntry}
+              style={[styles.setupEntry, setupSideBySide ? styles.setupEntryBeside : styles.setupEntryAlone]}
             >
               <NidoIcon name="library" size={20} color={kit.c.accentText} />
               <Text style={[kit.text("body"), fontFace("sans", 700), styles.libraryEntryText, { color: kit.c.accentText }]}>{t("guideLibrary.open")}</Text>
@@ -1077,14 +1081,15 @@ const styles = StyleSheet.create({
   // tres líneas. Sin `flex`: con él ocupaba media pantalla y tapaba las otras dos.
   setupEntryAlone: { flex: 0, flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   setupEntry: {
-    flex: 1,
     flexDirection: "row",
-    gap: 8,
+    gap: ENTRY.gap,
     alignItems: "center",
     justifyContent: "center",
     minHeight: 52,
+    paddingHorizontal: ENTRY.pad,
     paddingVertical: 14,
   },
+  setupEntryBeside: { flex: 1 },
   overlayBar: {
     flexDirection: "row",
     justifyContent: "flex-end",
