@@ -153,7 +153,7 @@ describe("K-6: PRIVACY.md nombra cada modelo que no baja de Hugging Face", () =>
   const notHf = MODEL_CATALOG.filter((m) => m.kind !== "corpus" && m.kind !== "map" && new URL(m.sourceUrl).host !== "huggingface.co");
 
   it("los modelos fuera de Hugging Face son los que la política nombra", () => {
-    expect(notHf.map((m) => m.id).sort()).toEqual(["kokoro-82m-fp16", "multilingual-e5-small-q8"]);
+    expect(notHf.map((m) => m.id).sort()).toEqual(["kokoro-82m-fp16", "mascot-extras", "multilingual-e5-small-q8"]);
     expect(privacy).not.toMatch(/the one exception|La excepción es/);
     expect(privacy).toContain("with two exceptions that come from GitHub releases");
     expect(privacy).toContain("con dos excepciones que bajan de releases de GitHub");
@@ -162,7 +162,7 @@ describe("K-6: PRIVACY.md nombra cada modelo que no baja de Hugging Face", () =>
 
   it("los mapas sin red también se nombran entre las descargas de GitHub", () => {
     expect(MODEL_CATALOG.some((m) => m.kind === "map")).toBe(true);
-    expect(privacy).toContain("Knowledge packs, offline maps and the built-in corpus");
-    expect(privacy).toContain("Paquetes de conocimiento, mapas sin red y el corpus integrado");
+    expect(privacy).toContain("Knowledge packs, offline maps, the built-in corpus and the mascot extras");
+    expect(privacy).toContain("Paquetes de conocimiento, mapas sin red, el corpus integrado y los complementos de la mascota");
   });
 });

@@ -12,7 +12,7 @@ Signos: pitidos al respirar, tos, sensación de pecho apretado, dificultad para 
 1. Ayuda a la persona a sentarse erguida, un poco inclinada hacia delante. Afloja la ropa apretada.
 2. Aléjala de lo que la provoca (humo, polvo, frío, animales).
 3. Ayúdala a usar su inhalador de rescate (normalmente el azul). Con cámara espaciadora funciona mejor; si no hay, se puede improvisar una con una botella de plástico cortada.
-4. Tranquilízala: el miedo empeora la respiración. Respirad juntos despacio.
+4. Tranquilízala: el miedo empeora la respiración. Respiren juntos, despacio.
 
 ## Llama al número de emergencias si...
 - No tiene inhalador o no le hace efecto.

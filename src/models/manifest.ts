@@ -316,12 +316,16 @@ export const PINNED_SOURCE_REPOS: Readonly<Record<string, readonly string[]>> = 
     "ggml-org/gemma-4-E2B-it-GGUF",
     // 0.1.125: el modelo de voz a texto del dictado (whisper-base).
     "ggerganov/whisper.cpp",
+    // Parakeet v3 para el dictado, convertido por ggml-org.
+    "ggml-org/parakeet-GGUF",
     // 0.1.126: el modelo de fotos para aparatos pequeños y su proyector.
     "LiquidAI/LFM2-VL-450M-GGUF",
     // Voz Kokoro: las voces de lectura (una por idioma).
     "onnx-community/Kokoro-82M-v1.0-ONNX",
     // 2026-12-29: el LFM3 1.7B de Liquid AI, de su propio repositorio.
     "LiquidAI/LFM3-1.7B-GGUF",
+    // 2026-12-29: el modelo de traducir, del repositorio de Tencent.
+    "tencent/Hy-MT3-1.8B-GGUF",
     // 0.1.159: el LFM3 para portugués de Brasil (GGUF de bartowski).
     "bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF",
   ],
@@ -597,6 +601,24 @@ export const MODEL_CATALOG: CatalogModel[] = [
     revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
     license: "MIT",
     description: "Optional, for phones with 6 GB of memory or more. Writes down what you dictate with fewer mistakes, but takes about five times longer. If memory is short, NIDO uses the normal one.",
+    required: false,
+  },
+  {
+    // Dictado con Parakeet TDT 0.6B v3 (NVIDIA, 25 lenguas de Europa, español,
+    // inglés y portugués entre ellas), en el formato que whisper.rn ya lee
+    // (ggml-org). Solo trabaja lo que dura la grabación, y Whisper calcula
+    // siempre treinta segundos. Medido el 2026-12-29 contra Whisper con las mismas
+    // grabaciones (docs/MODELS.md). Tamaño y sha256 del puntero LFS en esa revisión.
+    id: "parakeet-tdt-0.6b-v3-q4_k",
+    kind: "speech",
+    label: "Parakeet v3 (NVIDIA)",
+    filename: "models/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
+    sizeBytes: 415611879,
+    sha256: "8b205b8b39c6535e153de6fb11c51db46125d45c4f16ba496fe41a0fe71b885e",
+    sourceUrl: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q4_k.bin",
+    revision: "35156454d1a39de06863303dd209fd2bed6ee079",
+    license: "CC-BY-4.0 (NVIDIA)",
+    description: "Turns your voice into text in Spanish, English and Portuguese. In Spanish and Portuguese it makes fewer mistakes than the other two, and it takes less time. Works offline (~416 MB). By NVIDIA, CC BY 4.0 license.",
     required: false,
   },
   {
@@ -984,6 +1006,31 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // tarea, como en el Gemma 4.
     capabilities: { roles: [], usesChatTemplate: true, noThink: true, sampling: { topK: 50 } },
   },
+  // 2026-12-29: el modelo del traductor cara a cara. Solo traduce: no chatea
+  // ni entra en la búsqueda (src/translate/translatorModel.ts). Elegido
+  // midiendo ocho modelos abiertos con las mismas frases en los tres idiomas
+  // (docs/MODELS.md). Tamaño y sha256 leídos del puntero LFS de la revisión
+  // fijada y cotejados con el archivo entero en la medida. Sin firmar todavía.
+  // Licencia Apache-2.0, leída en su repositorio.
+  {
+    id: "hy-mt3-1.8b-q4km",
+    kind: "translator",
+    label: "Hy-MT3 1.8B (translator)",
+    quant: "Q4_K_M",
+    filename: "models/hy-mt3-1.8b-q4km.gguf",
+    sizeBytes: 1348432160,
+    sha256: "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+    sourceUrl:
+      "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf",
+    revision: "02969629feae5b30a9c084179517a5de188f8862",
+    license: "Apache-2.0",
+    description: "Made only for translating between Spanish, English and Portuguese, face to face and in messages. Optional (~1.35GB).",
+    required: false,
+    // Una frase y lo último que se dijo: no hace falta más contexto.
+    defaultNCtx: 2048,
+    arch: { nLayer: 32, nKvHeads: 4, headDim: 128 },
+    capabilities: { roles: [], usesChatTemplate: true },
+  },
   {
     id: "gemma-4-e4b-it-q4_0",
     kind: "llm",
@@ -1131,6 +1178,36 @@ export const MODEL_CATALOG: CatalogModel[] = [
     required: false,
   },
   {
+    // Multilingual search: the same text as wiki-cuba, with vectors from multilingual-e5-small. Offered instead of wiki-cuba when multilingual search is on.
+    id: "wiki-cuba-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "Wikipedia Cuba: articles about Cuba in Spanish (multilingual search)",
+    filename: "corpus/wiki-cuba-e5.sqlite",
+    sizeBytes: 19255296,
+    sha256: "fc17a1832542d41782cee1ae7b0d8e2b79b2140f8499254b0858a29b1b7670a2",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v21/wiki-cuba-e5.sqlite",
+    license: "CC BY-SA 4.0 (Wikipedia)",
+    description:
+      "Introductions of 10,929 Spanish Wikipedia articles about Cuba: geography, provinces and municipalities, history, culture, nature and people, searchable offline. ~19MB.",
+    required: false,
+  },
+  {
+    // Wikipedia Cuba (Spanish): introductions of the Spanish Wikipedia articles in the Category:Cuba tree (depth 4 complete, depth 5 filtered to Cuban categories).
+    id: "wiki-cuba",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "Wikipedia Cuba: articles about Cuba in Spanish",
+    filename: "corpus/wiki-cuba.sqlite",
+    sizeBytes: 19255296,
+    sha256: "3443be1e5e14b4074496dad11f7a813d5a7e658cd0d285afa2003b6f6db044c4",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v21/wiki-cuba.sqlite",
+    license: "CC BY-SA 4.0 (Wikipedia)",
+    description:
+      "Introductions of 10,929 Spanish Wikipedia articles about Cuba: geography, provinces and municipalities, history, culture, nature and people, searchable offline. ~19MB.",
+    required: false,
+  },
+  {
     // NIDO Esencial: 58 guides in each of Spanish, English and Portuguese
     // (first aid, health
     // at home, disasters, survival) written by NIDO from IFRC, Red Cross, AHA,
@@ -1143,8 +1220,8 @@ export const MODEL_CATALOG: CatalogModel[] = [
     label: "NIDO Essentials: first aid, health, disasters, survival",
     filename: "corpus/nido-esencial.sqlite",
     sizeBytes: 1257472,
-    sha256: "61bc7849968089caa8a0404970878cb23bfd3f9033aee47699f4483f8669b3f9",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v18/nido-esencial.sqlite",
+    sha256: "75da03a40c5a76ff5175419bf130f7f2f732639ec1e7ae6e724a43c15acd182b",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v22/nido-esencial.sqlite",
     license: "CC BY 4.0 (NIDO)",
     description: "174 offline guides (58 each in Spanish, English and Portuguese) on first aid, health at home, disasters and survival. ~1.25MB.",
     required: false,
@@ -1158,11 +1235,41 @@ export const MODEL_CATALOG: CatalogModel[] = [
     label: "NIDO Essentials (multilingual search)",
     filename: "corpus/nido-esencial-e5.sqlite",
     sizeBytes: 1257472,
-    sha256: "b92856391635dfa6b5aba87e3087447549bfb066f1b591eee8d3b2f792491d98",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v18/nido-esencial-e5.sqlite",
+    sha256: "b2d63a3de9bee14fcff35c040f239b8730b545a2e59e66d9e9a51ff2b0b6e37e",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v22/nido-esencial-e5.sqlite",
     license: "CC BY 4.0 (NIDO)",
     description:
       "174 offline guides on first aid, health at home, disasters and survival, searchable in Spanish, Portuguese and English. ~1.25MB.",
+    required: false,
+  },
+  {
+    // Multilingual search: the same text as nido-cuba, with vectors from multilingual-e5-small. Offered instead of nido-cuba when multilingual search is on.
+    id: "nido-cuba-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "SALVORA Cuba: emergency & health guides for Cuba (multilingual search)",
+    filename: "corpus/nido-cuba-e5.sqlite",
+    sizeBytes: 258048,
+    sha256: "2dd69a15e839c6a0cbffbe5a6095fd16470c1990b31ba93403285be24e2b25f9",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v20/nido-cuba-e5.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "28 offline guides in Spanish on hurricanes, long blackouts, dengue, safe water and first aid, written for Cuba. Sources named per guide: Red Cross, WHO/PAHO, CDC, AHA, FEMA and Cuba's Civil Defense. ~252KB.",
+    required: false,
+  },
+  {
+    // SALVORA Cuba (Spanish): emergency and health guides written for Cuba — hurricanes, long blackouts, dengue, safe water, first aid. Same text, two search models.
+    id: "nido-cuba",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "SALVORA Cuba: emergency & health guides for Cuba",
+    filename: "corpus/nido-cuba.sqlite",
+    sizeBytes: 258048,
+    sha256: "5645f62139ac348639553012415567182c3308106e7e0b7e89fd9cae5c76818b",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v20/nido-cuba.sqlite",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "28 offline guides in Spanish on hurricanes, long blackouts, dengue, safe water and first aid, written for Cuba. Sources named per guide: Red Cross, WHO/PAHO, CDC, AHA, FEMA and Cuba's Civil Defense. ~252KB.",
     required: false,
   },
   {
@@ -1485,6 +1592,24 @@ export const MODEL_CATALOG: CatalogModel[] = [
       "Offline map of San Diego and Tijuana: streets, places by name, drinking water, hospitals and other help points, with offline routes on foot and by car that cross the border, zooms 10 to 16. ~642MB.",
     required: false,
     mapBounds: [-117.3, 32.4, -116.88, 33.15],
+  },
+  {
+    // Complementos de la mascota (2026-12-30): sombreros, cosas para la
+    // mano y lugares que no vienen con la app. El paquete es el JSON que
+    // construye scripts/mascot3d (guardado en scripts/mascot3d/paquete/)
+    // y lo instala src/ui/mascot/extras.ts tras comprobarlo entero.
+    id: "mascot-extras",
+    kind: "mascot",
+    format: "json",
+    label: "NIDO mascot extras: hats, hand objects and places",
+    filename: "mascot/mascot-extras-1.json",
+    sizeBytes: 352386,
+    sha256: "64a7547bd80eb605fde7639efe9c37b70610081e44827030f8a9283caa617f06",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/mascot-extras-v1/mascot-extras-1.json",
+    license: "CC BY 4.0 (NIDO)",
+    description:
+      "Hats, things to hold and places for the NIDO mascot, drawn for the app. ~0.35MB.",
+    required: false,
   },
   // Add more tested candidates / corpus packs here later (each needs a
   // unique `id` and `filename`). They ship with `required: false` and

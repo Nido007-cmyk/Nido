@@ -37,18 +37,20 @@ Hay exactamente **un embudo de descarga**:
 de expo-file-system (dos sitios), conducido por
 `src/services/downloadManager.ts`. Toda descarga de la app pasa
 por él, y todo destino sale del catálogo firmado de
-`src/models/manifest.ts`: hoy, 46 entradas, cada una con su `sha256`,
-y 22 de ellas fijadas a una `revision` de commit
+`src/models/manifest.ts`: hoy, 53 entradas, cada una con su `sha256`,
+y 24 de ellas fijadas a una `revision` de commit
 (`src/models/networkCensus.test.ts` comprueba estas cifras y los
 orígenes de abajo contra el catálogo).
 
 | Superficie | Destino | Disparo | Verificación |
 |---|---|---|---|
 | Modelos de chat (LLM) | `huggingface.co`, los repos del catálogo: bartowski, unsloth, LiquidAI, google y ggml-org (Gemma 4 E2B) | El toque de la persona: las descargas obligadas del asistente de inicio, o el botón de descarga de un modelo en Ajustes | SHA-256 por fichero en el catálogo; las descargas de Hugging Face resuelven una **revisión de commit fijada**, nunca la rama mutable |
+| Modelo de traducir | `huggingface.co`: tencent (Hy-MT3) | El toque de la persona sobre su tarjeta en Ajustes, o sobre la que ofrece el traductor cara a cara | SHA-256 por fichero en el catálogo; revisión de commit fijada |
 | Modelos de fotos | `huggingface.co`: LiquidAI (LFM2-VL y su proyector) y google (el proyector de Gemma 4 E4B) | El toque de la persona sobre su tarjeta en Ajustes | SHA-256 por fichero en el catálogo; revisión de commit fijada |
-| Dictado (voz a texto) | `huggingface.co`: ggerganov/whisper.cpp (Whisper base y el Whisper small opcional) | El toque de la persona sobre su tarjeta en Ajustes › Voz | SHA-256 por fichero en el catálogo; revisión de commit fijada |
+| Dictado (voz a texto) | `huggingface.co`: ggml-org (Parakeet v3) y ggerganov/whisper.cpp (Whisper base y el Whisper small opcional) | El toque de la persona sobre su tarjeta en Ajustes › Voz | SHA-256 por fichero en el catálogo; revisión de commit fijada |
 | Modelos de embeddings | `huggingface.co` (bge-small de CompendiumLabs) y las releases de GitHub del proyecto (el e5 multilingüe, `knowledge-packs-v2`) | El toque de la persona: activar una función de búsqueda, o su tarjeta en Ajustes | SHA-256 por fichero en el catálogo; revisión fijada donde el origen es Hugging Face |
-| Paquetes de conocimiento | `github.com/Nido007-cmyk/Nido/releases` (`knowledge-packs-v6`, `knowledge-packs-v7`, `knowledge-packs-v9`, `knowledge-packs-v17`, `knowledge-packs-v18`) | El toque de la persona sobre un paquete en Ajustes | SHA-256 por fichero en el catálogo |
+| Paquetes de conocimiento | `github.com/Nido007-cmyk/Nido/releases` (`knowledge-packs-v6`, `knowledge-packs-v7`, `knowledge-packs-v9`, `knowledge-packs-v17`, `knowledge-packs-v18`, `knowledge-packs-v20`, `knowledge-packs-v21`, `knowledge-packs-v22`) | El toque de la persona sobre un paquete en Ajustes | SHA-256 por fichero en el catálogo |
+| Complementos de la mascota | `github.com/Nido007-cmyk/Nido/releases` (`mascot-extras-v1`) | El toque de la persona sobre la fila de complementos en el editor de la mascota | SHA-256 por fichero en el catálogo |
 | Voz de lectura (Kokoro) | El modelo: `github.com/thewh1teagle/kokoro-onnx/releases` (`model-files-v1.0`, el fichero fp16). Las tres voces: `huggingface.co` (onnx-community/Kokoro-82M-v1.0-ONNX) | El toque de la persona sobre su tarjeta en Ajustes › Voz | SHA-256 y tamaño por fichero en el catálogo; revisión fijada para las voces |
 | Packs de mapa sin red | `github.com/Nido007-cmyk/Nido/releases` (`map-packs-v2`: Tucson; `map-packs-v4`: San Diego) | El toque de la persona sobre un mapa en Mapa y brújula | SHA-256 por fichero en el catálogo, comprobado otra vez antes de abrir el pack; enseñar el mapa, la posición del GPS y la brújula no hace ninguna llamada de red |
 | Índices de corpus | `raw.githubusercontent.com/Nido007-cmyk/Nido` (`corpus-standard.json`, `corpus-full.json`) | El toque de la persona sobre una descarga de corpus en Ajustes | SHA-256 por entrada en el catálogo |

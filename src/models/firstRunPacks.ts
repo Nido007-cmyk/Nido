@@ -19,6 +19,8 @@
  *   - y, desde la 0.1.157, las otras siete colecciones de guías (niños,
  *     crisis, sin servicios, hogar, desastres, campo y viaje): pesan menos
  *     de 2 MB entre todas, y quien las necesita puede no tener internet.
+ *   - y, desde la 0.1.161, SALVORA Cuba (las 28 guías escritas para Cuba):
+ *     medio mega entre sus dos variantes, por la misma razón.
  *
  * Integridad: no hay camino de confianza nuevo. Cada archivo se copia con
  * ModelManager.installBundled, que comprueba tamaño y SHA-256 contra la
@@ -42,6 +44,7 @@ export const BUNDLED_PACK_BASE_IDS = [
   "nido-desastres",
   "nido-campo",
   "nido-viaje",
+  "nido-cuba",
 ] as const;
 
 /** Carpeta dentro de los assets del APK (la llena plugins/withBundledPacks.js). */

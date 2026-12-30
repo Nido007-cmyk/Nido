@@ -27,8 +27,7 @@ const ALL_KINDS: AssetKind[] = ["llm", "embedding", "corpus", "speech", "vision"
 // Mapas sin red: «map» esperaba su primera entrada firmada; el pack de
 // Tucson la trajo (0.1.150).
 // Complementos de la mascota: «mascot» espera su entrada firmada (mascot-extras).
-// Traductor cara a cara: «translator» espera la suya.
-const NOT_YET_IN_CATALOG = new Set<AssetKind>(["mascot", "translator"]);
+const NOT_YET_IN_CATALOG = new Set<AssetKind>(["mascot"]);
 
 type Locale = typeof en;
 const LOCALES: Record<string, Locale> = { en, es, pt };

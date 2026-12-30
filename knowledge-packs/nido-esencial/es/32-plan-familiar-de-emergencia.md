@@ -14,17 +14,17 @@ Prepararse antes es lo que más vidas salva en un desastre. Hazlo en familia, en
 
 ## 2. Decide puntos de encuentro
 - Uno junto a casa (por ejemplo, la esquina) por si hay un incendio.
-- Uno fuera del barrio por si no podéis volver.
+- Uno fuera del barrio por si no pueden volver.
 - Conoce las rutas de evacuación y los albergues de tu zona, con dos caminos distintos.
 
 ## 3. Plan de comunicación
 - Una lista en papel con los teléfonos importantes (las baterías se acaban).
 - Un contacto fuera de tu región: tras un desastre, a veces es más fácil llamar lejos que cerca. Todos le avisan de cómo están.
 - Los mensajes de texto suelen pasar cuando las llamadas no.
-- Acordad cómo os comunicaréis si no hay red: NIDO funciona por Bluetooth entre teléfonos emparejados, sin internet ni cobertura. Emparejad los teléfonos de la familia antes.
+- Acuerden cómo se comunicarán si no hay red: NIDO funciona por Bluetooth entre teléfonos emparejados, sin internet ni cobertura. Emparejad los teléfonos de la familia antes.
 
 ## 4. Quién necesita ayuda extra
-Bebés, personas mayores, personas con discapacidad o enfermedades, mascotas. Prepara sus medicinas, equipo y cómo los moveréis. Conoce a tus vecinos: pueden ayudarte o necesitar ayuda.
+Bebés, personas mayores, personas con discapacidad o enfermedades, mascotas. Prepara sus medicinas, equipo y cómo los moverán. Conoce a tus vecinos: pueden ayudarte o necesitar ayuda.
 
 ## 5. En casa
 - Saber cómo cerrar el gas, el agua y la luz (y tener la herramienta a mano).
@@ -36,8 +36,8 @@ Bebés, personas mayores, personas con discapacidad o enfermedades, mascotas. Pr
 ## 6. Kits
 Una mochila de emergencia por persona y reservas en casa para al menos 3 días (mejor 2 semanas). Ver la guía de la mochila de emergencia.
 
-## 7. Practicad
-Haced un simulacro al año: salir de casa, llegar al punto de encuentro, usar el plan de comunicación. Enseñad a los niños a llamar a emergencias y su dirección.
+## 7. Practiquen
+Hagan un simulacro al año: salir de casa, llegar al punto de encuentro, usar el plan de comunicación. Enseñen a los niños a llamar a emergencias y su dirección.
 
 ## Importante
 Basado en las guías de Ready.gov (FEMA), la Cruz Roja Americana, la IFRC y la UNDRR.

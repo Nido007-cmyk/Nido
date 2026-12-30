@@ -215,6 +215,8 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       // 0.1.125: whisper.cpp (ggerganov/whisper.cpp, licencia MIT en su ficha de Hugging Face).
       "whisper-base": "MIT",
       "whisper-small-q5": "MIT",
+      // Parakeet TDT 0.6B v3: CC-BY-4.0, con el nombre de quien lo hizo (ficha de NVIDIA).
+      "parakeet-tdt-0.6b-v3-q4_k": "CC-BY-4.0 (NVIDIA)",
       // Voz Kokoro: pesos Kokoro-82M (Apache-2.0) y sus voces.
       "kokoro-82m-fp16": "Apache-2.0",
       "kokoro-voice-es": "Apache-2.0",
@@ -235,6 +237,7 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       "gemma-4-e2b-it-q4_0": "Apache-2.0",
       "lfm3-1.7b-br-q4km": "LFM Open License v1.0",
       "lfm3-1.7b-q4km": "LFM Open License v1.0",
+      "hy-mt3-1.8b-q4km": "Apache-2.0",
       "corpus-standard": "CC BY-SA 4.0 (Wikipedia)",
       "corpus-full": "CC BY-SA 4.0 (Wikipedia)",
       "wiki-vital5": "CC BY-SA 4.0 (Wikipedia)",
@@ -260,6 +263,13 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       // 0.1.150: mapa sin red de Tucson (datos de OpenStreetMap, ODbL).
       "map-san-diego": "ODbL 1.0 (OpenStreetMap contributors)",
       "map-tucson": "ODbL 1.0 (OpenStreetMap contributors)",
+      // 0.1.161: packs de Cuba (guías SALVORA Cuba de NIDO y Wikipedia Cuba).
+      "nido-cuba": "CC BY 4.0 (NIDO)",
+      "nido-cuba-e5": "CC BY 4.0 (NIDO)",
+      "wiki-cuba": "CC BY-SA 4.0 (Wikipedia)",
+      "wiki-cuba-e5": "CC BY-SA 4.0 (Wikipedia)",
+      // 0.1.161: complementos de la mascota, dibujados por NIDO.
+      "mascot-extras": "CC BY 4.0 (NIDO)",
     });
     // Capabilities enteras de los dos modelos requeridos (el LLM
     // por defecto y el embedding por defecto): roles, plantilla y

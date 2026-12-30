@@ -37,6 +37,7 @@ import {
   whisperToUse,
   WHISPER_SMALL_MEMORY_BYTES,
   whisperFitsNow,
+  isParakeet,
   whisperLanguageFor,
   WHISPER_BEAM,
   WHISPER_MAX_TRANSCRIBE_MS,
@@ -44,7 +45,7 @@ import {
 } from "./whisperDictation";
 
 const MiB = 1024 * 1024;
-const [small, base] = whisperAssets();
+const [small, base] = whisperAssets().filter((m) => !isParakeet(m));
 
 beforeEach(() => {
   fs.deleted.length = 0;

@@ -26,7 +26,7 @@ const path = require("path");
 const SOURCE_DIR = path.join(__dirname, "..", "assets", "bundled-packs");
 
 /** Los packs de NIDO, cada uno para los dos modelos de búsqueda. */
-const PACKS = ["esencial", "local", "ninos", "crisis", "sin-servicios", "hogar", "desastres", "campo", "viaje"];
+const PACKS = ["esencial", "local", "ninos", "crisis", "sin-servicios", "hogar", "desastres", "campo", "viaje", "cuba"];
 const EXPECTED_FILES = PACKS.flatMap((id) => [`nido-${id}.sqlite`, `nido-${id}-e5.sqlite`]);
 
 /** Los textos de la enciclopedia y sus vectores, con los nombres que lee src/rag/essentials.ts. */

@@ -25,7 +25,7 @@ questions: qué hago durante un terremoto | qué es agacharse, cubrirse y agarra
 
 ## Después
 1. Espera réplicas: cada vez, vuelve a agacharte, cubrirte y agarrarte.
-2. Revisa si tú y los demás estáis heridos. Ponte zapatos (cristales).
+2. Revisa si tú y los demás están heridos. Ponte zapatos (cristales).
 3. Si huele a gas, cierra la llave general, abre ventanas y sal. No enciendas luces, mecheros ni móviles dentro.
 4. Si el edificio está dañado, sal con cuidado por las escaleras, nunca en ascensor.
 5. Si quedas atrapado: cúbrete la boca con tela, no enciendas fuego, golpea una tubería o pared o usa un silbato para que te encuentren. Grita solo como último recurso para no tragar polvo.
