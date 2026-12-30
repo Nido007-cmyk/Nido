@@ -390,7 +390,8 @@ let activeSpeechChain: { cancelled: boolean } | null = null;
 export async function speakAloud(
   text: string,
   onEnd?: () => void,
-  opts: { systemVoiceOnly?: boolean; onVoice?: (v: VoiceUsed) => void } = {},
+  /** `language`: el idioma ya se sabe (traductor cara a cara); no se adivina por el texto. */
+  opts: { systemVoiceOnly?: boolean; onVoice?: (v: VoiceUsed) => void; language?: string } = {},
 ): Promise<void> {
   // Una lectura nueva cancela la cadena de párrafos anterior.
   if (activeSpeechChain) activeSpeechChain.cancelled = true;
@@ -402,6 +403,7 @@ export async function speakAloud(
     onEnd?.();
     return;
   }
+  if (opts.language) return speakAloudWhole(clean, onEnd, opts, opts.language);
   // V-15: los párrafos se sacan del texto crudo y se limpian uno
   // a uno (cleanForSpeech funde los saltos dobles en «. », así que
   // del texto limpio ya no se pueden recuperar).
@@ -442,7 +444,7 @@ export async function speakAloud(
 async function speakAloudWhole(
   clean: string,
   onEnd?: () => void,
-  opts: { systemVoiceOnly?: boolean; onVoice?: (v: VoiceUsed) => void } = {},
+  opts: { systemVoiceOnly?: boolean; onVoice?: (v: VoiceUsed) => void; language?: string } = {},
   fallbackLang: string | null | undefined = undefined,
 ): Promise<void> {
   let ended = false;
@@ -462,7 +464,7 @@ async function speakAloudWhole(
   const gen = ++speakGen;
   genRef.current = gen;
   speechBusy = true;
-  const lang = readingLanguage(clean, fallbackLang ?? i18n.language);
+  const lang = opts.language ?? readingLanguage(clean, fallbackLang ?? i18n.language);
   const report = (v: Omit<VoiceUsed, "lang">) => {
     try {
       opts.onVoice?.({ ...v, lang });
