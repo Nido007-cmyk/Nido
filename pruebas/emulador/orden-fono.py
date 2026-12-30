@@ -1,16 +1,25 @@
-# cajon-f5 | tope=400
+# cajon-f6 | tope=300
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo6:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
 import casos, lib
-print('lista:', lista()); sh('settings', 'put', 'system', 'font_scale', '1.3'); time.sleep(3); mata(); abre(); entra(); quita_avisos(); pestana('chat')
-toca('Historial de chats y atajos', espera=2.5); foto('menu')
-x, y = int(W * .4), int(H * .7)
-for n in dump():
-    b = n['b']
-    if b[0] <= x <= b[2] and b[1] <= y <= b[3]: print('  ', n['cls'], n['id'][-30:], n['t'][:40], b, 'c' if n['c'] else '')
-sh('input', 'motionevent', 'DOWN', str(x), str(y)); time.sleep(.3); foto('dedo-abajo')
-for k in range(1, 13): sh('input', 'motionevent', 'MOVE', str(x), str(y - 25 * k)); 
-foto('arrastrado'); sh('input', 'motionevent', 'UP', str(x), str(y - 300)); time.sleep(1); foto('suelto')
-print([(n['t'][:30], n['b']) for n in dump() if n['t']][:14])
-sh('input', 'tap', str(x), str(y)); time.sleep(2); foto('toque'); ve(50, 12); sh('settings', 'put', 'system', 'font_scale', '1.0')
+M = {'es': 'Historial de chats y atajos', 'en': 'Chat history and shortcuts', 'pt': 'Histórico de conversas e atalhos'}[LANG]
+def txt(): return [(n['t'][:20], n['b'][1]) for n in dump() if n['t'] and n['b'][1] > 150][:14]
+def prueba(escala):
+    sh('settings', 'put', 'system', 'font_scale', escala); time.sleep(3); mata(); abre(); entra(); quita_avisos(); pestana('chat')
+    c = [n['b'] for n in dump() if n['cls'].endswith('EditText')]; print('== letra', escala, 'caja', c)
+    toca(M, espera=2.5)
+    b = c[-1]; x, y = (b[0]+b[2])//2, (b[1]+b[3])//2
+    antes = txt(); sh('input', 'swipe', str(x), str(y), str(x), str(y - 400), '350'); time.sleep(1.2)
+    print('  desde encima de la caja', x, y, 'BAJÓ' if antes != txt() else 'NADA'); foto('l' + escala)
+prueba('1.0'); 
+t = subprocess.run(['adb', 'shell', 'dumpsys', 'activity', 'am.nido.app/.MainActivity'], capture_output=True, text=True).stdout
+i = t.find('View Hierarchy'); ls = t[i:].splitlines(); print(len(ls))
+k = [j for j, l in enumerate(ls) if 'drawer-scroll' in l or 'EditText' in l or 'ReactScrollView' in l]; print(k)
+# de cada uno, la cadena de padres
+for j in k[:6]:
+    s = len(ls[j]) - len(ls[j].lstrip()); print('--', j, ls[j].strip()[:200])
+    for q in range(j - 1, -1, -1):
+        e = len(ls[q]) - len(ls[q].lstrip())
+        if e < s: print('   ', q, ls[q].strip()[:150]); s = e
+prueba('1.3'); sh('settings', 'put', 'system', 'font_scale', '1.0')
