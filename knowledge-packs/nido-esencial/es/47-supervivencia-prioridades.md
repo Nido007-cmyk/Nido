@@ -26,7 +26,7 @@ Por eso el orden suele ser: **seguridad y primeros auxilios → refugio y temper
 ## Actitud
 - La voluntad de sobrevivir es tu mejor herramienta. Ponte metas pequeñas: "ahora hago el refugio", "ahora busco agua".
 - Ahorra energía y sudor. Descansa en las horas de más calor.
-- En grupo: mantened la unión, repartid tareas, cuidad a los más débiles.
+- En grupo: manténganse unidos, repartan tareas, cuiden a los más débiles.
 
 ## Lo que salva vidas antes de salir
 - Di siempre a alguien a dónde vas y cuándo vuelves.

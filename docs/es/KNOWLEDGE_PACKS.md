@@ -213,6 +213,17 @@ intoxicaciones. Construida por el workflow de paquetes
 ofrece esta edición desde la app 0.1.133; la app
 0.1.132 se queda con la edición v16. `nido-local` se
 queda en su edición v9.
+Una edición más de `nido-esencial` se publica en la
+release `knowledge-packs-v22`: el texto clínico es el
+texto de la v18, sin cambios, salvo diez correcciones
+de redacción que aprobó el dueño: nueve frases en
+español que hablaban de vosotros ahora hablan de tú y
+de ustedes, y una frase en portugués gana su cedilla
+(«pince»). Lo que cada guía dice que hay que hacer no
+cambia. El catálogo firmado en `main` ofrece esta
+edición desde la app 0.1.161; la app 0.1.160 se queda
+con la edición v18. `nido-local` se queda en su edición
+v9.
 
 ### Formato v2: preguntas indexadas y datos verificados (0.1.55)
 

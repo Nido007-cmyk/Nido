@@ -24,9 +24,9 @@ Tras un desastre, las redes de teléfono e internet suelen caerse o saturarse. T
 
 ## Sin teléfono
 - **Radio a pilas o de dinamo**: la forma más fiable de recibir avisos oficiales.
-- **Walkie-talkies**: útiles para la familia o un grupo a corta distancia; acordad un canal.
+- **Walkie-talkies**: útiles para la familia o un grupo a corta distancia; acuerden un canal.
 - **Radioaficionados**: en muchos desastres mantienen comunicaciones de emergencia.
-- **Notas en papel**: deja una nota visible en casa o en el punto de encuentro con quién está bien, a dónde vais y cuándo.
+- **Notas en papel**: deja una nota visible en casa o en el punto de encuentro con quién está bien, a dónde van y cuándo.
 - **Tablones y puntos de encuentro** en albergues.
 
 ## Buscar a familiares desaparecidos

@@ -64,6 +64,17 @@ const PACK_VARIANTS: Record<string, Record<string, string>> = {
     [DEFAULT_EMBEDDING_ID]: "nido-hogar",
     [MULTILINGUAL_EMBEDDING_ID]: "nido-hogar-e5",
   },
+  // Los packs de Cuba de la 0.1.161: la misma regla de arriba. Sin su
+  // par aquí, con la búsqueda multilingüe la app consultaría los
+  // vectores bge con vectores e5 y su gemela -e5 nunca sería la elegida.
+  "nido-cuba": {
+    [DEFAULT_EMBEDDING_ID]: "nido-cuba",
+    [MULTILINGUAL_EMBEDDING_ID]: "nido-cuba-e5",
+  },
+  "wiki-cuba": {
+    [DEFAULT_EMBEDDING_ID]: "wiki-cuba",
+    [MULTILINGUAL_EMBEDDING_ID]: "wiki-cuba-e5",
+  },
 };
 
 export function embeddingModelById(id: string): CatalogModel | undefined {

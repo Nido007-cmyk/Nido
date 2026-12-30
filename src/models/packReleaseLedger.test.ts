@@ -43,7 +43,7 @@ describe("archivos de las releases de NIDO: nunca se sustituyen", () => {
       expect(sha).toMatch(/^[0-9a-f]{64}$/);
       // 0.1.150: el libro también guarda los packs de mapa (map-packs-v1),
       // no solo los de conocimiento.
-      expect(url).toMatch(/^https:\/\/github\.com\/Nido007-cmyk\/Nido\/releases\/download\/(?:knowledge-packs|map-packs)-v\d+\/[\w.-]+$/);
+      expect(url).toMatch(/^https:\/\/github\.com\/Nido007-cmyk\/Nido\/releases\/download\/(?:knowledge-packs|map-packs|mascot-extras)-v\d+\/[\w.-]+$/);
     }
   });
 

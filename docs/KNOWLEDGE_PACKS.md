@@ -203,6 +203,16 @@ pack workflow (174 guides, 574 chunks). The signed
 catalog on `main` offers this edition from the 0.1.133
 app; the 0.1.132 app keeps the v16 edition.
 `nido-local` stays at its v9 edition.
+A further edition of `nido-esencial` is published in the
+release `knowledge-packs-v22`: the clinical text is the
+v18 text, unchanged, except for ten wording fixes the
+owner approved: nine Spanish phrases that spoke of
+«vosotros» now speak of «tú» and «ustedes», and one
+Portuguese phrase gains its missing cedilla («pince»).
+What each guide says to do does not change. The signed
+catalog on `main` offers this edition from the 0.1.161
+app; the 0.1.160 app keeps the v18 edition.
+`nido-local` stays at its v9 edition.
 
 ### Format v2: indexed questions and verified facts (0.1.55)
 
