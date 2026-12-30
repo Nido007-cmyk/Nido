@@ -76,6 +76,8 @@ export interface P2PTransport {
   connectedPeers?(): string[];
   /** DIAL-ROLE-2026-10-11: true si hay un handshake en curso (cualquier conexión). */
   handshakeInProgress?(): boolean;
+  /** Se emparejó un contacto: el transporte puede llamarlo si ya lo tenía a la vista. */
+  contactsChanged?(): void;
   /**
    * Terminación nativa terminal (B/F4). Opcional: solo los transportes con
    * un módulo nativo real la implementan. La invoca únicamente la
