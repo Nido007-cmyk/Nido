@@ -150,24 +150,34 @@ describe("m-15: la confirmación de remember_fact cita lo guardado, no lo pedido
 });
 
 describe("P-08: device_time responde en el idioma de la UI", () => {
+  // Con el reloj puesto: la frase cambia a la una («es la 1:06», «é 1:06»), y
+  // sin fijarlo estas pruebas fallaban una hora al día.
+  const at = async (lang: "es" | "en" | "pt", hour: number): Promise<string> => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 30, hour, 6) });
+    try {
+      setHandlerLangForTest(lang);
+      return await handlers()["device_time"]({});
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
   it("español (control)", async () => {
-    setHandlerLangForTest("es");
-    const out = await handlers()["device_time"]({});
-    expect(out).toContain("Ahora son las");
+    expect(await at("es", 9)).toContain("Ahora son las 9:06");
+    expect(await at("es", 1)).toContain("Ahora es la 1:06");
   });
 
   it("inglés", async () => {
-    setHandlerLangForTest("en");
-    const out = await handlers()["device_time"]({});
+    const out = await at("en", 9);
     expect(out).not.toContain("Ahora son las");
     expect(out).toMatch(/It is now|The time is/i);
   });
 
   it("portugués", async () => {
-    setHandlerLangForTest("pt");
-    const out = await handlers()["device_time"]({});
+    const out = await at("pt", 9);
     expect(out).not.toContain("Ahora son las");
-    expect(out).toMatch(/Agora são/i);
+    expect(out).toMatch(/Agora são 9:06/i);
+    expect(await at("pt", 1)).toMatch(/Agora é 1:06/i);
   });
 });
 
