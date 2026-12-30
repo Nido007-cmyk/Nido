@@ -38,6 +38,8 @@ además unos 413 que no dependen de la pregunta. Y todo empezaba al tocar
 8. **Entender cada mensaje cuesta menos** (`src/utils/cachedRe.ts`). Hermes no
    guarda las expresiones hechas con `new RegExp`: cada mensaje compilaba unas
    45 para saber si era una orden. Mismos patrones, una sola vez.
+9. **«Escribe otro cuento» es un cuento.** La segunda petición buscaba en las
+   guías, leía más de mil símbolos de quemaduras y contestaba «no lo sé».
 
 ## Método
 
@@ -48,6 +50,9 @@ Los textos los arman las funciones de la app, los de antes y los de después.
 Los símbolos valen igual en cualquier aparato; los segundos, no.
 
 ## Lo que queda por leer al enviar (Qwen2.5-1.5B)
+
+Es el mejor caso: a quien escribe le da tiempo a que se lea todo. Lo que cabe
+de verdad en ese rato está más abajo, en «Mientras se escribe».
 
 | Turno | Antes | Después |
 |---|---|---|
@@ -60,6 +65,45 @@ Los símbolos valen igual en cualquier aparato; los segundos, no.
 
 Donde mandan las fuentes se gana poco: hay que leerlas, y no se saben hasta
 tener la pregunta.
+
+## Mientras se escribe
+
+La primera versión fallaba y solo se vio con la app entera: con «Escribe un…»
+ya apostaba por una pregunta con fuentes, y al leer eso el motor olvidaba la
+conversación que tenía leída. La charla iba igual o peor que antes. Ahora no
+apuesta hasta que la frase lo dice (24 letras), cambia si la frase cambia y mira
+también cuando se escribe sin pausas.
+
+Simulado con el código de la app y un motor de mentira que lee a 15,7 símbolos
+por segundo, lo medido en la Tab A9+ (segundos hasta la primera palabra,
+escribiendo a ritmo de persona):
+
+| Turno | Antes | Después |
+|---|---|---|
+| Charla, primero | 19,9 | 13,6 |
+| Charla, siguientes | 8,7 a 9,1 | 3,3 a 3,7 |
+| Cuento tras una pregunta con fuentes | 22,7 | 17,2 |
+| Pregunta con cuatro fuentes largas | 65 a 84 | 64 a 85 |
+
+La primera vez que se usa un modelo también se guarda su tramo fijo; después se
+trae del disco y el primer turno baja más.
+
+## La app entera, en un emulador
+
+Android 15 x86_64, 4 núcleos, 4 GB, versión de publicación, la misma receta para
+las dos. Los segundos de un emulador no son los de un teléfono; valen para
+comparar.
+
+| | Antes | Después |
+|---|---|---|
+| Primer fotograma, sin modelo instalado | 0,97 s | 0,71 s |
+| Primer fotograma, con modelo | 1,3 s | 0,8 s |
+| Se puede escribir, con modelo | 3,05 s | 2,53 s |
+| Memoria sin modelo cargado | 229 MB | 207 MB |
+| Entender un mensaje (Hermes) | unos 30 ms | de 1 a 4 ms |
+| Tamaño del APK | 171 MB | 173 MB |
+
+@@CHARLA@@
 
 ## Calidad
 
