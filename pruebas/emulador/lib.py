@@ -71,6 +71,7 @@ def textos(d=None, ancho=220, todo=False):
 def ve(ancho=160, n=60): print('   ', ' | '.join(textos(ancho=ancho)[:n]))
 _f = [0]
 def foto(n=None):
+    n = n and re.sub(r'\s+', '-', n)
     _f[0] += 1; n = f'{_f[0]:02d}' + ('-' + n if n else '')
     os.makedirs('/tmp/fs', exist_ok=True)
     with open(f'/tmp/fs/{n}.png', 'wb') as o: subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=o, timeout=60)
