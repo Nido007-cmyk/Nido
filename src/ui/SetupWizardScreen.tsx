@@ -23,6 +23,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  useWindowDimensions,
   ActivityIndicator,
   AppState,
   StatusBar,
@@ -45,6 +46,7 @@ import {
   CatalogModel,
   totalManifestBytes,
 } from "../models/manifest";
+import { stepLabelsFit } from "./setupFit";
 import { recommendedLlm } from "../models/recommendedModel";
 import { defaultLlmForRam, setupLlmChoices, preselectLlmId, contextSpecForModel } from "../models/defaultModel";
 import { estimateContextBytes } from "../inference/ramBudget";
@@ -164,53 +166,73 @@ function SegProgress({
   progress?: number;
 }) {
   const kit = useKit();
+  const { width, fontScale } = useWindowDimensions();
+  // Con la letra grande, «Dispositivo» se partía por la mitad: entonces solo se
+  // escribe el paso en curso, entero, debajo de las cuatro barras.
+  const fits = stepLabelsFit({ width, fontSize: Number(kit.text("caption").fontSize), fontScale, labels });
   return (
-    <View style={segStyles.row}>
-      {labels.map((label, i) => {
-        const done = i < current;
-        const active = i === current;
-        // Los pasos sin cuenta propia enseñan el suyo a medias: con 0 no se
-        // sabía en cuál estabas.
-        const fill = done ? 1 : active ? progress ?? 0.5 : 0;
-        return (
-          <View key={label} style={segStyles.seg}>
-            <View style={[segStyles.track, { backgroundColor: kit.c.borderDefault }]}>
-              {fill > 0 && (
-                <View
+    <View style={segStyles.wrap}>
+      <View style={segStyles.row}>
+        {labels.map((label, i) => {
+          const done = i < current;
+          const active = i === current;
+          // Los pasos sin cuenta propia enseñan el suyo a medias: con 0 no se
+          // sabía en cuál estabas.
+          const fill = done ? 1 : active ? progress ?? 0.5 : 0;
+          return (
+            <View key={label} style={segStyles.seg} accessible={!fits} accessibilityLabel={fits ? undefined : label}>
+              <View style={[segStyles.track, { backgroundColor: kit.c.borderDefault }]}>
+                {fill > 0 && (
+                  <View
+                    style={[
+                      segStyles.fill,
+                      {
+                        width: `${Math.max(fill * 100, 6)}%`,
+                        backgroundColor: kit.c.accent,
+                      },
+                    ]}
+                  />
+                )}
+              </View>
+              {fits && (
+                <Text
                   style={[
-                    segStyles.fill,
-                    {
-                      width: `${Math.max(fill * 100, 6)}%`,
-                      backgroundColor: kit.c.accent,
-                    },
+                    segStyles.label,
+                    kit.text("caption"),
+                    active && fontFace("sans", 700),
+                    { color: active ? kit.c.textPrimary : kit.c.textSecondary },
                   ]}
-                />
+                >
+                  {label}
+                </Text>
               )}
             </View>
-            <Text
-              style={[
-                segStyles.label,
-                kit.text("caption"),
-                active && fontFace("sans", 700),
-                { color: active ? kit.c.textPrimary : kit.c.textSecondary },
-              ]}
-            >
-              {label}
-            </Text>
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
+      {!fits && (
+        <Text
+          importantForAccessibility="no"
+          accessibilityElementsHidden
+          style={[segStyles.label, kit.text("caption"), fontFace("sans", 700), { color: kit.c.textPrimary }]}
+        >
+          {labels[current]}
+        </Text>
+      )}
     </View>
   );
 }
 
 const segStyles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    gap: space[2],
+  wrap: {
+    gap: space[1],
     paddingHorizontal: space[5],
     paddingTop: space[4],
     paddingBottom: space[2],
+  },
+  row: {
+    flexDirection: "row",
+    gap: space[2],
   },
   seg: { flex: 1, gap: 6 },
   track: {
@@ -1207,7 +1229,8 @@ function makeStyles(kit: Kit) {
       backgroundColor: c.bgSurface,
       borderWidth: 1,
       borderColor: c.accent,
-      borderRadius: radius.pill,
+      // No «pill»: en dos líneas, con la letra grande, la curva cortaba el texto.
+      borderRadius: radius.md,
       paddingHorizontal: space[2],
       paddingVertical: 2,
     },
