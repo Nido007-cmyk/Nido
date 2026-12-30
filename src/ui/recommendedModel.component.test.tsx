@@ -63,6 +63,22 @@ beforeEach(async () => {
 });
 
 describe("la recomendación", () => {
+  it.each(["en", "pt"])("con NIDO en %s no sale, ni en Modelos ni al empezar", async (lang) => {
+    await act(async () => { await i18n.changeLanguage(lang); });
+    const r = await render(card());
+    await settle();
+    expect(screen.queryByText(i18n.t("recommendedModel.chip"))).toBeNull();
+    await r.unmount();
+    await render(<SetupWizardScreen onReady={() => {}} />);
+    await settle();
+    await fireEvent.press(screen.getByText(i18n.t("setupWizard.step1.continue")));
+    expect(await screen.findByText("Qwen2.5 1.5B")).toBeTruthy();
+    expect(screen.queryByText("Gemma 4 E2B")).toBeNull();
+    expect(screen.getAllByText(i18n.t("setupWizard.step2.modelRecommendedForDevice"))).toHaveLength(1);
+    // El asistente recuerda por dónde iba: se deja como estaba para la siguiente prueba.
+    await fireEvent.press(screen.getByText(i18n.t("setupWizard.step2.back")));
+  });
+
   it("al empezar, sale con su motivo; el normal sigue marcado y es el que se baja si no se toca nada", async () => {
     await render(<SetupWizardScreen onReady={() => {}} />);
     await settle();
