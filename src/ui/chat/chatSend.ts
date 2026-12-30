@@ -12,10 +12,11 @@
  * delega aquí. Cada valor es el mismo que el cuerpo leía antes en línea.
  */
 
+import { isTranslatorFile } from "../../translate/translatorModel";
 import { answerFromPackFacts, packCountryNames } from "../../rag/packs";
-import { crisisWithoutLine, foldText } from "../../rag/packFacts";
+import { crisisWithoutLine, foldText, PLAIN_CRISIS } from "../../rag/packFacts";
 import { petIsThePatient } from "../../routing/petPatient";
-import { answerFromGuide, answerFromGuideKey, coherenceSubstitute, crisisFirstAid } from "../../rag/guideAnswerRun";
+import { answerFromGuide, answerFromGuideKey, coherenceSubstitute, crisisFirstAid, guidesToOffer } from "../../rag/guideAnswerRun";
 import { crisisNeedsHelpNow, withFirstAid } from "../../rag/saidGuide";
 import { verifiedImportedPacks } from "../../services/packImporter";
 import { listCustomCollections } from "../../rag/db";
@@ -31,7 +32,8 @@ import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChu
 import { classifyTask, isRetrievalIrrelevant, isCreativeRequest } from "../../routing/classify";
 import { fallbackOutcome } from "./fallbackOutcome";
 import { shouldReasonThisTurn } from "../../routing/calculationQuestion";
-import { semanticDanger } from "../../services/semanticDanger";
+import { CRISIS, guidesBeside, guideToDoubt } from "../../routing/guideByMeaning";
+import { semanticDanger, semanticMeaning } from "../../services/semanticDanger";
 import { emergencyTurnOutcome, gatePreemptsDeepResearch, healthSafeProvenance, healthSafeText, isEmergencySituation, isHealthQuestion, noSourcesOutcome, shouldSubstituteSafeText } from "../../routing/emergencyGate";
 import type { TaskType } from "../../routing/types";
 import { MODEL_CATALOG } from "../../models/manifest";
@@ -260,7 +262,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     let turnModelLoadMs = 0;
     const requireChatModel = async (): Promise<void> => {
       await background.free();
-      if (llamaEngine.isLoaded) return;
+      if (llamaEngine.isLoaded && !isTranslatorFile(llamaEngine.getModelInfo()?.filename)) return;
       const loadT0 = performance.now();
       const ok = await ensureChatModel();
       turnModelLoadMs += performance.now() - loadT0;
@@ -1276,6 +1278,8 @@ export async function runChatSend(override: { text: string; draft: string; segme
         // mangled the choking steps on a real tablet). Retrieval runs once;
         // the fixed path below reuses it when no guide answers.
         let preRetrieved: RetrievedChunk[] | null = null;
+        // La guía que puede no ser la buena: la que salió por parecido, o la general.
+        let likeGuide: string | null = null;
         if (!isRetrievalIrrelevant(classifyTask(query))) {
           setProcessing({ messageId: assistantId, status: "retrieving" });
           // Espejo §1, pieza A (H-LOOP-1/3): si el turno trae la
@@ -1297,8 +1301,29 @@ export async function runChatSend(override: { text: string; draft: string; segme
             const guideText = g.answer.text;
             const guideChunkId = g.answer.chunks[0]?.chunkId;
             answeredGuideChunkId = guideChunkId ?? null;
+            likeGuide = guideToDoubt(g.answer.chunks[0]?.guideKey, forcedGuide ? "button" : g.retrieved ? "likeness" : "rule");
             setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, text: guideText, guideChunkId } : m)));
             chunks = g.answer.chunks;
+          }
+        }
+        // Ninguna guía contestó, o salió una por parecido, y las listas no dicen de
+        // qué se habla: se mira el significado (routing/guideByMeaning.ts). Suma:
+        // ofrece hasta tres guías debajo de lo que el turno diga, y no le quita nada.
+        const meaning =
+          (!guideAnswered || likeGuide !== null) && !inertRouting && !turnIsPet && !photoTurn && !isCreativeRequest(query) && !isRetrievalIrrelevant(classifyTask(query)) ? await semanticMeaning(query) : null;
+        let crisisByMeaning: string | null = null;
+        if (meaning?.danger) {
+          if (meaning.guides[0] === CRISIS && !guideAnswered) {
+            // Lo que más se parece es alguien que no quiere seguir: el texto fijo de crisis, con las líneas de su país.
+            const facts = await answerFromPackFacts(PLAIN_CRISIS[uiLang], uiLang);
+            crisisByMeaning = facts?.text ?? crisisWithoutLine(PLAIN_CRISIS[uiLang], uiLang);
+            const calls = facts?.calls;
+            if (calls) setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, calls } : m)));
+          } else {
+            const near = guideAnswered ? guidesBeside(likeGuide, meaning.guides) : meaning.guides;
+            const offeredGuides = await guidesToOffer(near.filter((k) => k !== CRISIS), uiLang);
+            const offerCrisisHelp = near.includes(CRISIS);
+            if (offeredGuides.length > 0) setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, offeredGuides, offerCrisisHelp } : m)));
           }
         }
         retrievedChunks = preRetrieved ?? [];
@@ -1316,9 +1341,9 @@ export async function runChatSend(override: { text: string; draft: string; segme
           emergencyTurnOutcome({
             isEmergency: turnIsEmergency,
             guideAnswered,
-          }) === "safe-text";
+          }) === "safe-text" || crisisByMeaning !== null;
         if (gateSafeServed) {
-          const safe = healthSafeText(uiLang);
+          const safe = crisisByMeaning ?? healthSafeText(uiLang);
           assistantText = safe;
           setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, text: safe } : m)));
           chunks = retrievedChunks;

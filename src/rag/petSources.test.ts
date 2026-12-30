@@ -39,8 +39,15 @@ describe("las fuentes para un perro o un gato enfermo", () => {
   });
 
   it.each(["es", "en", "pt"] as const)("%s: si la pregunta no trae la guía de perros y gatos, se pide, y va primero", async (lang) => {
-    const dog = article("en", "Dog");
-    expect(await sourcesForPet([article("en", "Whooping cough"), dog], async () => [GUIDE[lang]], 4)).toEqual([GUIDE[lang], dog]);
+    const vet = article("en", "Veterinary medicine");
+    expect(await sourcesForPet([article("en", "Whooping cough"), vet], async () => [GUIDE[lang]], 4)).toEqual([GUIDE[lang], vet]);
+  });
+
+  it("con la guía delante, el artículo de la especie sobra; sin ella, es lo que hay", async () => {
+    const species = [article("es", "Canis familiaris"), article("es", "Perro")];
+    expect(await sourcesForPet(species, async () => [GUIDE.es], 4)).toEqual([GUIDE.es]);
+    expect(await sourcesForPet([...species, GUIDE.es], async () => [], 4)).toEqual([GUIDE.es]);
+    expect(await sourcesForPet(species, async () => [], 4)).toEqual(species);
   });
 
   it("si ya la trae, no se pide otra vez; y sin nada de animales no queda nada", async () => {

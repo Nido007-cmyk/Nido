@@ -65,11 +65,13 @@
       "embedding": "Busca",
       "corpus": "Conhecimento",
       "speech": "Voz",
+      "translator": "Tradutor",
       "vision": "Visão",
       "projector": "Projetor",
       "tts": "Leitura",
       "voice": "Voz de leitura",
-      "map": "Mapa"
+      "map": "Mapa",
+      "mascot": "Complementos"
     },
     "default": "Padrão",
     "compat": {
@@ -106,6 +108,7 @@
     "measuredBasis_other": "A mediana das últimas {{count}} gerações deste modelo neste aparelho",
     "provenHere": "Testado neste aparelho: respondeu com {{ctx}} tokens de contexto",
     "speechReadyNote": "Pronto: o ditado o usa primeiro",
+    "translatorReadyNote": "Pronto: o tradutor frente a frente usa este modelo",
     "photoReadyNote": "Pronto para fotos",
     "ttsReadyNote": "Pronto: a leitura em voz alta o usa com a voz do seu idioma",
     "voiceReadyNote": "Pronta: a leitura em voz alta a usa com o Kokoro"
@@ -220,6 +223,8 @@
     },
     "benchRunRange": "Passada {{pp}}/{{tg}}: lê a {{speedPp}} tok/s ({{ppMin}}–{{ppMax}}) e gera a {{speedTg}} tok/s ({{tgMin}}–{{tgMax}})",
     "benchLoad": "Carregamento do modelo: {{s}} s",
+    "translatorTitle": "Tradutor frente a frente",
+    "translatorDesc": "Um modelo feito só para traduzir. O tradutor frente a frente e «Traduzir» nas mensagens usam este modelo, que não responde no chat. Se você não baixar, quem traduz é o modelo do chat, que erra mais.",
     "photoTitle": "Perguntar sobre fotos",
     "photoDesc": "Para perguntar sobre uma foto sem internet. Em telefones pequenos: baixe o LFM2-VL-450M e a parte de visão dele (uns 323 MB no total; responde em espanhol e inglês). Se você usa o Gemma 4 E4B, baixe a parte de visão dele (uns 990 MB) e ele responderá, nos três idiomas."
   },
@@ -577,7 +582,7 @@
     "toneChanged": "Tom: {{tone}}",
     "modelDownloadComplete": "Transferência de \"{{label}}\" concluída",
     "drawerItems": {
-      "family": "Os meus",
+      "talk": "Tradutor frente a frente",
       "prompts": "Ideias para perguntar",
       "myDocuments": "Meus documentos",
       "memory": "Minha memória",
@@ -586,7 +591,8 @@
       "about": "Sobre o NIDO",
       "map": "Mapa e bússola",
       "handoff": "Passar o NIDO para outro telefone",
-      "paper": "Explique um papel"
+      "paper": "Explique um papel",
+      "family": "Os meus"
     },
     "inputPlaceholder": "Pergunte algo…",
     "scrollToBottom": "Ir para o fim da conversa",
@@ -652,6 +658,12 @@
     "researchOn": "Pesquisa profunda ativada",
     "researchOff": "Pesquisa profunda desativada",
     "openFullGuide": "Abrir o guia completo",
+    "offered": {
+      "title": "É alguma destas?",
+      "hint": "Abre o guia desde o primeiro passo",
+      "emergency": "Números de emergência",
+      "crisis": "Emergência e linhas de ajuda"
+    },
     "seeOnMap": "Ver no mapa",
     "home": {
       "title": "Como posso ajudar hoje?",
@@ -2439,6 +2451,18 @@
             ]
           },
           {
+            "id": "talk",
+            "title": "Tradutor frente a frente",
+            "what": "Duas pessoas e um telefone no meio. Cada uma fala no seu idioma e a outra lê e ouve no dela: português, espanhol e inglês, sem internet.",
+            "steps": [
+              "No menu, toque em “$t(chatScreen.drawerItems.talk)”. Coloque o telefone entre vocês: a metade de cima fica de cabeça para baixo para quem está na frente.",
+              "Toque em “$t(translate.converse)” e falem um de cada vez: o NIDO ouve em que idioma cada pessoa fala. Ou cada pessoa toca no seu microfone; ele para sozinho no fim da frase.",
+              "Olhe os dois textos. Se ouviu mal, toque em “$t(translate.fix)”. Se avisar que algo não bate, diga de novo com uma frase mais curta.",
+              "Para o urgente, toque em “$t(translate.phrases)”: já estão escritas e não dependem do modelo."
+            ],
+            "tip": "As frases prontas funcionam sem modelo. Para falar livremente é preciso um modelo baixado, e o ditado do NIDO se o seu telefone não entender os dois idiomas. Em um hospital ou diante de um juiz, peça um intérprete."
+          },
+          {
             "id": "voice",
             "title": "Voz",
             "what": "Dite suas mensagens e, se quiser, ouça as respostas.",
@@ -2823,7 +2847,6 @@
     "settings": "Ajustes"
   },
   "emergency": {
-    "familyHint": "Avisar, sua ficha e o plano da família",
     "title": "Emergência",
     "changeCountry": "Mudar de país: {{name}}",
     "chooseCountry": "Escolha seu país",
@@ -2867,7 +2890,8 @@
     "callFailed": "Não foi possível abrir o discador. Disque {{number}} manualmente.",
     "searchCountry": "Buscar um país",
     "phoneCountry": "O deste telefone",
-    "noCountry": "Não está na lista."
+    "noCountry": "Não está na lista.",
+    "familyHint": "Avisar, sua ficha e o plano da família"
   },
   "library": {
     "title": "Biblioteca",
@@ -3055,7 +3079,8 @@
     "kokoro-voice-pt": "Voz em português",
     "lfm2-vl-450m-q4_0": "Fotos, modelo pequeno (LFM2-VL)",
     "lfm2-vl-450m-mmproj-q8_0": "Fotos, os olhos do modelo pequeno (LFM2-VL)",
-    "gemma-4-e4b-it-mmproj": "Fotos, os olhos do Gemma 4"
+    "gemma-4-e4b-it-mmproj": "Fotos, os olhos do Gemma 4",
+    "mascot-extras": "Complementos do NIDO"
   },
   "catalogDescriptions": {
     "phi-3_5-mini-instruct-q4km": "Bom com perguntas difíceis e explicações detalhadas. É mais lento e ocupa mais espaço, então combina com perguntas que podem esperar (~2,4 GB).",
@@ -3104,7 +3129,8 @@
     "map-san-diego": "Mapa sem conexão de San Diego e Tijuana: ruas, lugares pelo nome, água potável, hospitais e outros pontos de ajuda, com rotas sem conexão a pé e de carro que cruzam a fronteira, e zooms de 10 a 16. ~642 MB.",
     "corpus-standard": "Mais 1.000 temas tirados da Wikipédia, para responder sem internet.",
     "corpus-full": "Mais 4.000 temas tirados da Wikipédia, para responder sem internet.",
-    "lfm3-1_7b-br-q4km": "Feito para perguntas em português do Brasil: leve e rápido, para as perguntas do dia a dia (~1,1 GB)."
+    "lfm3-1_7b-br-q4km": "Feito para perguntas em português do Brasil: leve e rápido, para as perguntas do dia a dia (~1,1 GB).",
+    "mascot-extras": "Chapéus, coisas para segurar e lugares para o NIDO, desenhados para o app."
   },
   "groundingBadge": {
     "verified": "Conferida com as fontes",
@@ -3580,7 +3606,8 @@
       "extra": "Detalhe",
       "light": "Luz",
       "eyes": "Olhos",
-      "wool": "Lã"
+      "wool": "Lã",
+      "scene": "Lugar"
     },
     "options": {
       "outfit": {
@@ -3609,6 +3636,9 @@
         "nightcap": "De dormir",
         "santa": "Natal",
         "headphones": "Fones",
+        "beret": "Boina",
+        "tophat": "Cartola",
+        "flowercrown": "Flores",
         "none": "Nada"
       },
       "object": {
@@ -3623,7 +3653,13 @@
         "firstaid": "Primeiros socorros",
         "plant": "Vasinho",
         "spoon": "Colher",
-        "gift": "Presente"
+        "gift": "Presente",
+        "sunflower": "Girassol",
+        "icecream": "Sorvete",
+        "bottle": "Cantil",
+        "radio": "Rádio",
+        "ball": "Bola",
+        "umbrella": "Guarda-chuva"
       },
       "face": {
         "smile": "Sorriso",
@@ -3671,9 +3707,24 @@
         "rose": "Rosa",
         "gray": "Cinza",
         "cocoa": "Cacau"
+      },
+      "scene": {
+        "none": "Nenhum",
+        "meadow": "Prado",
+        "beach": "Praia",
+        "snow": "Neve",
+        "night": "Noite"
       }
     },
     "dressMe": "Me vista",
+    "nowWearing": "Agora está com: {{list}}.",
+    "extras": {
+      "what": "Chapéus, coisas para segurar e lugares novos, como download à parte.",
+      "download": "Baixar complementos ({{size}})",
+      "downloading": "Baixando… {{percent}} %",
+      "remove": "Apagar complementos ({{size}})",
+      "failed": "Não deu para baixar. Tente de novo."
+    },
     "color": "Cor",
     "sets": {
       "home": "De casa",
@@ -4079,6 +4130,91 @@
       "condusef": "A CONDUSEF orienta sobre bancos, seguros e empresas de cobrança.",
       "incibe": "O 017 é gratuito e ajuda se você acha que é um golpe pela internet ou por telefone."
     }
+  },
+  "translate": {
+    "names": {
+      "es": "Español",
+      "en": "English",
+      "pt": "Português"
+    },
+    "hint": "Toque no microfone e fale. Você vai ler e ouvir a resposta no seu idioma.",
+    "welcome": "Olá. Este telefone traduz o que falamos. Toque no microfone quando quiser falar.",
+    "translating": "Traduzindo…",
+    "written": "Frase já escrita: não foi o modelo que traduziu.",
+    "failed": {
+      "noModel": "Para traduzir o que se fala é preciso um modelo baixado. As frases prontas funcionam sem ele.",
+      "busy": "O modelo está ocupado com outra coisa. Tente daqui a pouco.",
+      "failed": "Não foi possível traduzir. Diga de novo com outras palavras."
+    },
+    "doubts": {
+      "title": "A tradução pode estar errada",
+      "person": "Pode ter mudado de quem se fala: você, eu ou outra pessoa.",
+      "whose": "«Seu» pode ser de você, dele ou dela. Diga «de você», «dele» ou «dela».",
+      "numbers": "Os números ou a hora não batem.",
+      "side": "Pode ter trocado a esquerda pela direita.",
+      "date": "O dia ou o mês não bate.",
+      "negation": "Um “não” pode ter sumido ou aparecido.",
+      "question": "Era uma pergunta e não parece, ou o contrário.",
+      "language": "Não saiu no idioma certo.",
+      "length": "Falta ou sobra texto.",
+      "speaker": "Diga com uma frase mais curta.",
+      "listener": "Peça para repetir."
+    },
+    "back": "Vai entender: «{{text}}»",
+    "backChecking": "Conferindo o que se entende…",
+    "hear": {
+      "silence": "Não ouvi bem. Se há barulho, aproxime o telefone e fale de novo, ou escreva.",
+      "nobody": "Parei de ouvir porque ninguém falava. Toque em «Conversar» para continuar.",
+      "needsEars": "Para saber em que idioma cada pessoa fala é preciso o ditado do NIDO, que se baixa uma vez. Enquanto isso, cada pessoa pode tocar no seu microfone.",
+      "permission": "O NIDO não tem permissão para usar o microfone.",
+      "language": "Este telefone não tem o ditado deste idioma. O ditado do NIDO entende os três.",
+      "busy": "Outro aplicativo está usando o microfone.",
+      "failed": "Não foi possível ouvir. Tente de novo ou use as frases prontas."
+    },
+    "openSettings": "Abrir as configurações do Android",
+    "openVoice": "Ir para a voz, em Ajustes",
+    "phrases": "Frases",
+    "phrasesTitle": "Frases para tocar",
+    "phrasesNote": "Estas frases já estão escritas nos três idiomas. Saem na hora e sempre iguais.",
+    "groups": {
+      "help": "Ajuda",
+      "health": "Minha saúde",
+      "ask": "Perguntar a um ferido",
+      "officer": "Polícia e papéis",
+      "talk": "Entender-se"
+    },
+    "micStart": "Falar",
+    "micStop": "Já terminei de falar",
+    "listenAgain": "Ouvir",
+    "silence": "Silenciar",
+    "phase": {
+      "preparing": "Um momento…",
+      "listening": "Estou ouvindo. Fale agora.",
+      "writing": "Escrevendo o que você disse…"
+    },
+    "close": "Fechar o tradutor",
+    "swap": "Trocar os idiomas de lado",
+    "sameSide": "Estamos do mesmo lado",
+    "faceToFace": "Estamos frente a frente",
+    "stop": "Parar a tradução",
+    "type": "Escrever em vez de falar",
+    "all": "Ver tudo o que foi dito",
+    "chooseLang": "Em que idioma você fala?",
+    "typeTitle": "Escreva o que quer dizer",
+    "translate": "Traduzir",
+    "allTitle": "O que falamos",
+    "notSaved": "Não fica guardado: ao fechar o tradutor, tudo é apagado.",
+    "nothingYet": "Ainda não se falou nada.",
+    "noTranslation": "Sem tradução",
+    "converse": "Conversar",
+    "converseStop": "Parar",
+    "converseHint": "Toque em “Conversar” e falem um de cada vez, sem tocar em mais nada: o NIDO ouve em que idioma cada pessoa fala.",
+    "fix": "Corrigir o que eu disse",
+    "fixTitle": "Corrija o que foi ouvido",
+    "offer": "Há um modelo feito só para traduzir, e ele acerta muito mais que o do chat. Você baixa uma vez ({{size}}) e depois funciona sem internet.",
+    "offerOpen": "Ver o download",
+    "noRoom": "O modelo de traduzir não cabe agora na memória e quem está traduzindo é o do chat. Para o que é importante, use as frases já escritas.",
+    "smallModel": "Seu modelo é um dos menores e erra muitas frases. Para o que importa, use as frases prontas ou escolha um modelo maior."
   },
   "recommendedModel": {
     "chip": "Recomendado para o seu celular",
