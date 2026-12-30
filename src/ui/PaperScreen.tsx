@@ -446,7 +446,7 @@ function Summary({ reading, lang, onLine, onRemind, onCall }: {
       {clauses.length > 0 ? (
         <>
           <SectionHeader title={t("paper.means.title")} />
-          <Card style={styles.list} testID="paper-means">
+          <Card style={styles.meanings} testID="paper-means">
             {clauses.map((c) => (
               <Pressable key={c.id} accessibilityRole="button" accessibilityHint={t("paper.seeLine")} onPress={() => onLine(c.line)} style={styles.meaning} testID={`paper-means-${c.id}`}>
                 <NidoIcon name={c.grave ? "warning" : "check"} size={20} color={c.grave ? kit.c.warningIcon : kit.c.accentText} />
@@ -642,6 +642,7 @@ const styles = StyleSheet.create({
   kindIcon: { width: TOUCH, height: TOUCH, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   source: { marginTop: space[2] },
   list: { padding: 0 },
+  meanings: { paddingVertical: space[2] },
   quotes: { gap: space[3] },
   meaning: { flexDirection: "row", gap: space[3], alignItems: "flex-start", paddingVertical: space[2] },
   quote: { flexDirection: "row", gap: space[3], minHeight: TOUCH, alignItems: "stretch" },
