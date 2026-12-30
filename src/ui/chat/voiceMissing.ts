@@ -14,7 +14,7 @@ import { voiceInputAvailability } from "../../voice/VoiceInput";
  * Devuelve si al final sí se puede dictar (se mira de nuevo en el momento).
  */
 export async function canTalkOrSayWhy(t: (key: string) => string, openVoiceSettings: () => void): Promise<boolean> {
-  const a = await voiceInputAvailability().catch(() => null);
+  const a = await voiceInputAvailability().catch(() => null); // silencio-justificado: sin saberlo, el aviso de abajo sale igual
   if (a?.available) return true;
   Alert.alert(
     t("voiceInputAlert.unavailableTitle"),
