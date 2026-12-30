@@ -18,7 +18,7 @@ questions: qué hago si me pilla una tormenta eléctrica al aire libre | cuánto
 Solo reduce un poco el riesgo, no lo elimina:
 - Baja de lugares altos (cimas, crestas) y sal del agua (piscina, lago, mar).
 - Aléjate de árboles aislados, postes, vallas metálicas y objetos altos.
-- No os quedéis en grupo: separaos unos metros.
+- No se queden en grupo: sepárense unos metros.
 - Si estás en campo abierto, busca la zona más baja.
 
 ## Si a alguien le cae un rayo

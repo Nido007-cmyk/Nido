@@ -6055,7 +6055,7 @@
       "idioma": "pt",
       "ruta": "knowledge-packs/nido-esencial/pt/12-alergia-grave-anafilaxia.md",
       "verified": "2026-11-07",
-      "hashClinico": "c4cead3195e0530c6b8da959448ca1a5938c5dd5a9ee8652b3995d40a71a1fc0",
+      "hashClinico": "29ae78e5decf27792fdb08284ad06c32e7d44f3e3bfe4c5b55c79789d7966b96",
       "preparador": "carril de reconstrucción del re-cotejo Esencial IFRC/ERC 2025 (2026-11-07)",
       "auditor": "auditoría independiente línea por línea del re-cotejo Esencial IFRC/ERC 2025 (2026-11-07), acta auditoria-recotejo-esencial-2026-11-07.md",
       "filas": [
@@ -6240,7 +6240,7 @@
           "guia": "esencial-alergia-grave-anafilaxia",
           "idioma": "pt",
           "afirmacionId": "12-A12",
-          "textoLiteral": "Tire o ferrão o quanto antes: raspe-o com algo plano, como um cartão ou o lado sem corte de uma faca. Não o pinçe nem use pinça: podem apertar o saquinho de veneno e piorar a reação. Lave com água e sabão e aplique gelo.",
+          "textoLiteral": "Tire o ferrão o quanto antes: raspe-o com algo plano, como um cartão ou o lado sem corte de uma faca. Não o pince nem use pinça: podem apertar o saquinho de veneno e piorar a reação. Lave com água e sabão e aplique gelo.",
           "tipo": "técnica",
           "institucion": "Federación Internacional de Sociedades de la Cruz Roja y de la Media Luna Roja (IFRC)",
           "documento": "International First Aid, Resuscitation and Education Guidelines 2025",
@@ -6256,7 +6256,21 @@
             "motivo": "Re-cotejo contra IFRC 2025 (mapa, apartado 5.3): la pinza deja de ser opción equivalente del raspado, porque puede apretar el saco de veneno. Verificado línea por línea en la auditoría independiente (2026-11-07)."
           }
         }
-      ]
+      ],
+      "correccionDeRedaccion": {
+        "fecha": "2026-12-30",
+        "hashAnterior": "c4cead3195e0530c6b8da959448ca1a5938c5dd5a9ee8652b3995d40a71a1fc0",
+        "cambios": [
+          {
+            "antes": "Não o pinçe",
+            "despues": "Não o pince"
+          }
+        ],
+        "motivo": "Falta de ortografía en portugués: «pince», con ce.",
+        "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+        "aprobadoPor": "el dueño, 2026-12-30",
+        "revisionIndependiente": "pendiente"
+      }
     },
     {
       "guideId": "esencial-dolor-de-pecho-infarto",
@@ -11276,7 +11290,7 @@
       "idioma": "es",
       "ruta": "knowledge-packs/nido-esencial/es/13-asma-y-dificultad-para-respirar.md",
       "verified": "2026-11-07",
-      "hashClinico": "a5188288a8b081bc14f7f2945d4942ba2097209fa8677b318f40eee0c0b5821d",
+      "hashClinico": "9ffa68b0f0fac27d4d35ae1d15d3041a2d867e55b1342db0e27c0bfe8dc15fb5",
       "preparador": "carril de reconstrucción del re-cotejo Esencial IFRC/ERC 2025 (2026-11-07)",
       "auditor": "auditoría independiente línea por línea del re-cotejo Esencial IFRC/ERC 2025 (2026-11-07), acta auditoria-recotejo-esencial-2026-11-07.md",
       "filas": [
@@ -11397,7 +11411,7 @@
           "guia": "esencial-asma-y-dificultad-para-respirar",
           "idioma": "es",
           "afirmacionId": "13-A08",
-          "textoLiteral": "Tranquilízala: el miedo empeora la respiración. Respirad juntos despacio.",
+          "textoLiteral": "Tranquilízala: el miedo empeora la respiración. Respiren juntos, despacio.",
           "tipo": "instrucción",
           "institucion": "Federación Internacional de Sociedades de la Cruz Roja y de la Media Luna Roja (IFRC)",
           "documento": "International first aid, resuscitation, and education guidelines 2020",
@@ -11568,7 +11582,21 @@
           "fechaComprobacion": "2026-11-02",
           "desenlace": "sostenida"
         }
-      ]
+      ],
+      "correccionDeRedaccion": {
+        "fecha": "2026-12-30",
+        "hashAnterior": "a5188288a8b081bc14f7f2945d4942ba2097209fa8677b318f40eee0c0b5821d",
+        "cambios": [
+          {
+            "antes": "Respirad juntos despacio.",
+            "despues": "Respiren juntos, despacio."
+          }
+        ],
+        "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+        "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+        "aprobadoPor": "el dueño, 2026-12-30",
+        "revisionIndependiente": "pendiente"
+      }
     },
     {
       "guideId": "esencial-asma-y-dificultad-para-respirar",
@@ -22697,7 +22725,7 @@
       "idioma": "es",
       "ruta": "knowledge-packs/nido-esencial/es/34-terremoto.md",
       "verified": "2026-11-02",
-      "hashClinico": "8673ec7ec81bfc82f970002c3a046de0ee34474d1aff92bb3f0465ecec9e753b",
+      "hashClinico": "ab1a85c8fee6cb813a2ea15e0e7add846971b74b21720f85a5a36f1d9295f038",
       "preparador": "carril ejecutor de la cola de sellado, paso 6 (2026-11-02)",
       "auditor": "auditoría independiente de la cadena (adversaria del paso 6 de la cola de sellado, temas 34, 35, 36, 37, 38, 39 y 40), informe nido-adv-paso6-2026-11-02: APTO CON CARGOS — cargos de papel sobre los conteos de las entradas 049–056 del libro, que no recaen sobre las filas selladas y se curan por precisión fechada en la misma pasada que esta firma, sin condicionarla —, recomendación de firma SÍ; firma asentada por la pasada de firmas previa a R-Final con ese papel como respaldo, 2026-11-02",
       "filas": [
@@ -22851,7 +22879,7 @@
           "guia": "esencial-terremoto",
           "idioma": "es",
           "afirmacionId": "34-A10",
-          "textoLiteral": "Revisa si tú y los demás estáis heridos. Ponte zapatos (cristales).",
+          "textoLiteral": "Revisa si tú y los demás están heridos. Ponte zapatos (cristales).",
           "tipo": "secuencia",
           "institucion": "Federal Emergency Management Agency (FEMA)",
           "documento": "Ready.gov — Earthquakes",
@@ -22911,7 +22939,21 @@
           "fechaComprobacion": "2026-11-02",
           "desenlace": "sostenida"
         }
-      ]
+      ],
+      "correccionDeRedaccion": {
+        "fecha": "2026-12-30",
+        "hashAnterior": "8673ec7ec81bfc82f970002c3a046de0ee34474d1aff92bb3f0465ecec9e753b",
+        "cambios": [
+          {
+            "antes": "Revisa si tú y los demás estáis heridos",
+            "despues": "Revisa si tú y los demás están heridos"
+          }
+        ],
+        "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+        "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+        "aprobadoPor": "el dueño, 2026-12-30",
+        "revisionIndependiente": "pendiente"
+      }
     },
     {
       "guideId": "esencial-terremoto",
@@ -25736,7 +25778,7 @@
       "idioma": "es",
       "ruta": "knowledge-packs/nido-esencial/es/39-tormentas-electricas-y-rayos.md",
       "verified": "2026-11-02",
-      "hashClinico": "0b44f7378221187792474aa4dd982dff8173e09da1515164cec2d10b0b4ba915",
+      "hashClinico": "a20fd54383314f824bd9a443e3ccf909d2fdeccff1c3dd3fdefed7f49efa5105",
       "preparador": "carril ejecutor de la cola de sellado, paso 6 (2026-11-02)",
       "auditor": "auditoría independiente de la cadena (adversaria del paso 6 de la cola de sellado, temas 34, 35, 36, 37, 38, 39 y 40), informe nido-adv-paso6-2026-11-02: APTO CON CARGOS — cargos de papel sobre los conteos de las entradas 049–056 del libro, que no recaen sobre las filas selladas y se curan por precisión fechada en la misma pasada que esta firma, sin condicionarla —, recomendación de firma SÍ; firma asentada por la pasada de firmas previa a R-Final con ese papel como respaldo, 2026-11-02",
       "filas": [
@@ -25825,7 +25867,7 @@
           "guia": "esencial-rayos",
           "idioma": "es",
           "afirmacionId": "39-A06",
-          "textoLiteral": "No os quedéis en grupo: separaos unos metros.",
+          "textoLiteral": "No se queden en grupo: sepárense unos metros.",
           "tipo": "secuencia",
           "institucion": "National Weather Service (NWS, NOAA)",
           "documento": "Lightning Safety for Outdoors (con los consejos de montaña NWS/NOLS)",
@@ -25886,7 +25928,21 @@
           "desenlace": "sostenida con contexto",
           "fuentesConsultadas": "Caza de la preparación R2B-1 (§7 y §9 de su papel): dossier asignado leído entero sin sede (NWS Lightning Tips; NWS seguridad en exteriores; NWS resumen de seguridad; CDC primeros auxilios por rayo) y caza amplia sin sede pública (seguridad general en tormentas del NWS; material público de la Cruz Roja Americana sobre rayos; directrices AHA/Cruz Roja 2024 abiertas en R1-1/R1-2 — su parte de primeros auxilios no trae sección de rayos con triaje). La regla vivía solo en literatura clínica (guías ICAR MEDCOM, PMC6014052; Emergency Medicine Secrets, cap. 55) hasta que la tanda de ampliación la fijó en la AHA 2010 parte 12.12 — republicada en las guías ECC 2020 de la AHA — y en la guía de práctica de la WMS 2014 con grado 1C: sedes oficiales comprobables, abiertas y leídas el 2026-11-02. Corroboración secundaria no necesaria: ICAR MEDCOM y Emergency Medicine Secrets."
         }
-      ]
+      ],
+      "correccionDeRedaccion": {
+        "fecha": "2026-12-30",
+        "hashAnterior": "0b44f7378221187792474aa4dd982dff8173e09da1515164cec2d10b0b4ba915",
+        "cambios": [
+          {
+            "antes": "No os quedéis en grupo: separaos unos metros",
+            "despues": "No se queden en grupo: sepárense unos metros"
+          }
+        ],
+        "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+        "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+        "aprobadoPor": "el dueño, 2026-12-30",
+        "revisionIndependiente": "pendiente"
+      }
     },
     {
       "guideId": "esencial-rayos",
@@ -30008,7 +30064,7 @@
       "idioma": "es",
       "ruta": "knowledge-packs/nido-esencial/es/47-supervivencia-prioridades.md",
       "verified": "2026-11-02",
-      "hashClinico": "9149bfd3dc9e4cf93b92b2c08c6be59b67faf58183c3f5eda40ade2c6bda20de",
+      "hashClinico": "4a0908f30cec1c77786075c6019ce30f7eed87d3c70d0597cb2657ddf96d232a",
       "preparador": "carril ejecutor de la cola de sellado, paso 7 (2026-11-02)",
       "auditor": "auditoría independiente de la cadena (adversaria del paso 7 de la cola de sellado, temas 41, 42, 43, 44, 45, 47, 49 y 50), informe nido-adv-paso7-2026-11-02: APTO, sin cargos, recomendación de firma SÍ; firma asentada por la pasada de firmas previa a R-Final con ese papel como respaldo, 2026-11-02",
       "filas": [
@@ -30050,7 +30106,7 @@
           "guia": "esencial-supervivencia-prioridades",
           "idioma": "es",
           "afirmacionId": "47-A03",
-          "textoLiteral": "La voluntad de sobrevivir es tu mejor herramienta. Ponte metas pequeñas: \"ahora hago el refugio\", \"ahora busco agua\". Ahorra energía y sudor. Descansa en las horas de más calor. En grupo: mantened la unión, repartid tareas, cuidad a los más débiles.",
+          "textoLiteral": "La voluntad de sobrevivir es tu mejor herramienta. Ponte metas pequeñas: \"ahora hago el refugio\", \"ahora busco agua\". Ahorra energía y sudor. Descansa en las horas de más calor. En grupo: manténganse unidos, repartan tareas, cuiden a los más débiles.",
           "tipo": "otra",
           "institucion": "Doctrina de prioridades de rescate (BSA / NASAR)",
           "documento": "Siete prioridades de supervivencia: STOP, primeros auxilios, refugio, fuego, señales, agua, comida",
@@ -30095,7 +30151,21 @@
           "desenlace": "sostenida con contexto",
           "fuentesConsultadas": "CDC, kit del coche (sede principal); NPS, Ten Essentials (manta/refugio y silbato)."
         }
-      ]
+      ],
+      "correccionDeRedaccion": {
+        "fecha": "2026-12-30",
+        "hashAnterior": "9149bfd3dc9e4cf93b92b2c08c6be59b67faf58183c3f5eda40ade2c6bda20de",
+        "cambios": [
+          {
+            "antes": "mantened la unión, repartid tareas, cuidad a los más débiles",
+            "despues": "manténganse unidos, repartan tareas, cuiden a los más débiles"
+          }
+        ],
+        "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+        "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+        "aprobadoPor": "el dueño, 2026-12-30",
+        "revisionIndependiente": "pendiente"
+      }
     },
     {
       "guideId": "esencial-supervivencia-prioridades",
@@ -33983,7 +34053,7 @@
       "idioma": "es",
       "ruta": "knowledge-packs/nido-esencial/es/32-plan-familiar-de-emergencia.md",
       "verified": "2026-11-02",
-      "hashClinico": "0c4cd65a619fd3c0436b1f3ff74c4f0f168c0d3fc0d14df75a92974c39277eee",
+      "hashClinico": "04a56c8163c845b292fbeb0df1c3d6016c519b5f6a872bf7c6d997bab62f085d",
       "preparador": "nido-prep-tanda-r3-1-2026-11-02.md (preparación R3-1, contraste 2026-11-02)",
       "auditor": "auditoría independiente de la cadena (adversaria del paso 9 de la cola de sellado, temas 24, 31 y 32 de los cuatro del paso), informe nido-adv-paso9-2026-11-02: APTO CON CARGOS — el cargo clínico (33-A16) es ajeno a estos tres temas, y su corrección ya aterrizó y se sostuvo en la adversaria de la corrección; el cargo menor de papel (el textoLiteral truncado de 31-A05) se curó en su commit propio antes de esta pasada; ninguno condiciona la firma de estos temas —, recomendación de firma SÍ para los temas 24, 31 y 32 (las 3 entradas del tema 33 se firman en esta misma pasada, en su propio grupo, con el papel de la adversaria de su corrección); firma asentada por la pasada gemela de firmas previa a R-Final con ese papel como respaldo, 2026-11-03",
       "filas": [
@@ -33992,7 +34062,7 @@
           "guia": "esencial-plan-familiar-de-emergencia",
           "idioma": "es",
           "afirmacionId": "32-A01",
-          "textoLiteral": "Uno junto a casa (por ejemplo, la esquina) por si hay un incendio. Uno fuera del barrio por si no podéis volver. Conoce las rutas de evacuación y los albergues de tu zona, con dos caminos distintos.",
+          "textoLiteral": "Uno junto a casa (por ejemplo, la esquina) por si hay un incendio. Uno fuera del barrio por si no pueden volver. Conoce las rutas de evacuación y los albergues de tu zona, con dos caminos distintos.",
           "tipo": "afirmacion",
           "institucion": "Cruz Roja Americana",
           "documento": "Make a Plan",
@@ -34104,7 +34174,7 @@
           "guia": "esencial-plan-familiar-de-emergencia",
           "idioma": "es",
           "afirmacionId": "32-A08",
-          "textoLiteral": "Haced un simulacro al año: salir de casa, llegar al punto de encuentro, usar el plan de comunicación. Enseñad a los niños a llamar a emergencias y su dirección.",
+          "textoLiteral": "Hagan un simulacro al año: salir de casa, llegar al punto de encuentro, usar el plan de comunicación. Enseñen a los niños a llamar a emergencias y su dirección.",
           "tipo": "afirmacion",
           "institucion": "Cruz Roja Americana",
           "documento": "Make a Plan",
@@ -34115,7 +34185,41 @@
           "fechaComprobacion": "2026-11-02",
           "desenlace": "sostenida con contexto"
         }
-      ]
+      ],
+      "correccionDeRedaccion": {
+        "fecha": "2026-12-30",
+        "hashAnterior": "0c4cd65a619fd3c0436b1f3ff74c4f0f168c0d3fc0d14df75a92974c39277eee",
+        "cambios": [
+          {
+            "antes": "por si no podéis volver",
+            "despues": "por si no pueden volver"
+          },
+          {
+            "antes": "Acordad cómo os comunicaréis si no hay red",
+            "despues": "Acuerden cómo se comunicarán si no hay red"
+          },
+          {
+            "antes": "cómo los moveréis",
+            "despues": "cómo los moverán"
+          },
+          {
+            "antes": "Practicad",
+            "despues": "Practiquen"
+          },
+          {
+            "antes": "Haced un simulacro al año",
+            "despues": "Hagan un simulacro al año"
+          },
+          {
+            "antes": "Enseñad a los niños",
+            "despues": "Enseñen a los niños"
+          }
+        ],
+        "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+        "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+        "aprobadoPor": "el dueño, 2026-12-30",
+        "revisionIndependiente": "pendiente"
+      }
     },
     {
       "guideId": "esencial-plan-familiar-de-emergencia",
@@ -37844,7 +37948,7 @@
       "idioma": "es",
       "ruta": "knowledge-packs/nido-esencial/es/54-comunicarse-sin-internet.md",
       "verified": "2026-11-02",
-      "hashClinico": "9bd9ec408291333ff6a661cd80a6e685329ad907143362c9686748a2c1ed38fe",
+      "hashClinico": "9f9889082cca799d3df4a424a664db5dfdc795a2742d44f474823a3b7ce3afed",
       "preparador": "nido-prep-tanda-r3-2-2026-11-02.md (preparación R3-2, contraste 2026-11-02)",
       "auditor": "auditoría independiente de la cadena (adversaria del paso 10 de la cola de sellado, temas 28, 52, 54 y 58), informe nido-adv-paso10-2026-11-02: APTO, sin cargos, recomendación de firma SÍ; firma asentada por la pasada gemela de firmas previa a R-Final con ese papel como respaldo, 2026-11-03",
       "filas": [
@@ -38029,7 +38133,7 @@
           "guia": "esencial-comunicarse-sin-internet",
           "idioma": "es",
           "afirmacionId": "54-A12",
-          "textoLiteral": "útiles para la familia o un grupo a corta distancia; acordad un canal.",
+          "textoLiteral": "útiles para la familia o un grupo a corta distancia; acuerden un canal.",
           "tipo": "otra",
           "institucion": "FCC",
           "documento": "47 CFR Parte 95, Family Radio Service (FRS)",
@@ -38061,7 +38165,7 @@
           "guia": "esencial-comunicarse-sin-internet",
           "idioma": "es",
           "afirmacionId": "54-A14",
-          "textoLiteral": "deja una nota visible en casa o en el punto de encuentro con quién está bien, a dónde vais y cuándo. Tablones y puntos de encuentro en albergues.",
+          "textoLiteral": "deja una nota visible en casa o en el punto de encuentro con quién está bien, a dónde van y cuándo. Tablones y puntos de encuentro en albergues.",
           "tipo": "secuencia",
           "institucion": "FEMA",
           "documento": "Create Your Family Emergency Communication Plan (America's PrepareAthon!)",
@@ -38088,7 +38192,25 @@
           "fechaComprobacion": "2026-11-02",
           "desenlace": "sostenida"
         }
-      ]
+      ],
+      "correccionDeRedaccion": {
+        "fecha": "2026-12-30",
+        "hashAnterior": "9bd9ec408291333ff6a661cd80a6e685329ad907143362c9686748a2c1ed38fe",
+        "cambios": [
+          {
+            "antes": "acordad un canal",
+            "despues": "acuerden un canal"
+          },
+          {
+            "antes": "a dónde vais",
+            "despues": "a dónde van"
+          }
+        ],
+        "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+        "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+        "aprobadoPor": "el dueño, 2026-12-30",
+        "revisionIndependiente": "pendiente"
+      }
     },
     {
       "guideId": "esencial-comunicarse-sin-internet",
