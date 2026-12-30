@@ -6,6 +6,59 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+### Face-to-face translator
+
+- **Two people, one phone between them, no internet.** Each talks in
+  their language (Spanish, English or Portuguese) and the other reads it
+  in large letters and hears it in theirs. The top half is upside down,
+  for the person across from you, and written in their language.
+- **A model made only for translating**, as a separate, optional download
+  in Settings. It takes the chat model's place while the translator is
+  open and gives it back on closing. Without it, the chat model
+  translates, and the screen says what you would gain.
+- **"Conversation" needs one tap for the whole talk.** NIDO hears which
+  language each person speaks, translates, says it aloud and listens
+  again. It stops on a tap, or when nobody speaks twice in a row.
+- **Less waiting**: the listening model opens while someone is still
+  talking and stays open, and the translation appears as it is written.
+- **What was heard wrong can be fixed by hand** and is translated again.
+- **Both texts are always in view**: what was said and its translation.
+  NIDO compares them and warns both people when a number doesn't match, a
+  "not" may be lost, or a question stopped being one. A doubtful
+  translation is not read aloud on its own.
+- **Who pays whom.** NIDO also warns when the person may have changed: "I"
+  that became "you", or "his" where Spanish and Portuguese only said "su"
+  or "seu". And whoever speaks sees, in their own language, what the other
+  person will understand, so they can judge a language they don't read.
+- **Times are worked out by NIDO, not by the model**: "a quarter to seven"
+  is translated as 6:45.
+- **If your model is one of the smallest, it says so**: it gets many
+  sentences wrong.
+- **38 phrases ready to tap for what can't wait**: asking for help,
+  telling a doctor, asking someone hurt, talking to an officer. They are
+  already written in the three languages and need no model.
+- **Messages between two NIDOs can be translated too.** A message that
+  arrives in another language has a "Translate" button. The phone does it,
+  a long message is translated whole, and the translation is not saved, so
+  a disappearing message leaves no copy.
+- **Phones with little memory take turns**: if the dictation doesn't fit
+  beside the chat model, the chat model steps out while NIDO listens.
+- Nothing said is saved. Closing the translator deletes it.
+### Understanding what you mean
+
+- **You don't have to use the right words.** "My chest feels like someone
+  is sitting on it" doesn't say "heart attack", and NIDO's word lists
+  didn't know it. When no guide answers, NIDO now looks at the meaning and
+  offers up to three first aid guides above its answer, with the emergency
+  numbers next to them. You choose; a tap opens the guide at the first step.
+- **A guide always opens at the top.** On some phones a guide opened from
+  the chat or the library could start at its last page.
+- In a test with 120 sentences written without the usual words, the right
+  guide was opened in 5 before. Now it is among the three offered in 97
+  with the multilingual search model and in 50 with the default one.
+- **It adds to what was there.** The word lists, the crisis text and the
+  emergency numbers answer first, as before. It runs on the phone, with the
+  search model you already have, and downloads nothing.
 ### Found by walking through the app on emulated phones
 
 - **What another app shares is not lost behind the lock.** With NIDO

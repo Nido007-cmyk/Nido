@@ -99,11 +99,29 @@ comparar.
 | Primer fotograma, sin modelo instalado | 0,97 s | 0,71 s |
 | Primer fotograma, con modelo | 1,3 s | 0,8 s |
 | Se puede escribir, con modelo | 3,05 s | 2,53 s |
-| Memoria sin modelo cargado | 229 MB | 207 MB |
+| Memoria sin modelo cargado | 225 a 229 MB | 204 a 207 MB |
 | Entender un mensaje (Hermes) | unos 30 ms | de 1 a 4 ms |
 | Tamaño del APK | 171 MB | 173 MB |
 
-@@CHARLA@@
+Y una charla de seis mensajes con Qwen2.5-1.5B, segundos desde «enviar» hasta la
+primera palabra:
+
+| Mensaje | Antes | Después |
+|---|---|---|
+| Dame tres ideas para una tarde de lluvia (carga el modelo) | 67,2 | 11,4 |
+| Dame tres ideas más | 28,2 | 9,4 |
+| Escribe un cuento corto | 29,8 | 11,2 |
+| Escribe otro cuento parecido | 236,3 | 10,7 |
+| Por qué el cielo se ve azul (con fuentes) | 220,3 | 207,3 |
+| Escribe un poema corto (carga el modelo otra vez) | 121,5 | 11,6 |
+
+Este emulador lee a unos 4,8 símbolos por segundo, tres veces menos que la Tab
+A9+, así que se escribió tres veces más despacio de lo normal (unos 55 s por
+mensaje). Procesador gastado en los seis: 1.270 y 1.300 s; memoria con el modelo
+cargado, la misma (de 1.286 a 1.325 MB). Quien
+escriba muy deprisa, o pegue la pregunta, gana menos: lo que no dio tiempo a leer
+se lee al enviar, como antes. El 95 % de los fotogramas mientras se
+escribe tarda lo mismo (73 y 77 ms, sin tarjeta gráfica).
 
 ## Calidad
 

@@ -5,7 +5,11 @@
  */
 
 import { FACES, REACH, splitOption, type LayerGroup, type MascotFace, type MascotLook } from "../../mascot/look";
+import { EXTRAS_SPROUT_AT } from "./extras.generated";
 import { EYE_AT, LIGHT_AT, SPROUT_AT } from "./measures.generated";
+
+/** Cuánto se mueve el brote con este sombrero: los de fábrica, medidos aquí; los complementos, en extras.generated.ts. */
+export const sproutAt = (hat: string): { x: number; y: number } => SPROUT_AT[hat] ?? EXTRAS_SPROUT_AT[hat] ?? { x: 0, y: 0 };
 
 /** Medidas en la cuadrícula de 720. */
 export type Point = { x: number; y: number };
@@ -17,7 +21,7 @@ const scaled = (b: Box, from: Point, s: number, to: Point = from): Box => ({ x: 
 /** Dónde va una pieza con este aspecto: el brote sigue al sombrero, la luz, a la prenda, y los ojos crecen con la cara. */
 export function placed(name: string, b: Box, look: MascotLook, face: MascotFace = look.face): Box {
   if (name.startsWith("sprout-")) {
-    const d = SPROUT_AT[look.hat] ?? { x: 0, y: 0 };
+    const d = sproutAt(look.hat);
     return { ...b, x: b.x + d.x, y: b.y + d.y };
   }
   if (name.startsWith("light-") || name === "glow") {

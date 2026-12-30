@@ -35,6 +35,9 @@ describe("capa por significado con el motor", () => {
     const c = createSemanticDangerChecker(e);
     expect(await c.check(closing.text)).toBe(true);
     expect(await c.check(open.text)).toBe(false);
+    // Lo que se parece sale del mismo vector y pasa por la misma paridad.
+    expect((await c.meaning(closing.text))?.danger).toBe(true);
+    expect((await c.meaning(closing.text))?.guides.length).toBe(3);
     // La frase de paridad se pide una sola vez por modelo.
     expect(e.calls.filter((t) => t === SEMANTIC_GATE_PROBE_TEXT)).toHaveLength(1);
   });

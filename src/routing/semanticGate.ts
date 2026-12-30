@@ -38,8 +38,8 @@ import { SEMANTIC_GATE_WEIGHTS } from "./semanticGateWeights";
 
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-/** base64 → Float32Array (little-endian), sin depender de atob/Buffer. */
-export function decodeFloat32(b64: string): Float32Array {
+/** base64 → bytes, sin depender de atob/Buffer. */
+export function decodeBytes(b64: string): Uint8Array {
   const clean = b64.replace(/(?<!=)=+$/, "");
   const bytes = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let acc = 0;
@@ -55,6 +55,13 @@ export function decodeFloat32(b64: string): Float32Array {
       bytes[o++] = (acc >> bits) & 0xff;
     }
   }
+  return bytes;
+}
+
+/** base64 → Float32Array (little-endian). */
+export function decodeFloat32(b64: string): Float32Array {
+  const bytes = decodeBytes(b64);
+  const o = bytes.length;
   const view = new DataView(bytes.buffer, 0, o - (o % 4));
   const out = new Float32Array(Math.floor(o / 4));
   for (let i = 0; i < out.length; i++) out[i] = view.getFloat32(i * 4, true);

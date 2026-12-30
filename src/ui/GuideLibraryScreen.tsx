@@ -178,8 +178,9 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false, initial }: Pr
             {doc.body.length > MAX_PAINTED_BODY_CHARS ? (
               <Text style={styles.truncatedNote}>{t("guideLibrary.truncated")}</Text>
             ) : null}
+            {/* Sin «selectable»: sería lo único que Android puede enfocar, y al enfocarlo la guía se abría por el final. */}
             {doc.source ? (
-              <Text style={styles.source} selectable>
+              <Text style={styles.source}>
                 {t("sourceReader.source", { source: guideSourceLine(doc.source, i18n.language) })}
               </Text>
             ) : null}

@@ -2187,7 +2187,7 @@ describe("M-06: la presión que llega después de cargar", () => {
   it("el chat consulta el tope antes de dar por bueno el modelo cargado", async () => {
     const { readFileSync } = await import("node:fs");
     const screen = readFileSync("src/ui/ChatScreen.tsx", "utf8");
-    expect(screen).toMatch(/const resident = \(\) =>\s*llamaEngine\.isLoaded && !llamaEngine\.exceedsThreadCap &&[^;]+;\s*if \(resident\(\)\) return true;/);
+    expect(screen).toMatch(/const resident = \(\) =>\s*llamaEngine\.isLoaded &&\s*!llamaEngine\.exceedsThreadCap &&[^;]+;\s*if \(resident\(\)\) return true;/);
   });
 });
 
