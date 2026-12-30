@@ -324,7 +324,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     const assistantId = `${Date.now()}-a`;
     try {
       if (!sessionId) {
-        const session = await createSession();
+        const session = await createSession(t("chatHeader.newChatSession"));
         sessionId = session.id;
         setActiveSessionId(sessionId);
       }
