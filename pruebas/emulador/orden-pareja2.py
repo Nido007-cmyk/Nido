@@ -1,11 +1,11 @@
-# mensajes | tope=1700
+# mensajes-b | tope=1700
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo6:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
 import casos, lib
 open('/tmp/t/dos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo6:pruebas/emulador/dos.py'], capture_output=True, text=True).stdout)
 from dos import *
-for s in (UNO, DOS): en(s); monta('es')
+for s in (UNO, DOS): en(s); atras(1); print('lista', lista())
 C = {}
 for s in (UNO, DOS): en(s); print('lista', lista()); capturas(); aceptar_nido(); toca(T('nido.batteryHintLater'), calla=True); pestana('nido'); C[s] = mi_codigo()
 for s, o in ((UNO, DOS), (DOS, UNO)): en(s); pestana('nido'); empareja(C[o]); print('  ', si()); time.sleep(4); foto('emparejado'); toca(T('nido.batteryHintLater'), calla=True); ve(200)
