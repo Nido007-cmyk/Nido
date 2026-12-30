@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nombre: nueva, ref: ffe9fbe602ff5ed3eaedacc750322045457c2aa9 }
+          - { nombre: nueva, ref: 60e3652b793ab5cc211f8c1f0a053d8de882e73f }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -56,13 +56,3 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 2
           compression-level: 0
-      - name: Lo nativo que no existe en los Android antiguos
-        working-directory: android
-        timeout-minutes: 25
-        continue-on-error: true
-        run: |
-          ./gradlew projects -q | grep -oE "':[^']+'" | tr -d "'" > /tmp/proyectos; T=""
-          for d in ../modules/*/android; do m=$(basename "$(dirname "$d")"); p=$(grep -E ":([a-z.]+-)?$m$" /tmp/proyectos | head -1); [ -n "$p" ] && T="$T $p:lintRelease"; done; echo "$T"
-          ./gradlew $T --continue --console=plain | tail -40 || true
-          echo "== NewApi"; grep -rhE -A3 "NewApi|InlinedApi" ../modules/*/android/build/reports/lint-results*.txt ../modules/*/android/build/intermediates/lint*/ 2>/dev/null | head -200
-          ls ../modules/*/android/build/reports 2>/dev/null
