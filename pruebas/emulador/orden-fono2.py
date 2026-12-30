@@ -18,4 +18,15 @@ def prueba(escala):
 prueba('1.0'); 
 prueba('1.3'); sh('settings', 'put', 'system', 'font_scale', '1.0')
 print('== atajos con el dedo abajo'); cajon(T('chatScreen.drawerItems.memory')); foto('mi-memoria'); ve(60); atras()
-print('== mascota'); cajon(T('chatScreen.drawerItems.mascot') if 'mascot' in I[LANG]['chatScreen']['drawerItems'] else 'Tu mascota'); foto('editor'); ve(80, 60); recorre('mascota', 6)
+print('== mascota'); pestana('chat'); nuevo(); foto('portada'); V = {'es': 'Vísteme', 'en': 'Dress me up', 'pt': 'Me vista'}[LANG]
+if not toca(V, calla=True, espera=3): toca(T('chatHome.dress') if 'dress' in I[LANG].get('chatHome', {}) else V, espera=3)
+foto('editor'); ve(80, 70); revisa(dump(), 'editor')
+PEST = [n for n in dump() if n['c'] and n['cls'] in ('Button', 'ToggleButton', 'RadioButton', 'View', 'ViewGroup') and n['t']]
+print('   piezas:', [n['t'][:24] for n in PEST][:60])
+recorre('mascota', 5)
+arriba(5); n = 0
+for x in PEST:
+    if x['t'] in ('Atrás', 'Back', 'Voltar', 'Guardar', 'Save'): continue
+    if n >= 10: break
+    if toca(x['t'], calla=True, espera=.9): n += 1; foto('toque-' + re.sub(r'\W+', '-', x['t'])[:18])
+print('   tocadas', n); ve(80, 40); atras(1.5); foto('portada-vestida'); print('   en:', app(), textos(ancho=60)[:8])
