@@ -457,7 +457,8 @@ def libro(z=0.55, off=0.40):
     return parts
 
 
-UNA = {"farol": (farol, dict(sube=-0.02, delante=0.13, fuera=0.02)), "taza": (taza, dict(sube=0.045, delante=0.135, fuera=-0.215)), "lupa": (lupa, dict(sube=0.02, delante=0.10, giro=14)), "brujula": (brujula, dict(sube=0.13, delante=0.20, fuera=-0.05)), "botiquin": (botiquin, dict(sube=-0.085, delante=0.06, fuera=0.03)), "maceta": (maceta, dict(sube=0.09, delante=0.20)), "regalo": (regalo, dict(sube=0.06, delante=0.22, fuera=-0.02)), "cuchara": (cuchara, dict(sube=0.03, delante=0.10, giro=12)), "libreta": (libreta, dict(sube=0.05, delante=0.20, giro=-8))}
+# Cada cosa, agarrada en su punto: por el asa, el mango o desde abajo, nunca pegada delante de la mano.
+UNA = {"farol": (farol, dict(sube=-0.02, delante=0.13, fuera=0.02)), "taza": (taza, dict(sube=0.045, delante=0.135, fuera=-0.215)), "lupa": (lupa, dict(sube=0.02, delante=0.10, giro=14)), "brujula": (brujula, dict(sube=0.18, delante=0.07, fuera=-0.05)), "botiquin": (botiquin, dict(sube=-0.085, delante=0.06, fuera=0.03)), "maceta": (maceta, dict(sube=0.17, delante=0.06)), "regalo": (regalo, dict(sube=0.14, delante=0.10, fuera=-0.02)), "cuchara": (cuchara, dict(sube=0.03, delante=0.10, giro=12)), "libreta": (libreta, dict(sube=0.05, delante=0.20, giro=-8))}
 DOS = {"mapa": mapa, "libro": libro}
 
 

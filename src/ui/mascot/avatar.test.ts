@@ -7,7 +7,7 @@
 /** El NIDO pequeño: el PNG que se arma en memoria se abre, y enseña lo que lleva puesto. */
 import { crc32, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { layersOf, MASCOT_PARTS, OFFICIAL_LOOK, PART_ORDER, type MascotLook } from "../../mascot/look";
+import { isAddon, layersOf, MASCOT_PARTS, OFFICIAL_LOOK, PART_ORDER, wearable, type MascotLook } from "../../mascot/look";
 import { avatarUri, composeAvatar, encodePng } from "./avatar";
 import { AVATAR, AVATAR_LAYERS, WHOLE } from "./avatar.generated";
 
@@ -67,6 +67,11 @@ it("cada opción lo cambia, y todas sus piezas están a 96 px", () => {
   for (const part of PART_ORDER) {
     for (const option of MASCOT_PARTS[part]) {
       const look = { ...OFFICIAL_LOOK, [part]: option } as MascotLook;
+      // Los complementos traen sus piezas pequeñas en su paquete; sin él, se ve lo de fábrica.
+      if (isAddon(part, option)) {
+        expect(Buffer.compare(Buffer.from(composeAvatar(wearable(look, false))), official), `${part} ${option}`).toBe(0);
+        continue;
+      }
       for (const { name } of layersOf(look)) if (!name.startsWith("shade-arm-")) expect(AVATAR_LAYERS[name], name).toBeDefined();
       if (OFFICIAL_LOOK[part] !== option) expect(Buffer.compare(Buffer.from(composeAvatar(look)), official), `${part} ${option}`).not.toBe(0);
     }

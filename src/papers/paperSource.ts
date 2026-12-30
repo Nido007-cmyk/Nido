@@ -99,7 +99,9 @@ function sourceError(e: unknown): PaperSourceError {
   if (code === "UNAVAILABLE" || code === "OCR_UNAVAILABLE") return new PaperSourceError("noOcr");
   if (code === "PASSWORD_REQUIRED") return new PaperSourceError("password");
   if (code === "TEXT_TOO_LARGE" || code === "TOO_MANY_PAGES") return new PaperSourceError("tooLong");
-  return new PaperSourceError("failed", e instanceof Error ? e.message : String(e));
+  const why = e instanceof Error ? e.message : String(e);
+  console.warn("[papel]", why);
+  return new PaperSourceError("failed", why);
 }
 
 /** El texto de una foto o de un PDF. No borra el fichero: lo hace quien llama. */
