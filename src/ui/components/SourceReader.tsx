@@ -30,9 +30,11 @@ interface Props {
   /** chunkId del trozo usado (`pack:<id>:<fila>`); null = cerrado. */
   chunkId: string | null;
   onClose: () => void;
+  /** false: la guía se ofreció y no contestó nada; no se dice que NIDO la usó. */
+  used?: boolean;
 }
 
-export function SourceReader({ chunkId, onClose }: Props) {
+export function SourceReader({ chunkId, onClose, used = true }: Props) {
   // Columna de lectura en tablet (useReadingGutter); 0 en teléfono.
   const readingGutter = useReadingGutter();
   // 0.1.90: este <Modal> abre ventana propia y no hereda la caja
@@ -79,15 +81,16 @@ export function SourceReader({ chunkId, onClose }: Props) {
           <Text style={styles.body}>{t("sourceReader.notFound")}</Text>
         ) : (
           <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: spacing.md + insets.bottom }]}>
-            <Text style={styles.hint}>{t("sourceReader.hint")}</Text>
+            {used ? <Text style={styles.hint}>{t("sourceReader.hint")}</Text> : null}
             {doc.parts.map((p) => (
-              <View key={p.id} style={p.used ? styles.usedPart : styles.part}>
-                {p.used ? <Text style={styles.usedLabel}>{t("sourceReader.usedPart")}</Text> : null}
+              <View key={p.id} style={used && p.used ? styles.usedPart : styles.part}>
+                {used && p.used ? <Text style={styles.usedLabel}>{t("sourceReader.usedPart")}</Text> : null}
                 <MarkdownMessage content={guideMarkdown(p.body)} />
               </View>
             ))}
+            {/* Sin «selectable»: sería lo único que Android puede enfocar, y al enfocarlo la guía se abría por el final. */}
             {doc.source ? (
-              <Text style={styles.source} selectable>
+              <Text style={styles.source}>
                 {t("sourceReader.source", { source: doc.source })}
               </Text>
             ) : null}

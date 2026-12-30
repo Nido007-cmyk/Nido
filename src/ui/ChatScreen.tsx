@@ -2097,7 +2097,7 @@ export function ChatScreen({
       </View>
 
       {keyboardHeight === 0 && <BottomTabBar active="chat" onSelect={openTab} />}
-      <SourceReader chunkId={guideReaderChunkId} onClose={() => setGuideReaderChunkId(null)} />
+      <SourceReader chunkId={guideReaderChunkId} used={messages.some((m) => m.guideChunkId === guideReaderChunkId)} onClose={() => setGuideReaderChunkId(null)} />
 
       <Drawer
         open={drawerOpen}
