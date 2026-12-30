@@ -38,6 +38,8 @@ interface Settings {
   maxTokens?: number;
   /** 2026-12-24 (idea de BOAR #169): cuánto se suelta NIDO al charlar sin fuentes. */
   chatCreativity?: string;
+  /** Hilos medidos en este teléfono, por modelo y procesador (inference/threadTuning.ts). */
+  tunedThreads?: Record<string, number>;
   hapticsEnabled?: boolean;
   voiceInputEnabled?: boolean;
   /** 0.1.79: permitir capturas de pantalla (FLAG_SECURE fuera). Default false. */
@@ -969,6 +971,18 @@ export async function getMaxTokens(): Promise<number> {
   // las píldoras pasa intacto, como el setter tampoco
   // ajusta a la píldora.
   return cappedOr(s.maxTokens, (n) => n >= 256 && n <= 2048, DEFAULT_MAX_TOKENS);
+}
+
+/** Los hilos que ganaron la medida para esa clave (tuningKey), o null si no se ha medido. */
+export async function getTunedThreads(key: string): Promise<number | null> {
+  const n = (await readSettings()).tunedThreads?.[key];
+  return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 8 ? n : null;
+}
+
+export async function setTunedThreads(key: string, threads: number): Promise<void> {
+  return mutateSettings((s) => {
+    s.tunedThreads = { ...(s.tunedThreads && typeof s.tunedThreads === "object" ? s.tunedThreads : {}), [key]: threads };
+  });
 }
 
 /** La creatividad de la charla; un valor raro en el fichero vale la de fábrica. */

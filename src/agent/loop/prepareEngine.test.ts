@@ -160,9 +160,9 @@ describe("cableado — ChatScreen ya no carga el modelo al pulsar enviar", () =>
     expect(sendAt).toBeGreaterThan(-1);
     expect(sendEnd).toBeGreaterThan(sendAt);
     // La única llamada a ensureChatModel dentro del envío vive en requireChatModel.
-    expect(send.match(/ensureChatModel\(\)/g)?.length).toBe(1);
+    expect(send.match(/ensureChatModel\(/g)?.length).toBe(1);
     const helperAt = send.indexOf("const requireChatModel = async");
-    const ensureAt = send.indexOf("ensureChatModel()");
+    const ensureAt = send.indexOf("ensureChatModel(");
     expect(helperAt).toBeGreaterThan(-1);
     expect(ensureAt).toBeGreaterThan(helperAt);
     expect(ensureAt - helperAt).toBeLessThan(400);
@@ -202,7 +202,8 @@ describe("cableado — ChatScreen ya no carga el modelo al pulsar enviar", () =>
       return useAt - needAt;
     };
     expect(before("await requireChatModel();", "await runDeepResearch(")).toBeLessThan(80);
-    expect(before("await requireChatModel();", "await runAdaptiveChat(")).toBeLessThan(80);
+    // 2026-12-29: la ruta adaptativa pide ya el modelo de su plan, para no cargar dos.
+    expect(before("await requireChatModel(await plannedChatModel(query));", "await runAdaptiveChat(")).toBeLessThan(100);
     expect(send).toContain("prepareEngine: async () => {\n            await requireChatModel();");
   });
 

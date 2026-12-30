@@ -25,6 +25,11 @@ describe("historial para el modelo", () => {
     const msgs = [u("1", "hola"), a("2", "¡Hola!"), u("3", "x"), a("4", "Algo salió mal", true), u("5", "y"), a("6", "")];
     expect(historyForModel(msgs).map((m) => m.id)).toEqual(["1", "2", "5"]);
   });
+  it("sin el turno en marcha, que ya está en la lista: la pregunta llegaba dos veces", () => {
+    const msgs = [u("1", "hola"), a("2", "¡Hola!"), u("3", "¿Qué es un agujero negro?"), a("4", "")];
+    expect(historyForModel(msgs, ["3", "4"]).map((m) => m.id)).toEqual(["1", "2"]);
+    expect(historyForModel(msgs.slice(0, 2), ["3", "4"]).map((m) => m.id)).toEqual(["1", "2"]);
+  });
 });
 
 // Auditoría del móvil 2026-12-23: la frase ambigua de crisis mira solo el

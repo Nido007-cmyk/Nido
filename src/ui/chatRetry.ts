@@ -51,8 +51,14 @@ export function planRetry(messages: RetryableMessage[]): RetryPlan | null {
   };
 }
 
-/** Lo que el modelo ve como conversación previa: sin errores ni preguntas que no tuvieron respuesta. */
-export function historyForModel<T extends RetryableMessage>(messages: T[]): T[] {
+/**
+ * Lo que el modelo ve como conversación previa: sin errores ni preguntas que no
+ * tuvieron respuesta. `current`: los mensajes del turno en marcha, que ya están
+ * en la lista y no son «previos» (hasta la 0.1.160 la pregunta entraba aquí y
+ * otra vez como pregunta: dos veces en el mismo turno).
+ */
+export function historyForModel<T extends RetryableMessage>(all: T[], current: readonly string[] = []): T[] {
+  const messages = current.length > 0 ? all.filter((m) => !current.includes(m.id)) : all;
   const out: T[] = [];
   for (let k = 0; k < messages.length; k++) {
     const m = messages[k];

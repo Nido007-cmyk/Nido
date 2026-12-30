@@ -24,6 +24,7 @@
 import { isNeverAName, isPassing, looksLikeName } from "./firstNames";
 import { classifyPeelingCourtesy } from "./courtesy";
 import { INTERROGATIVE_START_RE, isOrderLead, stripDateWords } from "./actionRouter";
+import { cachedRe } from "../../utils/cachedRe";
 
 /** Resultado de la extracción determinística. */
 export interface RememberExtraction {
@@ -558,7 +559,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
 
   // Plural: "mis hijos se llaman Leo, Max y Ana" — la lista entera,
   // partida por comas y por la conjunción, cada nombre validado.
-  const mp = new RegExp(
+  const mp = cachedRe(
     `${start}mis (hijos|hijas|hermanos|hermanas) se llaman (.+)`,
     "i"
   ).exec(trimmed);
@@ -589,29 +590,29 @@ export function extractPeople(userText: string): PersonExtraction[] {
     // «guarda a Ana como mi hermana» (2026-12-22): es la frase que enseña la
     // guía integrada, y caía al modelo, que contestaba con otra cosa.
     {
-      re: new RegExp(`^(?:gu[áa]rda(?:me)?|agr[ée]ga|a[ñn]ade|registra|anota|apunta|recuerda|pon) a (?!mis? )(${NAME_SRC}) como (?:mi|una?|un[oa] de mis) (mejor )?(${ES_REL})(?![\\p{L}-])`, "giu"),
+      re: cachedRe(`^(?:gu[áa]rda(?:me)?|agr[ée]ga|a[ñn]ade|registra|anota|apunta|recuerda|pon) a (?!mis? )(${NAME_SRC}) como (?:mi|una?|un[oa] de mis) (mejor )?(${ES_REL})(?![\\p{L}-])`, "giu"),
       nameGroup: 1,
       rel: (m) => (m[2] ? `mejor ${m[3].toLowerCase()}` : canonRel(m[3])),
     },
     {
-      re: new RegExp(`^(?:save|add|remember|store|note) (?!my )(${NAME_SRC}) as my (${EN_REL})(?![\\p{L}-])`, "giu"),
+      re: cachedRe(`^(?:save|add|remember|store|note) (?!my )(${NAME_SRC}) as my (${EN_REL})(?![\\p{L}-])`, "giu"),
       nameGroup: 1,
       rel: (m) => m[2].toLowerCase(),
     },
     {
-      re: new RegExp(`^(?:salv[ae]|guard[ae]|adicion[ae]|registr[ae]|lembr[ae]) (?:[oa] )?(?!meu |minha )(${NAME_SRC}) como (meu|minha) (${PT_REL})(?![\\p{L}-])`, "giu"),
+      re: cachedRe(`^(?:salv[ae]|guard[ae]|adicion[ae]|registr[ae]|lembr[ae]) (?:[oa] )?(?!meu |minha )(${NAME_SRC}) como (meu|minha) (${PT_REL})(?![\\p{L}-])`, "giu"),
       nameGroup: 1,
       rel: (m) => canonRelPt(m[3], m[2]),
     },
     // "mi mejor amigo se llama Diego"
     {
-      re: new RegExp(`${lead}mi mejor (amigo|amiga) se llama (${NAME_SRC})`, "gi"),
+      re: cachedRe(`${lead}mi mejor (amigo|amiga) se llama (${NAME_SRC})`, "gi"),
       nameGroup: 2,
       rel: (m) => `mejor ${m[1].toLowerCase()}`,
     },
     // "mi [relación] se llama [Nombre]"
     {
-      re: new RegExp(`${lead}mi (${ES_REL}) se llama (${NAME_SRC})`, "gi"),
+      re: cachedRe(`${lead}mi (${ES_REL}) se llama (${NAME_SRC})`, "gi"),
       nameGroup: 2,
       rel: (m) => canonRel(m[1]),
     },
@@ -619,7 +620,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
     // hay, el patrón anterior ya lo capturó; «se» está vetado como
     // nombre).
     {
-      re: new RegExp(`recuerda( que)? mi (${ES_REL}) (${NAME_SRC})`, "gi"),
+      re: cachedRe(`recuerda( que)? mi (${ES_REL}) (${NAME_SRC})`, "gi"),
       nameGroup: 3,
       rel: (m) => canonRel(m[2]),
       notes: true,
@@ -633,7 +634,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
     // y partner, y el bloque extendido del censo (grandpa, grandma,
     // godfather, godmother y los cinco -in-law).
     {
-      re: new RegExp(
+      re: cachedRe(
         `${lead}my (${EN_REL})(?:'s name)? is (?:called )?(${NAME_SRC})`,
         "gi"
       ),
@@ -653,7 +654,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
       // birthday is…», el ejemplo del carrusel), no su presentación:
       // la posee la ruta de hechos, que la guarda limpia, y no esta,
       // cuya rama guarda el texto crudo.
-      re: new RegExp(
+      re: cachedRe(
         `remember( that)? my (${EN_REL}) (${NAME_SRC})(?![A-Za-zÀ-ÖØ-öø-ÿĀ-ž])(?!(?:\\s+${NAME_SRC})?[\\u2019']s\\b)`,
         "gi"
       ),
@@ -663,7 +664,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
       open: "after",
     },
     {
-      re: new RegExp(
+      re: cachedRe(
         `lembr[ae](?:-se)?(?:\\s+de)?(?:\\s+que)?\\s+(?:[ao]\\s+)?(meu|minha) (${PT_REL}) (${NAME_SRC})`,
         "gi"
       ),
@@ -674,14 +675,14 @@ export function extractPeople(userText: string): PersonExtraction[] {
     },
     // F-PC43: "my best friend is called Sam"
     {
-      re: new RegExp(`${lead}my best friend is (?:called )?(${NAME_SRC})`, "gi"),
+      re: cachedRe(`${lead}my best friend is (?:called )?(${NAME_SRC})`, "gi"),
       nameGroup: 1,
       rel: () => "best friend",
       open: "is",
     },
     // "se llama [Nombre], es mi [relación]"
     {
-      re: new RegExp(`se llama (${NAME_SRC}),? es mi (${ES_REL})`, "gi"),
+      re: cachedRe(`se llama (${NAME_SRC}),? es mi (${ES_REL})`, "gi"),
       nameGroup: 1,
       rel: (m) => canonRel(m[2]),
     },
@@ -691,12 +692,12 @@ export function extractPeople(userText: string): PersonExtraction[] {
     // con el nombre capitalizado en el original (como la continuación
     // de F-PC59: lo que sigue en minúscula es el verbo de la frase).
     {
-      re: new RegExp(`se chama (${NAME_SRC}),? [eé] (meu|minha) (${PT_REL})`, "gi"),
+      re: cachedRe(`se chama (${NAME_SRC}),? [eé] (meu|minha) (${PT_REL})`, "gi"),
       nameGroup: 1,
       rel: (m) => canonRelPt(m[3], m[2]),
     },
     {
-      re: new RegExp(
+      re: cachedRe(
         `(?:his|her) name is (${NAME_SRC}),? (?:he|she) is my (${EN_REL})`,
         "gi"
       ),
@@ -704,7 +705,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
       rel: (m) => m[2].toLowerCase(),
     },
     {
-      re: new RegExp(`${lead}(${NAME_SRC}) is my (${EN_REL})`, "gi"),
+      re: cachedRe(`${lead}(${NAME_SRC}) is my (${EN_REL})`, "gi"),
       nameGroup: 1,
       rel: (m) => m[2].toLowerCase(),
       upperFirst: true,
@@ -716,7 +717,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
     // ROMPER F4-11 (2026-12-21): el posesivo se captura para que
     // canonRelPt resuelva «avo» con su género.
     {
-      re: new RegExp(
+      re: cachedRe(
         `${lead}(?:[ao]\\s+)?(minha|meu) (${PT_REL}) (?:se chama|chama-se) (${NAME_SRC})`,
         "gi"
       ),
@@ -725,7 +726,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
     },
     // F-PC43: "meu melhor amigo se chama Sam"
     {
-      re: new RegExp(
+      re: cachedRe(
         `${lead}(?:meu|minha) melhor (amigo|amiga) se chama (${NAME_SRC})`,
         "gi"
       ),
@@ -779,7 +780,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
   // exactamente dos nombres unidos por «and/e»; ahora parten la lista
   // entera por comas como el español («my kids are called Leo, Max
   // and Ana», «meus filhos se chamam Leo, Max e Ana»).
-  const mpEn = new RegExp(
+  const mpEn = cachedRe(
     `${lead}my (kids|children|sons|daughters|brothers|sisters) are called (.+)`,
     "gi"
   );
@@ -807,7 +808,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
     avos: ["avô", "avó"],
     pais: ["pai", "mãe"],
   };
-  const mpPt = new RegExp(
+  const mpPt = cachedRe(
     `${lead}(meus|minhas) (filhos|filhas|irmãos|irmãs|avós|avôs|avos|pais) se chamam (.+)`,
     "gi"
   );
@@ -848,14 +849,14 @@ export function extractPeople(userText: string): PersonExtraction[] {
       nameGroup?: number;
     }> = [
       {
-        re: new RegExp(`(?<!\\s)\\s+(?:y|e)\\s+mi (${ES_REL}) (${NAME_UPPER_SRC})`, "gi"),
+        re: cachedRe(`(?<!\\s)\\s+(?:y|e)\\s+mi (${ES_REL}) (${NAME_UPPER_SRC})`, "gi"),
         rel: (m) => canonRel(m[1]),
       },
       {
         // ROMPER F4-11 (2026-12-21): el posesivo se captura para que
         // la continuación resuelva «avo» con su género, como el
         // patrón principal.
-        re: new RegExp(
+        re: cachedRe(
           `(?<!\\s)\\s+e\\s+(?:[ao]\\s+)?(meu|minha) (${PT_REL}) (${NAME_UPPER_SRC})`,
           "gi"
         ),
@@ -863,7 +864,7 @@ export function extractPeople(userText: string): PersonExtraction[] {
         nameGroup: 3,
       },
       {
-        re: new RegExp(
+        re: cachedRe(
           `(?<!\\s)\\s+and\\s+my (mom|dad|mother|father|brother|sister|son|daughter) (${NAME_UPPER_SRC})`,
           "gi"
         ),
@@ -910,14 +911,14 @@ export function extractSelfName(userText: string): string | null {
     .replace(/^(hola|buenas|hi|hello|olá|ola|you)[,.\s]+/i, "");
   if (!t || t.length > 80) return null;
   const patterns = [
-    new RegExp(`^(?:yo\\s+)?me\\s+llamo\\s+(${NAME_SRC})$`, "i"),
-    new RegExp(`^mi\\s+nombre\\s+es\\s+(${NAME_SRC})$`, "i"),
-    new RegExp(`^my\\s+name\\s+is\\s+(${NAME_SRC})$`, "i"),
-    new RegExp(`^(?:o\\s+)?meu\\s+nome\\s+(?:é|e)\\s+(${NAME_SRC})$`, "i"),
-    new RegExp(`^eu\\s+me\\s+chamo\\s+(${NAME_SRC})$`, "i"),
+    cachedRe(`^(?:yo\\s+)?me\\s+llamo\\s+(${NAME_SRC})$`, "i"),
+    cachedRe(`^mi\\s+nombre\\s+es\\s+(${NAME_SRC})$`, "i"),
+    cachedRe(`^my\\s+name\\s+is\\s+(${NAME_SRC})$`, "i"),
+    cachedRe(`^(?:o\\s+)?meu\\s+nome\\s+(?:é|e)\\s+(${NAME_SRC})$`, "i"),
+    cachedRe(`^eu\\s+me\\s+chamo\\s+(${NAME_SRC})$`, "i"),
     // Lote 0.1.132 (auditoría n.º 2, A-8): la énclise
     // («chamo-me Carlos»), espejo del marco de factAttribute.
-    new RegExp(`^(?:eu\\s+)?chamo-me\\s+(${NAME_SRC})$`, "i"),
+    cachedRe(`^(?:eu\\s+)?chamo-me\\s+(${NAME_SRC})$`, "i"),
   ];
   for (const re of patterns) {
     const m = re.exec(t);

@@ -28,6 +28,7 @@ import { answerSampling, DEFAULT_CREATIVITY } from "../models/creativity";
 import { llamaEngine } from "../inference/LlamaEngine";
 import { withBoundedRepair } from "../agent/loop/structuredOutput";
 import { retrieve } from "../rag/retrieve";
+import { noteTurnShape } from "../rag/turnShape";
 import { assemblePrompt, assembleChatMessages, contextualizeQuery, ConversationHistory, ANSWER_CONTEXT_CHUNKS } from "../rag/pure";
 import type { RetrievedChunk } from "../rag/retrieve.types";
 import type { EssentialsLang } from "../rag/essentialIds";
@@ -75,6 +76,8 @@ export type PromptFormat = "chat-template" | "plain";
 export interface PipelineInput {
   query: string;
   systemPrompt?: string;
+  /** El principio de systemPrompt que es texto fijo de la app (chatPublicPrefix); solo él puede guardarse en disco. */
+  publicPrefix?: string;
   /** Personality.styleReminder of the selected tone. */
   styleReminder?: string;
   history?: ConversationHistory;
@@ -324,22 +327,28 @@ export async function executeRoutingPlan(
         // burbuja de error cruda (foto del dueño 2026-11-15).
         const loadedNCtx = llamaEngine.getModelInfo()?.nCtx ?? generateModel?.defaultNCtx ?? 4096;
 
-        answer = useTemplate
+        const messages = useTemplate
+          ? assembleChatMessages(
+              input.query,
+              citations,
+              input.systemPrompt,
+              input.history,
+              input.styleReminder,
+              noSourcesFoundNote,
+              // P2.3: budget history against the model's context window instead
+              // of hoping it fits; reserves the step's generation headroom.
+              {
+                nCtx: loadedNCtx,
+                reserveGeneration: genTokens,
+              }
+            )
+          : null;
+        if (messages) noteTurnShape(citations.length > 0 ? "sources" : noSourcesFoundNote ? "none" : "plain", messages);
+
+        answer = messages
           ? await llamaEngine.generate({
-              messages: assembleChatMessages(
-                input.query,
-                citations,
-                input.systemPrompt,
-                input.history,
-                input.styleReminder,
-                noSourcesFoundNote,
-                // P2.3: budget history against the model's context window instead
-                // of hoping it fits; reserves the step's generation headroom.
-                {
-                  nCtx: loadedNCtx,
-                  reserveGeneration: genTokens,
-                }
-              ),
+              messages,
+              ...(input.publicPrefix ? { publicPrefix: input.publicPrefix } : {}),
               nPredict: genTokens,
               onToken: timedOnToken,
               timeoutMs: step.timeoutMs ?? STEP_TIMEOUT_MS,

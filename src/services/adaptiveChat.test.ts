@@ -52,7 +52,7 @@ vi.mock("ram-monitor", () => ({
   getDeviceTotalRamBytes: () => getDeviceTotalRamBytesMock(),
 }));
 
-import { runAdaptiveChat } from "./adaptiveChat";
+import { plannedChatModel, runAdaptiveChat } from "./adaptiveChat";
 import { MODEL_CATALOG } from "../models/manifest";
 
 const PHI = MODEL_CATALOG.find((m) => m.id === "phi-3.5-mini-instruct-q4km")!;
@@ -75,6 +75,26 @@ beforeEach(() => {
   getDeviceTotalRamBytesMock.mockReset().mockReturnValue(8 * 1024 * 1024 * 1024);
   generateMock.mockResolvedValue("mock answer");
   retrieveMock.mockResolvedValue([]);
+});
+
+describe("plannedChatModel: el envío carga ya el modelo que contestará", () => {
+  it("es el mismo que usa el turno, y no carga nada", async () => {
+    statusAllMock.mockResolvedValue([statusOf(PHI, true), statusOf(QWEN_FAST, true)]);
+    for (const query of ["hey!", "tell me a fun fact", "¿Qué es un agujero negro?", "Escribe un poema corto sobre el mar"]) {
+      const planned = await plannedChatModel(query);
+      expect(loadMock).not.toHaveBeenCalled();
+      const result = await runAdaptiveChat({ query }, 512);
+      expect(planned?.id, query).toBe(result.modelUsed?.id);
+      loadMock.mockClear();
+    }
+  });
+
+  it("si no puede decidir, deja el de Ajustes", async () => {
+    statusAllMock.mockResolvedValue([statusOf(PHI, false)]);
+    expect(await plannedChatModel("hey!")).toBeUndefined();
+    statusAllMock.mockRejectedValue(new Error("disco"));
+    expect(await plannedChatModel("hey!")).toBeUndefined();
+  });
 });
 
 describe("runAdaptiveChat", () => {

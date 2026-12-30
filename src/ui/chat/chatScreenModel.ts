@@ -11,6 +11,8 @@
 import type { OfferedGuide } from "../../rag/guideAnswerRun";
 import * as FileSystem from "expo-file-system/legacy";
 import { RetrievedChunk } from "../../rag/retrieve";
+import type { ConversationTurn } from "../../rag/pure";
+import { stripThinking } from "../../services/thinking";
 import { MODEL_CATALOG, REQUIRED_MODELS, CatalogModel } from "../../models/manifest";
 import { assetPath } from "../../models/modelTrust";
 import { defaultLlmForDevice } from "../../models/defaultModel";
@@ -101,8 +103,6 @@ export interface Message {
    */
   numberConflicts?: NumberConflict[];
 }
-
-export const VERBATIM_MESSAGE_COUNT = 6;
 
 export function researchStageLabel(p: ResearchProgress, t: { (key: string): string; (key: string, opts: Record<string, unknown>): string }): string {
   if (p.stage === "decomposing") return t("chatScreen.research.decomposing");

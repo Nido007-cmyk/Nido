@@ -28,7 +28,8 @@ import { fixPaySlip } from "../../lang/relay";
 import { fixPersons, forModel } from "../../agent/told";
 import { inOwnWords, OWN_WORDS_NOTE, takesOwnWordsNote } from "../../agent/told/ownWords";
 import { personExamples } from "../../rag/personExamples";
-import { assembleChatMessages, contextualizeQuery, degradableGenTokens, judgeChunkList, turnLanguage, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
+import { noteTurnShape } from "../../rag/turnShape";
+import { assembleChatMessages, chatPublicPrefix, contextualizeQuery, degradableGenTokens, judgeChunkList, turnLanguage, ANSWER_CONTEXT_CHUNKS } from "../../rag/pure";
 import { classifyTask, isRetrievalIrrelevant, isCreativeRequest } from "../../routing/classify";
 import { fallbackOutcome } from "./fallbackOutcome";
 import { shouldReasonThisTurn } from "../../routing/calculationQuestion";
@@ -40,7 +41,7 @@ import { MODEL_CATALOG } from "../../models/manifest";
 import { getChosenEmergencyRegion, getPersonalityId, getCustomSystemPrompt, getMaxTokens, getReadAloudEnabled, getAdaptiveRoutingEnabled, getChatCreativity } from "../../models/settings";
 import { answerSampling, DEFAULT_CREATIVITY } from "../../models/creativity";
 import { runDeepResearch, ResearchProgress } from "../../services/orchestrator";
-import { runAdaptiveChat } from "../../services/adaptiveChat";
+import { plannedChatModel, runAdaptiveChat } from "../../services/adaptiveChat";
 import { speakAloud } from "../../voice/tts";
 import { isHandsFreeActive } from "../../voice/handsFree";
 import { tokensPerSecond } from "../../eval/evalHarness.pure";
@@ -72,6 +73,7 @@ import { DEFAULT_PERSONALITY_ID, getPersonality } from "../../constants/personal
 import { createSession, addMessage as persistMessage, addAssistantDraft, finishAssistantMessage, deleteMessage, setSessionTitle, setSessionSummary, pruneSessions } from "../../services/chatHistory";
 import { summarizeConversation } from "../../services/summarize";
 import type { BackgroundSummary } from "./backgroundSummary";
+import type { Prewarm } from "./prewarm";
 import { titleFromQuestion } from "../../services/sessionTitle";
 import { stripThinking } from "../../services/thinking";
 import { buildEvidenceCard, servedSourceIndex, abstentionGuideChunkId } from "../../rag/evidenceCard";
@@ -89,7 +91,8 @@ import { trimToCompleteSentences } from "../../inference/completeSentences";
 import { getMemoryInfo } from "ram-monitor";
 import { userFacingError } from "../userFacingError";
 import { historyForModel, previousUserText } from "../chatRetry";
-import { VERBATIM_MESSAGE_COUNT, researchStageLabel, resolveActiveModel } from "./chatScreenModel";
+import { researchStageLabel, resolveActiveModel } from "./chatScreenModel";
+import { verbatimStart, verbatimTurns } from "./verbatimWindow";
 import type { Message } from "./chatScreenModel";
 import type { IconName } from "../components/icons/iconRegistry";
 import type { Dispatch, RefObject, SetStateAction } from "react";
@@ -114,7 +117,7 @@ export interface ChatSendContext {
   dictatingRef: RefObject<boolean>;
   sendGuardRef: RefObject<SendGuard>;
   lastChatActivityRef: RefObject<number>;
-  ensureChatModel: () => Promise<boolean>;
+  ensureChatModel: (planned?: CatalogModel) => Promise<boolean>;
   lastModelLoadErrorRef: RefObject<unknown>;
   segmentsRef: RefObject<Segment[]>;
   setStaged: Dispatch<SetStateAction<{ text: string; lang: string; deep: boolean; label: string; runText: string; draft: string; } | null>>;
@@ -144,6 +147,7 @@ export interface ChatSendContext {
   setDeepResearchActive: Dispatch<SetStateAction<boolean>>;
   setActiveModel: Dispatch<SetStateAction<CatalogModel | null>>;
   background: BackgroundSummary;
+  prewarm: Prewarm;
   activeSessionIdRef: RefObject<string | null>;
   /** Abre el mapa, con un punto señalado o sin él. */
   openMap: (at: Place | null) => void;
@@ -199,6 +203,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
     setDeepResearchActive,
     setActiveModel,
     background,
+    prewarm,
     activeSessionIdRef,
     openMap,
   } = ctx;
@@ -259,12 +264,20 @@ export async function runChatSend(override: { text: string; draft: string; segme
     // de la carga sube al catch del turno (burbuja con el motivo) y la
     // tarjeta de memoria queda puesta por ensureChatModel, como antes.
     lastChatActivityRef.current = Date.now();
-    let turnModelLoadMs = 0;
-    const requireChatModel = async (): Promise<void> => {
+    // Lo que se preparaba mientras escribía se deja, y no se espera: una guía no usa el modelo.
+    prewarm.drop();
+    /** Hasta que nadie más use el motor: ni la preparación ni el resumen de lo antiguo. */
+    const freeEngine = async (): Promise<void> => {
+      await prewarm.free();
       await background.free();
-      if (llamaEngine.isLoaded && !isTranslatorFile(llamaEngine.getModelInfo()?.filename)) return;
+    };
+    let turnModelLoadMs = 0;
+    const requireChatModel = async (planned?: CatalogModel): Promise<void> => {
+      await freeEngine();
+      const resident = llamaEngine.getModelInfo()?.filename;
+      if (llamaEngine.isLoaded && !isTranslatorFile(resident) && (!planned || resident === planned.filename)) return;
       const loadT0 = performance.now();
-      const ok = await ensureChatModel();
+      const ok = await ensureChatModel(planned);
       turnModelLoadMs += performance.now() - loadT0;
       if (!ok) throw lastModelLoadErrorRef.current ?? new Error("NIDO: model not loaded");
     };
@@ -633,7 +646,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
       let photoModelId: string | undefined = baseModelId;
       try {
         const { askAboutPhoto } = await import("../../vision/photoQuestion");
-        await background.free();
+        await freeEngine();
         const active = await resolveActiveModel("llm").catch(() => undefined);
         const answer = await askAboutPhoto({
           imageUri: photo.uri,
@@ -1119,12 +1132,11 @@ export async function runChatSend(override: { text: string; draft: string; segme
       // IN-12: lo guardado que importa a una pregunta de cuidado, como datos.
       const systemPrompt = careContext ? `${baseSystemPrompt}\n\n${careContext}` : baseSystemPrompt;
       const styleReminder = activePersonalityId === "custom" ? undefined : personality.styleReminder;
+      // El estilo de fábrica es texto de la app; el escrito por la persona no se guarda en disco.
+      const publicPrefix = activePersonalityId === "custom" ? undefined : chatPublicPrefix(baseSystemPrompt);
 
-      const priorMessages = historyForModel(messagesRef.current);
-      const verbatimTurns: ConversationTurn[] = priorMessages
-        .slice(-VERBATIM_MESSAGE_COUNT)
-        .map((m) => ({ role: m.role, text: m.role === "assistant" ? stripThinking(m.text) : m.text }));
-      const history = { summary: sessionSummaryRef.current, turns: verbatimTurns };
+      const priorMessages = historyForModel(messagesRef.current, [userMsg.id, assistantId]);
+      const history = { summary: sessionSummaryRef.current, turns: verbatimTurns(priorMessages) };
       // R-03 (ronda física 0.1.68): la consulta de recuperación se
       // construye UNA vez con la conversación a la vista — un
       // seguimiento fino («¿En qué sala?») hereda los términos de la
@@ -1290,7 +1302,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
           // resuelve, la elección de siempre corre igual que hoy.
           const forcedGuide = turnGuideKey ? await answerFromGuideKey(turnGuideKey, uiLang) : null;
           // Servida por su clave no usa ni el buscador ni el modelo. De aquí en adelante, sí.
-          if (!forcedGuide) await background.free();
+          if (!forcedGuide) await freeEngine();
           const g = forcedGuide
             ? { answer: forcedGuide, retrieved: null }
             : await answerFromGuide(topic, uiLang, retrievalQuery);
@@ -1478,6 +1490,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
           const directPrompt = useChatTemplate
             ? undefined
             : assemblePrompt(asked, c, systemPrompt, history, styleReminder, absent, budget, onFitted);
+          if (directMessages) noteTurnShape(c.length > 0 ? "sources" : absent && !own ? "none" : "plain", directMessages);
           const promptText = useChatTemplate ? directMessages!.map((m) => m.content).join("\n") : directPrompt!;
           // R-01: suelo de generación degradable — si tras el recorte el
           // prompt no deja 512 tokens, el suelo baja por peldaños
@@ -1499,7 +1512,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
             query,
           });
           const genInput = useChatTemplate
-            ? { messages: directMessages!, nPredict: genTokens, onToken, ...sampling, ...(reasonThisTurn ? { enableThinking: true } : {}) }
+            ? { messages: directMessages!, ...(publicPrefix ? { publicPrefix } : {}), nPredict: genTokens, onToken, ...sampling, ...(reasonThisTurn ? { enableThinking: true } : {}) }
             : { prompt: directPrompt!, nPredict: genTokens, onToken, ...sampling };
           assertPromptBudget([{ role: "user", content: promptText }], nCtx, genTokens, "chat-directo");
           await llamaEngine.generate(genInput);
@@ -1534,9 +1547,9 @@ export async function runChatSend(override: { text: string; draft: string; segme
           noSourcesFound = false;
         } else if (adaptiveRoutingEnabled) {
           try {
-            await requireChatModel();
+            await requireChatModel(await plannedChatModel(query));
             const result = await runAdaptiveChat(
-              { query, systemPrompt, styleReminder, history, uiLang, retrieved: preRetrieved },
+              { query, systemPrompt, publicPrefix, styleReminder, history, uiLang, retrieved: preRetrieved },
               maxTokens,
               {
                 onToken,
@@ -2048,7 +2061,7 @@ export async function runChatSend(override: { text: string; draft: string; segme
         const totalTurns = Math.floor(allMessages.length / 2);
         if (totalTurns > settings.historyTurnThreshold) {
           const sid = sessionId;
-          const older = background.pending(sid, allMessages.slice(0, -VERBATIM_MESSAGE_COUNT));
+          const older = background.pending(sid, allMessages.slice(0, verbatimStart(allMessages.length)));
           if (older.length > 0) {
             const turnsToSummarize: ConversationTurn[] = older.map((m) => ({
               role: m.role,
@@ -2067,6 +2080,8 @@ export async function runChatSend(override: { text: string; draft: string; segme
             // Lo que ya terminó de resumir queda guardado (onStep).
             const isCurrent = (alive: () => boolean) => alive() && activeSessionIdRef.current === sid;
             background.start(async (alive) => {
+              // El resumen usa el mismo modelo: lo que hubiera leído por adelantado se pierde.
+              prewarm.forget();
               try {
                 const summary = await summarizeConversation(turnsToSummarize, sessionSummaryRef.current, uiLang, {
                   isCurrent: () => isCurrent(alive),
