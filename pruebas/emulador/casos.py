@@ -346,7 +346,7 @@ def respaldo():
     grupo('backup'); recorre('respaldo', 3); arriba(2); (baja_toca(B('createButton'), espera=8) or baja_toca(B('createNow'), espera=8)); foto('respaldo-creado'); ve(300, 20); revisa(dump(), 'respaldo')
     toca(B('understood'), calla=True, espera=2) or toca(B('close'), calla=True, espera=2)
     baja_toca(B('saveToDownloads'), espera=5); foto('carpeta'); ve(80, 14)
-    for q in ('Use this folder', 'USE THIS FOLDER', 'Usar esta carpeta', 'Allow', 'ALLOW', 'Permitir'): toca(q, calla=True, espera=3)
+    for q in ('SELECT', 'Select', 'Use this folder', 'USE THIS FOLDER', 'Usar esta carpeta', 'Allow', 'ALLOW', 'Permitir'): toca(q, calla=True, espera=3)
     foto('guardado'); ve(200, 14); any(toca(q, calla=True) for q in ('OK', 'Entendido', 'Entendi', 'Got it', B('close'))); print(sh('find', '/sdcard', '-iname', '*nido*')[:600])
     nuevo(); di({'es': 'guarda una nota: despues del respaldo', 'en': 'take a note: after the backup', 'pt': 'anote: depois do backup'}[LANG], n=3); si(calla=True); di(Q['notas'], n=5)
     grupo('backup'); baja_toca(B('restoreButton'), espera=5); foto('elegir-archivo'); ve(100, 20)
@@ -386,7 +386,7 @@ IME = 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinI
 def corrector(si_):
     """Sin el teclado de Google, lo tecleado llega tal cual (con él, corrige «Bom» en «Bon»)."""
     print('   teclado:', sh('ime', 'enable' if si_ else 'disable', IME)[-80:].strip()); si_ and sh('ime', 'set', IME); time.sleep(1.5)
-def trae(run='52651164419'):
+def trae(run='52655545005'):
     """Baja la última construcción y la deja lista también para el primer arranque."""
     import lib
     f = '/tmp/u' + run + '/app-release.apk'
