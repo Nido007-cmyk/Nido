@@ -23,7 +23,8 @@ export function ramBudgetReason(t: TFunction, e: unknown, lang = "en"): string |
     t("ramBudget.needs", { need: gb(e.needBytes, lang), free: gb(e.freeBytes, lang), total: gb(e.totalBytes, lang) }),
   ];
   if (e.crashSafety !== null) parts.push(t("ramBudget.afterCrash", { pct: Math.round(e.crashSafety * 100) }));
-  parts.push(t("ramBudget.advice"));
+  // Quien ya usa el más pequeño no puede elegir otro menor (visto en Android 7.1).
+  parts.push(t(/qwen2\.5-0\.5b/i.test(e.message) ? "ramBudget.adviceSmallest" : "ramBudget.advice"));
   return parts.join(" ");
 }
 

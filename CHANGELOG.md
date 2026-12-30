@@ -81,6 +81,20 @@ All notable changes to NIDO are recorded here. Versions follow
 - **"My moms name is Carmen" is remembered**, with any apostrophe or none.
 - **"My toddler ate grandmas pills" opens the poisoning guide at once**, also
   without the apostrophe.
+- **Getting NIDO from another phone explains the browser's warning.** Chrome
+  says the file can't be downloaded securely; the page now says what to tap.
+- **A chat without a title yet is named in your language**, not "New chat".
+- **Dates in "My people" read right in Portuguese**: "venceu no domingo",
+  not "em domingo".
+- **The widget no longer cuts its text.** Where "Ask NIDO" does not fit, only
+  NIDO is shown; TalkBack still reads the full name.
+- **"Talk to NIDO" says why when the phone cannot listen.** On phones without
+  speech recognition the widget and the assistant opened the chat and nothing
+  else; now it explains it and offers NIDO's own dictation.
+- **The whole side menu scrolls.** Swiping or tapping its lower part also
+  touched the writing box behind it and brought up the keyboard. With the
+  menu open, TalkBack no longer reads the chat behind it.
+- **Out of free memory, NIDO no longer suggests the model already in use.**
 - **Android 7 and 8 can read photos.** "Explain this paper" and documents in
   pictures always failed on those versions.
 - **Android 7 can receive NIDO from another phone.** It always failed there,

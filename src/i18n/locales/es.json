@@ -2725,7 +2725,7 @@
       "baby": "Hay un bebé",
       "children": "Hay niños",
       "pets": "Hay mascotas",
-      "source": "Es la lista oficial de {{page}}, leída el {{day}}. Agua: un galón (casi 4 litros) por persona y día. NIDO cuenta {{days}} días, hasta 12 personas. Quita lo que no haga falta.",
+      "source": "Es la lista oficial de {{page}}, leída {{onDay}}. Agua: un galón (casi 4 litros) por persona y día. NIDO cuenta {{days}} días, hasta 12 personas. Quita lo que no haga falta.",
       "amounts": {
         "litres": "{{n}} litros",
         "meals": "{{days}} días para {{n}}",
@@ -2760,7 +2760,7 @@
         "petFood": "Comida y agua para las mascotas"
       },
       "state": {
-        "expired": "Caducó el {{day}}",
+        "expired": "Caducó {{onDay}}",
         "tomorrow": "Caduca mañana",
         "today": "Caduca hoy",
         "soon": "Quedan {{n}} días, hasta el {{day}}",
@@ -2768,8 +2768,8 @@
         "undated": "Sin fecha"
       },
       "deleted": "Quitado de la lista",
-      "reminderText": "Revisa la mochila: {{name}} caduca el {{day}}",
-      "savedRings": "Guardado. Te aviso el {{day}}.",
+      "reminderText": "Revisa la mochila: {{name}} caduca {{onDay}}",
+      "savedRings": "Guardado. Te aviso {{onDay}}.",
       "savedNoReminder": "Guardado, pero el recordatorio no se pudo poner. Prueba otra vez.",
       "savedSilent": "Guardado, con un recordatorio para el {{day}}. Las notificaciones de NIDO están apagadas, así que no sonará."
     },
@@ -2786,7 +2786,7 @@
       "dateHint": "Como viene en el envase. Si solo pone mes y año, deja el día vacío.",
       "badDate": "Esa fecha no existe. Pon al menos el mes y el año.",
       "remind": "Avisarme antes",
-      "remindOn": "El {{day}}, a las 9",
+      "remindOn": "{{onDay}}, a las 9",
       "tooLate": "Ya no da tiempo a avisar antes.",
       "delete": "Quitar de la lista"
     }
@@ -3052,6 +3052,8 @@
     "needs": "necesita unos {{need}} GB de memoria libre y ahora hay unos {{free}} GB (de {{total}} GB en total).",
     "afterCrash": "Tras un cierre por falta de memoria, NIDO solo usa el {{pct}} % de lo libre para no volver a cerrarse.",
     "advice": "Cierra otras apps o elige un modelo más pequeño, como Qwen2.5-0.5B.",
+    "adviceSmallest": "Cierra otras apps y vuelve a intentarlo.",
+    "alone": "El modelo {{reason}}",
     "refusedNow": "No cabe ahora: necesita unos {{need}} GB libres y hay {{free}} GB"
   },
   "catalogNames": {
@@ -3864,7 +3866,7 @@
       "intro": "NIDO es un asistente que funciona sin internet. Lo estás recibiendo del teléfono que tienes al lado.",
       "download": "Descargar NIDO {{version}} ({{size}})",
       "noApp": "Ese teléfono no puede pasarte la app. Si ya tienes NIDO, sigue en el paso 3.",
-      "step1": "Descarga NIDO y abre el archivo.",
+      "step1": "Descarga NIDO y abre el archivo. Si el navegador avisa de que la descarga no es segura, toca «Conservar»: viene de ese teléfono, no de internet.",
       "step2": "Si Android pregunta, permite que tu navegador instale apps. Instálala solo si conoces a quien te la pasa.",
       "step3": "Abre NIDO sin salir de esta Wi-Fi y toca «{{button}}».",
       "trouble": "Algunos teléfonos piden internet para comprobar quién hizo una app. Si el tuyo no la deja instalar, conéctate un momento y abre otra vez el archivo."
@@ -4110,7 +4112,7 @@
     "footer": "NIDO lee letra impresa y puede equivocarse. Antes de pagar o firmar, compara las cifras con el papel. Al cerrar esta pantalla, el texto se borra.",
     "help": {
       "title": "Ayuda oficial",
-      "from": "Fuente: {{source}}, leída el {{day}}",
+      "from": "Fuente: {{source}}, leída {{onDay}}",
       "scamTitle": "Cuidado: puede ser una estafa",
       "scam": "Este papel pide pagar de una forma muy común en las estafas. No pagues todavía ni des tus datos. Busca el número de la oficina por tu cuenta y pregunta si es verdad.",
       "cp14": "CP14 es el primer aviso de que debes impuestos. Suelen dar 21 días; cuenta la fecha que diga tu carta. Si no puedes pagar todo, puedes pedir un plan de pagos.",

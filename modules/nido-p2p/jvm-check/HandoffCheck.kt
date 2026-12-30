@@ -85,7 +85,9 @@ fun main() {
     check("un nombre con ruta no vale", true)
   }
   server.close()
-  check("al cerrar, deja de contestar", runCatching { raw(port, "GET / HTTP/1.1\r\n\r\n") }.isFailure)
+  // Quien entra justo al cerrar puede encontrar la puerta cerrada o que le cuelguen
+  // sin decir nada: las dos son «no contesta». Solo valía la primera, y a veces fallaba.
+  check("al cerrar, deja de contestar", runCatching { raw(port, "GET / HTTP/1.1\r\n\r\n") }.getOrDefault("").isEmpty())
   // Y una descarga a medias se corta: «deja de pasar NIDO» es ya.
   val cut = HandoffServer(mapOf("es" to ""), mapOf("modelo.gguf" to File(dir, "grande").apply { RandomAccessFile(this, "rw").use { it.setLength(400_000_000) } }), "{}")
   val cutPort = cut.start(loop)

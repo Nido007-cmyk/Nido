@@ -32,7 +32,7 @@ jest.mock("../services/nidoMessenger", () => ({ getSharedNidoMessenger: () => ({
 let mockNoReminder = false;
 jest.mock("../agent/memory/memoryStore", () => ({ saveReminderWithStatus: async (r: { text: string }) => mockNoReminder ? Promise.reject(new Error("no cabe")) : ({ reminder: { id: "r9", text: r.text } }), deleteReminder: async () => {} }));
 jest.mock("../notify/notifications", () => ({ scheduleReminderNotification: (...a: unknown[]) => mockRing(...a), cancelReminderNotification: (id: string) => mockCancel(id) }));
-jest.mock("../agent/loop/toolRouter", () => ({ formatDay: (d: Date) => `${d.getDate()}/${d.getMonth() + 1}` }));
+jest.mock("../agent/loop/toolRouter", () => ({ formatDay: (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`, onDay: (d: Date) => `el ${d.getDate()}/${d.getMonth() + 1}` }));
 jest.mock("../utils/systemDialogs", () => ({ openAndExpectReturn: async (f: () => unknown) => void (await f()) }));
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (k: string, v?: Record<string, unknown>) => (v ? `${k} ${Object.values(v).join("|")}` : k), i18n: { language: "es" } }),

@@ -2725,7 +2725,7 @@
       "baby": "Há um bebê",
       "children": "Há crianças",
       "pets": "Há animais",
-      "source": "É a lista oficial de {{page}}, lida em {{day}}. Água: um galão (quase 4 litros) por pessoa por dia. O NIDO conta {{days}} dias, até 12 pessoas. Tire o que não fizer falta.",
+      "source": "É a lista oficial de {{page}}, lida {{onDay}}. Água: um galão (quase 4 litros) por pessoa por dia. O NIDO conta {{days}} dias, até 12 pessoas. Tire o que não fizer falta.",
       "amounts": {
         "litres": "{{n}} litros",
         "meals": "{{days}} dias para {{n}}",
@@ -2760,7 +2760,7 @@
         "petFood": "Comida e água para os animais"
       },
       "state": {
-        "expired": "Venceu em {{day}}",
+        "expired": "Venceu {{onDay}}",
         "tomorrow": "Vence amanhã",
         "today": "Vence hoje",
         "soon": "Faltam {{n}} dias, até {{day}}",
@@ -2768,8 +2768,8 @@
         "undated": "Sem data"
       },
       "deleted": "Tirado da lista",
-      "reminderText": "Confira a mochila: {{name}} vence em {{day}}",
-      "savedRings": "Guardado. Aviso você em {{day}}.",
+      "reminderText": "Confira a mochila: {{name}} vence {{onDay}}",
+      "savedRings": "Guardado. Aviso você {{onDay}}.",
       "savedNoReminder": "Salvo, mas não deu para criar o lembrete. Tente de novo.",
       "savedSilent": "Guardado, com um lembrete para {{day}}. As notificações do NIDO estão desligadas, então não vai tocar."
     },
@@ -2786,7 +2786,7 @@
       "dateHint": "Como está na embalagem. Se só tem mês e ano, deixe o dia vazio.",
       "badDate": "Essa data não existe. Ponha pelo menos o mês e o ano.",
       "remind": "Avisar antes",
-      "remindOn": "Em {{day}}, às 9",
+      "remindOn": "{{onDay}}, às 9",
       "tooLate": "Já não dá tempo de avisar antes.",
       "delete": "Tirar da lista"
     }
@@ -3052,6 +3052,8 @@
     "needs": "precisa de uns {{need}} GB de memória livre e agora há uns {{free}} GB (de {{total}} GB no total).",
     "afterCrash": "Depois de um fechamento por falta de memória, o NIDO só usa {{pct}}% do que está livre para não fechar de novo.",
     "advice": "Feche outros apps ou escolha um modelo menor, como o Qwen2.5-0.5B.",
+    "adviceSmallest": "Feche outros apps e tente de novo.",
+    "alone": "O modelo {{reason}}",
     "refusedNow": "Não cabe agora: precisa de uns {{need}} GB livres e há {{free}} GB"
   },
   "catalogNames": {
@@ -3328,7 +3330,7 @@
       "onPhone": "{{count}} no telefone",
       "covers": "Cobre onde você está",
       "download": "Baixar ({{size}})",
-      "downloading": "Baixando: {{percent}} %",
+      "downloading": "Baixando: {{percent}}%",
       "use": "Ver no mapa",
       "showing": "Na tela",
       "remove": "Apagar",
@@ -3721,7 +3723,7 @@
     "extras": {
       "what": "Chapéus, coisas para segurar e lugares novos, como download à parte.",
       "download": "Baixar complementos ({{size}})",
-      "downloading": "Baixando… {{percent}} %",
+      "downloading": "Baixando… {{percent}}%",
       "remove": "Apagar complementos ({{size}})",
       "failed": "Não deu para baixar. Tente de novo."
     },
@@ -3864,7 +3866,7 @@
       "intro": "O NIDO é um assistente que funciona sem internet. Você está recebendo do telefone que está ao lado.",
       "download": "Baixar o NIDO {{version}} ({{size}})",
       "noApp": "Esse telefone não consegue passar o app. Se você já tem o NIDO, vá para o passo 3.",
-      "step1": "Baixe o NIDO e abra o arquivo.",
+      "step1": "Baixe o NIDO e abra o arquivo. Se o navegador avisar que o download não é seguro, toque em «Manter»: ele vem desse telefone, não da internet.",
       "step2": "Se o Android perguntar, permita que o navegador instale apps. Instale só se você conhece quem está passando.",
       "step3": "Abra o NIDO sem sair desta rede Wi-Fi e toque em «{{button}}».",
       "trouble": "Alguns telefones pedem internet para conferir quem fez um app. Se o seu não deixar instalar, conecte-se um momento e abra o arquivo de novo."
@@ -4110,7 +4112,7 @@
     "footer": "O NIDO lê letra impressa e pode errar. Antes de pagar ou assinar, compare os números com o papel. Ao fechar esta tela, o texto é apagado.",
     "help": {
       "title": "Ajuda oficial",
-      "from": "Fonte: {{source}}, lida em {{day}}",
+      "from": "Fonte: {{source}}, lida {{onDay}}",
       "scamTitle": "Cuidado: pode ser um golpe",
       "scam": "Este papel pede o pagamento de um jeito muito comum em golpes. Não pague ainda nem dê seus dados. Procure por conta própria o número do órgão e pergunte se é verdade.",
       "cp14": "CP14 é o primeiro aviso de que você deve impostos. Costumam dar 21 dias; vale a data que está na sua carta. Se você não puder pagar tudo, pode pedir um parcelamento.",

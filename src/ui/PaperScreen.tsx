@@ -28,7 +28,7 @@ import { getEmergencyRegion } from "../models/settings";
 import { officialHelp, scamLine } from "../papers/officialHelp";
 import { knownClauses, type Clause } from "../papers/knownClauses";
 import { explainPaper, PaperBusyError, type PaperExplanation } from "../papers/explainPaper";
-import { dayLabel, reminderChoices, timeLabel, type ReminderChoice } from "../papers/paperReminders";
+import { dayLabel, onDayLabel, reminderChoices, timeLabel, type ReminderChoice } from "../papers/paperReminders";
 import { discardPaperFile, MAX_PAPER_PAGES, PaperSourceError, photographPaper, readPaperFile, type PaperFile, type PaperSourceErrorCode } from "../papers/paperSource";
 import { isPast, mainAmount, readPaper, type CalendarDay, type PaperDate, type PaperKind, type PaperReading } from "../papers/readPaper";
 import { displayLang, type DisplayLang } from "../utils/safeFormat";
@@ -564,7 +564,7 @@ function Help({ reading, country, lang, onCall }: { reading: PaperReading; count
         return (
           <Card key={h.id} testID={`paper-help-${h.id}`}>
             <Text style={[kit.text("body"), { color: kit.c.textPrimary }]}>{t(`paper.help.${h.id}`)}</Text>
-            <Text style={[kit.text("caption"), styles.source, { color: kit.c.textSecondary }]}>{t("paper.help.from", { source: h.source, day: dayLabel({ y, m, d }, lang) })}</Text>
+            <Text style={[kit.text("caption"), styles.source, { color: kit.c.textSecondary }]}>{t("paper.help.from", { source: h.source, onDay: onDayLabel({ y, m, d }, lang) })}</Text>
             {h.phone ? <Button label={h.phone} icon="phone" variant="secondary" accessibilityHint={t("paper.phone.hint")} onPress={() => onCall(h.phone!)} style={styles.remind} /> : null}
           </Card>
         );
