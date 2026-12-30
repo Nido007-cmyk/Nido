@@ -1,4 +1,4 @@
-# d1-u9
+# d2-u11
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -239,12 +239,16 @@ def mira(L,q,pre):
     print(pre,round(time.time()-t0),n,flush=True); foto(pre+'-ofrece'); print(textos(desde=0,ancho=130)[4:16])
     o=[x for x in n if 'emergency' not in x]
     if o: tid(o[0],3); foto(pre+'-guia'); print(textos(desde=0,ancho=90)[:8]); atras(1.5)
-idioma('Español'); mira('es',T['es']['ask'],'es1'); mira('es','siento como si alguien se me sentara en el pecho','es2'); mira('es','se le fue la boca de lado a mi abuela','es3')
-sh('settings','put','system','font_scale','1.5'); time.sleep(4); sh('am','force-stop',P); vuelve(); time.sleep(20); mira('es',T['es']['ask'],'es-grande')
-sh('settings','put','system','font_scale','1.0'); time.sleep(3); sh('am','force-stop',P); vuelve(); time.sleep(15)
-idioma('English'); mira('en',T['en']['ask'],'en1'); mira('en','feels like someone is sitting on my chest','en2')
-idioma('Português'); mira('pt',T['pt']['ask'],'pt1'); mira('pt','parece que alguem esta sentado no meu peito','pt2')
-idioma('Español')
+
+def arriba(k):
+    t0=time.time(); v=[]
+    for _ in range(7):
+        T=[x['t'][:34] for x in dump() if x['t'] and x['b'][1]>120][:3]; v.append((round(time.time()-t0,1),T))
+    print(k); [print('   ',x) for x in v]; foto(k)
+idioma('Español'); nuevo(); di(T['es']['ask'],tope=60,muestra=False); time.sleep(8)
+for r in range(3):
+    F=[b for n,b in ids() if n=='offered-esencial-atragantamiento']; print(F)
+    if F: pulsa(*centro(F[0]),e=.5); arriba(f'abre{r}'); print(_R("adb shell dumpsys activity top | grep -E 'ScrollView|F\\.' | head -20 | cut -c1-200")); atras(2)
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 1300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('d1-u9')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 260 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('d2-u11')" 2>&1 | tail -3
