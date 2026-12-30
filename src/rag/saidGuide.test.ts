@@ -76,6 +76,11 @@ const DECLARED: ReadonlyArray<readonly [string, string, string, string]> = [
   // Sin apóstrofo, como se teclea en un teléfono.
   ["esencial-intoxicaciones-y-monoxido", "my toddler ate grandmas pills", "mi niña se comió las pastillas de la abuela", "minha filha comeu os remédios da vovó"],
   ["esencial-mordeduras-y-picaduras", "a dog bit my daughter", "un perro mordió a mi hija", "um cachorro mordeu minha filha"],
+  // Relevo 2026-12-29: el olor raro en casa con dolor de cabeza (gas o monóxido), y morado o azul comiendo (atragantamiento).
+  ["esencial-intoxicaciones-y-monoxido", "the kitchen smells weird and my head hurts", "huele raro la cocina y me duele la cabeza", "a cozinha está com um cheiro estranho e minha cabeça dói"],
+  ["esencial-intoxicaciones-y-monoxido", "my gas stove smells strange and i have a headache", "mi estufa de gas huele raro y me duele la cabeza", "cheiro de gás e dor de cabeça"],
+  ["esencial-atragantamiento", "he turned purple while eating", "se puso morado comiendo", "ficou roxo comendo"],
+  ["esencial-atragantamiento", "she turned blue eating", "se puso azul comiendo", "ficou azul comendo"],
 ];
 const RESCUED: ReadonlyArray<readonly [string, string, string, string]> = [
   ["esencial-shock-y-desmayos", "my mom fainted", "mi mamá se desmayó", "minha mãe desmaiou"],
@@ -456,6 +461,51 @@ describe("RN-9 · un signo de alarma no es una molestia sin guía", () => {
   });
 });
 
+/**
+ * Relevo 2026-12-29: dos urgencias dichas como se dicen que no llegaban a su guía.
+ * «Huele raro la cocina y me duele la cabeza» caía en la molestia sin guía, y
+ * «se puso morado comiendo» en la guía general, donde la diarrea podía salir
+ * antes que el atragantamiento.
+ */
+describe("relevo 2026-12-29 · olor a gas con dolor de cabeza, y morado comiendo", () => {
+  it.each([
+    ["huele mucho a gas y me duele la cabeza", "esencial-intoxicaciones-y-monoxido"],
+    ["huele a gas en la cocina y me duele la cabeza", "esencial-intoxicaciones-y-monoxido"],
+    ["hay un olor raro en la casa y me duele la cabeza", "esencial-intoxicaciones-y-monoxido"],
+    ["smells like gas and my head hurts", "esencial-intoxicaciones-y-monoxido"],
+    ["me duele la cabeza y huele a gas", "esencial-intoxicaciones-y-monoxido"],
+    ["mi hijo se puso morado comiendo", "esencial-atragantamiento"],
+    ["estaba comiendo y se puso azul", "esencial-atragantamiento"],
+    ["minha filha ficou roxa comendo", "esencial-atragantamiento"],
+  ])("«%s» → %s, y manda sobre la búsqueda", (said, key) => {
+    expect(guideForStatement(said)).toBe(key);
+    expect(guideForStatement(said, true)).toBe(key);
+  });
+
+  it.each([
+    "huele raro este queso",
+    "huele raro este queso y me duele la cabeza",
+    "la batería huele raro y me duele la cabeza",
+    "mi coche huele raro y me duele la cabeza",
+    "the kitchen smells weird",
+    "me duele la cabeza en la cocina",
+  ])("«%s» no es el monóxido: falta el olor en casa o falta el dolor", (said) => {
+    expect(guideForStatement(said)).not.toBe("esencial-intoxicaciones-y-monoxido");
+    expect(guideForStatement(said, true)).not.toBe("esencial-intoxicaciones-y-monoxido");
+  });
+
+  it.each([
+    "se puso morado de frío",
+    "ficou roxo de frio",
+    "he turned blue from the cold",
+    "mi hijo se puso rojo comiendo",
+    "she turned blue in the pool",
+  ])("«%s» no es un atragantamiento: no estaba comiendo, o no es ese color", (said) => {
+    expect(guideForStatement(said)).not.toBe("esencial-atragantamiento");
+    expect(guideForStatement(said, true)).not.toBe("esencial-atragantamiento");
+  });
+});
+
 describe("un niño dicho por su edad", () => {
   it.each([
     "my 8 month old has a cough", "my 8-month-old has a cough", "my eight month old has a fever", "my 2 week old is coughing", "my 3 year old has a runny nose",
@@ -474,5 +524,17 @@ describe("un niño dicho por su edad", () => {
   it("y le toca su guía", () => {
     expect(guideForStatement("my 8 month old has a fever")).toBe("ninos-fiebre-por-edad");
     expect(guideForStatement("my 8 month old is not breathing")).toBe("esencial-rcp-ninos-y-bebes");
+  });
+});
+
+describe("una molestia que dura meses sigue siendo de ahora", () => {
+  it.each([
+    "tengo tos desde hace 3 meses", "hace tres meses que tengo tos", "me duele la espalda desde hace más de 2 años", "mi hijo tiene tos desde hace un mes",
+    "i've had a cough for 3 months", "tenho tosse há 3 meses", "estou com dor nas costas há mais de um ano",
+  ])("«%s»: se dice que no hay guía, y cuándo no esperar", (q) => {
+    expect(withoutGuide(q)).toBe("health");
+  });
+  it.each(["hace 3 meses tuve tos", "tuve gripe hace un año", "i had a cough 3 months ago", "tive tosse há 3 meses"])("«%s» es un recuerdo", (q) => {
+    expect(withoutGuide(q)).toBeNull();
   });
 });

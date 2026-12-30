@@ -108,7 +108,8 @@ export const Drawer = React.memo(function Drawer({
   };
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={open ? "auto" : "none"}>
+    // `collapsable={false}`: sin vista propia, sus piezas quedan sueltas entre las del chat.
+    <View style={styles.layer} pointerEvents={open ? "auto" : "none"} collapsable={false} testID="drawer-layer">
       <Animated.View
         style={[styles.backdrop, { opacity: backdropOpacity }]}
         onTouchEnd={onClose}
@@ -252,6 +253,10 @@ export const Drawer = React.memo(function Drawer({
 const getStyles = (colors: Colors, typography: Typography) => {
   const k = kitColors(colors.id);
   return StyleSheet.create({
+  // En Android el toque va antes a quien tiene elevación, aunque quede debajo:
+  // la caja de escribir (elevación 1) se quedaba los toques y arrastres de la
+  // parte de abajo del menú. Va por encima de todo menos del aviso (Toast, 10).
+  layer: { ...StyleSheet.absoluteFill, zIndex: 9, elevation: 9 },
   backdrop: {
     position: "absolute",
     top: 0,

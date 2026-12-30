@@ -92,9 +92,9 @@ describe("espejo §1 pieza A · la guía forzada por la clave del botón", () =>
 // no sabía cuál era y no miraba el significado; nunca se ofrecía ninguna debajo.
 describe("la guía servida dice cuál es, y el turno puede mirar el significado", () => {
   it.each([
-    ["mi papa se puso morado comiendo y no le sale la voz", "es"],
-    ["my dad turned purple while eating and cant get a word out", "en"],
-    ["meu pai ficou roxo comendo e nao sai a voz", "pt"],
+    ["mi papa se puso morado y no le sale la voz", "es"],
+    ["my dad turned purple and cant speak", "en"],
+    ["meu pai ficou roxo e nao consegue falar", "pt"],
   ] as const)("%s", async (query, lang) => {
     const { answer, retrieved } = await answerFromGuide(query, lang);
     const key = answer?.chunks[0]?.guideKey;

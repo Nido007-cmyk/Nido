@@ -46,7 +46,7 @@ describe("guía por significado", () => {
     expect(guidesBeside(null, near)).toEqual([]);
   });
   it("la general se mira por significado aunque la abra una regla; la de un botón, no", () => {
-    for (const said of ["mi papa se puso morado comiendo y no le sale la voz", "my dad turned purple while eating and cant speak", "meu pai ficou roxo comendo e nao consegue falar"]) {
+    for (const said of ["mi papa se puso morado y no le sale la voz", "my dad turned purple and cant speak", "meu pai ficou roxo e nao consegue falar"]) {
       const key = guideForStatement(said, true);
       expect(key, said).toBe("esencial-como-actuar-en-una-emergencia");
       expect(guideToDoubt(key, "rule")).toBe(key);

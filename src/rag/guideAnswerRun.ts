@@ -8,7 +8,7 @@
  * unrelated section never appears as source 1). Never throws.
  */
 import { retrieve, activeRetrievalProfile } from "./retrieve";
-import { knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
+import { fieldGuideEnds, knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
 import { hasNothingToDoWithIt, isAllAboutIt, mayAnswerLiterally } from "./guideFit";
 import { guideTitleOf, parsePackChunkId } from "./packSource";
 import { crisisGuideFor, guideForStatement, namesChild, withoutGuide } from "./saidGuide";
@@ -21,6 +21,7 @@ import { adultGuideFor, composeGuideAnswer, isEssentialsChunk, isLiteralGuideChu
 import { verifiedImportedPacks } from "../services/packImporter";
 import { isEmergencySituation } from "../routing/emergencyGate";
 import { petIsThePatient } from "../routing/petPatient";
+import { PET_GUIDE_KEY, sourcesForPet } from "./petSources";
 import { foldText } from "./packFacts";
 
 export interface GuideAnswer {
@@ -153,10 +154,11 @@ export async function answerFromGuide(
     // 0.1.60: «resúmeme la guía de RCP» busca por «la guía de RCP».
     const short = wantsShortGuide(query);
     // 2026-12-23 (tablet): a un perro o a un gato no se le enseña una guía de
-    // personas, ni la lee el modelo como fuente; la de NIDO Campo sí puede ir.
+    // personas, ni la lee el modelo como fuente, ni un artículo de una enfermedad
+    // de personas; la de NIDO Campo sí va (petSources.ts).
     if (!short && petIsThePatient(foldText(query))) {
       retrieved = await retrieve(retrievalQuery ?? query, ANSWER_CONTEXT_CHUNKS);
-      return { answer: null, retrieved: retrieved.filter((c) => !isEssentialsChunk(c.chunkId)) };
+      return { answer: null, retrieved: await sourcesForPet(retrieved, () => fieldGuideEnds(PET_GUIDE_KEY, lang), lang, ANSWER_CONTEXT_CHUNKS) };
     }
     // Quien dice lo que le pasa a alguien va derecho a su guía (saidGuide.ts).
     const first = short ? null : guideForStatement(query, true);

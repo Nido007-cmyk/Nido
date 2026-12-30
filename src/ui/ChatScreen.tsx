@@ -69,6 +69,7 @@ import {
 import { speakAloud, stopSpeaking, type VoiceUsed } from "../voice/tts";
 import { createListenToggle, type ListenToggle } from "./chat/listenToggle";
 import { useVoiceAvailable } from "./chat/useVoiceAvailable";
+import { canTalkOrSayWhy } from "./chat/voiceMissing";
 import { takeVoiceNotice } from "../voice/voiceNotice";
 import { showSecureAlert } from "nido-secure-dialog";
 // NIDO agent: loop agéntico local con herramientas (Fase A).
@@ -426,6 +427,12 @@ export function ChatScreen({
   // Columna de lectura en pantallas grandes (ChatScreen.pure.ts).
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const gutter = readingGutter(windowWidth, spacing.md);
+  // Con el menú abierto, TalkBack no lee el chat que queda detrás. `collapsable`
+  // fijo: así abrir el menú no rehace las vistas ni quita el foco de la caja.
+  const behindDrawer = {
+    collapsable: false,
+    importantForAccessibility: drawerOpen ? ("no-hide-descendants" as const) : ("auto" as const),
+  };
   const [homeRoom, setHomeRoom] = useState(0);
   const inputRef = useRef<TextInput>(null);
   // Labels for whatever's downloadable — the built-in catalog (sync,
@@ -1662,10 +1669,17 @@ export function ChatScreen({
   }, [chatOnScreen, endHandsFreeSession]);
   // V-9 y VN-14: si se puede dictar, mirado otra vez cada vez que vuelve el chat.
   const voiceAvailable = useVoiceAvailable(chatOnScreen);
+  const openVoiceSettings = useStable(() => {
+    setSettingsSearch(t("modelSetupScreen.sections.voice"));
+    selectTab("settings");
+  });
   const startTalking = useStable(() => {
-    if (voiceInputEnabled && voiceAvailable) handsFree.start();
-    // Sin forma de dictar, se escribe.
-    else inputRef.current?.focus();
+    // Con el dictado apagado en Ajustes, se escribe.
+    if (!voiceInputEnabled) inputRef.current?.focus();
+    // Se comprueba en el momento, siempre: voiceAvailable vale true al
+    // montar, hasta que se mira, y en un teléfono sin dictado la voz se
+    // abría un segundo y se cerraba callada, sin decir por qué (w7).
+    else void canTalkOrSayWhy(t, openVoiceSettings).then((can) => can && handsFree.start());
   });
   useEffect(() => {
     if (!voiceWanted || !ready || !chatOnScreen) return;
@@ -1730,10 +1744,7 @@ export function ChatScreen({
       setSettingsSearch(t("modelSetupScreen.translatorTitle"));
       selectTab("settings");
     }),
-    openVoiceSettings: useStable(() => {
-      setSettingsSearch(t("modelSetupScreen.sections.voice"));
-      selectTab("settings");
-    }),
+    openVoiceSettings,
   };
   // 0.1.55 (auditoría): «Atrás» de Android cierra lo que está abierto y luego
   // vuelve al Chat; antes salía de la app desde cualquier pantalla. Las
@@ -1982,7 +1993,7 @@ export function ChatScreen({
       {/* Rediseño 2026-10-10: sin halos de fondo. Eran colores fijos
           (cian/esmeralda de un diseño anterior) ajenos a la paleta del tema. */}
 
-      <View style={[styles.flex, { paddingBottom: keyboardHeight }]}>
+      <View style={[styles.flex, { paddingBottom: keyboardHeight }]} {...behindDrawer}>
         <ChatHeader
           activeModelLabel={activeModel?.label}
           onOpenDrawer={openDrawer}
@@ -2139,7 +2150,11 @@ export function ChatScreen({
         )}
       </View>
 
-      {keyboardHeight === 0 && <BottomTabBar active="chat" onSelect={openTab} />}
+      {keyboardHeight === 0 && (
+        <View {...behindDrawer}>
+          <BottomTabBar active="chat" onSelect={openTab} />
+        </View>
+      )}
       <SourceReader chunkId={guideReaderChunkId} used={messages.some((m) => m.guideChunkId === guideReaderChunkId)} onClose={() => setGuideReaderChunkId(null)} />
 
       <Drawer
