@@ -180,6 +180,22 @@ export function phraseCount(): number {
   return all().length;
 }
 
+/** Palabras sueltas que, dichas solas a alguien, solo se entienden de una manera. */
+const ALONE = new Set(["hola", "adios", "gracias", "por favor", "si", "no", "perdon", "ayuda", "bienvenido"]);
+
+/**
+ * La frase entera, tal cual, en otra de las lenguas de NIDO; null si no está.
+ * Para el traductor cara a cara: una palabra suelta como «salud» o «mañana»
+ * tiene más de un sentido, así que solo valen las que no dejan duda.
+ */
+export function phrasePair(raw: string, from: Lang, to: Lang): string | null {
+  const said = key(raw);
+  if (!said || from === to) return null;
+  const hit = all().find((e) => e.keys[from].includes(said));
+  if (!hit || (!said.includes(" ") && !ALONE.has(hit.keys.es[0]!))) return null;
+  return hit.forms[to][0]!;
+}
+
 function tongue(word: string): Tongue | null {
   const w = key(word);
   return TONGUES.find((t) => KEY[t].test(w)) ?? null;

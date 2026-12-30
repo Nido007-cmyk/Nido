@@ -23,11 +23,12 @@ import { MODEL_CATALOG, type AssetKind } from "../models/manifest";
 // Los valores de AssetKind (src/models/manifest.ts). Si el tipo crece,
 // esta lista se extiende con él y la guarda exige su etiqueta.
 // La voz Kokoro trajo "tts" (el modelo) y "voice" (cada voz).
-const ALL_KINDS: AssetKind[] = ["llm", "embedding", "corpus", "speech", "vision", "projector", "tts", "voice", "map", "mascot"];
+const ALL_KINDS: AssetKind[] = ["llm", "embedding", "corpus", "speech", "vision", "projector", "tts", "voice", "map", "mascot", "translator"];
 // Mapas sin red: «map» esperaba su primera entrada firmada; el pack de
-// Tucson la trajo (0.1.150) y el conjunto queda vacío.
+// Tucson la trajo (0.1.150).
 // Complementos de la mascota: «mascot» espera su entrada firmada (mascot-extras).
-const NOT_YET_IN_CATALOG = new Set<AssetKind>(["mascot"]);
+// Traductor cara a cara: «translator» espera la suya.
+const NOT_YET_IN_CATALOG = new Set<AssetKind>(["mascot", "translator"]);
 
 type Locale = typeof en;
 const LOCALES: Record<string, Locale> = { en, es, pt };

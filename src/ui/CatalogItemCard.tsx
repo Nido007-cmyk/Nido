@@ -152,9 +152,11 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
   // Voz Kokoro: el modelo y las voces tampoco se «usan»: con estar
   // descargados, la lectura en voz alta los toma sola.
   const isReadAloud = item.kind === "tts" || item.kind === "voice";
+  // El modelo de traducir tampoco se «usa»: lo toma solo el traductor cara a cara.
+  const isTranslator = item.kind === "translator";
   const present = row?.present ?? false;
   const outdated = !present && (row?.outdated ?? false);
-  const effectivelyActive = isCorpus || isSpeech || isPhoto || isReadAloud ? present : isActive;
+  const effectivelyActive = isCorpus || isSpeech || isPhoto || isReadAloud || isTranslator ? present : isActive;
 
   const [deviceRam, setDeviceRam] = useState(0);
   const [advertisedRam, setAdvertisedRam] = useState(0);
@@ -229,7 +231,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
   // la tarjeta del modelo que el ajuste marca activo no se juzga
   // por la foto viva cuando ningún crédito probado la acompaña.
   const compatDetail =
-    item.kind === "llm" || item.kind === "embedding" || item.kind === "vision"
+    item.kind === "llm" || item.kind === "embedding" || item.kind === "vision" || item.kind === "translator"
       ? computeCompatibilityDetail(item, deviceRam, liveForBadge, {
           // 0.1.118 (foto del dueño, Tab A9+ sin modelo cargado): el
           // suelo solo vale con un modelo CARGADO cuyo crédito no se
@@ -541,14 +543,14 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             </Pressable>
           )}
 
-          {present && !isCorpus && !isSpeech && !isPhoto && !isReadAloud && !isActive && activating && (
+          {present && !isCorpus && !isSpeech && !isPhoto && !isReadAloud && !isTranslator && !isActive && activating && (
             <View style={styles.activeCheckRow}>
               <ActivityIndicator size="small" color={kc.accent} />
               <Text style={styles.activeNote}>{t("catalogItemCard.loadingModel")}</Text>
             </View>
           )}
 
-          {present && !isCorpus && !isSpeech && !isPhoto && !isReadAloud && !isActive && !activating && (
+          {present && !isCorpus && !isSpeech && !isPhoto && !isReadAloud && !isTranslator && !isActive && !activating && (
             <Pressable accessibilityRole="button" accessibilityLabel={t("catalogItemCard.selectUse")}
               style={[styles.useBtn, busy && styles.disabled]}
               onPress={() => handleAction(() => onUse(item))}
@@ -573,6 +575,13 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             </View>
           )}
 
+          {present && isTranslator && (
+            <View style={styles.activeCheckRow}>
+              <NidoIcon name="check" size={14} color={kc.accentText} />
+              <Text style={styles.activeNote}>{t("catalogItemCard.translatorReadyNote")}</Text>
+            </View>
+          )}
+
           {present && isSpeech && (
             <View style={styles.activeCheckRow}>
               <NidoIcon name="check" size={14} color={kc.accentText} />
@@ -589,7 +598,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
             </View>
           )}
 
-          {present && !isCorpus && !isSpeech && !isPhoto && !isReadAloud && isActive && (
+          {present && !isCorpus && !isSpeech && !isPhoto && !isReadAloud && !isTranslator && isActive && (
             <View style={styles.activeCheckRow}>
               <NidoIcon name="check" size={14} color={kc.accentText} />
               <Text style={styles.activeNote}>{t("catalogItemCard.activeNote")}</Text>
