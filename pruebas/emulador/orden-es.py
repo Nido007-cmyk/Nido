@@ -1,4 +1,4 @@
-# letra2 | tope=3300
+# letra3 | tope=3300
 import sys; sys.path.insert(0, "/tmp/t")
 from lib import *
 N = {'es': 'Español', 'en': 'English', 'pt': 'Português'}
@@ -52,34 +52,13 @@ def cierra():
     for _ in range(4):
         if not any(toca(q, calla=True, espera=1.5) for q in ('Cerrar', 'Close', 'Fechar')): break
 
-subprocess.run('adb install -r -g apks/app-release.apk', shell=True); raiz(); permisos(); monta('es')
-sh('settings', 'put', 'system', 'font_scale', '1.0'); time.sleep(3); mata(); abre(8); entra(); time.sleep(2); cierra(); capturas()
-def idiomas(cual):
-    ajuste('idioma'); time.sleep(1)
-    for _ in range(12):
-        X = [x for x in busca('English') if H * .15 < x['b'][1] < x['b'][3] < H * .84]
-        if X: break
-        desliza(.6, .45)
-    foto(cual); print(cual, bool(X)); revisa(dump(), cual)
-idiomas('ajustes-1'); sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(4); mata(); abre(8); entra(); time.sleep(2); cierra(); idiomas('ajustes-2'); mata()
-sh("for f in $(find /data/data/" + P + "/files -iname '*qwen*.gguf'); do mv $f /data/local/tmp/; done")
-def uno(l, cual):
-    for _ in range(9):
-        X = [x for x in busca(N[l]) if H * .15 < x['b'][1] < x['b'][3] < H * .7]
-        Y = [x for x in busca('Português') if H * .15 < x['b'][1] < x['b'][3] < H * .72]
-        if X and Y: pulsa(*centro(X[0]['b']), e=2.5); break
-        desliza(.5, .35)
-    foto(cual); revisa(dump(), cual)
-for escala in ('1.0', '1.15', '1.3', '2.0'):
-    sh('settings', 'put', 'system', 'font_scale', escala); time.sleep(4); mata(); sh('am', 'start', '-n', A); time.sleep(9); entra()
-    uno('pt', escala + '-uno')
-    if escala == '1.0': uno('en', '1.0-uno-en')
-uno('es', '2.0-uno-es')
-for _ in range(5):
-    if toca(T('setupWizard.step1.continue'), calla=True, espera=2): break
-    desliza()
-foto('2.0-dos'); toca(T('setupWizard.step2.startDownload'), espera=4); foto('2.0-tres')
-for k in range(4): desliza(.62, .35); foto('2.0-tres-' + str(k))
-esperar(lambda: hay(T('setupWizard.step4.startChatting')) or hay(T('tabs.library')), 400, 5); foto('2.0-cuatro'); ve(); revisa(dump(), 'cuatro')
-for k in range(2): desliza(.62, .35); foto('2.0-cuatro-' + str(k))
+sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(3); mata(); sh('am', 'start', '-n', A); time.sleep(10); entra()
+for _ in range(9):
+    X = [x for x in busca(T('setupWizard.step1.continue')) if x['c'] and H * .15 < x['b'][1] < x['b'][3] < H * .72]
+    if X: pulsa(*centro(X[0]['b']), e=3); break
+    desliza(.6, .35)
+foto('dos'); ve(60); print(toca(T('setupWizard.step2.startDownload'), espera=4)); foto('tres')
+for k in range(4): desliza(.62, .35); foto('tres-' + str(k)); revisa(dump(), 'tres')
+fin = esperar(lambda: hay(T('setupWizard.step4.startChatting')) or hay(T('tabs.library')), 420, 5); foto('cuatro'); ve(); revisa(dump(), 'cuatro')
+for k in range(2): desliza(.62, .35); foto('cuatro-' + str(k))
 sh('settings', 'put', 'system', 'font_scale', '1.0')
