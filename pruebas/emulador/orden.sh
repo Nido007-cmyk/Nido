@@ -1,4 +1,4 @@
-# f2-u11
+# f3-u12
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -245,10 +245,18 @@ def arriba(k):
     for _ in range(7):
         T=[x['t'][:34] for x in dump() if x['t'] and x['b'][1]>120][:3]; v.append((round(time.time()-t0,1),T))
     print(k); [print('   ',x) for x in v]; foto(k)
+
 idioma('Español'); nuevo(); di(T['es']['ask'],tope=60,muestra=False); time.sleep(8)
-for r in range(3):
-    F=[b for n,b in ids() if n=='offered-esencial-atragantamiento']; print(F)
-    if F: pulsa(*centro(F[0]),e=.5); arriba(f'abre{r}'); print(_R("adb shell dumpsys activity top | grep -E 'ScrollView|F\\.' | head -20 | cut -c1-200")); atras(2)
+def arbol():
+    o=_R("adb shell dumpsys activity top"); L=o.split('\n'); k=[j for j,l in enumerate(L) if 'ReactScrollView' in l and ('184-720' in l or '160' in l)]
+    j=k[-2] if len(k)>1 else k[-1]; print('\n'.join(l.strip()[:170] for l in L[max(0,j-14):j+45]))
+F=[b for n,b in ids() if n=='offered-esencial-atragantamiento']; pulsa(*centro(F[0]),e=2); arriba('oferta'); arbol(); atras(2)
+print('--- por el botón de la guía entera')
+for _ in range(9):
+    if toca('Abrir la guía completa',calla=True,espera=2): break
+    baja()
+foto('entera'); print([x['t'][:40] for x in dump() if x['t'] and x['b'][1]>120][:5]); atras(2)
+print('--- biblioteca'); print(_R("adb shell dumpsys input | grep -i touchmode; adb shell dumpsys window | grep -iE 'mCurrentFocus|InTouchMode'"))
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 260 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('f2-u11')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('f3-u12')" 2>&1 | tail -3
