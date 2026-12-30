@@ -1,4 +1,4 @@
-# k1-u16
+# l1-u17
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -250,13 +250,21 @@ def abre(k):
     F=[b for n,b in ids() if n.startswith('offered-') and 'emergency' not in n]; print(k,len(F))
     if F: pulsa(*centro(F[0]),e=.5); time.sleep(4); foto(k); print('   ',[x['t'][:40] for x in dump() if x['t'] and x['b'][1]>120][:4]); atras(2)
 
-def mide(L,busca,evalua,pre):
-    inicio(); tid('tab-settings',2,1); c=caja()
-    if c: pulsa(*centro(c['b']),e=.8); sh('input','text',busca); time.sleep(1.5); sh('input','keyevent','111'); time.sleep(1)
-    print(pre,[x['t'][:50] for x in dump() if x['t']][:8]); toca(busca,espera=3)
-    foto(pre+'-med'); print([x['t'][:60] for x in dump() if x['t']][:14])
-    toca(evalua,calla=True,espera=3); tid('eval-quick',2,3); foto(pre+'-eval'); print([x['t'][:90] for x in dump() if x['t']][:18]); atras(1); atras(1)
-idioma('Español'); mide('es','Mediciones','Evaluar','es')
+N={"es": ["Mediciones", "Abrir las mediciones", "Evaluar", "Ejecutar"], "en": ["Measurements", "Open the measurements", "Evaluate", "Run"], "pt": ["Medições", "Abrir as medições", "Avaliar", "Executar"]}
+
+def mide(L,pre):
+    q,ab,ev,run=N[L]; inicio(); tid('tab-settings',2,1); c=caja()
+    if c: pulsa(*centro(c['b']),e=.8); sh('input','text',{'es':'Medicion','en':'Measure','pt':'Medi'}[L]); time.sleep(1.5); sh('input','keyevent','111'); time.sleep(1)
+    toca(ab,espera=3); toca(ev,espera=3); tid('eval-quick',2,1); foto(pre+'-eval'); print(pre,[x['t'][:90] for x in dump() if x['t']][:16])
+idioma('Español'); mide('es','es')
+print([x['t'][:60] for x in dump() if 'Qwen' in x['t']]); toca('Qwen',calla=True,espera=1.5); foto('es-marca'); toca('Ejecutar',calla=True,espera=3); foto('es-corre')
+t0=time.time()
+while time.time()-t0<330:
+    time.sleep(15)
+    if [1 for n,_ in ids() if n.startswith('eval-summary')]: break
+print('fin a los',round(time.time()-t0)); foto('es-fin'); print([x['t'][:90] for x in dump() if x['t']][:24]); atras(1); atras(1); atras(1)
+idioma('English'); mide('en','en'); atras(1); atras(1); idioma('Português'); mide('pt','pt'); atras(1); atras(1); idioma('Español')
+sh('settings','put','system','font_scale','1.5'); time.sleep(3); sh('am','force-stop',P); vuelve(); time.sleep(8); mide('es','grande'); sh('settings','put','system','font_scale','1.0')
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('k1-u16')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 900 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('l1-u17')" 2>&1 | tail -3
