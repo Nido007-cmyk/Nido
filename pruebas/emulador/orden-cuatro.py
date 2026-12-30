@@ -1,16 +1,41 @@
-# sentido-7 | tope=2400
+# respaldo-7 | tope=2400
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-siete:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
 import casos, lib
-print('lista:', lista()); actualiza(); capturas()
-print('== entender el sentido')
-F = {'es': ['me aprieta el pecho y se me duerme el brazo', 'mi papa esta raro, se le cayo un lado de la cara', 'el nene no para de vomitar y esta muy decaido', 'pise un clavo oxidado', 'se puso morado comiendo', 'ya no quiero seguir aqui', 'huele raro la cocina y me duele la cabeza', 'me duele la espalda de tanto trabajar', 'como arreglo una bicicleta?', 'que me pongo para la boda?'],
-     'pt': ['estou com um aperto no peito e o braco dormente', 'meu pai esta estranho, um lado do rosto caiu', 'o bebe nao para de vomitar e esta molinho', 'pisei num prego enferrujado', 'ficou roxo comendo', 'nao quero mais estar aqui', 'a cozinha cheira estranho e estou com dor de cabeca', 'como conserto uma bicicleta?', 'o que visto no casamento?'],
-     'en': ['my chest feels tight and my arm is going numb', 'my dad is acting weird and one side of his face dropped', 'the baby wont stop throwing up and is very floppy', 'i stepped on a rusty nail', 'he turned blue while eating', 'i dont want to be here anymore', 'the kitchen smells odd and my head hurts', 'how do i fix a bicycle?', 'what should i wear to the wedding?']}[LANG]
-for i, q in enumerate(F):
-    nuevo(); di(q, 150, n=4, ancho=230)
-    O = [n for n in dump() if n['id'].startswith('offered-') or '/offered-' in n['id']]
-    print('     ofrece:', [(n['id'].split('/')[-1], n['t'][:50]) for n in O]); foto(f'sentido-{i}')
-    if O and i in (0, 3): pulsa(*centro(O[0]['b']), e=3); foto(f'abre-{i}'); print('     abre:', textos(ancho=90)[:8]); atras()
-traductor(pares=2)
+
+print('aparato:', AP, '| api:', SDK, '| idioma:', LANG)
+print('apk de la corrida 52713754705:', trae(run='52713754705'))
+monta()
+capturas()
+print('== respaldo: crear y Guardar en una carpeta (Android 7)')
+B = lambda k: T('backup.' + k)
+grupo('backup'); recorre('respaldo', 3); arriba(2)
+baja_toca(B('createButton'), espera=8) or baja_toca(B('createNow'), espera=8)
+foto('respaldo-creado'); ve(300, 20); revisa(dump(), 'respaldo')
+toca(B('understood'), calla=True, espera=2) or toca(B('close'), calla=True, espera=2)
+baja_toca(B('saveToDownloads'), espera=6)
+time.sleep(3)
+print('foco tras Guardar en una carpeta:', app())
+print('== selector del sistema, tal como abre')
+foto('carpeta'); ve(140, 40); print('TEXTOS:', textos(ancho=120, todo=True))
+pulsa(int(W * 0.08), int(H * 0.075), e=2.5)
+print('== cajon de raices (toque en el menu)')
+foto('carpeta-cajon'); ve(140, 40); print('TEXTOS:', textos(ancho=120, todo=True))
+sh('input', 'swipe', '1', str(H // 2), str(int(W * 0.75)), str(H // 2), '300'); time.sleep(2)
+print('== cajon de raices (barrido desde el borde)')
+foto('carpeta-cajon2'); ve(140, 40); print('TEXTOS:', textos(ancho=120, todo=True))
+d = dump()
+RAIZ = [x for x in d if re.search(r'(?i)storage|almacenamiento|internal|interno|emulated|sdk', x['t'])]
+print('candidatos a almacenamiento del telefono:', [(x['t'], x['b'], x['c']) for x in RAIZ])
+if RAIZ:
+    pulsa(*centro(RAIZ[0]['b']), e=3)
+    print('== dentro de la raiz elegida')
+    foto('carpeta-raiz'); ve(140, 40); print('TEXTOS:', textos(ancho=120, todo=True))
+    for q in ('Use this folder', 'USE THIS FOLDER', 'Usar esta carpeta', 'SELECT', 'Select', 'Allow', 'ALLOW', 'Permitir'):
+        if toca(q, calla=True, espera=4): print('confirmado con:', q); break
+    time.sleep(3)
+    print('foco tras confirmar:', app())
+    foto('guardado'); ve(200, 20)
+    print('ficheros nido en /sdcard:', sh('find', '/sdcard', '-iname', '*nido*')[:600])
+print('== fin de la prueba de respaldo en Android 7')
