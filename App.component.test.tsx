@@ -762,6 +762,19 @@ describe("App · Emergencia sin modelo (0.1.95)", () => {
     expect(StyleSheet.flatten(screen.getByTestId("setup-open-emergency").props.style).flex).toBe(1);
   });
 
+  it("con la letra al doble, Emergencia tiene su fila: «Leer las guías» se salía por el borde", async () => {
+    const { StyleSheet, Dimensions } = require("react-native") as typeof import("react-native");
+    const before = Dimensions.get("window");
+    Dimensions.set({ window: { width: 411, height: 869, scale: 2.625, fontScale: 2 } });
+    try {
+      await render(<App />);
+      const emergency = StyleSheet.flatten((await screen.findByTestId("setup-open-emergency")).props.style);
+      expect(emergency).toMatchObject({ flex: 0, paddingHorizontal: 12 });
+    } finally {
+      Dimensions.set({ window: before });
+    }
+  });
+
   it("sin modelo, la entrada de Emergencia abre la pestaña sin chat ni motores, y cerrar vuelve al asistente", async () => {
     await renderAppToWizard();
     await fireEvent.press(screen.getByTestId("setup-open-emergency"));
