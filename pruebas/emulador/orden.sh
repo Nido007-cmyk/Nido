@@ -1,4 +1,4 @@
-# h1-u14
+# j1-u15
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -250,9 +250,11 @@ def abre(k):
     F=[b for n,b in ids() if n.startswith('offered-') and 'emergency' not in n]; print(k,len(F))
     if F: pulsa(*centro(F[0]),e=.5); time.sleep(4); foto(k); print('   ',[x['t'][:40] for x in dump() if x['t'] and x['b'][1]>120][:4]); atras(2)
 
-idioma('Português'); foto('pt-idioma'); nuevo(); di('parece que alguem esta sentado no meu peito',tope=60,muestra=False); time.sleep(5); print([n for n,_ in ids() if n.startswith('offered')]); foto('pt-ofrece')
-F=[b for n,b in ids() if n.startswith('offered-esencial')]
-if F: pulsa(*centro(F[0]),e=3); foto('pt-guia'); print([x['t'][:40] for x in dump() if x['t'] and x['b'][1]>120][:4]); atras(1)
+print([x['t'][:30] for x in dump() if x['t']][:4]); idioma('Español')
+sh('settings','put','system','font_scale','1.5'); time.sleep(3); sh('am','force-stop',P); vuelve(); time.sleep(8)
+menu(T['es']['talk'],'es'); time.sleep(3); foto('t-grande'); print(textos(desde=0,ancho=70)[:14])
+toca('Conversar',calla=True,espera=3); foto('t-oye'); time.sleep(75); foto('t-callado'); print(textos(desde=0,ancho=110)[:16])
+sh('settings','put','system','font_scale','1.0')
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 400 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('h1-u14')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('j1-u15')" 2>&1 | tail -3
