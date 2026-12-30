@@ -158,6 +158,9 @@ jest.mock("../maps/mapPacks", () => ({
   // Primero los que cubren la posición, con la zona que la pantalla les da (la del fichero si lo abrió).
   rankMapPacks: (c: Array<{ zone?: ZoneDouble }>, here: { lat: number; lon: number } | null, zoneOf?: (p: unknown) => ZoneDouble | null) =>
     here ? [...c].sort((a, b) => Number(mockInZone(zoneOf?.(b) ?? b.zone, here.lat, here.lon)) - Number(mockInZone(zoneOf?.(a) ?? a.zone, here.lat, here.lon))) : c,
+  // Por país, en el orden en que llegan; sin `country`, todos del mismo.
+  groupMapPacks: (c: Array<{ country?: string }>) =>
+    [...new Set(c.map((p) => p.country ?? "us"))].map((country) => ({ country, packs: c.filter((p) => (p.country ?? "us") === country) })),
 }));
 const mockAwake = { on: 0 };
 jest.mock("expo-keep-awake", () => ({
@@ -687,6 +690,61 @@ describe("MapScreen · ir a un sitio, sin trabas (2026-12-21)", () => {
     });
     expect(mockRouter).toHaveBeenCalledTimes(1);
     mockRouter.mockImplementation(async () => null);
+  });
+});
+
+describe("MapScreen · la lista de mapas por país (2026-12-29)", () => {
+  const CUBA = { west: -84.5, south: 19.8, east: -74.1, north: 23.3 };
+  const many = () => {
+    mockCatalog.push({ ...asset("map-tucson", "Tucson"), country: "us", zone: BOUNDS });
+    for (const n of ["uno", "dos", "tres"]) mockCatalog.push({ ...asset(`map-cuba-${n}`, `Cuba ${n}`), country: "cu", zone: CUBA });
+  };
+  const header = (country: string) => screen.getByLabelText(new RegExp(`^mapScreen\\.packs\\.country\\.${country}, `));
+
+  it("sin posición ni mapas, los países salen cerrados y se abren al tocarlos", async () => {
+    many();
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(header("cu").props.accessibilityState).toEqual({ expanded: false });
+    expect(screen.queryByText("Cuba uno")).toBeNull();
+    expect(screen.queryByText("Tucson")).toBeNull();
+    await fireEvent.press(header("cu"));
+    expect(header("cu").props.accessibilityState).toEqual({ expanded: true });
+    for (const n of ["uno", "dos", "tres"]) expect(screen.getByText(`Cuba ${n}`)).toBeTruthy();
+    expect(screen.queryByText("Tucson")).toBeNull();
+    await fireEvent.press(header("cu"));
+    expect(screen.queryByText("Cuba uno")).toBeNull();
+  });
+
+  it("sale abierto el país donde estás, y primero", async () => {
+    many();
+    mockGeo.fix = { latitude: 22.4, longitude: -80, accuracyM: 5, live: true };
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(header("cu").props.accessibilityState).toEqual({ expanded: true });
+    expect(header("us").props.accessibilityState).toEqual({ expanded: false });
+    const labels = screen.getAllByLabelText(/^mapScreen\.packs\.country\./).map((n) => String(n.props.accessibilityLabel).split(",")[0]);
+    expect(labels).toEqual(["mapScreen.packs.country.cu", "mapScreen.packs.country.us"]);
+  });
+
+  it("un país con un mapa en el teléfono sale abierto y dice cuántos tienes", async () => {
+    many();
+    mockPresent.set("map-tucson", true);
+    mockPackDoubles.set("map-tucson", { id: "map-tucson", meta: meta(), placesList: [] });
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(header("us").props.accessibilityState).toEqual({ expanded: true });
+    expect(header("us").props.accessibilityLabel).toContain('mapScreen.packs.onPhone:{"count":1}');
+    expect(header("cu").props.accessibilityLabel).toContain('mapScreen.packs.count:{"count":3}');
+  });
+
+  it("con mapas de un solo país, la lista de siempre, sin secciones", async () => {
+    mockCatalog.push(asset("map-tucson", "Tucson"), asset("map-san-diego", "San Diego"));
+    await render(<MapScreen onClose={() => {}} />);
+    await flush();
+    expect(screen.queryByLabelText(/^mapScreen\.packs\.country\./)).toBeNull();
+    expect(screen.getByText("Tucson")).toBeTruthy();
+    expect(screen.getByText("San Diego")).toBeTruthy();
   });
 });
 

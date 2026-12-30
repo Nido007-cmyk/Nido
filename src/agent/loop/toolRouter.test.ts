@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
+import { choiceLines, resolveChoiceReply,
   localizeHandlerText,
   calendarRange,
   extractToolAction,
@@ -568,8 +568,14 @@ describe("0.1.14 — reminderWhen localized", () => {
     const iso = new Date(2026, 9, 16, 10, 0).toISOString();
     expect(reminderWhen(iso, "es")).toBe(" el viernes, 16 de octubre a las 10:00");
     expect(reminderWhen(iso, "en")).toBe(" on Friday, October 16 at 10:00 AM");
-    expect(reminderWhen(iso, "pt")).toBe(" em sexta-feira, 16 de outubro às 10:00");
+    expect(reminderWhen(iso, "pt")).toBe(" na sexta-feira, 16 de outubro às 10:00");
     expect(reminderWhen("nope", "es")).toBe("");
+  });
+
+  it("en portugués el día lleva su artículo, y el uno es «1º»", () => {
+    expect(reminderWhen(new Date(2027, 0, 1, 10, 0).toISOString(), "pt", new Date(2026, 11, 20))).toBe(" na sexta-feira, 1º de janeiro às 10:00");
+    expect(reminderWhen(new Date(2027, 0, 2, 10, 0).toISOString(), "pt", new Date(2026, 11, 20))).toBe(" no sábado, 2 de janeiro às 10:00");
+    expect(reminderWhen(new Date(2027, 0, 1, 10, 0).toISOString(), "es", new Date(2026, 11, 20))).toBe(" el viernes, 1 de enero a las 10:00");
   });
 });
 
@@ -1077,5 +1083,18 @@ describe("L-28 · stashChoice no siembra en un turno sin persona", () => {
       depsCon({ unattended: true }),
     );
     expect(out.response).toContain("¿Cuál?");
+  });
+});
+
+describe("choiceLines — dos notas con el mismo nombre", () => {
+  it("van numeradas para poder elegir, y «2» o «la segunda» eligen", () => {
+    const twins = ["ideas para el cumple de Ana", "Ideas para el cumple de Ana"];
+    expect(choiceLines(twins)).toBe("1. ideas para el cumple de Ana\n2. Ideas para el cumple de Ana");
+    const c = twins.map((title, i) => ({ id: String(i), label: title, match: title }));
+    expect(resolveChoiceReply("2", c)).toEqual({ type: "pick", index: 1 });
+    expect(resolveChoiceReply("la segunda", c)).toEqual({ type: "pick", index: 1 });
+  });
+  it("si se distinguen por el nombre, siguen con su punto", () => {
+    expect(choiceLines(["cumple de Ana", "cumple de Luis"])).toBe("• cumple de Ana\n• cumple de Luis");
   });
 });

@@ -153,7 +153,7 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
 
   const offered =
     item.offeredGuides && item.offeredGuides.length > 0 ? (
-      <View style={{ marginTop: item.guideChunkId ? 0 : 12, marginBottom: item.guideChunkId ? 16 : 0, gap: 8, alignItems: "flex-start" }} testID="chat-offered-guides">
+      <View style={{ marginBottom: 16, gap: 8, alignItems: "flex-start" }} testID="chat-offered-guides">
         <Text style={[styles.callBtnText, { color: colors.text.primary }]} accessibilityRole="header">{t("chatScreen.offered.title")}</Text>
         {item.offeredGuides.map((g) => (
           <Pressable
@@ -231,6 +231,8 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           carmesí suaves), para que no se confunda con texto del modelo. */}
       <View style={item.role === "assistant" ? [styles.assistantBody, item.calls && item.calls.length > 0 && styles.safetyCard] : styles.userBody}>
 
+      {/* Las que se ofrecen van delante, también mientras piensa: debajo de un texto largo no las vería nadie con prisa. */}
+      {offered}
       {showProcessing ? (
         <ProcessingIndicator
           status={processing!.status as Exclude<ProcessingStatus, "idle">}
@@ -239,8 +241,6 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
         />
       ) : (
         <>
-          {/* Con una guía larga, las que se ofrecen van delante: debajo no las vería nadie con prisa. */}
-          {item.guideChunkId ? offered : null}
           {/* Programa bounty, tanda 1: evidencia primero — la
               fuente principal encima de la respuesta. Solo
               existe al cerrar (se calcula con las citas), así
@@ -346,8 +346,6 @@ export function renderChatMessage(item: Message, ctx: ChatMessageRowContext) {
           <Text style={[styles.callBtnText, { color: k.buttonPrimaryText }]}>{t("chatScreen.openFullGuide")}</Text>
         </Pressable>
       ) : null}
-
-      {item.guideChunkId ? null : offered}
 
       {/* 0.1.117 (UI nueva): la franja dice lo que la
           comprobación de fundamentación dio (groundingBadge.ts).

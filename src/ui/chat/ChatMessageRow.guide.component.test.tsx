@@ -68,4 +68,12 @@ describe("una guía, al reabrir el chat", () => {
     expect(tree.split("chat-offered-guides")).toHaveLength(2);
     expect(at(tree, "chat-offered-guides")).toBeLessThan(at(tree, "chatScreen.openFullGuide"));
   });
+
+  // Simulador, 2026-12-30: con el texto fijo de salud quedaban debajo, fuera de la pantalla.
+  it("también con cualquier otro texto van delante", async () => {
+    const offeredGuides = [{ key: "esencial-dolor-de-pecho-infarto", title: "Dolor de pecho", chunkId: "pack:x:1" }];
+    await render(<>{renderChatMessage({ id: "a", role: "assistant", text, offeredGuides }, { ...ctx, setGuideReaderChunkId: jest.fn(), openEmergency: jest.fn() })}</>);
+    const tree = JSON.stringify(screen.toJSON());
+    expect(at(tree, "chat-offered-guides")).toBeLessThan(at(tree, '"md"'));
+  });
 });
