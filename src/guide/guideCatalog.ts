@@ -125,6 +125,7 @@ export const GUIDE_MODULES: GuideModuleSpec[] = [
       // «Los míos»: pantalla propia, desde el menú y desde Emergencia.
       { id: "family" },
       { id: "outside" },
+      { id: "talk" },
       { id: "voice" },
       // 0.1.126 (etapa 3): preguntar sobre una foto.
       { id: "photos" },
