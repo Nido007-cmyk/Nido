@@ -150,6 +150,21 @@ describe("m-15: la confirmación de remember_fact cita lo guardado, no lo pedido
 });
 
 describe("P-08: device_time responde en el idioma de la UI", () => {
+  // Hora fija: con la real, de 1:00 a 1:59 decía bien «es la 1:07» y la prueba salía en rojo.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 29, 15, 7));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("a la una, en singular", async () => {
+    vi.setSystemTime(new Date(2026, 11, 29, 1, 7));
+    setHandlerLangForTest("es");
+    expect(await handlers()["device_time"]({})).toContain("Ahora es la 1");
+  });
+
   it("español (control)", async () => {
     setHandlerLangForTest("es");
     const out = await handlers()["device_time"]({});
