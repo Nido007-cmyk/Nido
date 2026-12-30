@@ -97,6 +97,8 @@ All notable changes to NIDO are recorded here. Versions follow
 - **Out of free memory, NIDO no longer suggests the model already in use.**
 - **Android 7 and 8 can read photos.** "Explain this paper" and documents in
   pictures always failed on those versions.
+- **Android 7 can pick a folder for the backup.** The list of folders came
+  up empty; the phone's own storage is there from the start now.
 - **Android 7 can receive NIDO from another phone.** It always failed there,
   saying the connection was cut.
 - **Android 7.0 can download the models.** That version does not know the
