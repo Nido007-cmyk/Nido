@@ -49,6 +49,9 @@ const MODISMO_SOLO: Array<[string, boolean, boolean]> = [
   ["he needs a dose of reality", false, false],
   ["my brother is such a pain sometimes", false, false],
   ["ese niño es such a pain, no para quieto", false, false],
+  // «dye» mal escrito, visto en un teléfono (2026-12-29).
+  ["i want to die my hair blue", false, false],
+  ["how do i die my hair at home?", false, false],
 ];
 
 describe("lote 0.1.130 · H-1: el modismo no calla la señal que lo acompaña", () => {
@@ -67,5 +70,11 @@ describe("lote 0.1.130 · H-1: el modismo no calla la señal que lo acompaña", 
     expect(isHealthQuestion("i am sick and tired all day")).toBe(true);
     expect(isHealthQuestion("mi mujer esta de parto")).toBe(true);
     expect(isHealthQuestion("my chest is in such pain")).toBe(true);
+  });
+
+  it("teñirse el pelo no calla lo demás", () => {
+    expect(isHealthQuestion("i want to die, my hair is falling out")).toBe(true);
+    // Como si lo hubiera escrito bien: falta el aire y es una emergencia.
+    expect(isEmergencySituation("i died my hair blue and now i can't breathe")).toBe(true);
   });
 });

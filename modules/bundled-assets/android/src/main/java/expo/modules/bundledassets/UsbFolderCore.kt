@@ -30,8 +30,8 @@ import java.nio.file.attribute.BasicFileAttributes
  * temporal se crea nuevo (CREATE_NEW falla si ya hay algo con ese nombre,
  * enlace incluido) y una carpeta que sea un enlace no se usa.
  */
-object UsbFolderCore {
-  const val MAX_TEXT = 1L shl 20
+object UsbFolderCore : FolderCore {
+  const val MAX_TEXT = FOLDER_MAX_TEXT
 
   private val NOFOLLOW = arrayOf(LinkOption.NOFOLLOW_LINKS)
 
@@ -47,7 +47,7 @@ object UsbFolderCore {
   private fun isPlainFile(path: Path): Boolean = Files.isRegularFile(path, *NOFOLLOW)
 
   /** Los ficheros normales que hay (ni enlaces ni carpetas), con su tamaño. Vacío si no hay carpeta. */
-  fun list(folder: File): List<Pair<String, Long>> {
+  override fun list(folder: File): List<Pair<String, Long>> {
     if (!usable(folder)) return emptyList()
     return folder.listFiles().orEmpty().mapNotNull { f ->
       val p = f.toPath()
@@ -56,7 +56,7 @@ object UsbFolderCore {
   }
 
   /** Un texto corto (el recado de la computadora), o null si no está, es grande o no es un fichero normal. */
-  fun read(folder: File, name: String): String? {
+  override fun read(folder: File, name: String): String? {
     val p = entry(folder, name)
     if (!isPlainFile(p)) return null
     Files.newByteChannel(p, setOf(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)).use { ch ->
@@ -72,7 +72,7 @@ object UsbFolderCore {
    * Escribe [text] en [name] por un temporal nuevo y un renombrado atómico.
    * Lanza si algo con el nombre del temporal reaparece entre medias.
    */
-  fun write(folder: File, name: String, text: String) {
+  override fun write(folder: File, name: String, text: String) {
     if (!folder.exists() && !Files.isSymbolicLink(folder.toPath())) folder.mkdirs()
     val target = entry(folder, name)
     val part = folder.toPath().resolve("$name.tmp")
@@ -88,14 +88,14 @@ object UsbFolderCore {
   }
 
   /** Abre [name] para copiarlo, solo si es un fichero normal dentro de la carpeta. */
-  fun open(folder: File, name: String): InputStream {
+  override fun open(folder: File, name: String): InputStream {
     val p = entry(folder, name)
     if (!isPlainFile(p)) throw IOException("$name is not a plain file")
     return Files.newInputStream(p, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)
   }
 
   /** Borra [name] (si es un enlace, el enlace). */
-  fun remove(folder: File, name: String): Boolean = Files.deleteIfExists(entry(folder, name))
+  override fun remove(folder: File, name: String): Boolean = Files.deleteIfExists(entry(folder, name))
 
   /**
    * Vacía la carpeta entera, con cualquier nombre dentro (espacios, acentos,
@@ -105,7 +105,7 @@ object UsbFolderCore {
    * sin seguirlos. Si la propia carpeta es un enlace, se borra el enlace.
    * Lanza si después queda algo.
    */
-  fun clear(folder: File) {
+  override fun clear(folder: File) {
     val root = folder.toPath()
     if (!Files.exists(root, *NOFOLLOW)) return
     if (!Files.isDirectory(root, *NOFOLLOW)) {

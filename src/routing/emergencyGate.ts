@@ -671,6 +671,14 @@ const HEALTH_IDIOM_EXCLUSIONS = [
   "cerrando la garganta de los nervios", "cerrando la garganta de la ansiedad",
   "garganta esta fechando de ansiedade", "garganta fechando de ansiedade",
   "garganta esta fechando de nervos", "garganta fechando de nervos",
+  // «I want to die my hair blue» (visto en un teléfono, 2026-12-29): «dye»
+  // mal escrito, y contestaba con signos de alarma. Solo con el color o el
+  // cómo detrás: «i want to die, my hair is falling out» sigue contando.
+  ...["die", "died", "dying"].flatMap((v) =>
+    ["my", "her", "his", "your", "their", "our"].flatMap((w) =>
+      ["blue", "black", "red", "pink", "blonde", "blond", "brown", "purple", "green", "orange", "gray", "grey", "silver", "white", "platinum", "dark", "light", "at home", "with"].map((c) => `${v} ${w} hair ${c}`),
+    ),
+  ),
 ];
 
 /**
