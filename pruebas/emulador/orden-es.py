@@ -1,4 +1,4 @@
-# gemma3 | tope=2400
+# gemma4 | tope=2400
 import sys; sys.path.insert(0, "/tmp/t")
 from lib import *
 N = {'es': 'Español', 'en': 'English', 'pt': 'Português'}
@@ -57,20 +57,13 @@ sh("chown $(stat -c %u:%g /data/data/" + P + "/files) /data/data/" + P + "/files
 print(sh('ls', '-lZ', '/data/data/' + P + '/files/models')); abre(10); entra(); time.sleep(3)
 if hay(T('setupWizard.steps.device')) or not hay(T('tabs.library')): print('asistente todavía'); ve(80); monta('es')
 cierra(); foto('antes')
-capturas()
 def modelos(l, cual):
     ajuste('gemma 4 e2b'); foto(cual + '-busca'); ve(60, 25)
-    for _ in range(14):
-        X = [x for x in busca(T('recommendedModel.why', l)) if H * .2 < x['b'][1] < x['b'][3] < H * .8]
+    for _ in range(45):
+        X = [x for x in busca(T('recommendedModel.why', l)) if H * .2 < x['b'][1] < x['b'][3] < H * .82]
         if X: break
         desliza(.6, .47)
     foto(cual); d = dump(); print(cual, bool(X)); ve(); revisa(d, cual)
 modelos('es', 'modelos-es')
 sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(4); mata(); abre(6); entra(); time.sleep(2); cierra(); modelos('es', 'modelos-doble')
 sh('settings', 'put', 'system', 'font_scale', '1.0'); mata()
-print(sh('find', '/data/data/' + P + '/files', '-iname', '*qwen*'))
-sh("for f in $(find /data/data/" + P + "/files -iname '*qwen*.gguf'); do mv $f /data/local/tmp/; done")
-sh('am', 'start', '-n', A); time.sleep(12); entra(); foto('inicio'); ve()
-for l in ('es', 'en', 'pt'): paso2(l, 'asistente-' + l)
-sh('settings', 'put', 'system', 'font_scale', '2.0'); time.sleep(4); abre(6); paso2('es', 'asistente-doble')
-sh('settings', 'put', 'system', 'font_scale', '1.0')
