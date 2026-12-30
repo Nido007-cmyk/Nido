@@ -526,3 +526,15 @@ describe("un niño dicho por su edad", () => {
     expect(guideForStatement("my 8 month old is not breathing")).toBe("esencial-rcp-ninos-y-bebes");
   });
 });
+
+describe("una molestia que dura meses sigue siendo de ahora", () => {
+  it.each([
+    "tengo tos desde hace 3 meses", "hace tres meses que tengo tos", "me duele la espalda desde hace más de 2 años", "mi hijo tiene tos desde hace un mes",
+    "i've had a cough for 3 months", "tenho tosse há 3 meses", "estou com dor nas costas há mais de um ano",
+  ])("«%s»: se dice que no hay guía, y cuándo no esperar", (q) => {
+    expect(withoutGuide(q)).toBe("health");
+  });
+  it.each(["hace 3 meses tuve tos", "tuve gripe hace un año", "i had a cough 3 months ago", "tive tosse há 3 meses"])("«%s» es un recuerdo", (q) => {
+    expect(withoutGuide(q)).toBeNull();
+  });
+});

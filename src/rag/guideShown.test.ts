@@ -181,6 +181,12 @@ describe("si nadie nombra a un niño, la guía es la de adultos", () => {
   });
 });
 
+it("a un perro enfermo no le llega al modelo un artículo de personas", async () => {
+  const cough = { chunkId: "essentials:en:1", title: "Whooping cough", body: "A bacterial disease.", keys: "", docId: "", source: "", score: 0.74, rawScore: 0.74, matchType: "semantic" } as unknown as RetrievedChunk;
+  world.found = [cough];
+  expect(await run.answerFromGuide("my dog is 3 years old and has a cough", "en")).toEqual({ answer: null, retrieved: [] });
+});
+
 describe("la búsqueda dentro del paquete", () => {
   const opts = { profile: MULTILINGUAL_E5_SMALL_PROFILE, modelSha256: MULTILINGUAL_E5_SMALL_SHA256, fits: fitsWithoutStandingOut };
   const search = async (query: string, best: string) => {
