@@ -58,18 +58,20 @@ function valid(y: number, m: number, d: number): boolean {
   return x.getFullYear() === y && x.getMonth() === m && x.getDate() === d;
 }
 
+/** El número del día; en portugués el uno se dice «primeiro»: «1º de janeiro». */
+const dayOne = (d: Date, lang: Lang): string => `${d.getDate()}${lang === "pt" && d.getDate() === 1 ? "º" : ""}`;
 /** «viernes, 25 de diciembre de 2026» */
 export function longDate(d: Date, lang: Lang, year = true): string {
   const w = DAYS[lang][d.getDay()];
   const m = MONTHS[lang][d.getMonth()];
   if (lang === "en") return `${w}, ${m} ${d.getDate()}${year ? `, ${d.getFullYear()}` : ""}`;
-  return `${w}, ${d.getDate()} de ${m}${year ? ` de ${d.getFullYear()}` : ""}`;
+  return `${w}, ${dayOne(d, lang)} de ${m}${year ? ` de ${d.getFullYear()}` : ""}`;
 }
 /** «25 de diciembre de 2026», sin el día de la semana. */
 export function shortDate(d: Date, lang: Lang, year = true): string {
   const m = MONTHS[lang][d.getMonth()];
   if (lang === "en") return `${m} ${d.getDate()}${year ? `, ${d.getFullYear()}` : ""}`;
-  return `${d.getDate()} de ${m}${year ? ` de ${d.getFullYear()}` : ""}`;
+  return `${dayOne(d, lang)} de ${m}${year ? ` de ${d.getFullYear()}` : ""}`;
 }
 
 const s = (n: number) => (n === 1 ? "" : "s");

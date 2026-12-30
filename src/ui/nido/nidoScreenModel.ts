@@ -51,3 +51,11 @@ export const LISTENER_MAX_WAIT_MS = 30000;
 
 /** WIFI-UX-2026-10-11: espera máxima a que aparezca el anuncio Wi-Fi del otro. */
 export const LAN_DISCOVERY_WAIT_MS = 6000;
+
+/** El mismo aparato por la misma Wi-Fi anuncia un puerto nuevo cada vez que abre NIDO: sustituye al anterior, que ya no contesta. */
+export function withNearby(prev: string[], alias: string): string[] {
+  if (prev.includes(alias)) return prev;
+  const ip = (a: string) => /LAN:([\d.]+):\d+/i.exec(a)?.[1];
+  const mine = ip(alias);
+  return [...(mine ? prev.filter((a) => ip(a) !== mine) : prev), alias];
+}
