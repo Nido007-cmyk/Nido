@@ -1,4 +1,4 @@
-# mano6 | tope=3000
+# mano7 | tope=2700
 import sys, subprocess; sys.path.insert(0, "/tmp/t")
 open('/tmp/t/casos.py', 'w').write(subprocess.run(['git', 'show', 'origin/pruebas/emulador-extremo6:pruebas/emulador/casos.py'], capture_output=True, text=True).stdout)
 from casos import *
@@ -20,7 +20,7 @@ t0 = time.time(); esperar(lambda: 'NIDO' in sh('ls', '/sdcard/Download/') and 'c
 f = [x for x in sh('ls', '/sdcard/Download/').split('\n') if x.endswith('.apk')]
 if f: print('  instala:', sh('pm', 'install', '-g', '/sdcard/Download/' + f[-1].strip())[-200:])
 if P not in sh('pm', 'list', 'packages'): print('  instala la mía:', subprocess.run(['adb', 'install', '-g', trae()], capture_output=True, text=True).stdout[-100:])
-permisos(); print('== primer arranque: recibir de otro NIDO'); abre(8); entra(); foto('primer-arranque'); ve(); tocaid('setup-open-receive', espera=3); foto('recibir'); baja_a('handoff-look', id=True); tocaid('handoff-look', espera=12)
+permisos(); print('== primer arranque: recibir de otro NIDO'); abre(8); entra(); foto('primer-arranque'); ve(); [tocaid('setup-open-receive', espera=4) for _ in range(4) if not hay('handoff-look', id=True) and hay('setup-open-receive', id=True)]; foto('recibir'); baja_a('handoff-look', id=True); tocaid('handoff-look', espera=12)
 if not baja_a('handoff-get', id=True): baja_a('handoff-address', id=True); escribe(ip, 'handoff-address'); sinteclado(); tocaid('handoff-look', espera=12); foto('por-direccion'); ve()
 for x in [x for x in dump() if 'handoff-pick' in x['id']][:14]: print('   ofrece', x['id'], x['t'][:80])
 baja_a('handoff-get', id=True); foto('elegir'); tocaid('handoff-get', espera=6); foto('recibiendo'); ve()

@@ -31,6 +31,7 @@ def interruptor(titulo, quiero=True):
     print('   toques:', i, 'quedó:', m and m['ck'], m and m['b'], m and m['cls']); return antes
 def capturas():
     """La app no deja hacer capturas mientras no se permita: se permite para poder verla."""
+    ve(60, 16)
     ajuste(norm(T('settings.screenCaptureTitle')).split()[1]); print('capturas antes:', interruptor(T('settings.screenCaptureTitle')))
     d = dump(); print('   diálogo:', textos(d, 120)[-6:])
     B = [x for x in d if x['c'] and re.match(r'(?i)(permitir|allow|activar|turn on|ativar|s[ií]\b|yes|sim|confirm|aceptar|ok$)', x['t']) and x['cls'] == 'Button']
@@ -79,7 +80,7 @@ def comparte(nombre, tipo='image/jpeg'):
         if toca('Share', calla=True, espera=5): break
         if not any(toca(q, calla=True, espera=2.5) for q in ('Continue', 'Not now', 'Skip', 'Got it', 'Use without an account', 'Turn off', 'Allow', 'ALLOW', 'Photos', 'Just once', 'JUST ONCE')): sh('input', 'tap', str(W // 2), str(H // 2)); time.sleep(2)
     for k in range(4):
-        X = [x for x in busca('NIDO') if x['b'][3] < H * .97 and 'nido' not in x['pk']]
+        X = [x for x in busca('NIDO') if x['b'][3] < H * 1.02 and 'nido' not in x['pk']]
         if X: pulsa(*centro(X[0]['b']), e=5); break
         toca('Share to', True, calla=True, espera=2) if k == 1 else None; desliza(.85, .4)
     entra(); return True
@@ -127,6 +128,7 @@ def lee_traduccion():
     d = dump(); return {x['id'].split('/')[-1]: x['t'] for x in d if x['id'].split('/')[-1].startswith(('talk-main', 'talk-other', 'talk-doubt', 'talk-failed', 'talk-problem'))}
 def traductor(frases=None, pares=1):
     print('== traductor')
+    if 'talk' not in I[LANG]['chatScreen']['drawerItems']: print('   (esta construcción no trae el traductor)'); return
     if not cajon(T('chatScreen.drawerItems.talk')): return
     foto('traductor'); ve(); revisa(dump(), 'traductor')
     tocaid('talk-phrases-near', espera=1.5); foto('frases'); ve()
@@ -384,7 +386,7 @@ IME = 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinI
 def corrector(si_):
     """Sin el teclado de Google, lo tecleado llega tal cual (con él, corrige «Bom» en «Bon»)."""
     print('   teclado:', sh('ime', 'enable' if si_ else 'disable', IME)[-80:].strip()); si_ and sh('ime', 'set', IME); time.sleep(1.5)
-def trae(run='52639105414'):
+def trae(run='52643496249'):
     """Baja la última construcción y la deja lista también para el primer arranque."""
     import lib
     f = '/tmp/u' + run + '/app-release.apk'
