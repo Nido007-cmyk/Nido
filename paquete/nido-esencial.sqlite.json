@@ -1,0 +1,11 @@
+{
+  "id": "nido-esencial",
+  "file": "/home/runner/work/Nido/Nido/build/knowledge-pack/nido-esencial.sqlite",
+  "sizeBytes": 1257472,
+  "sha256": "75da03a40c5a76ff5175419bf130f7f2f732639ec1e7ae6e724a43c15acd182b",
+  "articles": 174,
+  "chunks": 574,
+  "edition": "2026-11",
+  "editionState": "release-ready",
+  "editionCardSha256": "46403bf1fa1e93c1d22deb5f3dfe2f2333c410f99d179ea3116683c09ced7d6d"
+}

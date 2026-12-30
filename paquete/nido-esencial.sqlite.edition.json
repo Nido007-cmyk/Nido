@@ -1,0 +1,38 @@
+{
+  "packId": "nido-esencial",
+  "edition": "2026-11",
+  "state": "release-ready",
+  "builtAt": "2026-10-28T00:00:00Z",
+  "sourceEdition": "NIDO guides tree (knowledge-packs/nido-esencial): 58 guides per language on first aid, health at home, disasters and survival, written by NIDO following the guidelines cited in each guide (IFRC 2025; AHA CPR/ECC 2025; AHA/Red Cross First Aid 2024; WHO; CDC; Ready.gov/FEMA; NOAA; USGS; and the others listed in the pack README), as published up to October 2026.",
+  "sourceLock": "records:604db90abd6725ebe4969f8add8f615e950217ef4a5209e34d5da5a0964ecbb5",
+  "rights": "CC BY 4.0 (NIDO guides). The cited organizations did not write or review the guides and do not endorse NIDO; their guidelines remain theirs.",
+  "languages": [
+    "en",
+    "es",
+    "pt"
+  ],
+  "publisher": "NIDO",
+  "updatePolicy": "A new edition when a cited guideline changes, a guide is corrected, or a language is added. A published edition is immutable: a new edition ships under a new knowledge-packs release tag with a new line in knowledge-packs/release-ledger.json.",
+  "documentCount": 174,
+  "recordCount": 574,
+  "factsCount": 0,
+  "archiveSizeBytes": 1257472,
+  "packageSha256": "75da03a40c5a76ff5175419bf130f7f2f732639ec1e7ae6e724a43c15acd182b",
+  "recordsSha256": "604db90abd6725ebe4969f8add8f615e950217ef4a5209e34d5da5a0964ecbb5",
+  "attribution": "Written by NIDO (https://github.com/Nido007-cmyk/Nido) from public guidance by the organizations cited in each guide.",
+  "knownLimitations": "General information only: not a substitute for a first aid course or professional help. This edition carries the guides in Spanish, English and Portuguese. Guideline editions move: a guide follows the edition cited in its header, which a later pack edition may supersede.",
+  "retrievalCases": [
+    {
+      "file": "retrieval-checks.json",
+      "sha256": "762842046adebd64f5847a03217ccb92c595a684f40de020d5d7e3e69529a5a3",
+      "cases": 222
+    },
+    {
+      "file": "first-aid-checks.json",
+      "sha256": "4fe30763f9263ad7ab0a4767fc8846269777f5bedae870e8be470a5408c080ce",
+      "cases": 38
+    }
+  ],
+  "embeddingModel": "BAAI/bge-small-en-v1.5",
+  "embeddingModelSha256": "ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514"
+}
