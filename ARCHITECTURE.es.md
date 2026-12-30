@@ -183,7 +183,8 @@ metrónomo de la práctica de RCP y el medidor de ritmo por cámara),
 `nido-geo` (mapas sin red: el GPS solo por satélites y la brújula; no
 se envía ni se guarda nada), `nido-keyvault`, `nido-kokoro` (la voz de
 lectura Kokoro, sintetizada en el teléfono), `nido-launch` (accesos directos, destino de
-compartir y el mosaico de ajustes rápidos), `nido-notify`,
+compartir para textos, fotos y PDF, texto seleccionado, el widget de la
+pantalla de inicio, el botón del asistente y el mosaico de ajustes rápidos), `nido-notify`,
 `nido-ocr`, `nido-p2p` (el transporte Bluetooth; la criptografía
 vive en `src/p2p/`), `nido-pdf-text`, `nido-phone` (abre una app o
 una pantalla de Ajustes, pone una alarma y maneja la linterna, el volumen

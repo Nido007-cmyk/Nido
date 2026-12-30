@@ -350,7 +350,7 @@ export function NegotiationsTab() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.list}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={styles.list}>
       {activeSessions.map((session) =>
         // OUTGOING-2026-10-08: nuestras propias propuestas se muestran como
         // "enviada, esperando respuesta" — nunca como entrante con

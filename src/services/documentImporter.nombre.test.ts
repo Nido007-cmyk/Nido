@@ -75,10 +75,20 @@ describe("IN-8: cada tipo que la app sabe leer se puede elegir", () => {
     expect(text).toContain("Café ¿sí? ☺ 3 < 4");
   });
 
+  it("HT-1: una etiqueta sin cerrar no corta el resto de la página", () => {
+    expect(htmlToText("<p>Uno</p><svg><path d='x'><p>Dos</p><p>Tres</p>")).toMatch(/Uno[\s\S]*Dos[\s\S]*Tres/);
+    expect(htmlToText("<p>Uno</p><script>var a = 1;<p>Dos</p>")).toMatch(/Uno[\s\S]*Dos/);
+    expect(htmlToText("<p>Uno</p><script>var a = 1;<p>Dos</p>")).not.toContain("var a");
+    expect(htmlToText("<p>Uno</p><!-- nota ><p>Dos</p>")).toMatch(/Uno[\s\S]*Dos/);
+    expect(htmlToText("<noscript>Activa JavaScript<p>Dos</p>")).toContain("Dos");
+  });
+
   it("un archivo hostil no se vuelve lento: un solo recorrido", () => {
     const hostile = "<script>".repeat(20_000) + "<a".repeat(20_000) + "&#".repeat(20_000);
-    const t0 = performance.now();
-    htmlToText(hostile);
-    expect(performance.now() - t0).toBeLessThan(500);
+    for (const text of [hostile, "<svg>".repeat(40_000), "<!-- >".repeat(40_000), "<script><p>".repeat(20_000)]) {
+      const t0 = performance.now();
+      htmlToText(text);
+      expect(performance.now() - t0).toBeLessThan(500);
+    }
   });
 });

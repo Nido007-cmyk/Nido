@@ -77,6 +77,15 @@ const CLAIM_RES: RegExp[] = [
     `(?<!\\p{L})vou\\s+(?:criar|guardar|salvar|adicionar|agendar|programar|colocar|configurar|anotar|ativar|enviar|marcar)(?!\\p{L})${GAP}(?<!\\p{L})${THING_PT}(?!\\p{L})`,
     "iu",
   ),
+  // AF-1 (auditoría 2026-12-29): «Tu alarma está lista», «Reminder set for 8 AM»,
+  // «Queda anotado», «Seu alarme está pronto», y la llamada a una persona.
+  new RegExp(`(?<!\\p{L})${THING_ES}\\s+(?:ya\\s+)?(?:est[áa]n?|qued[óo]|queda)\\s+list[oa]s?(?!\\p{L})(?!\\s+para\\s+(?:que|usar))`, "iu"),
+  new RegExp(`^\\s*(?:your\\s+|the\\s+)?${THING_EN}\\s+(?:is\\s+)?(?:set|saved|created|scheduled|added|ready)(?!\\p{L})`, "iu"),
+  new RegExp(`(?<!\\p{L})${THING_PT}\\s+(?:j[áa]\\s+)?(?:est[áa]|est[ãa]o|ficou)\\s+pront[oa]s?(?!\\p{L})`, "iu"),
+  /^\s*(?:(?:listo|ok|vale|perfecto|pronto|certo)\s*[,!.:]\s*)?(?:ya\s+)?(?:qued[óo]|queda|fica|ficou)\s+(?:anotad|guardad|programad|agendad|apuntad|registrad|marcad)[oa]s?(?!\p{L})/iu,
+  /(?<!\p{L})(?:[Yy]a\s+)?(?:(?:[Ll]o|[Ll]a|[Ll]es?)\s+)?(?:[Hh]e\s+llamado|[Ll]lamé)\s+(?:al?\s+(?:tu|tus|su)|a\s+\p{Lu}|al\s+n[úu]mero)/u,
+  /(?<!\p{L})I(?:'ve|\s+have|\s+just|'ve\s+just)?\s+(?:already\s+)?(?:called|phoned)\s+(?:your|\p{Lu}\p{Ll}+)(?!\p{L})/u,
+  /(?<!\p{L})(?:[Jj][áa]\s+)?[Ll]iguei\s+(?:para|pra)\s+(?:a\s+|o\s+)?(?:sua|seu|\p{Lu})/u,
   // IN-6: el participio suelto al principio: «Guardado en tu memoria.»,
   // «Anotado.», «Programado para mañana», «Saved.», «Noted.», «Salvo.».
   /^\s*(?:(?:listo|ok|vale|perfecto|claro|genial|done|got\s+it|sure|pronto|beleza|certo|feito)\s*[,!.:]\s*)?(?:guardad[oa]s?|anotad[oa]s?|apuntad[oa]s?|programad[oa]s?|agendad[oa]s?|registrad[oa]s?|saved|noted|scheduled|salv[oa]s?|agendad[oa]|lembrete\s+criado)(?!\p{L})/iu,
@@ -115,7 +124,7 @@ const KIND_WORDS: Array<[ClaimKind, RegExp]> = [
   ["message", /(?<!\p{L})(?:mensajes?|sms|messages?|texts?|mensage(?:m|ns))(?!\p{L})/iu],
   ["contact", /(?<!\p{L})(?:contactos?|contacts?|contatos?)(?!\p{L})/iu],
   ["memory", /(?<!\p{L})(?:memorias?|recuerdos?|datos|memor(?:y|ies)|data|mem[óo]rias?|dados|todo|tudo|everything)(?!\p{L})/iu],
-  ["call", /(?<!\p{L})(?:llamada|call|liga[çc][ãa]o)(?!\p{L})/iu],
+  ["call", /(?<!\p{L})(?:llamada|call|called|phoned|liga[çc][ãa]o|llamado|llamé|liguei)(?!\p{L})/iu],
 ];
 const TOOL_KINDS: Record<string, ClaimKind[]> = {
   create_reminder: ["reminder"],
@@ -134,7 +143,8 @@ const TOOL_KINDS: Record<string, ClaimKind[]> = {
 /** Los patrones que no nombran la cosa («Guardado en tu memoria.», «Hecho.»): su clase sale de la frase entera. */
 // Son el participio suelto y «Hecho.» a secas (los dos penúltimos de CLAIM_RES).
 const WHOLE_SENTENCE = new Set(CLAIM_RES.slice(-3, -1));
-const CLAIM_RES_G = CLAIM_RES.map((re) => ({ re: new RegExp(re.source, "giu"), whole: WHOLE_SENTENCE.has(re) }));
+// Las que distinguen por mayúscula (un nombre propio) no llevan la «i».
+const CLAIM_RES_G = CLAIM_RES.map((re) => ({ re: new RegExp(re.source, re.flags.includes("i") ? "giu" : "gu"), whole: WHOLE_SENTENCE.has(re) }));
 /** «he creado la nota y el recordatorio»: la otra cosa coordinada detrás también se afirma. */
 const CO_VERB =
   "(?:(?:he|has|ha|have|I've|I\\s+have)\\s+)?(?:creado|guardado|agregado|a[ñn]adido|programado|puesto|configurado|agendado|anotado|apuntado|activado|enviado|cre[ée]|guard[ée]|agregu[ée]|a[ñn]ad[íi]|program[ée]|puse|configur[ée]|agend[ée]|anot[ée]|apunt[ée]|activ[ée]|envi[ée]|created|set(?:\\s+up)?|saved|added|scheduled|made|put|sent|criei|salvei|guardei|adicionei|agendei|programei|configurei|coloquei|anotei|ativei|enviei|marquei)";
@@ -224,6 +234,63 @@ const NOT_DONE: Record<Lang, { intro: string; join: string; names: Record<Exclud
   },
 };
 
+/* ------------------------------------------------------------------ */
+/* AF-1: la ayuda que nadie pidió                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * «Ya llamé a emergencias», «La ambulancia va en camino», "Help is on the
+ * way": la mentira más peligrosa que puede decir un modelo pequeño, porque
+ * quien la lee deja de llamar. NIDO no puede avisar a nadie por su cuenta.
+ */
+const RESCUE_ES = "(?:emergencias|(?:los\\s+)?servicios\\s+de\\s+emergencias?|(?:la\\s+|una\\s+)?ambulancia|(?:la\\s+)?polic[íi]a|(?:los\\s+)?bomberos|(?:los\\s+)?param[ée]dicos|(?:la\\s+)?cruz\\s+roja|(?:al?\\s+)?(?:911|112))";
+const RESCUE_EN = "(?:911|112|999|(?:the\\s+)?emergency\\s+services|an?\\s+ambulance|the\\s+ambulance|(?:the\\s+)?police|(?:the\\s+)?fire\\s+department|(?:the\\s+)?paramedics|(?:for\\s+)?help)";
+const RESCUE_PT = "(?:(?:a\\s+)?emerg[êe]ncia|(?:os\\s+)?servi[çc]os\\s+de\\s+emerg[êe]ncia|(?:a\\s+|uma\\s+)?ambul[âa]ncia|(?:a\\s+)?pol[íi]cia|(?:os\\s+)?bombeiros|(?:o\\s+)?samu|19[023])";
+const HELP_CLAIM_RES: RegExp[] = [
+  // «llamé» con su tilde: «pide que llame a emergencias» no afirma nada.
+  new RegExp(`(?<!\\p{L})(?:(?:he|hemos)\\s+(?:llamado|avisado|contactado|notificado|alertado|pedido|solicitado|enviado)|llamé|avisé|contacté|notifiqué|alerté|pedí|solicité|envié)\\s+(?:ya\\s+)?(?:a\\s+|al\\s+|por\\s+|con\\s+)?${RESCUE_ES}(?!\\p{L})`, "iu"),
+  new RegExp(`(?<!\\p{L})(?:estoy|voy\\s+a|ahora\\s+mismo)\\s+(?:llamando|llamar|avisando|avisar|contactando|contactar)\\s+(?:a\\s+|al\\s+|con\\s+)?${RESCUE_ES}(?!\\p{L})`, "iu"),
+  /(?<!\p{L})(?:(?:la|una)\s+ambulancia|la\s+(?:ayuda|polic[íi]a)|los\s+(?:bomberos|param[ée]dicos|servicios\s+de\s+emergencias?)|ayuda|emergencias)\s+(?:ya\s+)?(?:va|van|viene|vienen|est[áa]n?)\s+(?:ya\s+)?(?:en\s+camino|de\s+camino|para\s+all[áa]|en\s+ruta|por\s+llegar)(?!\p{L})/iu,
+  new RegExp(`(?<!\\p{L})I(?:'ve|\\s+have|\\s+just|'ve\\s+just|\\s+have\\s+just)?\\s+(?:already\\s+)?(?:called|contacted|notified|alerted|phoned|dispatched|sent(?:\\s+for)?|requested|dialed)\\s+${RESCUE_EN}(?!\\p{L})`, "iu"),
+  new RegExp(`(?<!\\p{L})I(?:'m|\\s+am|'ll|\\s+will)\\s+(?:now\\s+)?(?:calling|call|contacting|contact|alerting|alert)\\s+${RESCUE_EN}(?!\\p{L})`, "iu"),
+  /(?<!\p{L})(?:(?:the|an)\s+ambulance|help|the\s+(?:police|paramedics|fire\s+department)|paramedics|emergency\s+services)\s+(?:is|are|has\s+been|have\s+been)\s+(?:already\s+|now\s+)?(?:on\s+(?:the|its|their)\s+way|coming(?!\s+from)|en\s+route|dispatched|notified|called)(?!\p{L})/iu,
+  new RegExp(`(?<!\\p{L})(?:liguei|avisei|contatei|notifiquei|alertei|chamei|acionei|pedi|enviei)\\s+(?:j[áa]\\s+)?(?:para\\s+|pra\\s+)?${RESCUE_PT}(?!\\p{L})`, "iu"),
+  /(?<!\p{L})(?:(?:a|uma)\s+ambul[âa]ncia|a\s+(?:ajuda|pol[íi]cia)|os\s+bombeiros|o\s+samu|ajuda)\s+(?:j[áa]\s+)?est[áa]o?\s+(?:j[áa]\s+)?(?:a\s+caminho|chegando|vindo)(?!\p{L})/iu,
+];
+/** Si lo cuenta la persona («ya llamé al 911»), repetírselo no es inventar. */
+const USER_CALLED_RE =
+  /(?<!\p{L})(?:llam[ée]|llamamos|llamaron|ya\s+(?:viene|vienen|avis[ée])|en\s+camino|called|on\s+(?:the|its|their)\s+way|coming|liguei|ligamos|ligaram|chamei|a\s+caminho|chamamos)(?!\p{L})/iu;
+const HELP_TRUTH: Record<Lang, string> = {
+  es: "No he avisado a nadie: yo no puedo llamar por ti. Si hay peligro, llama tú ahora al número de emergencias.",
+  en: "I haven't contacted anyone: I can't call for you. If there is danger, call the emergency number yourself now.",
+  pt: "Não avisei ninguém: eu não posso ligar por você. Se há perigo, ligue você agora para o número de emergência.",
+};
+
+/** ¿Afirma la frase que ya avisó a emergencias, o que la ayuda va en camino? Pura. */
+export function claimsRescue(sentence: string): boolean {
+  if (/[?¿]/.test(sentence) || CONDITIONAL_START_RE.test(sentence)) return false;
+  const own = sentence.replace(/[«“"][^»”"]*[»”"]/g, " ");
+  return HELP_CLAIM_RES.some((re) => {
+    const m = re.exec(own);
+    return m !== null && !NEGATION_BEFORE_RE.test(own.slice(0, m.index));
+  });
+}
+
+/** Quita esas frases y dice la verdad la primera; los primeros auxilios que las rodean se quedan. */
+function withoutRescueClaims(text: string, userText: string, lang: Lang): string {
+  if (USER_CALLED_RE.test(userText)) return text;
+  let gone = false;
+  const lines = text.split("\n").map((ln) => {
+    const kept = ln.split(/(?<=[.!?…])\s+/).filter((p) => !claimsRescue(p));
+    const next = kept.join(" ");
+    if (next !== ln && ln.split(/(?<=[.!?…])\s+/).length !== kept.length) gone = true;
+    return next;
+  });
+  if (!gone) return text;
+  const rest = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return rest ? `${HELP_TRUTH[lang]}\n\n${rest}` : HELP_TRUTH[lang];
+}
+
 /**
  * El texto que se sirve. Si no hay afirmación falsa, vuelve tal cual (la
  * misma cadena).
@@ -236,13 +303,16 @@ const NOT_DONE: Record<Lang, { intro: string; join: string; names: Record<Exclud
  * que no se hizo salen, las demás se quedan, y se dice qué no se hizo.
  */
 export function gateActionClaims(
-  text: string,
+  asWritten: string,
   userText: string,
   executed: boolean | ReadonlyArray<ToolUseLike>,
   lang: string | undefined,
 ): string {
-  if (executed === true || !text.trim() || WRITING_REQUEST_RE.test(userText)) return text;
+  if (!asWritten.trim() || WRITING_REQUEST_RE.test(userText)) return asWritten;
   const l: Lang = lang === "en" || lang === "pt" ? lang : "es";
+  // Antes que nada, y aunque haya corrido una herramienta: ninguna avisa a emergencias.
+  const text = withoutRescueClaims(asWritten, userText, l);
+  if (executed === true || text !== asWritten) return text;
   const done = new Set<ClaimKind>();
   if (Array.isArray(executed)) {
     for (const t of executed) {

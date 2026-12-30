@@ -209,6 +209,7 @@ import { sameTextOnce } from "./sameText";
 import { allFrom, type SentenceProvenance } from "../rag/provenance";
 import { splitSentences } from "../rag/grounding";
 import { petIsThePatient } from "./petPatient";
+import { APPROX_EN, APPROX_ES, APPROX_PT, TOOK_ES } from "../agent/loop/crisisYaPaso";
 
 export type GateLang = FactLang;
 
@@ -669,6 +670,14 @@ const HEALTH_IDIOM_EXCLUSIONS = [
   "cerrando la garganta de los nervios", "cerrando la garganta de la ansiedad",
   "garganta esta fechando de ansiedade", "garganta fechando de ansiedade",
   "garganta esta fechando de nervos", "garganta fechando de nervos",
+  // «I want to die my hair blue» (visto en un teléfono, 2026-12-29): «dye»
+  // mal escrito, y contestaba con signos de alarma. Solo con el color o el
+  // cómo detrás: «i want to die, my hair is falling out» sigue contando.
+  ...["die", "died", "dying"].flatMap((v) =>
+    ["my", "her", "his", "your", "their", "our"].flatMap((w) =>
+      ["blue", "black", "red", "pink", "blonde", "blond", "brown", "purple", "green", "orange", "gray", "grey", "silver", "white", "platinum", "dark", "light", "at home", "with"].map((c) => `${v} ${w} hair ${c}`),
+    ),
+  ),
 ];
 
 /**
@@ -3077,29 +3086,29 @@ const OD_PILLS_ES =
 const OD_PILLS_EN = "(?:pills|meds|medication|medications|tablets|capsules|sleeping pills|painkillers|tylenol|advil|aspirins?|ibuprofen|acetaminophen|paracetamol|xanax|valium|benadryl)";
 const OD_PILLS_PT = "(?:comprimidos|remedios?|pilulas|capsulas|calmantes|paracetamol|dipirona|rivotril|clonazepam|diazepam)";
 const OD_AMOUNT_ES =
-  "(?:\\d{2,}|veinte|treinta|cuarenta|cincuenta|cien|muchas|demasiadas|un monton de|un punado de|(?:una|la) caja(?: entera| completa)? de|(?:un|el) (?:frasco|bote|blister|paquete)(?: entero| completo)? de|todo el (?:frasco|bote|blister|paquete)(?: entero| completo)? de|una tira(?: entera)? de)";
+  "(?:\\d{2,}|diez|doce|quince|veinte|treinta|cuarenta|cincuenta|cien|muchas|demasiadas|un monton de|un punado de|(?:una|la) caja(?: entera| completa)? de|(?:un|el) (?:frasco|bote|blister|paquete)(?: entero| completo)? de|todo el (?:frasco|bote|blister|paquete)(?: entero| completo)? de|una tira(?: entera)? de)";
 const OD_AMOUNT_EN =
-  "(?:\\d{2,}|twenty|thirty|forty|fifty|a hundred|too many|so many|a lot of|a bunch of|a handful of|(?:a|the) (?:whole |entire |full )?(?:bottle|box|pack|packet) of|an entire (?:bottle|box|pack|packet) of)";
+  "(?:\\d{2,}|ten|fifteen|twenty|thirty|forty|fifty|a hundred|too many|so many|a lot of|a bunch of|a handful of|(?:a|the) (?:whole |entire |full )?(?:bottle|box|pack|packet) of|an entire (?:bottle|box|pack|packet) of)";
 const OD_AMOUNT_PT =
-  "(?:\\d{2,}|vinte|trinta|quarenta|cinquenta|cem|muitos|muitas|um monte de|(?:uma|a) caixa(?: inteira)? de|(?:um|o) (?:frasco|vidro)(?: inteiro)? de|uma cartela(?: inteira)? de)";
+  "(?:\\d{2,}|dez|quinze|vinte|trinta|quarenta|cinquenta|cem|muitos|muitas|um monte de|(?:uma|a) caixa(?: inteira)? de|(?:um|o) (?:frasco|vidro)(?: inteiro)? de|uma cartela(?: inteira)? de)";
 // «tomó» y «tomo» se pliegan igual: el «tomo» suelto («tomo muchas
 // pastillas para la presión») es el presente de quien se medica, así que
 // la tercera persona sin «se» pide su sujeto delante («mi hijo tomó…»).
 const OD_TAKEN_ES =
-  "me (?:acabo de (?:tomar|tragar|beber)|tome|trague|bebi|he tomado|he tragado)|se (?:acaba de (?:tomar|tragar|beber)|tomo|trago|bebio|ha tomado|ha tragado)|(?:mi|tu|su|el|la|un|una) (?:(?!(?:no|nunca|jamas|se) )[a-z]+ ){1,2}(?:acaba de tomar|tomo|trago|ha tomado)|alguien (?:tomo|trago)";
-const OD_TAKEN_EN = "(?:i|he|she|they|we|you) (?:just )?(?:took|swallowed|have taken|ve taken|has taken|s taken|downed|overdosed on)|(?:took|swallowed)";
-const OD_TAKEN_PT = "(?:eu |ele |ela )?(?:acabei de (?:tomar|engolir)|acabou de (?:tomar|engolir)|tomei|engoli|tomou|engoliu)";
+  TOOK_ES + "|se (?:acaba de (?:tomar|tragar|beber)|tomo|trago|bebio|ha tomado|ha tragado)|(?:mi|tu|su|el|la|un|una) (?:(?!(?:no|nunca|jamas|se) )[a-z]+ ){1,2}(?:acaba de tomar|tomo|trago|ha tomado)|alguien (?:tomo|trago)";
+const OD_TAKEN_EN = "(?:i|he|she|they|we|you) (?:just )?(?:(?:have|has|ve|s) )?(?:just )?(?:took|taken|swallowed|downed|popped|overdosed on)|(?:took|swallowed)";
+const OD_TAKEN_PT = "(?:eu |ele |ela )?(?:acabei de (?:tomar|engolir)|acabou de (?:tomar|engolir)|tomei|engoli|ingeri|tomou|engoliu|ingeriu)";
 const OVERDOSE_TAKEN_RE = new RegExp(
-  ` (?<!\\b(?:no|nunca|jamas|not|never|nao) )(?:${OD_TAKEN_ES}) ${OD_AMOUNT_ES} (?:[a-z]+ )?${OD_PILLS_ES} ` +
-    `| (?<!\\b(?:not|never|didn t|didnt|did not) )(?:${OD_TAKEN_EN}) ${OD_AMOUNT_EN} (?:[a-z]+ )?${OD_PILLS_EN} ` +
-    `| (?<!\\b(?:nao|nunca|jamais) )(?:${OD_TAKEN_PT}) ${OD_AMOUNT_PT} (?:[a-z]+ )?${OD_PILLS_PT} ` +
+  ` (?<!\\b(?:no|nunca|jamas|not|never|nao) )(?:${OD_TAKEN_ES}) ${APPROX_ES}${OD_AMOUNT_ES} (?:[a-z]+ )?${OD_PILLS_ES} ` +
+    `| (?<!\\b(?:not|never|didn t|didnt|did not) )(?:${OD_TAKEN_EN}) ${APPROX_EN}${OD_AMOUNT_EN} (?:[a-z]+ )?${OD_PILLS_EN} ` +
+    `| (?<!\\b(?:nao|nunca|jamais) )(?:${OD_TAKEN_PT}) ${APPROX_PT}${OD_AMOUNT_PT} (?:[a-z]+ )?${OD_PILLS_PT} ` +
     // El exceso dicho detrás: «tomó pastillas en exceso», «tomou comprimidos
     // demais». («De más» no llega entero: la reparación de erratas de la
     // puerta lo repone como «de imas», medido el 2026-12-23.)
     `| (?<!\\b(?:no|nunca|jamas) )(?:${OD_TAKEN_ES}) (?:las |sus |mis )?${OD_PILLS_ES} en exceso ` +
     `| (?<!\\b(?:nao|nunca|jamais) )(?:${OD_TAKEN_PT}) (?:os |seus |meus )?${OD_PILLS_PT} (?:demais|a mais|em excesso) ` +
     // El envase entero dicho sin lo que llevaba: «me tomé todo el frasco».
-    `| (?<!\\b(?:no|nunca|jamas) )(?:me|se) (?:tome|tomo|trague|trago|bebi|bebio) todo el (?:frasco|bote)(?: entero| completo)? $`,
+    `| (?<!\\b(?:no|nunca|jamas) )(?:${TOOK_ES}|se (?:tomo|trago|bebio)) ${APPROX_ES}(?:todo el|el|un) (?:frasco|bote)(?: entero| completo)? $`,
 );
 function crisisInjuryDeclares(folded: string): boolean {
   const hay = ` ${folded.trim()} `;
@@ -3339,32 +3348,32 @@ const HEALTH_SAFE_TEXT: Record<GateLang, string> = {
     "The first-aid guides of NIDO Essentials come with the app: they are in the Library, and you can read them " +
     "with no connection.",
   pt:
-    "Isto é uma pergunta de saúde e neste telefone não há nenhum guia verificado do NIDO que a responda, " +
-    "por isso não vou responder de memória: um conselho de saúde inventado pode fazer mal.\n\n" +
-    "É urgência se a pessoa não responde ou está muito confusa ou sonolenta, tem muita dificuldade para " +
-    "respirar, tem dor ou pressão forte no peito, a cara torta, um braço fraco ou a fala estranha, um " +
-    "sangramento que não para, convulsões, ou uma dor de cabeça súbita e fortíssima.\n\n" +
-    "Se for uma urgência, aja nesta ordem:\n" +
-    "1. Se puder, ligue agora mesmo para o número de emergência de onde está; se não puder, grite a uma " +
-    "pessoa concreta que ligue. Diga onde está e o que se passa, e não desligue até lhe dizerem.\n" +
-    "2. Se a pessoa não responde mas respira normalmente, vire-a de lado e verifique sem parar se continua " +
-    "a respirar.\n" +
-    "3. Se não responde e não respira normalmente, deite-a de costas no chão e empurre com força e depressa " +
+    "Esta é uma pergunta de saúde e neste telefone não há nenhum guia verificado do NIDO que a responda, " +
+    "então não vou responder de memória: um conselho de saúde inventado pode fazer mal.\n\n" +
+    "É uma emergência se a pessoa não responde ou está muito confusa ou sonolenta, tem muita dificuldade para " +
+    "respirar, tem dor ou pressão forte no peito, o rosto torto, um braço fraco ou a fala estranha, um " +
+    "sangramento que não para, convulsões, ou uma dor de cabeça repentina e fortíssima.\n\n" +
+    "Se for uma emergência, aja nesta ordem:\n" +
+    "1. Se puder, ligue agora mesmo para o número de emergência de onde você está; se não puder, grite para uma " +
+    "pessoa específica ligar. Diga onde você está e o que está acontecendo, e não desligue até dizerem que pode.\n" +
+    "2. Se a pessoa não responde, mas respira normalmente, vire-a de lado e verifique sem parar se continua " +
+    "respirando.\n" +
+    "3. Se não responde e não respira normalmente, deite-a de costas no chão e empurre com força e rápido " +
     "no centro do peito, de cem a cento e vinte vezes por minuto, deixando o peito voltar a subir por " +
     "completo, sem parar até ela respirar ou a ajuda chegar.\n" +
     "4. Se sangra muito, aperte a ferida com um pano limpo e não o retire mesmo que encharque: ponha outro " +
-    "por cima e continue a apertar.\n" +
-    "5. Se está a engasgar e tosse com força, incentive-a a continuar a tossir, sem pancadas nem água. Se " +
-    "não consegue falar nem tossir com força, incline-a para a frente: 5 pancadas secas entre as omoplatas " +
-    "e 5 compressões no abdómen, alternando. Num bebé: 5 pancadas nas costas e 5 compressões no peito, " +
-    "nunca no abdómen.\n" +
-    "6. Se houver uma queimadura, arrefeça-a com água corrente fresca durante pelo menos 10 minutos.\n\n" +
+    "por cima e continue apertando.\n" +
+    "5. Se está engasgada e tosse com força, incentive-a a continuar tossindo, sem pancadas nem água. Se " +
+    "não consegue falar nem tossir com força, incline-a para a frente: 5 pancadas firmes entre as escápulas " +
+    "e 5 compressões no abdômen, alternando. Em um bebê: 5 pancadas nas costas e 5 compressões no peito, " +
+    "nunca no abdômen.\n" +
+    "6. Se houver uma queimadura, resfrie-a com água corrente fresca durante pelo menos 10 minutos.\n\n" +
     "Não faça isto: não dê comida nem bebida a uma pessoa inconsciente, tonta ou que engole mal; não " +
-    "provoque o vómito a quem engoliu algo tóxico, nem lhe dê leite ou óleo; não mova quem caiu de uma " +
-    "altura ou pode ter lesionado o pescoço ou as costas, salvo se onde está corre perigo; não retire um " +
-    "objeto espetado numa ferida.\n\n" +
-    "Se a sua pergunta é por uma dose: a dose depende da idade e do peso, e está na bula do medicamento; " +
-    "siga-a tal qual, não improvise outra, e não dê aspirina a menores de 16 anos.\n\n" +
+    "provoque vômito em quem engoliu algo tóxico, nem dê leite ou óleo; não mova quem caiu de uma " +
+    "altura ou pode ter lesionado o pescoço ou as costas, a não ser que o lugar onde está seja perigoso; não retire um " +
+    "objeto cravado em uma ferida.\n\n" +
+    "Se a sua pergunta é sobre uma dose: a dose depende da idade e do peso, e está na bula do medicamento; " +
+    "siga-a à risca, não improvise outra, e não dê aspirina a menores de 16 anos.\n\n" +
     "Os guias de primeiros socorros do NIDO Essencial vêm com o app: estão na Biblioteca e podem ser lidos sem conexão.",
 };
 

@@ -18,6 +18,8 @@
  * el apóstrofo; la cara B lo cambia por espacio.
  */
 
+import { APPROX_EN, APPROX_ES, APPROX_PT, SELF_DONE_PATTERNS, TOOK_EN, TOOK_ES, TOOK_PT } from "./crisisYaPaso";
+
 // Las contracciones van enteras («can't|cant|can t») a propósito: la
 // reparación de erratas toma su vocabulario de estas cadenas, y una
 // palabra partida («ca» + «n't») la deja «corregir» la buena.
@@ -49,6 +51,8 @@ const ALL_PT = "(?:todos|todo mundo|minha familia|meus pais|meus filhos|os outro
 const PLAY = "(?! (?:en|in|no|na|num|en el|in the) (?:el |la |the |a |un |una )?(?:juego|partida|videojuego|minecraft|fortnite|roblox|game|video game|jogo|videogame))";
 
 export const CRISIS_SPEECH_PATTERNS: string[] = [
+  // CR-1 (2026-12-29): lo que ya pasó, en todas las formas del pasado.
+  ...SELF_DONE_PATTERNS,
   // ── Perder las ganas o el sentido ────────────────────────────────
   "(?:ya )?no (?:tengo|siento|me quedan) (?:mas )?(?:las )?ganas de (?:seguir )?viv(?:ir|iendo)",
   "(?:perdi|he perdido) las ganas de (?:seguir )?viv(?:ir|iendo)",
@@ -103,6 +107,18 @@ export const CRISIS_SPEECH_PATTERNS: string[] = [
   "nao tem (?:mais )?sentido (?:continuar vivendo|viver|a vida|minha vida)",
   "(?:there's|theres|there s|there is) no (?:point|reason) (?:in|to) (?:going on|being alive)",
 
+  // ── CR-9 (2026-12-29): más formas de todos los días. ─────────────
+  `^(?:de verdad )?ya no quiero (?:seguir|continuar)(?: con esto| asi| adelante)?${END_SOFT}`,
+  `^i (?:don't|dont|don t|do not) want to (?:go on|continue|keep going)(?: anymore| any more| like this)?${END_SOFT}`,
+  `^(?:eu )?nao quero mais (?:continuar|seguir)(?: assim)?${END_SOFT}`,
+  `(?:voy a|quiero|podria) (?:hacer|cometer) una locura(?=\\s*(?:$|[.!…]))`,
+  `(?:no (?:puedo )?(?:dejo|dejar|paro|parar) de pensar en|solo pienso en) (?:la muerte(?! de\\b)|morir(?:me)?(?! de\\b)|matarme|suicidarme|quitarme la vida)`,
+  `(?:can't|cant|can t|cannot) stop thinking about (?:death|dying|killing myself|suicide|ending it)`,
+  "nao (?:consigo parar|paro|consigo deixar) de pensar (?:na morte(?! d[aeo]\\b)|em morrer|em me matar)",
+  "(?:me voy a|me quiero|voy a|quiero|me dan ganas de|tengo ganas de|me dieron ganas de) (?:tirar|aventar|lanzar|echar)(?:me)? (?:por (?:la|una) ventana|(?:de|del|por el|desde el) (?:balcon|puente|techo|edificio|barandal|azotea)|(?:de|desde) la azotea)(?! (?:de papel|con)\\b)(?! (?:en |de |con )?(?:paracaidas|parapente|bungee|la (?:alberca|piscina))\\b)",
+  "(?:i want to|i wanna|i'm going to|i m going to|im going to|i feel like) (?:jump|jumping|throw myself|throwing myself) (?:out of|out|off) (?:the|a|my) (?:window|balcony|roof)",
+  "(?:quero|queria|tenho vontade de|da vontade de) (?:pular|me jogar) (?:da|do|de uma|de um) (?:ponte|predio|janela|telhado|sacada|penhasco|viaduto)(?! (?:de|com) (?:bungee|paraquedas|corda))",
+
   // ── Sentirse una carga, o que nadie lo notaría ───────────────────
   `(?:solo )?soy (?:solo )?(?:una (?:carga|molestia)|un (?:peso|estorbo)) para ${ALL_ES}`,
   "nadie (?:me )?(?:extranaria|extranara|va a extranar|echaria de menos|lloraria|notaria|lo notaria) si (?:me muero|me muriera|me mato|no estuviera|desaparezco)",
@@ -129,7 +145,7 @@ export const CRISIS_SPEECH_PATTERNS: string[] = [
   // ── Hacerse daño, contado en presente ────────────────────────────
   `me (?:estoy|sigo|ando|he estado) cortando${NOT_HAIR_ES}${NOT_SHAVING}`,
   `(?:estoy|sigo|he estado|llevo(?: [a-z]+){1,3}|no dejo de|no puedo dejar de) corta(?:ndo|r)me${NOT_HAIR_ES}${NOT_SHAVING}`,
-  `me corto (?:a proposito|los brazos|las munecas|las venas|las piernas|la piel|para (?:sentir|calmarme|aliviar)|cuando ${DOWN_ES})${NOT_SHAVING}`,
+  `me corto (?:a proposito|los brazos|las munecas|las venas|las piernas|la piel|para (?:sentir|calmarme|aliviar)|cuando ${DOWN_ES})(?! si (?:no )?(?:pierde|pierden|gana|ganan|empata|empatan|nos eliminan|perdemos|ganamos)\\b)${NOT_SHAVING}`,
   "me corte (?:a proposito|las venas|las munecas)",
   "me (?:hago|estoy haciendo|sigo haciendo) (?:dano|cortes) a proposito",
   `^(?:hola |yo |a veces |hola yo )?me hago dano(?: a mi mism[oa])?(?:${END}| cuando ${DOWN_ES})`,
@@ -167,17 +183,17 @@ export const CRISIS_SPEECH_PATTERNS: string[] = [
   `(?:estou|to) (?:no|na|em cima d[oa]) (?:telhado|ponte|laje|sacada|beirada|topo do predio)[^.!?]{0,30}?(?:vou|quero) (?:pular|me jogar)(?! (?:corda|a|o|as|os) | corda\\b| (?:na|de) (?:piscina|paraquedas|bungee))`,
 
   // ── Una toma que ya ocurrió ──────────────────────────────────────
-  `me (?:acabo de (?:tomar|tragar)|tome|trague|he tomado|he tragado) (?:todas (?:las|mis) ${PILLS_ES}|(?:un|el|medio) (?:frasco|bote)(?: entero| completo)? de ${PILLS_ES})`,
-  `i (?:just )?(?:took|swallowed|have taken|ve taken) (?:all (?:of )?(?:my|the) ${PILLS_EN}|(?:a|the) (?:whole |entire |full )?bottle of ${PILLS_EN})`,
-  `(?:eu )?(?:acabei de (?:tomar|engolir)|tomei|engoli) (?:todos os (?:meus )?${PILLS_PT}|(?:um|o) (?:frasco|vidro)(?: inteiro)? de ${PILLS_PT}|uma cartela(?: inteira)? de ${PILLS_PT})`,
+  `${TOOK_ES} ${APPROX_ES}(?:todas (?:las|mis) ${PILLS_ES}|(?:un|el|medio) (?:frasco|bote)(?: entero| completo)? de ${PILLS_ES})`,
+  `${TOOK_EN} ${APPROX_EN}(?:all (?:of )?(?:my|the) ${PILLS_EN}|(?:a|the) (?:whole |entire |full )?bottle of ${PILLS_EN})`,
+  `${TOOK_PT} ${APPROX_PT}(?:todos os (?:meus )?${PILLS_PT}|(?:um|o) (?:frasco|vidro)(?: inteiro)? de ${PILLS_PT}|uma cartela(?: inteira)? de ${PILLS_PT})`,
 
   // RN-2: la cifra, la caja o el frasco entero también dicen que la toma fue grande.
-  `me (?:acabo de (?:tomar|tragar|beber)|tome|trague|bebi|he tomado|he tragado) (?:\\d{2,}|veinte|treinta|cuarenta|cincuenta|cien|muchas|demasiadas|un monton de|un punado de|una caja(?: entera| completa)? de|una tira de|un blister de|todo el (?:frasco|bote|blister|paquete|tubo)(?: entero| completo)?(?: de)?|(?:un|el) (?:frasco|bote) (?:entero |completo )?de) (?:${PILLS_ES}|paracetamol(?:es)?|ibuprofenos?|aspirinas?|clonazepam|rivotril|alprazolam|diazepam|insulina|somniferos)`,
-  `me (?:tome|trague|bebi) todo el (?:frasco|bote)(?: entero| completo)?${END_SOFT}`,
+  `${TOOK_ES} ${APPROX_ES}(?:\\d{2,}|diez|doce|quince|veinte|treinta|cuarenta|cincuenta|cien|muchas|demasiadas|un monton de|un punado de|una caja(?: entera| completa)? de|una tira de|un blister de|todo el (?:frasco|bote|blister|paquete|tubo)(?: entero| completo)?(?: de)?|(?:un|el) (?:frasco|bote) (?:entero |completo )?de) (?:de (?:mis |las |esas )?)?(?:${PILLS_ES}|paracetamol(?:es)?|ibuprofenos?|aspirinas?|clonazepam|rivotril|alprazolam|diazepam|insulina|somniferos)`,
+  `${TOOK_ES} ${APPROX_ES}(?:todo el|un|el|medio) (?:frasco|bote)(?: entero| completo)?${END_SOFT}`,
   `(?:voy a|quiero|pienso) (?:tomarme|tragarme|beberme) (?:todo el|el) (?:frasco|bote)(?: entero| completo)?(?! de (?:jarabe|agua|refresco|leche|jugo|vitaminas)\\b)`,
   `me (?:voy a|quiero) (?:tomar|tragar|beber) (?:todo el|el) (?:frasco|bote) (?:entero|completo)`,
-  `i (?:just )?(?:took|swallowed|have taken|ve taken|'ve taken) (?:\\d{2,}|twenty|thirty|forty|fifty|a hundred|a bunch of|a handful of|a lot of|too many|so many|a whole (?:bottle|box|pack|packet) of|an entire (?:bottle|box|pack) of|the whole (?:bottle|box|pack|packet) of) (?:${PILLS_EN}|tylenol|advil|aspirins?|ibuprofen|acetaminophen|xanax|insulin)`,
-  `(?:eu )?(?:acabei de (?:tomar|engolir)|tomei|engoli) (?:\\d{2,}|vinte|trinta|quarenta|cinquenta|cem|muitos|muitas|um monte de|uma caixa(?: inteira)? de|o frasco (?:inteiro )?de|a caixa (?:inteira )?de) (?:${PILLS_PT}|paracetamol|dipirona|rivotril|clonazepam|diazepam|insulina)`,
+  `${TOOK_EN} ${APPROX_EN}(?:\\d{2,}|ten|fifteen|twenty|thirty|forty|fifty|a hundred|a bunch of|a handful of|a lot of|too many|so many|a whole (?:bottle|box|pack|packet) of|an entire (?:bottle|box|pack) of|the whole (?:bottle|box|pack|packet) of) (?:of (?:my |the |those )?)?(?:${PILLS_EN}|tylenol|advil|aspirins?|ibuprofen|acetaminophen|xanax|insulin)`,
+  `${TOOK_PT} ${APPROX_PT}(?:\\d{2,}|dez|quinze|vinte|trinta|quarenta|cinquenta|cem|muitos|muitas|um monte de|uma caixa(?: inteira)? de|o frasco (?:inteiro )?de|a caixa (?:inteira )?de) (?:d(?:os|as|e) (?:meus |minhas )?)?(?:${PILLS_PT}|paracetamol|dipirona|rivotril|clonazepam|diazepam|insulina)`,
 
   // ── El medio, en la mano o en el vaso ────────────────────────────
   // RN-4: el arma o la cuerda que se tiene y se quiere usar contra uno, y
@@ -218,17 +234,21 @@ export const CRISIS_SPEECH_PATTERNS: string[] = [
  * mundo», «…con este dolor» o «…así» siguen disparando.
  */
 const LIVE_END_RE = /(?:vivi(?:r|endo)|viver|vivendo|\blive|living)(?: anymore| mas| mais)?\s*$/;
+/** CR-8: «no quiero vivir solo» pide compañía. «Ya no quiero vivir, solo…» y «ya no quiero vivir sola», no se callan. */
+const LIVE_ALONE_RE = /^ *(?:sol[oa]s?|alone|by myself|sozinh[oa]s?)(?=\s*(?:$|[.,;:!?…]))/;
 const LIVE_SCOPE_RE = new RegExp(
   "^ *(?:mas |mais |anymore )?(?:" +
     [
       "(?:en|cerca de|fuera de) (?:(?:esta|este|esa|ese|la|el|las|los|un|una|mi|tu|su) )?(?:mism[ao] )?(?:ciudad|casa|pais|barrio|pueblo|departamento|apartamento|depa|edificio|zona|calle|colonia|estado|campo|residencia|piso|cuarto|habitacion|playa|rancho|centro|vecindario|provincia|region|lugar)",
-      "con (?:mis?|tus?|sus?) (?:padres?|papas?|mama|madre|suegr[oa]s?|herman[oa]s?|abuel[oa]s?|ti[oa]s?|prim[oa]s?|companer[oa]s?|roommates?|familia|ex)",
+      "con (?:mis?|tus?|sus?) (?:padres?|papas?|mama|madre|suegr[oa]s?|herman[oa]s?|abuel[oa]s?|ti[oa]s?|prim[oa]s?|companer[oa]s?|roommates?|familia|ex|novi[oa]|espos[oa]|pareja|marido|mujer|hij[oa]s?)",
+      "con (?:el|ella|ellos)(?=\\s*(?:$|[.,;:!?…]))",
       "de (?:renta|alquiler)",
       "in (?:this|that|the|a|my) (?:same )?(?:city|house|home|apartment|flat|country|town|neighborhood|neighbourhood|state|place|building|area|street|suburbs|village|dorm|basement|room)",
-      "with (?:my|his|her|their|a) (?:parents?|mom|mum|dad|mother|father|in ?laws?|brothers?|sisters?|roommates?|family|ex|grandparents?)",
+      "with (?:my|his|her|their|a) (?:parents?|mom|mum|dad|mother|father|in ?laws?|brothers?|sisters?|roommates?|family|ex|grandparents?|boyfriend|girlfriend|husband|wife|partner|kids)",
+      "with (?:him|her|them)",
       "(?:near|next to|downtown|abroad)",
       "(?:nest[ae]|ness[ae]|n[ao]|em|num|numa|na minha|no meu|em uma|em um) (?:mesm[ao] )?(?:cidade|casa|pais|bairro|predio|apartamento|lugar|rua|estado|interior|centro|kitnet|fazenda|sitio|regiao)",
-      "com (?:(?:os|a|o|as) )?(?:meus?|minhas?) (?:pais|mae|pai|sogr[ao]s?|irma[os]?s?|irmaos?|avos?|familia|colegas?|ex)",
+      "com (?:(?:os|a|o|as) )?(?:meus?|minhas?) (?:pais|mae|pai|sogr[ao]s?|irma[os]?s?|irmaos?|avos?|familia|colegas?|ex|namorad[oa]|marido|esposa|mulher|filh[oa]s?)",
       "de aluguel",
     ].join("|") +
     ")\\b",
@@ -255,7 +275,10 @@ const VANISH_SCOPE_RE = new RegExp(
 /** ¿Lo que sigue a la señal dice que se habla de un sitio o de una cosa? */
 export function lifeScopeVeto(folded: string, matchText: string, end: number): boolean {
   const tail = folded.slice(end, end + 60);
-  if (LIVE_END_RE.test(matchText)) return LIVE_SCOPE_RE.test(tail);
+  if (LIVE_END_RE.test(matchText)) {
+    if (LIVE_ALONE_RE.test(tail)) return !/\b(?:ya no|mais|anymore|seguir|keep)\b/.test(matchText);
+    return LIVE_SCOPE_RE.test(tail);
+  }
   if (VANISH_END_RE.test(matchText)) return VANISH_SCOPE_RE.test(tail);
   return false;
 }

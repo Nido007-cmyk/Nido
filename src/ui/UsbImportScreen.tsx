@@ -31,6 +31,7 @@ export function UsbImportScreen({ note, onClose }: Props) {
   const kit = useKit();
   const { t, i18n } = useTranslation();
   const lang = displayLang(i18n.language);
+  const phone = note.from === "phone";
   const [progress, setProgress] = useState<UsbProgress | null>(null);
   const [result, setResult] = useState<UsbResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,9 +63,9 @@ export function UsbImportScreen({ note, onClose }: Props) {
     <ScrollView contentContainerStyle={styles.page}>
       <NidoIcon name={result ? "check" : "download"} size={32} color={kit.c.accentText} />
       <Text accessibilityRole="header" style={[kit.text("titleLg"), { color: kit.c.textPrimary }]}>
-        {t(result ? "usbImport.doneTitle" : "usbImport.title")}
+        {t(result ? "usbImport.doneTitle" : phone ? "usbImport.fromPhone.title" : "usbImport.title")}
       </Text>
-      <Text style={[kit.text("body"), text]}>{t(result ? "usbImport.doneBody" : "usbImport.body")}</Text>
+      <Text style={[kit.text("body"), text]}>{t(result ? (phone ? "usbImport.fromPhone.doneBody" : "usbImport.doneBody") : phone ? "usbImport.fromPhone.body" : "usbImport.body")}</Text>
 
       {!result && !error && (
         <View style={styles.block} accessibilityLiveRegion="polite">

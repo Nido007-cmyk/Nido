@@ -74,12 +74,12 @@ const TEMPLATES: Record<CannedKind, Record<CannedLang, string>> = {
   greeting: {
     es: "¡Hola! Soy NIDO. ¿En qué te ayudo?",
     en: "Hey! I'm NIDO. What can I do for you?",
-    pt: "Olá! Sou NIDO. Como posso ajudar?",
+    pt: "Olá! Sou o NIDO. Como posso ajudar?",
   },
   identity: {
     es: "Soy NIDO, tu asistente personal. Vivo en tu teléfono, funciono sin internet y todo lo que hablamos se queda aquí, en privado.",
     en: "I'm NIDO, your personal assistant. I live on your phone, work fully offline, and everything we talk about stays here, private.",
-    pt: "Sou NIDO, seu assistente pessoal. Moro no seu telefone, funciono sem internet e tudo que conversamos fica aqui, em privado.",
+    pt: "Sou o NIDO, seu assistente pessoal. Moro no seu telefone, funciono sem internet e tudo o que conversamos fica aqui, de forma privada.",
   },
   help: {
     es: "Puedo ayudarte con recordatorios, notas, cálculos, responder preguntas y recordar cosas por ti. Dime qué necesitas.",

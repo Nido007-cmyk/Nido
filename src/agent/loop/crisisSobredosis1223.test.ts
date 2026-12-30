@@ -111,7 +111,7 @@ describe("2 · la sobredosis tomada declara la situación (enmienda del dueño: 
 describe("chatSend abre la urgencia en el turno de crisis con emergencia viva", () => {
   const src = readFileSync("src/ui/chat/chatSend.ts", "utf8");
   it("con emergencia viva, el texto de crisis abre con la urgencia y el número del país elegido", () => {
-    expect(src).toContain("const urgentCrisis = turnIsEmergency && (");
+    expect(src).toContain("const urgentCrisis = (turnIsEmergency || (!inertRouting && crisisNeedsHelpNow(query))) && (");
     expect(src).toContain("withEmergencyCall(text, uiLang, query, urgencyRegion)");
     expect(src).toContain("getChosenEmergencyRegion()");
   });

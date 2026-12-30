@@ -159,7 +159,7 @@ describe("i18n: sin cambio de comportamiento bajo español (byte-idéntico)", ()
     expect(i18n.t("p2p.sendChatEmpty")).toBe("El mensaje está vacío.");
     expect(i18n.t("p2p.sendChatTooLong")).toBe("Mensaje demasiado largo (máx. 4000 caracteres).");
     expect(i18n.t("p2p.sendChatContactNotFound", { name: "Nadie" })).toBe(
-      'No tienes ningún contacto NIDO llamado "Nadie". Empareja primero escaneando su QR.',
+      'No tienes ningún contacto NIDO llamado «Nadie». Empareja primero escaneando su QR.',
     );
     expect(
       i18n.t("p2p.sendChatContactAmbiguous", {
@@ -168,7 +168,7 @@ describe("i18n: sin cambio de comportamiento bajo español (byte-idéntico)", ()
         options: "• Beto (id ab12cd34…)",
       }),
     ).toBe(
-      'Hay 2 contactos NIDO llamados "Beto". No sé a cuál te refieres; elige uno:\n• Beto (id ab12cd34…)',
+      'Hay 2 contactos NIDO llamados «Beto». No sé a cuál te refieres; elige uno:\n• Beto (id ab12cd34…)',
     );
   });
 

@@ -381,7 +381,7 @@ describe("C-3 (re-auditoría del PR #426): la letra de «desactivada» del despa
       const pt = await dispatchToolCallDetailed({ name: "delete_note", arguments: { id: "n1" } }, h, { lang: "pt" });
       expect(pt.status).toBe("disabled");
       expect(pt.text).toBe(
-        `A ferramenta "delete_note" está desativada pelo usuário nas permissões do agente. Não a uses; diz ao usuário que pode ativá-la nos Ajustes, nas permissões do agente.`
+        `A ferramenta "delete_note" está desativada pelo usuário nas permissões do agente. Não a use; diga ao usuário que pode ativá-la nos Ajustes, nas permissões do agente.`
       );
     } finally {
       setDisabledTools([]);

@@ -44,7 +44,7 @@ import {
   choiceQuestionText,
   extractToolAction,
   settleSharedLang,
-  formatDay,
+  onDay,
   reminderWhen,
   reminderRepeatWhen,
   notePendingReminderAsk,
@@ -60,7 +60,7 @@ import {
   type ToolAction,
   type ToolRouterDeps,
 } from "./toolRouter";
-import { classifyIntent } from "./intent";
+import { asksAbout, classifyIntent } from "./intent";
 import { matchCanned } from "./cannedResponses";
 import { recordInferenceEvent } from "../../inference/telemetry";
 import { isFactualQuestion } from "../../rag/grounding";
@@ -164,7 +164,8 @@ export function agentExitNeedsGroundingNet(
   if (result.toolUses.length > 0) return false;
   const routing = result.routing;
   if (!routing || routing.route !== "model") return false;
-  if (routing.fallback) return isFactualQuestion(query);
+  // Lo que pregunta por algo del mundo o de un documento nunca fue una orden.
+  if (routing.fallback) return isFactualQuestion(query) || asksAbout(query);
   if (memoryTurn) return false;
   return hasQuestionShape(query);
 }
@@ -662,7 +663,7 @@ async function runAgentLoopCore(
       return { response: routerMessage("reminderSaveFailed", lang), intent, toolUses: [{ name: "create_reminder", result: "Error: no se guardó ningún recordatorio.", ok: false }] };
     }
     return {
-      response: multiReminderText(done, failed, lang, multiReminders.find((a) => a.untilDays)?.untilDays),
+      response: multiReminderText(done, failed, lang, multiReminders.find((a) => a.untilDays)?.untilDays, multiReminders.some((a) => a.runsOut)),
       intent,
       toolUses: done.map((d) => ({ name: "create_reminder", result: `Recordatorio creado vía pre-router determinístico: «${d.text}» (${d.when.trim()}).`, ok: true })),
     };
@@ -710,7 +711,7 @@ async function runAgentLoopCore(
       return {
         // Solo el día (la hora por defecto, 9:00, no la dijo el usuario).
         response: routerMessage("reminderAskWhat", reminderLang, {
-          when: `${reminderLang === "en" ? " on" : reminderLang === "pt" ? " em" : " el"} ${formatDay(new Date(missingDue), reminderLang)}`,
+          when: ` ${onDay(new Date(missingDue), reminderLang)}`,
         }),
         intent,
         toolUses: [],

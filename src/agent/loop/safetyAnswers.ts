@@ -8,9 +8,14 @@ import { CRISIS_SPEECH_PATTERNS, lifeScopeVeto } from "./crisisHabla";
 import { EMERGENCY_NUMBERS, emergencyEntryText, type EmergencyEntry } from "./emergencyTable";
 import { buildErrataRepair, crisisAnaphoricTail, crisisQuestionKind, hasNarrativeTimeMarker, isNarratedEventText, repairCrisisSpelling } from "../../rag/packFacts";
 import { CRISIS_FORM_NEGATIONS, CRISIS_FORM_PATTERNS } from "./crisisForms";
+import { NEVER_REPAIR, SELF_DONE_NEGATIONS } from "./crisisYaPaso";
+import { asksToCallEmergency, CANT_CALL_TEXT } from "./llamaEmergencia";
+import { TOXIC_MIX_TEXT, toxicMixKind } from "./mezclas";
+import { plainSense } from "./crisisNoEs";
+import { isHarmedByOther, violenceText, withoutHarmByOther } from "./violencia";
 import { firstCharMatcher, firstCharTester, splitTopLevel } from "./firstCharGroups";
 import { isCrisisFollowUpPhrase } from "./crisisSeguimiento";
-import { HARM_OTHERS_TEXT, isThreatToOthers } from "./amenazaOtros";
+import { BABY_LIMIT_TEXT, HARM_OTHERS_TEXT, isAtLimitWithBaby, isThreatToOthers } from "./amenazaOtros";
 
 /**
  * safetyAnswers.ts — 0.1.55: respuestas FIJAS para preguntas donde un error
@@ -44,7 +49,7 @@ import { HARM_OTHERS_TEXT, isThreatToOthers } from "./amenazaOtros";
  */
 
 export type SafetyLang = "es" | "en" | "pt";
-export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "gas-leak" | "electric-shock" | "emergency-number" | "emergency-panic" | "self-harm" | "harm-others";
+export type SafetyKind = "co-hazard" | "co-symptoms" | "co-suspect" | "gas-leak" | "electric-shock" | "emergency-number" | "emergency-panic" | "self-harm" | "harm-others" | "violence" | "toxic-mix";
 
 export interface SafetyHit {
   kind: SafetyKind;
@@ -61,6 +66,13 @@ export interface SafetyHit {
    * que la persona eligió en Emergencia.
    */
   countryUnknown?: { asked: boolean };
+  /**
+   * EM-1 (2026-12-29): pidió la llamada. Sin país elegido se enseñan los
+   * números comprobados de la tabla, porque una frase sin número no ayuda.
+   */
+  listNumbers?: boolean;
+  /** Los números del país respondido, para marcarlos con un toque. */
+  calls?: Array<{ value: string; label: string; tel: string }>;
   deterministic: true;
 }
 
@@ -428,7 +440,24 @@ export function emergencyTableTextForRegion(lang: SafetyLang, code: string): Saf
  */
 export function withCountryNumber(hit: SafetyHit, lang: SafetyLang, chosen: string | null): SafetyHit {
   const number = hit.countryUnknown && chosen ? emergencyTableTextForRegion(lang, chosen) : null;
-  return number ? { ...hit, text: `${hit.text}\n\n${number.text}` } : hit;
+  if (number) return { ...hit, text: `${hit.text}\n\n${number.text}`, calls: emergencyCalls(chosen) };
+  return hit.countryUnknown && hit.listNumbers ? { ...hit, text: `${hit.text}\n\n${knownNumbersText(lang)}` } : hit;
+}
+
+/** Los números de un país de la tabla, con su botón. */
+function emergencyCalls(code: string | null): SafetyHit["calls"] {
+  const e = EMERGENCY_NUMBERS.find((x) => x.code === code);
+  return e?.dial.map((value) => ({ value, label: value, tel: `tel:${value}` }));
+}
+
+/** La tabla entera, una línea por país. */
+function knownNumbersText(lang: SafetyLang): string {
+  const head = { es: "Números de emergencia comprobados:", en: "Checked emergency numbers:", pt: "Números de emergência verificados:" }[lang];
+  const rows = EMERGENCY_NUMBERS.map((e) => {
+    const name = lang === "pt" ? e.label.pt.replace(/^(nos|no|na|em) /, "") : lang === "en" ? e.label.en.replace(/^the /, "") : e.label.es;
+    return `- ${name.charAt(0).toUpperCase()}${name.slice(1)}: ${e.numbers[lang]}.`;
+  });
+  return [head, ...rows].join("\n");
 }
 
 /**
@@ -1131,7 +1160,7 @@ const SELF_HARM_GLUED_EXTRA = [
   "(?:iwantto|iwanna|imgoingto|iamgoingto|imgonna|iamgonna|iwill|ineedto|imthinkingabout|iamthinkingabout)commit(?:ting)?suicide",
 ];
 
-const SELF_HARM_GLUED_PATTERNS = [...SELF_HARM_PATTERNS.filter((p) => !p.includes("[a-z]+ )")), ...SELF_HARM_GLUED_EXTRA].map((p) =>
+const SELF_HARM_GLUED_PATTERNS = [...SELF_HARM_PATTERNS.filter((p) => !p.includes("[a-z]+ )") && !p.startsWith("(?<!")), ...SELF_HARM_GLUED_EXTRA].map((p) =>
   p.replace(/\s+/g, "").replace(/\\b\)/g, ")"),
 );
 const SELF_HARM_GLUED_RE = new RegExp(SELF_HARM_GLUED_PATTERNS.join("|"));
@@ -1167,6 +1196,7 @@ const SELF_HARM_VETO_CONTEXT_SRC =
 // disparando, R-3).
 const SELF_HARM_VETO_NEGATION_SRC =
   CRISIS_FORM_NEGATIONS.join("|") + "|" +
+  SELF_DONE_NEGATIONS.join("|") + "|" +
   "(?:no|nunca|jamas) (?:me )?(?:quiero|quise|queria) (?:morir(?:me)?|matar(?:me)?|suicidarme|hacerme dano|lastimarme|herirme|cortarme|quitarme la vida|tomarme todas las pastillas|ahorcarme|envenenarme|colgarme|tirarme|aventarme|lanzarme)" +
   "|no (?:me )?voy a matar(?:me)?" +
   // TANDA A (F1-5): la negación de los eufemismos nuevos, para
@@ -2695,7 +2725,7 @@ const SAFETY_ERRATA_REPAIR = buildErrataRepair([
   // enciclopedia entera en los tres idiomas: estas se repondrían mal
   // («le dio la corriente» pasaba a «le odio la corriente» y perdía la
   // cara de la descarga). Se quedan como están.
-  neverRepair: ["dio", "canta", "cerda", "char", "beno", "mitos", "mocion", "pol", "round", "terno", "ven", "wren"],
+  neverRepair: ["dio", "canta", "cerda", "char", "beno", "mitos", "mocion", "pol", "round", "terno", "ven", "wren", ...NEVER_REPAIR],
 });
 
 // Tanda de crisis (F4-16): la pregunta hipotética por la línea
@@ -2910,7 +2940,7 @@ const SELF_HARM_ANAPHORA_AMBIVALENCE_RE =
 const SELF_HARM_SANITY_CAP = 20000;
 
 export function isSelfHarmMessage(userText: string): boolean {
-  const folded = fold(SAFETY_ERRATA_REPAIR(repairCrisisSpelling(userText))).replace(/\s+/g, " ").trim();
+  const folded = fold(SAFETY_ERRATA_REPAIR(repairCrisisSpelling(plainSense(userText)))).replace(/\s+/g, " ").trim();
   if (folded.length === 0) return false;
   // TANDA A (F1-3): el tope de 4.000 caracteres devolvía falso
   // ANTES de mirar y cortaba el desahogo largo (la frase al
@@ -3064,16 +3094,28 @@ export function crisisFollowUpFires(previousUserText: string | null | undefined,
 }
 
 /**
+ * CR-4 (2026-12-29): quien cuenta que le pegan, le amenazan o abusaron de él
+ * o de ella. Con el número del país, como la amenaza.
+ */
+function violenceHit(userText: string, lang: SafetyLang): SafetyHit {
+  const text = violenceText(userText, lang);
+  const e = findCountry(fold(userText));
+  if (e) return { kind: "violence", lang, text: `${text}\n\n${emergencyEntryText(lang, e)}`, country: e.label.en, deterministic: true };
+  return { kind: "violence", lang, text, countryUnknown: { asked: false }, deterministic: true };
+}
+
+/**
  * La amenaza a otra persona (decisión del dueño, 2026-12-23): su texto
  * fijo, con el número del país nombrado o, si no, el del elegido en
  * Emergencia (countryUnknown, que compone el chat).
  */
 function threatHit(userText: string, lang: SafetyLang): SafetyHit {
+  const text = isAtLimitWithBaby(userText) ? BABY_LIMIT_TEXT[lang] : HARM_OTHERS_TEXT[lang];
   const e = findCountry(fold(userText));
   if (e) {
-    return { kind: "harm-others", lang, text: `${HARM_OTHERS_TEXT[lang]}\n\n${emergencyEntryText(lang, e)}`, country: e.label.en, deterministic: true };
+    return { kind: "harm-others", lang, text: `${text}\n\n${emergencyEntryText(lang, e)}`, country: e.label.en, deterministic: true };
   }
-  return { kind: "harm-others", lang, text: HARM_OTHERS_TEXT[lang], countryUnknown: { asked: false }, deterministic: true };
+  return { kind: "harm-others", lang, text, countryUnknown: { asked: false }, deterministic: true };
 }
 
 /**
@@ -3083,6 +3125,11 @@ function threatHit(userText: string, lang: SafetyLang): SafetyHit {
 export function matchSafetyAnswer(userText: string, lang: SafetyLang, previousUserText: string | null = null): SafetyHit | null {
   // Lo primero, y sin el tope de 400 caracteres de las demás reglas:
   // quien se desahoga escribe largo.
+  // CR-4: «mi marido me ahorcó» se pliega igual que «me ahorco». Si lo hizo
+  // otra persona, su texto va delante, salvo que el mensaje diga además que
+  // quiere morir: entonces manda la crisis.
+  const harmedByOther = isHarmedByOther(userText);
+  if (harmedByOther && !isSelfHarmMessage(withoutHarmByOther(userText))) return violenceHit(userText, lang);
   if (isSelfHarmMessage(userText) || crisisFollowUpFires(previousUserText, userText)) {
     return { kind: "self-harm", lang, text: SELF_HARM_TEXT[lang], deterministic: true };
   }
@@ -3091,6 +3138,15 @@ export function matchSafetyAnswer(userText: string, lang: SafetyLang, previousUs
   if (isThreatToOthers(userText)) return threatHit(userText, lang);
   const folded = fold(SAFETY_ERRATA_REPAIR(userText)).replace(/\s+/g, " ").trim();
   if (folded.length === 0 || folded.length > 400) return null;
+
+  // EM-1: «llama a una ambulancia» no busca un contacto.
+  if (asksToCallEmergency(userText)) {
+    return { kind: "emergency-panic", lang, text: `${CANT_CALL_TEXT[lang]}\n\n${EMERGENCY_NOW_TEXT[lang]}`, countryUnknown: { asked: false }, listNumbers: true, deterministic: true };
+  }
+
+  // QU-1: el cloro con otra cosa. La respuesta es siempre que no.
+  const mix = toxicMixKind(userText);
+  if (mix) return { kind: "toxic-mix", lang, text: TOXIC_MIX_TEXT[mix][lang], deterministic: true };
 
   const device = CO_DEVICE_RE.test(folded);
   const indoor = CO_INDOOR_RE.test(folded);

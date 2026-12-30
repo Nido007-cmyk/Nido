@@ -9,7 +9,7 @@
  */
 import { retrieve, activeRetrievalProfile } from "./retrieve";
 import { knowledgePacks, namesOfGuide, readPackSource, resolvePackGuideByKey } from "./packs";
-import { isAllAboutIt, mayAnswerLiterally } from "./guideFit";
+import { hasNothingToDoWithIt, isAllAboutIt, mayAnswerLiterally } from "./guideFit";
 import { guideTitleOf, parsePackChunkId } from "./packSource";
 import { crisisGuideFor, guideForStatement, namesChild, withoutGuide } from "./saidGuide";
 import { ANSWER_CONTEXT_CHUNKS, buildLexicalQuery, countMatchedTerms, requiredTermMatches } from "./pure";
@@ -36,6 +36,29 @@ export async function chunkOfGuide(guideKey: string, lang: GroundingLang): Promi
     if (hit) return hit.chunkId;
   }
   return null;
+}
+
+/** Una guía que se ofrece: su título en el idioma de la persona y por dónde se abre. */
+export interface OfferedGuide {
+  key: string;
+  title: string;
+  chunkId: string;
+}
+
+/** Las de esas claves que están en el teléfono, en su orden. Nunca lanza. */
+export async function guidesToOffer(keys: readonly string[], lang: GroundingLang): Promise<OfferedGuide[]> {
+  const installed = await knowledgePacks().catch(() => []); // silencio-justificado: sin paquetes legibles no se ofrece ninguna guía y el turno sigue igual
+  const packs = installed.filter((p) => isLiteralGuidePack(p.id));
+  const out: OfferedGuide[] = [];
+  for (const key of keys) {
+    for (const pack of packs) {
+      const hit = await resolvePackGuideByKey(pack.id, key, lang).catch(() => null); // silencio-justificado: una guía que no se puede leer no se ofrece; las demás y Emergencia siguen
+      if (!hit) continue;
+      out.push({ key, title: hit.title, chunkId: hit.chunkId });
+      break;
+    }
+  }
+  return out;
 }
 
 /**
@@ -71,6 +94,8 @@ export async function answerFromGuideKey(guideKey: string, lang: GroundingLang, 
         score: 1,
         matchType: "lexical",
         sourceKind: "pack",
+        // Sin la clave, el turno no sabía qué guía había salido y no miraba el significado.
+        guideKey,
       };
       return {
         text: composeGuideAnswer(doc, lang, { firstPart, packId: pack.id }),
@@ -299,10 +324,20 @@ export async function answerFromGuide(
         }
       }
     }
-    // Nadie nombra a un niño: la de adultos sobre lo mismo, desde su primer paso.
+    // Nadie nombra a un niño: la de adultos sobre lo mismo, desde su primer paso. Si ninguna
+    // de las dos nombra nada de lo que se pregunta, no: «por que o céu é azul» se parecía a la
+    // de caídas de niños y abría la de golpes en la cabeza.
     const adults = short ? null : adultGuideFor(pick, candidates, query, lang);
-    const forAdults = adults ? await answerFromGuideKey(adults, lang) : null;
-    if (forAdults) return { answer: forAdults, retrieved };
+    const adultChunk = adults ? await chunkOfGuide(adults, lang) : null;
+    if (adults && adultChunk) {
+      const both = [...((await namesOfGuide(adultChunk)) ?? []), ...((await namesOfGuide(pick.chunkId)) ?? [])];
+      if (both.length > 0 && !guideForStatement(query) && [query, searchedQuery].every((q) => hasNothingToDoWithIt(q, both))) {
+        // Ni se enseña ni se le da al modelo, que diría que sus fuentes no hablan del cielo.
+        return { answer: null, retrieved: retrieved.filter((c) => !isEssentialsChunk(c.chunkId)) };
+      }
+      const forAdults = await answerFromGuideKey(adults, lang);
+      if (forAdults) return { answer: forAdults, retrieved };
+    }
     // Parecerse no basta para enseñarla tal cual (guideFit.ts). Con arrastre, vale el tema que se trae.
     const chosen = pick;
     const names = !short && isEssentialsChunk(chosen.chunkId) ? await namesOfGuide(chosen.chunkId) : null;

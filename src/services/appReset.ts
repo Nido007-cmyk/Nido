@@ -17,6 +17,7 @@ import { resetDatabase, KNOWLEDGE_DB_NAME, LEGACY_KNOWLEDGE_DB_NAME } from "../r
 import { clearMemoryDb, resetMemoryKeyCache, MEMORY_DB_NAME } from "../agent/memory/memoryStore";
 import { resetDownloadState, cancelAllDownloads } from "./downloadManager";
 import { clearSettings, customPromptStillStored } from "../models/settings";
+import { clearOpenCard, OPEN_CARD_KEY, openCardStillStored } from "../family/openCard";
 import { installStatePath } from "../models/installState";
 import { beginP2PDataReset, completeP2PDataReset } from "./nidoMessenger";
 import { beginWipeGate, endWipeGate } from "../security/secureDatabase";
@@ -43,6 +44,9 @@ const CORPUS_DIR = `${FileSystem.documentDirectory}corpus`;
 /** Mapas sin red: los packs viven en maps/ (docs/MAPS.md, filename «maps/map-<id>.mbtiles»). */
 const MAPS_DIR = `${FileSystem.documentDirectory}maps`;
 const EVAL_DIR = `${FileSystem.documentDirectory}eval`;
+/** Los complementos de la mascota: el paquete descargado (mascot/) y lo instalado de él (mascot-extras/, src/ui/mascot/extras.ts). */
+const MASCOT_PACK_DIR = `${FileSystem.documentDirectory}mascot`;
+const MASCOT_EXTRAS_DIR = `${FileSystem.documentDirectory}mascot-extras`;
 /**
  * SN-6 (auditoría 2026-12-23): lo recibido a medias de otro teléfono
  * (mapas y paquetes grandes por P2P, packShareApp.ts: partsDir). Cada
@@ -456,6 +460,9 @@ async function resetAllAppDataInner(): Promise<void> {
   // dejaba los mapas descargados.
   await FileSystem.deleteAsync(MAPS_DIR, { idempotent: true });
   await FileSystem.deleteAsync(EVAL_DIR, { idempotent: true });
+  // Los complementos de la mascota (2026-12-29): el paquete y lo instalado de él.
+  await FileSystem.deleteAsync(MASCOT_PACK_DIR, { idempotent: true });
+  await FileSystem.deleteAsync(MASCOT_EXTRAS_DIR, { idempotent: true });
   // SN-6: lo recibido a medias por P2P.
   await FileSystem.deleteAsync(P2P_PARTS_DIR, { idempotent: true });
   await FileSystem.deleteAsync(CACHE_DIR, { idempotent: true });
@@ -465,6 +472,7 @@ async function resetAllAppDataInner(): Promise<void> {
   // cortaba el borrado a medias y dejaba la app en «wipe-blocked».
   await clearUsbFolder(usbFolder);
   await clearSettings();
+  await clearOpenCard();
   // W-F1: el journal de instalación (nido-install-state.json) también se
   // elimina aquí. Sin esto sobrevivía al Clear All Data y contradecía la
   // garantía del wipe: una app "limpia" seguía arrastrando los registros
@@ -524,6 +532,8 @@ async function resetAllAppDataInner(): Promise<void> {
     CORPUS_DIR,
     MAPS_DIR,
     EVAL_DIR,
+    MASCOT_PACK_DIR,
+    MASCOT_EXTRAS_DIR,
     // SN-6: y lo recibido a medias por P2P se verifica ausente.
     P2P_PARTS_DIR,
   ]) {
@@ -558,6 +568,8 @@ async function resetAllAppDataInner(): Promise<void> {
   // sobrevivir a un borrado que promete totalidad.
   if (await customPromptStillStored())
     survivors.push("secureStore:nido_private_custom_prompt");
+  // La parte de la ficha que se veía sin desbloquear.
+  if (await openCardStillStored()) survivors.push(`secureStore:${OPEN_CARD_KEY}`);
   {
     const revokedKey = await secureRevokedKeyStore.get();
     if (typeof revokedKey === "string") survivors.push("secureStore:nido_private_revoked_peers_key");

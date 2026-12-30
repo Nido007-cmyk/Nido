@@ -156,10 +156,12 @@ const DIR_SCOPED: Record<string, string> = {
   "pending.json": "eval/ (EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR)",
   "status.json": "eval/ (las *.status.json de deviceEvalRequest) y usb-import/ (usbImport.ts), que appReset vacía y verifica",
   "import.json": "usb-import/ (el recado de la instalación por USB, usbImport.ts: appReset vacía esa carpeta y lo verifica)",
+  "handoff.json": "usb-import/ (la marca de una entrega de otro teléfono a medias, handoffSession.ts: appReset vacía esa carpeta y lo verifica)",
   "status.json.tmp":
     "usb-import/ (el temporal de UsbFolderCore.write, que se renombra a status.json; appReset vacía esa carpeta entera con clear(), DN-2)",
   "embed-probes.pending.json":
     "eval/ (petición de la captura de sondas de embeddings, embedProbeRequest: EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR, que appReset borra entero)",
+  "index.json": "mascot-extras/ (el índice de los complementos instalados, extras.ts: MASCOT_EXTRAS_DIR, que appReset borra entero y verifica)",
   "resume.json": "models/ (cola de <modelo>.gguf.resume.json, modelTrust)",
   "execution_telemetry.json":
     "cache/ (exportExecutionTelemetry lo escribe en cacheDirectory; appReset borra CACHE_DIR entero — SEC-04 lo conserva por nombre en su barrido, pero el borrado total no lo deja)",
@@ -237,11 +239,13 @@ const WIPED_DIRS: Record<string, string> = {
   eval: "EVAL_DIR",
   cache: "CACHE_DIR",
   "p2p-parts": "P2P_PARTS_DIR (SN-6)",
+  "mascot-extras": "MASCOT_EXTRAS_DIR (los complementos de la mascota instalados, 2026-12-29)",
 };
 
 /** Carpetas que no son de los datos de la app en el teléfono, o que cuelgan de otra borrada. */
 const EXCLUDED_DIRS: Record<string, string> = {
   DocumentPicker: "las copias del selector de archivos: cuelga de cacheDirectory, que el borrado quita entero",
+  papers: "las fotos de «Explícame este papel»: cuelga de cacheDirectory, que el borrado quita entero",
   requests: "eval/requests (EVAL_REQUESTS_DIR): cuelga de EVAL_DIR, que el borrado quita entero",
 };
 

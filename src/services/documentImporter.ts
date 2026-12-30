@@ -204,6 +204,7 @@ const HTML_BLOCK_TAGS = new Set([
   "p", "pre", "section", "table", "tbody", "thead", "tfoot", "title", "tr", "ul",
 ]);
 /** Etiquetas cuyo contenido no es texto para leer. */
+const HTML_CONTENT_TAG_RE = /<\/?(?:head|body|main|article|section|header|footer|nav|div|p|h[1-6]|ul|ol|table|blockquote|pre)(?=[\s>])/gi;
 const HTML_SKIP_CONTENT = new Set(["script", "style", "noscript", "template", "svg"]);
 const HTML_NAMED_ENTITIES: Record<string, string> = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", laquo: "«", raquo: "»",
@@ -232,6 +233,8 @@ function decodeEntity(whole: string, body: string): string {
 export function htmlToText(raw: string): string {
   const parts: string[] = [];
   const n = raw.length;
+  // Lo que ya se buscó y no se cierra en lo que queda: no se vuelve a buscar.
+  const unclosed = new Set<string>();
   let i = 0;
   while (i < n) {
     const lt = raw.indexOf("<", i);
@@ -241,8 +244,11 @@ export function htmlToText(raw: string): string {
     }
     if (lt > i) parts.push(raw.slice(i, lt));
     if (raw.startsWith("<!--", lt)) {
-      const end = raw.indexOf("-->", lt + 4);
-      i = end < 0 ? n : end + 3;
+      const end = unclosed.has("<!--") ? -1 : raw.indexOf("-->", lt + 4);
+      if (end < 0) unclosed.add("<!--");
+      // HT-1 (auditoría 2026-12-29): un comentario sin cerrar no se lleva la página.
+      const loose = end < 0 ? raw.indexOf(">", lt + 4) : -1;
+      i = end >= 0 ? end + 3 : loose < 0 ? n : loose + 1;
       continue;
     }
     if (raw.startsWith("<!", lt) || raw.startsWith("<?", lt)) {
@@ -265,8 +271,19 @@ export function htmlToText(raw: string): string {
     if (!closing && HTML_SKIP_CONTENT.has(name) && raw[gt - 1] !== "/") {
       const closeRe = new RegExp(`</${name}\\s*>`, "gi");
       closeRe.lastIndex = i;
-      const close = closeRe.exec(raw);
-      i = close ? close.index + close[0].length : n;
+      const close = unclosed.has(name) ? null : closeRe.exec(raw);
+      if (close) {
+        i = close.index + close[0].length;
+        continue;
+      }
+      unclosed.add(name);
+      // HT-1: sin cierre, el resto del texto se perdía entero. Un <script> o un
+      // <style> cortado llega hasta la próxima etiqueta de contenido; en los
+      // demás se quita solo la etiqueta.
+      if (name === "script" || name === "style") {
+        HTML_CONTENT_TAG_RE.lastIndex = i;
+        i = HTML_CONTENT_TAG_RE.exec(raw)?.index ?? n;
+      }
       continue;
     }
     if (HTML_BLOCK_TAGS.has(name)) parts.push("\n");

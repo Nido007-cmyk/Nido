@@ -6,13 +6,22 @@
 
 package expo.modules.nidoocr
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
+import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import com.googlecode.tesseract.android.TessBaseAPI
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
@@ -49,15 +58,56 @@ import java.io.InputStream
  * against the hashes recorded in docs/OCR_DESIGN.md before
  * Tesseract ever initialises. Nothing here uses the network.
  *
+ * A third entry, takePhoto(outputUri), opens the phone's own camera app
+ * so a paper can be photographed and read ("Explain this paper",
+ * src/papers). NIDO asks for the CAMERA permission first and passes a
+ * content:// URI inside its own cache; the photo never reaches the
+ * gallery and the TS side deletes it once it has been read.
+ *
  * Error codes: OCR_UNAVAILABLE (no data / engine could not
- * start), PASSWORD_REQUIRED, OCR_FAILED.
+ * start), PASSWORD_REQUIRED, OCR_FAILED, NO_CAMERA, CAMERA_FAILED.
  */
 class NidoOcrModule : Module() {
   private val context: Context
     get() = requireNotNull(appContext.reactContext) { "React context is null" }
 
+  /** The photo in flight: the camera app is open and hasn't answered yet. */
+  private var pendingPhoto: Promise? = null
+
   override fun definition() = ModuleDefinition {
     Name("NidoOcr")
+
+    AsyncFunction("takePhoto") { outputUri: String, promise: Promise ->
+      if (pendingPhoto != null) {
+        promise.reject("CAMERA_FAILED", "The camera is already open", null)
+        return@AsyncFunction
+      }
+      val output = Uri.parse(outputUri)
+      val access = Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
+      val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+        putExtra(MediaStore.EXTRA_OUTPUT, output)
+        // The clip is what carries the access to that one file.
+        clipData = ClipData.newRawUri("", output)
+        addFlags(access)
+      }
+      pendingPhoto = promise
+      try {
+        appContext.throwingActivity.startActivityForResult(intent, TAKE_PHOTO_CODE)
+      } catch (e: ActivityNotFoundException) {
+        pendingPhoto = null
+        promise.reject("NO_CAMERA", "This phone has no camera app", e)
+      } catch (e: Exception) {
+        pendingPhoto = null
+        promise.reject("CAMERA_FAILED", "Couldn't open the camera: ${e.message}", e)
+      }
+    }
+
+    OnActivityResult { _, (requestCode, resultCode, _) ->
+      if (requestCode != TAKE_PHOTO_CODE) return@OnActivityResult
+      val promise = pendingPhoto ?: return@OnActivityResult
+      pendingPhoto = null
+      promise.resolve(resultCode == Activity.RESULT_OK)
+    }
 
     AsyncFunction("recognize") { uri: String, tessdataLang: String, promise: Promise ->
       try {
@@ -180,6 +230,7 @@ class NidoOcrModule : Module() {
 
   /** Decodes an image downscaled like Field Atlas does (Tesseract needs a software bitmap). */
   private fun decode(uri: String): Bitmap {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return decodeBeforePie(uri)
     val source = when {
       uri.startsWith("content://") -> ImageDecoder.createSource(context.contentResolver, Uri.parse(uri))
       uri.startsWith("file://") -> ImageDecoder.createSource(File(Uri.parse(uri).path ?: uri.removePrefix("file://")))
@@ -190,6 +241,33 @@ class NidoOcrModule : Module() {
       decoder.setTargetSize(w, h)
       decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
     }
+  }
+
+  /**
+   * The same before Android 9, which has no ImageDecoder: on Android 7 and 8
+   * no photo could be read. BitmapFactory doesn't turn the photo the way the
+   * camera marked it, so that is done here.
+   */
+  private fun decodeBeforePie(uri: String): Bitmap {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    openStream(uri).use { BitmapFactory.decodeStream(it, null, options) }
+    if (options.outWidth <= 0 || options.outHeight <= 0) throw java.io.IOException("Not an image")
+    val (w, h) = dimensions(options.outWidth, options.outHeight)
+    options.inSampleSize = NidoOcrCore.sampleSize(options.outWidth, options.outHeight, w, h)
+    options.inJustDecodeBounds = false
+    val read = openStream(uri).use { BitmapFactory.decodeStream(it, null, options) } ?: throw java.io.IOException("Not an image")
+    val (degrees, mirrored) = NidoOcrCore.orientation(
+      // A photo without marks, or with broken ones, is read as it comes.
+      runCatching { openStream(uri).use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0) } }.getOrDefault(0),
+    )
+    if (read.width == w && read.height == h && degrees == 0 && !mirrored) return read
+    val matrix = Matrix().apply {
+      postScale(w.toFloat() / read.width * (if (mirrored) -1 else 1), h.toFloat() / read.height)
+      postRotate(degrees.toFloat())
+    }
+    val upright = Bitmap.createBitmap(read, 0, 0, read.width, read.height, matrix, true)
+    if (upright !== read) read.recycle()
+    return upright
   }
 
   // ----------------------------------------------------------------
@@ -316,6 +394,8 @@ class NidoOcrModule : Module() {
   }
 
   companion object {
+    private const val TAKE_PHOTO_CODE = 4381
+
     /** Scanned PDF pages that go through OCR (attachmentPolicy.ts: Field Atlas's cap; OCR is slow). */
     const val MAX_OCR_PAGES = 30
 

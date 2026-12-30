@@ -13,7 +13,7 @@ export { clockLabel } from "../../utils/phoneFormat";
 export type ClockLang = FormatLang;
 
 /**
- * Con el reloj de 12 horas la una es singular: «es la 1:05 p. m.», «a la
+ * La una es singular, con reloj de 12 horas o de 24: «es la 1:05 p. m.», «a la
  * 1:00 p. m.», «à 1:00 PM»; y el punto de «p. m.» ya cierra la frase. Se
  * corrige sobre el texto ya compuesto, así que vale para todas las frases
  * que llevan una hora dentro.
@@ -21,11 +21,11 @@ export type ClockLang = FormatLang;
 export function singularOne(text: string): string {
   return text
     .replace(/([ap]\.\sm\.)\./gu, "$1")
-    .replace(/(?<!\p{L})(a|para|de|desde|hasta)\s+las\s+(?=1:\d{2}\s[ap]\.\sm\.)/giu, "$1 la ")
-    .replace(/(?<!\p{L})son\s+las\s+(?=1:\d{2}\s[ap]\.\sm\.)/giu, (m) => (m[0] === "S" ? "Es la " : "es la "))
-    .replace(/(?<!\p{L})às\s+(?=1:\d{2}\s[AP]M)/giu, "à ")
-    .replace(/(?<!\p{L})São\s+(?=1:\d{2}\s[AP]M)/gu, "É ")
-    .replace(/(?<!\p{L})são\s+(?=1:\d{2}\s[AP]M)/gu, "é ");
+    .replace(/(?<!\p{L})(a|para|de|desde|hasta)\s+las\s+(?=1:\d{2}(?!\d))/giu, "$1 la ")
+    .replace(/(?<!\p{L})son\s+las\s+(?=1:\d{2}(?!\d))/giu, (m) => (m[0] === "S" ? "Es la " : "es la "))
+    .replace(/(?<!\p{L})às\s+(?=1:\d{2}(?!\d))/giu, "à ")
+    .replace(/(?<!\p{L})São\s+(?=1:\d{2}(?!\d))/gu, "É ")
+    .replace(/(?<!\p{L})são\s+(?=1:\d{2}(?!\d))/gu, "é ");
 }
 
 /** «2 minutos», «1 hora y 30 minutos», «45 segundos». */

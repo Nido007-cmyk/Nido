@@ -18,7 +18,7 @@ jest.mock("../models/usbSession", () => ({ startUsb: (...a: unknown[]) => mockSt
 jest.mock("../services/haptics", () => ({ selection: jest.fn(), impact: jest.fn(), notification: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
 jest.mock("expo-keep-awake", () => ({ activateKeepAwake: jest.fn(async () => {}), deactivateKeepAwake: jest.fn(async () => {}) }));
 
-const note: UsbNote = { transfer: "t1", language: "es", model: null, files: [] };
+const note: UsbNote = { transfer: "t1", language: "es", model: null, files: [], from: "computer" };
 const t = es.usbImport;
 const wiki = MODEL_CATALOG.find((m) => m.id === "wiki-vital5-e5")!;
 beforeEach(async () => {

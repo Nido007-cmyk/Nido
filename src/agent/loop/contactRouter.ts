@@ -31,6 +31,9 @@
  * Puro, sin dependencias, 100% testeable.
  */
 
+import { jointBefore, relayText } from "../../lang/relay";
+import { isEmergencyServiceTarget } from "./llamaEmergencia";
+
 export type RouterLang = "es" | "en" | "pt";
 
 export type ContactAction =
@@ -204,9 +207,13 @@ const CALL_PATTERNS: Array<{ lang: RouterLang; re: RegExp }> = [
 
 // ------------------------------------------------------------------- SMS
 
-const SMS_SEP = "(?::|,|\\s+que diga|\\s+que dice|\\s+diciendo|\\s+dici[eé]ndole|\\s+que|\\s+saying|\\s+that|\\s+dizendo que|\\s+dizendo|\\s+falando)";
+const SMS_SEP = "(?::|,|\\s+que diga|\\s+que dice|\\s+diciendo que|\\s+diciendo|\\s+dici[eé]ndole que|\\s+dici[eé]ndole|\\s+pidi[eé]ndole que|\\s+que|\\s+saying that|\\s+saying|\\s+that|\\s+(?:asking (?:her|him|them) )?(?:not )?to(?=\\s)|\\s+dizendo que|\\s+dizendo|\\s+falando que|\\s+falando|\\s+avisando que|\\s+pedindo (?:para|que))";
 
 const SMS_PATTERNS: Array<{ lang: RouterLang; re: RegExp }> = [
+  // «dile a Ana por SMS que me llame», «diz para a Ana por SMS que…», «tell Ana by text that…».
+  { lang: "es", re: /^(?:por favor,?\s+)?(?:d[ií]le|av[ií]sale|p[ií]dele)\s+(?:a|al)\s+(.+?)\s+(?:por|en|con)\s+(?:un\s+)?(?:sms|mensaje de texto|texto)(?:\s*:\s*|\s+que\s+)(.+)$/i },
+  { lang: "en", re: /^(?:please,?\s+)?(?:tell|ask)\s+(.+?)\s+by\s+(?:sms|text(?:\s+message)?)(?:\s*:\s*|\s+(?:that|to|not to)\s+)(.+)$/i },
+  { lang: "pt", re: /^(?:por favor,?\s+)?(?:diz|diga|avis[ae]|pede|pe[çc]a)\s+(?:(?:para|pra|pro|ao|à)\s+(?:o\s+|a\s+)?|[ao]\s+)(.+?)\s+por\s+(?:sms|torpedo|mensagem de texto)(?:\s*:\s*|\s+(?:que|para)\s+)(.+)$/i },
   // es: "mándale un sms a Ana que llego tarde", "envía un mensaje de texto a Ana: hola"
   {
     lang: "es",
@@ -235,6 +242,14 @@ const SMS_PATTERNS: Array<{ lang: RouterLang; re: RegExp }> = [
   },
 ];
 
+/** Lo que se dijo de la persona, dicho a la persona («que me llame» → «Llámame»). */
+function relay(whole: string, said: string | undefined, to: string | undefined, lang: RouterLang): string | null {
+  // «que diga que ya llegué»: el segundo «que» une, no se manda.
+  if (said && lang === "es" && /que\s+(?:diga|dice)\s*$/iu.test(whole.slice(0, whole.length - said.length))) said = said.replace(/^que\s+/iu, "");
+  const text = cleanMessage(said);
+  return text && said ? relayText(text, to ?? "", lang, jointBefore(whole, said)) : text;
+}
+
 /**
  * Detecta una petición explícita de buscar contacto, llamar o mandar SMS.
  * Devuelve null si no hay patrón claro (el flujo normal sigue igual).
@@ -249,12 +264,12 @@ export function extractContactAction(userText: string): ContactAction | null {
     const m = re.exec(t);
     if (!m) continue;
     if (lang === "en") {
-      const raw = m[1] ?? m[2] ?? m[3];
+      const raw = m[1] ?? (m.length > 3 ? (m[2] ?? m[3]) : undefined);
       // "text me the summary", "text messages are cool": no es un SMS.
       if (raw && !isPlausibleEnglishTarget(raw)) continue;
-      return { kind: "sms", target: cleanTarget(raw), message: cleanMessage(m[4]), lang };
+      return { kind: "sms", target: cleanTarget(raw), message: relay(t, m[m.length - 1], raw, lang), lang };
     }
-    return { kind: "sms", target: cleanTarget(m[1]), message: cleanMessage(m[2]), lang };
+    return { kind: "sms", target: cleanTarget(m[1]), message: relay(t, m[2], m[1], lang), lang };
   }
 
   for (const { lang, re } of CALL_PATTERNS) {
@@ -264,6 +279,8 @@ export function extractContactAction(userText: string): ContactAction | null {
     // No es una llamada ("call me…", "llama la atención…"): se sigue
     // probando el resto de patrones ("phone number of Mike" es una búsqueda).
     if (raw && NOT_A_CALL_TARGET_RE.test(raw.trim())) continue;
+    // EM-1: una ambulancia no está en los contactos (llamaEmergencia.ts).
+    if (raw && isEmergencyServiceTarget(raw)) continue;
     // "call of duty", "call it a day": en inglés "call" también es sustantivo.
     if (raw && lang === "en" && !looksLikePhone(raw) && !isPlausibleEnglishTarget(raw)) continue;
     return { kind: "call", target: cleanTarget(raw), lang };

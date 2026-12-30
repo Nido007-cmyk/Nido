@@ -18,6 +18,205 @@ All notable changes to NIDO are recorded here. Versions follow
   Measurements › Evaluation. It asks each model the same thing and puts
   side by side how long each one takes to start, to finish and to load,
   its speed and its memory, with the answers below.
+### Face-to-face translator
+
+- **Two people, one phone between them, no internet.** Each talks in
+  their language (Spanish, English or Portuguese) and the other reads it
+  in large letters and hears it in theirs. The top half is upside down,
+  for the person across from you, and written in their language.
+- **A model made only for translating**, as a separate, optional download
+  in Settings. It takes the chat model's place while the translator is
+  open and gives it back on closing. Without it, the chat model
+  translates, and the screen says what you would gain.
+- **"Conversation" needs one tap for the whole talk.** NIDO hears which
+  language each person speaks, translates, says it aloud and listens
+  again. It stops on a tap, or when nobody speaks twice in a row.
+- **Less waiting**: the listening model opens while someone is still
+  talking and stays open, and the translation appears as it is written.
+- **What was heard wrong can be fixed by hand** and is translated again.
+- **Both texts are always in view**: what was said and its translation.
+  NIDO compares them and warns both people when a number doesn't match, a
+  "not" may be lost, or a question stopped being one. A doubtful
+  translation is not read aloud on its own.
+- **Who pays whom.** NIDO also warns when the person may have changed: "I"
+  that became "you", or "his" where Spanish and Portuguese only said "su"
+  or "seu". And whoever speaks sees, in their own language, what the other
+  person will understand, so they can judge a language they don't read.
+- **Times are worked out by NIDO, not by the model**: "a quarter to seven"
+  is translated as 6:45.
+- **If your model is one of the smallest, it says so**: it gets many
+  sentences wrong.
+- **38 phrases ready to tap for what can't wait**: asking for help,
+  telling a doctor, asking someone hurt, talking to an officer. They are
+  already written in the three languages and need no model.
+- **Messages between two NIDOs can be translated too.** A message that
+  arrives in another language has a "Translate" button. The phone does it,
+  a long message is translated whole, and the translation is not saved, so
+  a disappearing message leaves no copy.
+- **Phones with little memory take turns**: if the dictation doesn't fit
+  beside the chat model, the chat model steps out while NIDO listens.
+- Nothing said is saved. Closing the translator deletes it.
+### Understanding what you mean
+
+- **You don't have to use the right words.** "My chest feels like someone
+  is sitting on it" doesn't say "heart attack", and NIDO's word lists
+  didn't know it. When no guide answers, NIDO now looks at the meaning and
+  offers up to three first aid guides above its answer, with the emergency
+  numbers next to them. You choose; a tap opens the guide at the first step.
+- **A guide always opens at the top.** On some phones a guide opened from
+  the chat or the library could start at its last page.
+- In a test with 120 sentences written without the usual words, the right
+  guide was opened in 5 before. Now it is among the three offered in 97
+  with the multilingual search model and in 50 with the default one.
+- **It adds to what was there.** The word lists, the crisis text and the
+  emergency numbers answer first, as before. It runs on the phone, with the
+  search model you already have, and downloads nothing.
+### Found by walking through the app on emulated phones
+
+- **What another app shares is not lost behind the lock.** With NIDO
+  already open, a shared file or a shortcut waits until you come back in.
+  "Ideas to ask" no longer covers it.
+- **"New chat" from the app icon opens a new chat.** With NIDO closed, it
+  could end up showing your last conversation.
+- **Emergency stays open when the phone unlocks.** If you opened it from
+  the lock screen, NIDO switched to the chat.
+- **NIDO messages reconnect on their own over Wi-Fi.** When a contact's
+  phone comes back, queued messages leave without tapping Connect. With
+  the chat open, "sent" now turns into "delivered". Someone you pair with
+  next to you is called right away, so the first message leaves too.
+- **The first tap works while you type.** In four screens it only closed
+  the keyboard.
+- **Appointments keep the time you typed.** "Schedule dentist Friday
+  10am", "agenda dentista viernes 16h" and "agende dentista sexta as 10"
+  were saved at 9:00.
+- **A question about the sky does not open a head injury guide.**
+- **"My moms name is Carmen" is remembered**, with any apostrophe or none.
+- **"My toddler ate grandmas pills" opens the poisoning guide at once**, also
+  without the apostrophe.
+- **Android 7 and 8 can read photos.** "Explain this paper" and documents in
+  pictures always failed on those versions.
+- **Android 7 can receive NIDO from another phone.** It always failed there,
+  saying the connection was cut.
+- **Android 7.0 can download the models.** That version does not know the
+  certificate GitHub now uses, so NIDO never got past its first steps.
+- **Portuguese dates read right**: "na sexta-feira, 1º de janeiro", not "em
+  sexta-feira, 1 de janeiro".
+- **A question is not taken for an order.** "What does the blue key open?",
+  "what time does the bank open?" or "how does water turn into ice?", asked in
+  Spanish or Portuguese, ended in "I couldn't tell which action to take". They
+  are now answered, with your documents in view.
+- **Explain this paper finds a deadline split over two lines** ("return it
+  before" / "January 8") and offers to remind you.
+- **Two notes with the same name are numbered**, so you can say which one.
+- **"What's my favorite color?" without having told it** says so. It used to
+  recite the encyclopedia article on color.
+- **Leaving your card, plan or go bag without saving asks first.** What you
+  had just written was lost.
+- **An English phone can start with what a Spanish or Portuguese NIDO gave
+  it, hand to hand.** It did not tick the search model and went back to asking
+  for a download, right where there is no internet.
+- **"Explain in two sentences why the sky is blue" is answered at once.** With
+  the length asked for up front, NIDO searched for "sentences" too and quoted
+  the asthma guide.
+
+### My people
+
+- **"I'm OK" to several contacts at once.** Choose who, add a note if you
+  like, see the whole message and send it. NIDO says what happened with
+  each one: on its way, waiting because their phone isn't nearby, or not
+  sent. It travels from NIDO to NIDO, so it doesn't reach someone far
+  away; for that there is a button that opens Messages with the text
+  written.
+- **Your card**: allergies, medicines, conditions and who to call. Fill
+  in only what you want. If you turn it on, the parts you choose show
+  under Emergency even with NIDO locked. It is off until you turn it on.
+- **Your family plan**: where to meet, who picks up whom and an
+  out-of-town contact.
+- **The go bag**: what you have ready and what expires, with a reminder
+  two weeks before.
+  It can start from the official list at ready.gov, with the water worked
+  out for how many you are and what a baby, children or pets need.
+- It is in the menu and under Emergency, in Spanish, English and
+  Portuguese. All of it is kept encrypted on the phone and goes in your
+  backup.
+### Explain this paper
+
+- **A letter, a bill or a notice you don't understand: take a photo.**
+  NIDO reads it on the phone and tells you what it looks like, what they
+  ask for, how much and by when. Every date and amount shows the line of
+  the paper it comes from, so you can check it. It is in the "+" of the
+  chat and in the menu, in Spanish, English and Portuguese.
+- **It says when it isn't sure.** "03/04" can be March or April, so NIDO
+  shows both. "Within 30 days" is worked out from the date of the letter
+  and marked as worked out; if the letter has no date, or they are
+  business days, NIDO says it can't work out the day. A blurry photo is
+  not guessed at.
+- **One tap sets the reminder**, a week before, the day before or that
+  same day.
+- **What matters is said in fixed, reviewed words, not by a model.** NIDO
+  recognises the sentences these papers repeat: pay or leave, go to court,
+  they may cut the service, you can appeal, and more than twenty others.
+  Each one shows its line on the paper. Only a paper with none of them
+  offers the model, and its whole answer is dropped if a number, a date or
+  who pays whom doesn't match the paper.
+- **Who to ask, from official pages.** For papers from the United States,
+  and some from Mexico and Spain, NIDO shows the official phone or page,
+  where it comes from and the day it was read. It needs no internet.
+- **It warns of a likely scam** when a paper that claims to be from an
+  office asks for gift cards, wire transfers or cryptocurrency.
+- **The paper isn't kept.** The photo is deleted as soon as it is read and
+  the text goes when you close the screen.
+### Hand to hand
+
+- **Give NIDO to a phone next to yours, without internet.** Your phone
+  creates a Wi-Fi just for this. The other one points its camera, opens a
+  page and downloads the app; with NIDO installed, it chooses which models
+  and guides to take. It is in the menu, and in the first steps of a new
+  NIDO as "Receive from another NIDO".
+- **Every file is checked** against the signed catalog of the phone that
+  receives it, as with a download. If the connection drops, it goes on from
+  where it was.
+- **Nothing of yours is passed on**: only the app and public files. When you
+  leave the screen the Wi-Fi turns off.
+- Some phones need internet to check who made an app before installing it.
+  The page says so; the models and guides don't need it.
+
+### NIDO at hand
+
+- **Share photos and PDFs with NIDO** from any app. NIDO asks what you
+  want: explain the paper, ask about the photo, or save it to your
+  documents. Until now only text could be shared.
+- **Select a text in any app and pick NIDO** in Android's menu, next to
+  Copy. It explains it in plain words, sums it up or translates it. The
+  text is written in the chat for you to review; nothing is sent on its
+  own.
+- **A widget for the home screen**: ask, talk, explain a paper and SOS.
+  SOS opens the emergency screen even if NIDO is locked. The widget shows
+  nothing of yours.
+- **NIDO as the phone's assistant**, if you choose it in Android: press
+  and hold the home or power button and it listens. NIDO doesn't see what
+  is on your screen.
+- The widget and the assistant are set up in Settings, under "NIDO at
+  hand".
+
+### Urgent help
+
+- **A child is recognized by age.** "My 8 month old has a cough" now
+  gets the danger signs for children first, like "my son has a cough".
+  A cough that has lasted 3 months, or being 8 months pregnant, is not
+  taken for a child.
+- **Heart attack signs open their guide first.** "My left arm hurts and
+  I feel nauseous" now always opens the chest pain and heart attack
+  guide, whatever the search brings.
+- **A dog or cat with a cough no longer opens a guide for people.**
+
+### Maps
+
+- **The map that suits you best.** Where two maps overlap, NIDO now opens
+  the one where you are farthest from the edge, so the nearest hospital is
+  not left out in the neighboring map.
+- **Maps by country.** With maps for more than one country, the list shows
+  one section per country, and yours is already open.
 
 ## 0.1.160-alpha - 2026-12-24
 

@@ -5,7 +5,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { guideForStatement, withoutGuide } from "./saidGuide";
+import { guideForStatement, withoutGuide, namesChild } from "./saidGuide";
 
 /** [guía, inglés, español, portugués]. Medidas el 2026-12-23: 74 urgencias en los tres idiomas. */
 const DECLARED: ReadonlyArray<readonly [string, string, string, string]> = [
@@ -57,6 +57,24 @@ const DECLARED: ReadonlyArray<readonly [string, string, string, string]> = [
   ["esencial-intoxicaciones-y-monoxido", "my dad breathed in gas and is dizzy", "mi papá respiró gas y está mareado", "meu pai respirou gás e está tonto"],
   ["esencial-incendio-casa", "there is smoke in my house", "hay humo en mi casa", "tem fumaça na minha casa"],
   ["esencial-mordeduras-y-picaduras", "my son got bitten by a snake", "a mi hijo lo mordió una serpiente", "uma cobra mordeu meu filho"],
+  ["esencial-nariz-ojos-dientes-oidos", "my son got bleach in his eyes", "a mi hijo le cayó cloro en los ojos", "caiu cloro nos olhos do meu filho"],
+  // Auditoría 2026-12-29 (CR-5 y CR-6): urgencias dichas como se dicen.
+  ["esencial-hemorragias-graves", "the bleeding won't stop", "me estoy desangrando", "levei um tiro"],
+  ["esencial-hemorragias-graves", "i got shot", "me dispararon", "levei uma facada"],
+  ["esencial-hemorragias-graves", "i've been stabbed", "me apuñalaron", "não para de sangrar"],
+  ["esencial-dolor-de-pecho-infarto", "i think i'm having a heart attack", "creo que me está dando un infarto", "acho que estou tendo um infarto"],
+  ["esencial-intoxicaciones-y-monoxido", "i just drank poison", "acabo de tomar veneno", "acabei de tomar veneno"],
+  ["esencial-rcp-adultos", "my friend took fentanyl and won't wake up", "tomó fentanilo y no despierta", "ele usou heroína e não acorda"],
+  ["esencial-como-actuar-en-una-emergencia", "he won't wake up and he is snoring weird", "no despierta y ronca raro", "ela não acorda e está roncando"],
+  ["esencial-accidente-de-trafico", "i got hit by a car", "me atropelló un carro", "fui atropelado"],
+  ["esencial-quemaduras", "i burned my hand with boiling water", "me quemé con aceite hirviendo", "me queimei com óleo quente"],
+  ["esencial-nariz-ojos-dientes-oidos", "i got acid in my eye", "me cayó ácido en el ojo", "caiu ácido no meu olho"],
+  ["esencial-bajada-de-azucar-diabetes", "my blood sugar is 45", "mi azúcar está en 40", "minha glicose está em 45"],
+  ["esencial-bajada-de-azucar-diabetes", "i took too much insulin", "me puse demasiada insulina", "tomei insulina demais"],
+  ["esencial-intoxicaciones-y-monoxido", "my son ate wild mushrooms", "mi hijo comió hongos del jardín", "meu filho comeu cogumelos do mato"],
+  ["esencial-intoxicaciones-y-monoxido", "my toddler ate grandma's pills", "mi hijo se tomó mis pastillas", "meu filho tomou meus remédios"],
+  // Sin apóstrofo, como se teclea en un teléfono.
+  ["esencial-intoxicaciones-y-monoxido", "my toddler ate grandmas pills", "mi niña se comió las pastillas de la abuela", "minha filha comeu os remédios da vovó"],
   ["esencial-mordeduras-y-picaduras", "a dog bit my daughter", "un perro mordió a mi hija", "um cachorro mordeu minha filha"],
 ];
 const RESCUED: ReadonlyArray<readonly [string, string, string, string]> = [
@@ -64,7 +82,6 @@ const RESCUED: ReadonlyArray<readonly [string, string, string, string]> = [
   ["esencial-shock-y-desmayos", "i feel like i'm going to faint", "siento que me voy a desmayar", "sinto que vou desmaiar"],
   ["esencial-hipotermia-y-congelacion", "my husband is freezing and shivering", "mi esposo está helado y tiritando", "meu marido está gelado e tremendo"],
   ["esencial-accidente-de-trafico", "we had a car crash", "tuvimos un accidente de carro", "sofremos um acidente de carro"],
-  ["esencial-nariz-ojos-dientes-oidos", "my son got bleach in his eyes", "a mi hijo le cayó cloro en los ojos", "caiu cloro nos olhos do meu filho"],
   ["esencial-intoxicaciones-y-monoxido", "my friend is poisoned", "mi amigo está envenenado", "meu amigo está envenenado"],
   ["esencial-intoxicaciones-y-monoxido", "my friend overdosed", "mi amigo tiene una sobredosis", "meu amigo teve uma overdose"],
   ["esencial-como-actuar-en-una-emergencia", "my friend is hurt", "mi amigo está herido", "meu amigo está ferido"],
@@ -402,6 +419,15 @@ describe("RN-9 · un signo de alarma no es una molestia sin guía", () => {
     expect(guideForStatement(q)).toBe("esencial-dolor-de-pecho-infarto");
   });
 
+  it("las señales del infarto mandan sobre la búsqueda; una herida o una vacuna en ese brazo, no", () => {
+    for (const q of ["me duele el brazo izquierdo y estoy sudando frío", "my left arm hurts and i feel nauseous", "meu braço esquerdo dói e estou suando frio"]) {
+      expect(guideForStatement(q, true), q).toBe("esencial-dolor-de-pecho-infarto");
+    }
+    for (const q of ["me mordió un perro en el brazo izquierdo y estoy mareado", "me vacunaron en el brazo izquierdo y tengo náuseas", "i got my flu shot in my left arm and i feel dizzy", "cortei o braço esquerdo e estou com tontura", "me tatué el brazo izquierdo"]) {
+      expect(guideForStatement(q), q).not.toBe("esencial-dolor-de-pecho-infarto");
+    }
+  });
+
   it.each(["tengo hambre", "ya tengo hambre", "tengo mucha hambre ahora", "i'm hungry now", "estou com sede"])(
     "«%s» sigue siendo la frase corta",
     (q) => {
@@ -427,5 +453,26 @@ describe("RN-9 · un signo de alarma no es una molestia sin guía", () => {
         expect(foldText(readFileSync(`${dir}/${file}`, "utf8")), `${sign.from[i]} en ${lang}/${file}`).toContain(` ${sign.from[i]}`);
       });
     }
+  });
+});
+
+describe("un niño dicho por su edad", () => {
+  it.each([
+    "my 8 month old has a cough", "my 8-month-old has a cough", "my eight month old has a fever", "my 2 week old is coughing", "my 3 year old has a runny nose",
+    "mi peque de 8 meses tiene tos", "mi peque de ocho meses tiene tos", "tiene 8 meses y tiene tos", "nuestro pequeño de 2 años tiene mocos", "al de 5 años le duele la cabeza",
+    "ela tem 3 meses e está com tosse", "o pequeno de 5 anos está com febre", "my 3 year old burned his hand on the stove", "my 8 month old fell off the bed at my house", "minha pequena de dois meses tem tosse",
+  ])("«%s» es un niño", (q) => {
+    expect(namesChild(q)).toBe(true);
+  });
+  it.each([
+    "tengo tos desde hace 3 meses", "i've had a cough for 3 months", "tenho tosse há 2 meses", "llevo más de 3 años con dolor de espalda", "tiene 3 años con dolor de espalda",
+    "mi abuela de 80 años tiene tos", "mi hermano de 21 años tiene tos", "my 40 year old husband has a cough", "una herida de 2 semanas",
+    "my dog is 3 years old and has a cough", "mi perro tiene 3 años y tiene tos", "my 3 year old dog has a cough", "meu cachorro tem 3 anos", "my car is 3 years old and i burned my hand", "¿cuántos días tiene un año bisiesto?", "estoy embarazada de 8 meses y me duele la cabeza", "i'm 32 weeks pregnant and my back hurts", "estou grávida de 7 meses",
+  ])("«%s» no lo es", (q) => {
+    expect(namesChild(q)).toBe(false);
+  });
+  it("y le toca su guía", () => {
+    expect(guideForStatement("my 8 month old has a fever")).toBe("ninos-fiebre-por-edad");
+    expect(guideForStatement("my 8 month old is not breathing")).toBe("esencial-rcp-ninos-y-bebes");
   });
 });

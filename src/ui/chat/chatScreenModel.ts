@@ -8,6 +8,7 @@
  * Tipos y ayudas de módulo de ChatScreen, sin estado de React.
  */
 
+import type { OfferedGuide } from "../../rag/guideAnswerRun";
 import * as FileSystem from "expo-file-system/legacy";
 import { RetrievedChunk } from "../../rag/retrieve";
 import { MODEL_CATALOG, REQUIRED_MODELS, CatalogModel } from "../../models/manifest";
@@ -77,6 +78,10 @@ export interface Message {
   map?: { at: Place | null };
   /** 0.1.59: answer shown verbatim from this NIDO Essentials guide chunk ("Open the full guide"). */
   guideChunkId?: string;
+  /** Guías que pueden ser las que hacen falta, por el significado de lo dicho (routing/guideByMeaning.ts). En memoria. */
+  offeredGuides?: OfferedGuide[];
+  /** Entre lo ofrecido está pedir ayuda por una crisis: abre la pestaña Emergencia. */
+  offerCrisisHelp?: boolean;
   /** 0.1.61: where each sentence comes from (src/rag/provenance.ts). CM-1: ahora se persiste en chat_messages y se restaura al reabrir. */
   provenance?: SentenceProvenance[];
   /**

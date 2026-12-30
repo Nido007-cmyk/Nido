@@ -26,6 +26,8 @@
 const { withAndroidManifest } = require("@expo/config-plugins");
 
 const SCAN = "android.permission.BLUETOOTH_SCAN";
+// «NIDO de mano en mano» (2026-12-29): crear una Wi-Fi local tampoco usa la ubicación.
+const WIFI = "android.permission.NEARBY_WIFI_DEVICES";
 // 0.1.47: los permisos Bluetooth antiguos solo hacen falta hasta Android 11
 // (API 30); desde Android 12 los sustituyen SCAN/CONNECT/ADVERTISE.
 const LEGACY_BT = new Set(["android.permission.BLUETOOTH", "android.permission.BLUETOOTH_ADMIN"]);
@@ -43,7 +45,7 @@ function applyBluetoothLocationFlags(manifest) {
   for (const p of perms) {
     if (!p || !p.$) continue;
     const name = p.$["android:name"];
-    if (name === SCAN) {
+    if (name === SCAN || name === WIFI) {
       p.$["android:usesPermissionFlags"] = "neverForLocation";
     } else if (LEGACY_BT.has(name)) {
       const current = Number(p.$["android:maxSdkVersion"]);

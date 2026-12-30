@@ -115,7 +115,7 @@ describe("E · cada arrancador responde con SU pregunta, en el idioma de la inte
     [{ kind: "noteStarter", lang: "en" } as ToolAction, "What note do you want to save?"],
     [{ kind: "noteStarter", lang: "pt" } as ToolAction, "Que nota você quer salvar?"],
     [{ kind: "reminderStarter", lang: "es" } as ToolAction, "¿Qué quieres que te recuerde?"],
-    [{ kind: "reminderStarter", lang: "en" } as ToolAction, "What do you want me to remind you?"],
+    [{ kind: "reminderStarter", lang: "en" } as ToolAction, "What do you want me to remind you about?"],
     [{ kind: "reminderStarter", lang: "pt" } as ToolAction, "O que você quer que eu te lembre?"],
     [{ kind: "messageStarter", lang: "es" } as ToolAction, "¿A quién quieres enviarle un mensaje?"],
     [{ kind: "messageStarter", lang: "en" } as ToolAction, "Who do you want to send a message to?"],

@@ -88,8 +88,8 @@ const NO_SOURCES_RESEARCH_ANSWER: Record<GateLang, string> = {
     "producir una respuesta de investigación con fuentes para esta pregunta. Puedes importar " +
     "documentos relevantes a la base de conocimiento, o intentar reformular la pregunta.",
   pt:
-    "Não encontrei nenhuma fonte relevante no índice offline, por isso não posso " +
-    "produzir uma resposta de pesquisa com fontes para esta pergunta. Pode importar " +
+    "Não encontrei nenhuma fonte relevante no índice offline, então não posso " +
+    "produzir uma resposta de pesquisa com fontes para esta pergunta. Você pode importar " +
     "documentos relevantes para a base de conhecimento, ou tentar reformular a pergunta.",
 };
 
@@ -211,26 +211,26 @@ const SYNTH_TEXT: Record<
     answerLabel: "Respuesta:",
   },
   pt: {
-    fallbackSystem: "És um assistente de pesquisa offline.",
-    synthesizing: " Estás a sintetizar várias perspectivas de pesquisa numa única resposta.",
+    fallbackSystem: "Você é um assistente de pesquisa offline.",
+    synthesizing: " Você está sintetizando várias perspectivas de pesquisa em uma única resposta.",
     perspective: (n, subQuestion) => `Perspectiva ${n} (${subQuestion})`,
     sourcesTag: (n) => `[fontes: ${n}]`,
     noSourcesTag: `[fontes: nenhuma; gerada sem fontes locais]`,
     citationInstruction:
-      ` Cita as fontes como [n] APENAS para as afirmações que uma perspectiva ` +
-      `tenha respaldado ela mesma com fontes; copia cada número de citação ` +
+      ` Cite as fontes como [n] APENAS para as afirmações que uma perspectiva ` +
+      `tenha respaldado ela mesma com fontes; copie cada número de citação ` +
       `exatamente como aparece nessa perspectiva (os números de citação já são ` +
-      `globais entre todas as perspectivas): nunca inventes números de citação nem ` +
-      `os renumeres. Uma perspectiva marcada [fontes: nenhuma] foi gerada sem ` +
-      `nenhuma fonte local: nunca apresentes as suas afirmações como respaldadas ` +
-      `por fontes locais; atribui-as ao conhecimento geral, ou diz que o índice ` +
+      `globais entre todas as perspectivas): nunca invente números de citação nem ` +
+      `os renumere. Uma perspectiva marcada [fontes: nenhuma] foi gerada sem ` +
+      `nenhuma fonte local: nunca apresente as afirmações dela como respaldadas ` +
+      `por fontes locais; atribua-as ao conhecimento geral, ou diga que o índice ` +
       `local não tinha nada sobre essa parte.`,
     noCitationInstruction:
-      ` Nenhuma perspectiva teve fontes locais, por isso escreve a resposta sem ` +
+      ` Nenhuma perspectiva teve fontes locais, então escreva a resposta sem ` +
       `citações e sem dar a entender que as fontes locais a respaldam.`,
     originalQuestion: "Pergunta original:",
     closing:
-      `Compara estas perspectivas, reconcilia qualquer conflito e escreve uma ` +
+      `Compare estas perspectivas, concilie qualquer conflito e escreva uma ` +
       `única resposta bem fundamentada, em português.`,
     answerLabel: "Resposta:",
   },
@@ -334,14 +334,14 @@ const DECOMPOSE_TEXT: Record<
   },
   pt: {
     instruction:
-      `Divide esta pergunta de pesquisa em 2-3 subperguntas concretas que ` +
+      `Divida esta pergunta de pesquisa em 2 ou 3 subperguntas concretas que ` +
       `juntas a cubram bem (por exemplo análise técnica, contra-argumentos, ` +
       `implicações práticas, as que servirem a esta pergunta). Uma por linha, ` +
-      `sem numeração e sem comentários extra. Escreve as subperguntas em português.`,
+      `sem numeração e sem comentários extras. Escreva as subperguntas em português.`,
     question: "Pergunta",
     subQuestions: "Subperguntas",
     repair: (error) =>
-      `\n\nA tua resposta anterior não passou na validação: ${error}. Escreve uma subpergunta por linha, sem numeração e sem comentários extra.`,
+      `\n\nSua resposta anterior não passou na validação: ${error}. Escreva uma subpergunta por linha, sem numeração e sem comentários extras.`,
   },
 };
 

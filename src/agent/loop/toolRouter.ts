@@ -24,6 +24,8 @@
  * Puro salvo las dependencias inyectadas. 100% testeable.
  */
 
+import { wordsToDigits } from "../instant/text";
+import { plainHour } from "./cuandoLlano";
 import { classifyPeelingCourtesy, isContentIntroducerTail, isPureCourtesy } from "./courtesy";
 import { mentionsTerm } from "./memoryEquiv";
 import { nextOccurrence } from "../memory/reminderRepeat";
@@ -46,6 +48,7 @@ import {
 import type { ReminderRepeat } from "../memory/reminderRepeat";
 import { extractImplicitFact, extractPeople, extractRememberFact } from "./rememberRouter";
 import type { DispatchStatus } from "./contactRouter";
+import { jointBefore, relayQuestion, relayText } from "../../lang/relay";
 import { BUILT_IN_SKILLS } from "../skills/builtIn";
 
 export type RouterLang = "es" | "en" | "pt";
@@ -134,7 +137,7 @@ export type ToolAction =
   | { kind: "pickFile"; analyze: boolean; lang: RouterLang }
   | { kind: "reminderList"; lang: RouterLang; range?: "today" | "tomorrow" }
   | { kind: "noteDelete"; target: DeleteTarget; lang: RouterLang }
-  | { kind: "reminderDelete"; target: DeleteTarget; range?: "today" | "tomorrow"; lang: RouterLang }
+  | { kind: "reminderDelete"; target: DeleteTarget; range?: "today" | "tomorrow"; /** RO-1: «la alarma de las 6», en minutos del día (6:00 y 18:00). */ clock?: number[]; lang: RouterLang }
   // 0.1.106 (Defecto E): arrancadores incompletos (ver STARTER_RULES):
   // la intención empezada y su relleno en el turno siguiente.
   | { kind: "noteStarter"; lang: RouterLang }
@@ -1017,14 +1020,14 @@ const CAL_CREATE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: new RegExp(`^${POLITE}(?:ag[eé]ndame|agenda(?!\\s+(?:um|uma)\\s)|crea(?: un)? evento|crea una cita|a[ñn]ade (?:un |una )?(?:evento|cita)|agrega (?:un |una )?(?:evento|cita)|pon en (?:mi |el )?calendario)(?: (?:al|en (?:mi|el)) calendario)?(?::)?\\s+(.+)$`, "is"), lang: "es" },
   // 0.1.35 (barrido de paridad): «agrega una reunión el lunes a las 9» y
   // «adiciona uma reunião segunda às 9» (el inglés ya casaba).
-  { re: new RegExp(`^${POLITE}(?:agrega|a[ñn]ade|pon|crea)\\s+(?:una?\\s+)?((?:reuni[oó]n|cita|llamada|junta)\\s+.+)$`, "is"), lang: "es" },
+  { re: new RegExp(`^${POLITE}(?:agr[eé]ga(?:me)?|a[ñn][aá]de(?:me)?|pon(?:me)?|crea(?:me)?|h[aá]zme)\\s+(?:una?\\s+)?((?:reuni[oó]n|cita|llamada|junta)\\s+.+)$`, "is"), lang: "es" },
   { re: new RegExp(`^${POLITE}(?:adiciona|adicione|cria|crie|coloca)\\s+(?:uma\\s+|um\\s+)?((?:reuni[aã]o|consulta|encontro|compromisso)\\s+.+)$`, "is"), lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:schedule|create an event|add (?:an? )?(?:event|appointment)(?: to my calendar)?|put on my calendar)(?::)?\\s+(.+)$`, "is"), lang: "en" },
   // 0.1.31: «add a meeting on monday at 9» / «marca reunião segunda às 9»
   // caían al conocimiento. El título conserva la palabra (meeting/reunião).
   // B15 (barrido «revisa todo», clase 1): «create» entra junto a «add» —
   // «create a meeting…» daba null mientras «create an event» sí vivía.
-  { re: new RegExp(`^${POLITE}(?:add|create)\\s+(?:a|an)\\s+((?:meeting|call|appointment|event)\\s+.+)$`, "is"), lang: "en" },
+  { re: new RegExp(`^${POLITE}(?:add|create)\\s+(?!.*\\slist(?:$|\\W))(?:an?\\s+)?((?:meeting|call|appointment|event|lunch|dinner|breakfast|brunch)\\s+.+)$`, "is"), lang: "en" },
   { re: new RegExp(`^${POLITE}(?:marca|marque|agenda)\\s+(?:uma\\s+|um\\s+)?((?:reuni[aã]o|consulta|encontro|compromisso)\\s+.+)$`, "is"), lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:agende|agenda(?=\\s+(?:um|uma)\\s)|marca um compromisso|marque um compromisso|cria um evento|crie um evento|adiciona um evento|adicione um evento)(?::)?\\s+(.+)$`, "is"), lang: "pt" },
 ];
@@ -1088,6 +1091,16 @@ const SKILL_USE_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
 // 0.1.60: «diciendo que llego tarde» dejaba el texto «que llego tarde»: las
 // formas con «que» van antes que las cortas.
 const SEP = "(?:\\s*:\\s*|\\s+que diga\\s+|\\s+diciendo\\s+que\\s+|\\s+dizendo\\s+que\\s+|\\s+saying\\s+that\\s+|\\s+diciendo\\s+|\\s+que\\s+|\\s+saying\\s+|\\s+that\\s+|\\s+dizendo\\s+)";
+/** Los verbos con que se encarga un recado: «avísale a Ana que…», «pídele que…». */
+const TELL_ES = "(?:d[ií]le|av[ií]sale|p[ií]dele|com[eé]ntale|cu[eé]ntale)";
+/** «Pregúntale a Ana si viene mañana»: el recado es una pregunta, dicha a ella. */
+const NIDO_ASK_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
+  { re: new RegExp(`^${POLITE}preg[uú]ntale\\s+a(?:\\s+|(?=l\\s))(?!(?:l\\s+)?(?:nido|google|chatgpt|él|ella|la\\s+gente)(?!\\p{L}))((?:l\\s+)?(?:(?:mi|la|el)\\s+)?\\p{L}+(?:\\s+(?!a\\s)\\p{L}+)?)\\s+(si|a\\s+qu[eé]\\s+hora|qu[eé]|cu[aá]ndo|d[oó]nde|c[oó]mo|cu[aá]nto|qui[eé]n)\\s+(.+)$`, "isu"), lang: "es" },
+  { re: new RegExp(`^${POLITE}ask\\s+(?!me\\s|us\\s|the\\s|an?\\s|them\\s|him\\s|her\\s|it\\s|nido\\s|google\\s|chatgpt\\s|yourself\\s|people\\s)((?:my\\s+)?\\p{L}+(?:\\s+(?!if\\s|whether\\s|what\\s|when\\s|where\\s|how\\s|who\\s)\\p{L}+)?)\\s+(if|whether|what\\s+time|what|when|where|how|who)\\s+(.+)$`, "isu"), lang: "en" },
+  { re: new RegExp(`^${POLITE}pergunt[ae]\\s+(?:para|pra|pro|à|ao)\\s+(?:o\\s+|a\\s+)?(?!(?:nido|google|chatgpt|ele|ela)(?!\\p{L}))((?:minha\\s+|meu\\s+)?\\p{L}+(?:\\s+(?!se\\s|a\\s)\\p{L}+)?)\\s+(se|(?:a\\s+)?que\\s+horas|o\\s+que|quando|onde|como|quanto|quem)\\s+(.+)$`, "isu"), lang: "pt" },
+];
+/** «mi mamá», «my mom», «minha mãe»: el contacto se llama «mamá», «mom», «mãe». */
+const contactName = (to: string): string => to.replace(/^al?\s+(?=\p{L})/iu, "").replace(/^(?:mis?|my|minha|meu)\s+(?=\p{L})/iu, "");
 const NIDO_SEND_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   // 0.1.31 (auditoría del loop): la forma que la PROPIA app enseña cuando
   // falta el texto («Dímelo así: manda por nido a Ana que …») caía al
@@ -1125,7 +1138,10 @@ const NIDO_SEND_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   // contacto NIDO emparejado el handler falla con honestidad.
   { re: new RegExp(`^${POLITE}(?:m[aá]nda(?:le)?|env[ií]a(?:le)?|escr[ií]bele)\\s+(?:un\\s+)?mensaje\\s+(?:a|para)\\s+(.+?)(?:${SEP}(.+))?$`, "is"), lang: "es" },
   { re: new RegExp(`^${POLITE}(?:m[aá]nda(?:le)?|env[ií]a(?:le)?)\\s+(?:a|para)\\s+(.+?)\\s+(?:un\\s+)?mensaje(?:${SEP}(.+))?$`, "is"), lang: "es" },
-  { re: new RegExp(`^${POLITE}d[ií]le\\s+a\\s+(.+?)(?:${SEP}|\\s+)(.+)$`, "is"), lang: "es" },
+  // «dile a mi mamá que la quiero»: con la regla de abajo el contacto era «mi»
+  // y el mensaje empezaba por «mamá».
+  { re: new RegExp(`^${POLITE}${TELL_ES}\\s+(?:a\\s+)?((?:al?\\s+)?(?:mi|la|el|mis)\\s+\\S+(?:\\s+(?!que\\s)\\S+)?|al\\s+\\S+|\\S+)(?:\\s+que\\s+)(.+)$`, "is"), lang: "es" },
+  { re: new RegExp(`^${POLITE}d[ií]le\\s+a\\s+((?:mi|la|el|mis)\\s+\\S+|.+?)(?:${SEP}|\\s+)(.+)$`, "is"), lang: "es" },
   // 0.1.32 (paridad): «escríbele a Ana que…», «write to Ana that…»,
   // «diz/fala/escreve para a Ana que…» — antes solo «dile a» tenía forma corta.
   { re: new RegExp(`^${POLITE}escr[ií]bele\\s+a\\s+(.+?)(?:${SEP})(.+)$`, "is"), lang: "es" },
@@ -1135,6 +1151,14 @@ const NIDO_SEND_RULES: Array<{ re: RegExp; lang: RouterLang }> = [
   { re: new RegExp(`^${POLITE}send\\s+(.+?)\\s+(?:a\\s+)?message(?:${SEP}(.+))?$`, "is"), lang: "en" },
   { re: new RegExp(`^${POLITE}message\\s+(.+?)(?:${SEP}(.+))?$`, "is"), lang: "en" },
   { re: new RegExp(`^${POLITE}tell\\s+(.+?)(?:${SEP})(.+)$`, "is"), lang: "en" },
+  // «hazle saber a Ana que ya llegué», gemela de «let Ana know».
+  { re: new RegExp(`^${POLITE}h[aá]zle\\s+saber\\s+a\\s+((?:(?:mi|la|el)\\s+)?\\S+)\\s+que\\s+(.+)$`, "is"), lang: "es" },
+  // «tell Ana to call me», «ask my brother not to wait».
+  { re: new RegExp(`^${POLITE}(?:tell|ask)\\s+(?!me\\s|us\\s|the\\s|an?\\s|them\\s|him\\s|her\\s|it\\s)((?:my\\s+)?\\p{L}+)\\s+(?:not\\s+)?to\\s+(.+)$`, "isu"), lang: "en" },
+  { re: new RegExp(`^${POLITE}let\\s+(?!me\\s|us\\s|the\\s|them\\s|him\\s|her\\s|it\\s)((?:my\\s+)?\\p{L}+)\\s+know\\s+(?:that\\s+)?(?!if\\s|when\\s|what\\s|how\\s|where\\s)(.+)$`, "isu"), lang: "en" },
+  // «diz para a Ana me ligar», «pede pra Ana não esperar».
+  { re: new RegExp(`^${POLITE}(?:diz|diga|fala|fale|pede|pe[çc]a|avisa|avise)\\s+(?:(?:para|pra|pro|à|ao)\\s+(?:o\\s+|a\\s+)?|a\\s+)((?:minha\\s+|meu\\s+)?\\p{L}+)\\s+(?:para\\s+)?(?=(?:n[ãa]o\\s+)?(?:me\\s+|nos\\s+)?\\p{L}+[aeio]r(?!\\p{L}))(.+)$`, "isu"), lang: "pt" },
+  { re: new RegExp(`^${POLITE}(?:pede|pe[çc]a|avisa|avise)\\s+(?:(?:para|pra|pro|à|ao)\\s+(?:o\\s+|a\\s+)?|a\\s+)(.+?)\\s+que\\s+(.+)$`, "is"), lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:manda|mande|envia|envie)\\s+(?:uma\\s+)?mensagem\\s+(?:para|pra|pro)\\s+(?:o\\s+|a\\s+)?(.+?)(?:${SEP}(.+))?$`, "is"), lang: "pt" },
   { re: new RegExp(`^${POLITE}(?:manda|mande|envia|envie)\\s+(?:para|pra|pro)\\s+(?:o\\s+|a\\s+)?(.+?)\\s+(?:uma\\s+)?mensagem(?:${SEP}(.+))?$`, "is"), lang: "pt" },
 ];
@@ -1211,6 +1235,33 @@ const DELETE_VERB_EN_C = "(?:delete|remove|cancel)";
 const DELETE_VERB_PT = "(?:apaga|apague|exclui|exclua|remove|remova|elimina|elimine|deleta|delete)";
 const DELETE_VERB_PT_C = "(?:apaga|apague|exclui|exclua|remove|remova|elimina|elimine|deleta|delete|cancela|cancele)";
 
+const ALARM_DELETE_RE = new RegExp(`^${POLITE}(?:${DELETE_VERB_ES_C}|${DELETE_VERB_EN_C}|${DELETE_VERB_PT_C})\\s+(?:tod[ao]s\\s+|all\\s+(?:of\\s+)?)?(?:(?:la|las|mis?|the|my|os?|meus?)\\s+)?(?:alarmas?|alarms?|alarmes?)(?!\\p{L})`, "iu");
+const CLOCK_DELETE: Array<{ re: RegExp; lang: RouterLang }> = [
+  { re: new RegExp(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:el|mi)\\s+recordatorio\\s+(?:de|a)\\s+las?\\s+(.+)$`, "iu"), lang: "es" },
+  { re: new RegExp(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:the|my)\\s+(?:reminder\\s+(?:at|for)\\s+(.+)|(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\s+reminder)$`, "iu"), lang: "en" },
+  { re: new RegExp(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:o|meu)\\s+lembrete\\s+d?[aà]s\\s+(.+)$`, "iu"), lang: "pt" },
+];
+/** «… de las 6», «… de las 7:30 de la mañana»: qué horas del día son esas. */
+function clockToDelete(t: string): ToolAction | null {
+  for (const { re, lang } of CLOCK_DELETE) {
+    const m = re.exec(t);
+    if (!m) continue;
+    const said = wordsToDigits(plainForDigits((m[1] ?? m[2])!), lang);
+    const c = /^(\d{1,2})(?:[:h](\d{2})?| (?:y|e) (media|meia|cuarto|\d{1,2}))?\s*(am|pm|de la (?:manana|madrugada|tarde|noche)|da (?:manha|madrugada|tarde|noite)|in the (?:morning|afternoon|evening)|at night)?$/.exec(said);
+    if (!c) continue;
+    const h = Number(c[1]);
+    const mi = c[2] ? Number(c[2]) : c[3] ? (/^me/.test(c[3]) ? 30 : c[3] === "cuarto" ? 15 : Number(c[3])) : 0;
+    if (h > 23 || mi > 59) return null;
+    const part = c[4] ?? "";
+    const am = /^am|man|madr|morn/.test(part);
+    const pm = !am && part !== "";
+    const hours = h > 12 || h === 0 ? [h] : am ? [h % 12] : pm ? [(h % 12) + 12] : [h % 12, (h % 12) + 12];
+    return { kind: "reminderDelete", target: { type: "ask" }, clock: hours.map((x) => x * 60 + mi), lang };
+  }
+  return null;
+}
+const plainForDigits = (x: string): string => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
 /**
  * 0.1.20 (P3-9): borrados por chat. La auditoría de routing confirmó
  * que no existía NINGUNA ruta para borrar («borra la nota del súper»
@@ -1219,7 +1270,18 @@ const DELETE_VERB_PT_C = "(?:apaga|apague|exclui|exclua|remove|remova|elimina|el
  * de esta ruta. El borrado real pasa siempre por el dispatcher con la
  * política irreversible (confirmación que nombra el ítem).
  */
-function extractDeleteAction(t: string): ToolAction | null {
+function extractDeleteAction(said: string): ToolAction | null {
+  // RO-1 (auditoría 2026-12-29): una alarma es un recordatorio, y «cancela la
+  // alarma de las 6» dependía del modelo, que no tiene con qué borrarla.
+  const t = ALARM_DELETE_RE.test(said)
+    ? said
+        .replace(/(?<!\p{L})(?:la|mi)\s+alarma(?!\p{L})/iu, "el recordatorio")
+        .replace(/(?<!\p{L})(?:las|mis)\s+alarmas(?!\p{L})/iu, "los recordatorios")
+        .replace(/(?<!\p{L})todas(?=\s+los\s+recordatorios)/iu, "todos")
+        .replace(/(?<!\p{L})(?:o|meu)\s+alarme(?!\p{L})/iu, "o lembrete")
+        .replace(/(?<!\p{L})(?:os|meus)\s+alarmes(?!\p{L})/iu, "os lembretes")
+        .replace(/(?<!\p{L})alarm(s?)(?!\p{L})/iu, "reminder$1")
+    : said;
   type Rule = { re: RegExp; lang: RouterLang };
   const allRules: Array<{ re: RegExp; action: ToolAction }> = [
     { re: new RegExp(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:todos\\s+|todas\\s+)?(?:mis|los|las)\\s+recordatorios$`, "i"), action: { kind: "reminderDelete", target: { type: "all" }, lang: "es" } },
@@ -1237,9 +1299,9 @@ function extractDeleteAction(t: string): ToolAction | null {
     { re: new RegExp(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:o|meu)?\\s*lembrete$`, "i"), lang: "pt" },
   ];
   const bareRemPlur: Rule[] = [
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:los|mis)\\s+recordatorios$`, "i"), lang: "es" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:the|my)?\\s*reminders$`, "i"), lang: "en" },
-    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:os|meus)?\\s*lembretes$`, "i"), lang: "pt" },
+    { re: new RegExp(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:todos\\s+)?(?:los|mis)\\s+recordatorios$`, "i"), lang: "es" },
+    { re: new RegExp(`^${POLITE}${DELETE_VERB_EN_C}\\s+(?:all\\s+(?:of\\s+)?)?(?:the|my)?\\s*reminders$`, "i"), lang: "en" },
+    { re: new RegExp(`^${POLITE}${DELETE_VERB_PT_C}\\s+(?:todos\\s+)?(?:os\\s+)?(?:meus)?\\s*lembretes$`, "i"), lang: "pt" },
   ];
   const titleRem: Rule[] = [
     { re: new RegExp(`^${POLITE}${DELETE_VERB_ES_C}\\s+(?:el|la|mi)?\\s*recordatorio\\s+(?:de|del|para|sobre)\\s+(.+)$`, "i"), lang: "es" },
@@ -1287,6 +1349,9 @@ function extractDeleteAction(t: string): ToolAction | null {
     for (const { re, lang } of rules) if (re.test(text)) return lang;
     return null;
   };
+
+  const byClock = clockToDelete(t);
+  if (byClock) return byClock;
 
   // Con alcance de día: «cancela el recordatorio de mañana».
   const scoped = splitReminderScope(t);
@@ -1632,8 +1697,7 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
     const from = start.getTime() < now.getTime() ? now : start;
-    const day = formatDay(start, lang);
-    const rangeText = lang === "en" ? `on ${day}` : lang === "pt" ? `${wd === 0 || wd === 6 ? "no" : "na"} ${day}` : `el ${day}`;
+    const rangeText = onDay(start, lang);
     return { kind: "calendarList", from: from.toISOString(), to: end.toISOString(), label: "day", lang, rangeText };
   }
 
@@ -1653,6 +1717,12 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
   }
 
   // Mensajería NIDO antes que calendario: "manda por nido…" nunca es un evento.
+  for (const { re, lang } of NIDO_ASK_RULES) {
+    const m = re.exec(t);
+    if (!m) continue;
+    const to = m[1]!.trim().replace(/^l\s+/i, "");
+    return { kind: "nidoSend", to: contactName(to), text: relayQuestion(m[3]!, to, lang, m[2]!), lang };
+  }
   for (const { re, lang } of NIDO_SEND_RULES) {
     const m = re.exec(t);
     if (!m) continue;
@@ -1669,7 +1739,8 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     // 0.1.32: «tell me that…», «diz pra mim que…», «dime que…» hablan
     // CONMIGO: no son un mensaje a un contacto llamado «me».
     if (/^(?:me|m[ií]|mim|myself|us|n[oó]s|nosotros)$/i.test(to)) return null;
-    return { kind: "nidoSend", to, text: m[2]?.trim() || null, lang };
+    const said = m[2]?.trim();
+    return { kind: "nidoSend", to: contactName(to), text: said ? relayText(said, to, lang, jointBefore(t, m[2]!)) : null, lang };
   }
   for (const { re, lang } of NIDO_INBOX_RULES) if (re.test(t)) return { kind: "nidoInbox", lang };
   for (const { re, lang } of NIDO_CODE_RULES) if (re.test(t)) return { kind: "nidoCode", lang };
@@ -1681,6 +1752,8 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
     let rest = m[1]
       .trim()
       .replace(/\s+(?:(?:on|to|in)\s+(?:my|the)\s+(?:calendar|agenda|schedule)|en\s+(?:el|mi|la)\s+(?:calendario|agenda)|(?:no|na)\s+(?:meu\s+|minha\s+)?(?:calend[aá]rio|agenda))(?=\s)/i, "");
+    // «friday 10am», «sexta 15h», «sexta as 10»: con la hora en el título, la cita quedaba a las 9.
+    rest = plainHour(rest, now);
     // «de 3 a 5», «from 3 to 5», «das 3 às 5»: el inicio es la primera
     // hora y el fin la segunda (antes el título era «reunión de 3 a» y la
     // hora, las 9 por defecto).
@@ -1721,6 +1794,8 @@ function extractToolActionCore(userText: string, now: Date, opts?: { fills?: boo
       .replace(/^(?:una?|um|uma|an?|the|el|la|o|a)\s+(?:evento|event)\s+(?:con|de|with|com|para|for)?\s*/i, "")
       .replace(/^(?:para|for|pro|pra|de|con|with|com)\s+/i, "")
       .replace(/^(?:una?|um|uma|an?|the|el|la|los|las|o|a)\s+(?=\S{2,})/i, "")
+      // «schedule dentist for friday at 10» se titulaba «dentist for».
+      .replace(/\s+(?:for|on|at|para|pro|pra)$/i, "")
       .trim();
     // «añade una cita con el doctor»: el verbo consumió «una cita»; el
     // título la recupera («cita con el doctor»).
@@ -1834,6 +1909,7 @@ type Key =
   | "noReminders"
   | "noRemindersToday"
   | "noRemindersTomorrow"
+  | "noReminderAtThatTime"
   | "remindersHeader"
   | "remindersHeaderToday"
   | "remindersHeaderTomorrow"
@@ -2216,7 +2292,7 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
   },
   reminderStarterAsk: {
     es: "¿Qué quieres que te recuerde?",
-    en: "What do you want me to remind you?",
+    en: "What do you want me to remind you about?",
     pt: "O que você quer que eu te lembre?",
   },
   messageStarterAsk: {
@@ -2250,6 +2326,7 @@ const MSG: Record<Key, Record<RouterLang, string>> = {
   fileTooLongCut: { es: "…(recortado)", en: "…(cut)", pt: "…(cortado)" },
   noReminders: { es: "No tienes recordatorios pendientes.", en: "You have no pending reminders.", pt: "Você não tem lembretes pendentes." },
   noRemindersToday: { es: "No tienes recordatorios para hoy.", en: "You have no reminders for today.", pt: "Você não tem lembretes para hoje." },
+  noReminderAtThatTime: { es: "No tienes ningún recordatorio a esa hora.", en: "You have no reminder at that time.", pt: "Você não tem nenhum lembrete nesse horário." },
   noRemindersTomorrow: { es: "No tienes recordatorios para mañana.", en: "You have no reminders for tomorrow.", pt: "Você não tem lembretes para amanhã." },
   remindersHeader: { es: "Tus recordatorios pendientes:", en: "Your pending reminders:", pt: "Seus lembretes pendentes:" },
   remindersHeaderToday: { es: "Tus recordatorios de hoy:", en: "Your reminders for today:", pt: "Seus lembretes de hoje:" },
@@ -2306,9 +2383,8 @@ export function reminderWhen(iso: string, lang: RouterLang, now: Date = new Date
     const day = DAYS[lang][d.getDay()];
     return singularOne(lang === "en" ? ` tomorrow, ${day}, at ${formatTime(d, lang)}` : lang === "pt" ? ` amanhã, ${day}, às ${formatTime(d, lang)}` : ` mañana, ${day}, a las ${formatTime(d, lang)}`);
   }
-  if (lang === "en") return singularOne(` on ${formatDay(d, lang)} at ${formatTime(d, lang)}`);
-  if (lang === "pt") return singularOne(` em ${formatDay(d, lang)} às ${formatTime(d, lang)}`);
-  return singularOne(` el ${formatDay(d, lang)} a las ${formatTime(d, lang)}`);
+  const at = lang === "en" ? "at" : lang === "pt" ? "às" : "a las";
+  return singularOne(` ${onDay(d, lang)} ${at} ${formatTime(d, lang)}`);
 }
 
 /** 0.1.32: « cada lunes a las 9:00» / « every day at 9:00» / « toda segunda-feira às 9:00». */
@@ -2327,7 +2403,7 @@ export function reminderRepeatWhen(iso: string, repeat: "day" | "week" | "month"
   if (repeat === "year") {
     const m = MONTHS[lang][d.getMonth()];
     if (lang === "en") return singularOne(` every year on ${m} ${d.getDate()} at ${time}`);
-    if (lang === "pt") return singularOne(` todo ano em ${d.getDate()} de ${m} às ${time}`);
+    if (lang === "pt") return singularOne(` todo ano em ${d.getDate()}${d.getDate() === 1 ? "º" : ""} de ${m} às ${time}`);
     return singularOne(` cada año el ${d.getDate()} de ${m} a las ${time}`);
   }
   if (lang === "en") return repeat === "day" ? ` every day at ${time}` : ` every ${day} at ${time}`;
@@ -2417,7 +2493,18 @@ const MONTHS: Record<RouterLang, string[]> = {
 export function formatDay(d: Date, lang: RouterLang): string {
   const day = DAYS[lang][d.getDay()];
   const month = MONTHS[lang][d.getMonth()];
-  return lang === "en" ? `${day}, ${month} ${d.getDate()}` : `${day}, ${d.getDate()} de ${month}`;
+  if (lang === "en") return `${day}, ${month} ${d.getDate()}`;
+  // En portugués el día uno se dice «primeiro»: «1º de janeiro».
+  return `${day}, ${d.getDate()}${lang === "pt" && d.getDate() === 1 ? "º" : ""} de ${month}`;
+}
+
+/** Cuándo ocurre algo: «on Friday, October 17» · «el viernes, 17 de octubre» · «na sexta-feira, 17 de outubro». */
+export function onDay(d: Date, lang: RouterLang): string {
+  const day = formatDay(d, lang);
+  if (lang === "en") return `on ${day}`;
+  if (lang === "es") return `el ${day}`;
+  // Los días «-feira» son femeninos; «sábado» y «domingo», masculinos.
+  return `${d.getDay() === 0 || d.getDay() === 6 ? "no" : "na"} ${day}`;
 }
 
 export function formatTime(d: Date, lang: RouterLang): string {
@@ -2811,11 +2898,17 @@ function isNewCommand(text: string, now: Date): boolean {
   );
 }
 
+/** Las opciones de «¿cuál?». Si dos se llaman igual van numeradas: con «•» no habría cómo decir cuál. */
+export function choiceLines(labels: readonly string[]): string {
+  const twins = new Set(labels.map((l) => norm(l))).size < labels.length;
+  return labels.map((l, i) => `${twins ? `${i + 1}.` : "•"} ${l}`).join("\n");
+}
+
 /** El texto de la pregunta «¿cuál?», para repetirla tal cual se hizo. */
 export function choiceQuestionText(pending: PendingChoice): string {
   const key =
     pending.action === "reminderDelete" ? "reminderWhich" : pending.action === "numberReading" ? "numberWhich" : "noteWhich";
-  return `${routerMessage(key, pending.lang)}\n${pending.candidates.map((c) => `• ${c.label}`).join("\n")}`;
+  return `${routerMessage(key, pending.lang)}\n${choiceLines(pending.candidates.map((c) => c.label))}`;
 }
 
 /**
@@ -3100,7 +3193,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
         if (!chosen) {
           if (matches.length === 0) return say(routerMessage("noteNotFound", lang, { q: action.query }));
           stashChoice(deps, "noteRead", matches.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-          return say(`${routerMessage("noteWhich", lang)}\n${matches.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
+          return say(`${routerMessage("noteWhich", lang)}\n${choiceLines(matches.slice(0, CHOICE_LIST_CAP).map((n) => n.title))}`);
         }
         const out = await run("read_note", { id: chosen.id });
         return out.ok ? say(out.text) : failure(out);
@@ -3174,7 +3267,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
           if (!chosen) {
             if (matches.length === 0) return say(routerMessage("noteNotFound", lang, { q: action.target.query }));
             stashChoice(deps, "noteDelete", matches.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-            return say(`${routerMessage("noteWhich", lang)}\n${matches.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
+            return say(`${routerMessage("noteWhich", lang)}\n${choiceLines(matches.slice(0, CHOICE_LIST_CAP).map((n) => n.title))}`);
           }
           return deleteSet([{ id: chosen.id, label: chosen.title }], "delete_note", "title",
             (label) => routerMessage("noteDeleted", lang, { title: label }), () => "");
@@ -3182,7 +3275,7 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
         if (notes.length === 0) return say(routerMessage("noNotes", lang));
         if (action.target.type === "ask" && notes.length > 1) {
           stashChoice(deps, "noteDelete", notes.slice(0, CHOICE_LIST_CAP).map((n) => ({ id: n.id, label: n.title, match: n.title })), lang);
-          return say(`${routerMessage("deleteWhichNote", lang)}\n${notes.slice(0, CHOICE_LIST_CAP).map((n) => `• ${n.title}`).join("\n")}`);
+          return say(`${routerMessage("deleteWhichNote", lang)}\n${choiceLines(notes.slice(0, CHOICE_LIST_CAP).map((n) => n.title))}`);
         }
         return deleteSet(notes.map((n) => ({ id: n.id, label: n.title })), "delete_note", "title",
           (label) => routerMessage("noteDeleted", lang, { title: label }),
@@ -3239,6 +3332,15 @@ export async function runToolAction(action: ToolAction, deps: ToolRouterDeps): P
             const d = new Date(r.dueAt).getTime();
             return d >= f && d < u;
           });
+        }
+        if (action.clock) {
+          const at = action.clock;
+          items = items.filter((r) => {
+            if (!r.dueAt) return false;
+            const d = new Date(r.dueAt);
+            return at.includes(d.getHours() * 60 + d.getMinutes());
+          });
+          if (items.length === 0 && all.length > 0) return say(routerMessage("noReminderAtThatTime", lang));
         }
         if (items.length === 0)
           return say(
