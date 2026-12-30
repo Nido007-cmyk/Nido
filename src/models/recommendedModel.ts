@@ -8,10 +8,11 @@
  * recommendedModel.ts: el modelo que NIDO aconseja, que no es el de serie.
  *
  * Decisión del dueño (2026-12-29): desde 8 GB de memoria se recomienda Gemma 4
- * E2B, que entiende bastante mejor el español (scripts/idiomas/README.md). Pesa
- * 2,8 GB y escribe más despacio, así que se dice, y no se baja ni se marca
- * solo: el de serie lo sigue eligiendo defaultModel.ts, y quien ya tiene un
- * modelo se queda con él.
+ * E2B, que entiende mejor el español (scripts/idiomas/README.md). Solo cuando
+ * NIDO está en español (2026-12-30): en inglés y portugués no acierta más que
+ * el de serie. Pesa 2,8 GB y escribe más despacio, así que se dice, y no se
+ * baja ni se marca solo: el de serie lo sigue eligiendo defaultModel.ts, y
+ * quien ya tiene un modelo se queda con él.
  */
 import { contextSpecForModel } from "./defaultModel";
 import { MODEL_CATALOG, type CatalogModel } from "./manifest";
@@ -31,8 +32,9 @@ export function hasEightGb(ram: { totalBytes: number; advertisedBytes?: number }
   return Number.isFinite(ram.totalBytes) && ram.totalBytes >= 6.75 * GiB;
 }
 
-/** El que se recomienda en este aparato, o null si ninguno más que el de serie. */
-export function recommendedLlm(ram: { totalBytes: number; advertisedBytes?: number }): CatalogModel | null {
+/** El que se recomienda en este aparato y este idioma, o null si ninguno más que el de serie. */
+export function recommendedLlm(ram: { totalBytes: number; advertisedBytes?: number }, lang: "es" | "en" | "pt"): CatalogModel | null {
+  if (lang !== "es") return null;
   const m = MODEL_CATALOG.find((x) => x.id === RECOMMENDED_LLM_ID);
   if (!m || !hasEightGb(ram)) return null;
   const need = estimateContextBytes(contextSpecForModel(m, ram.totalBytes)).totalBytes;
