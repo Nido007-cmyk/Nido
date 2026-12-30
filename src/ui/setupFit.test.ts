@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import en from "../i18n/locales/en.json";
 import es from "../i18n/locales/es.json";
 import pt from "../i18n/locales/pt.json";
-import { ENTRY, setupEntriesFit, stepLabelsFit, stepRoom } from "./setupFit";
+import { ENTRY, languagesFit, setupEntriesFit, stepLabelsFit, stepRoom } from "./setupFit";
 import { longestWord, roughWidth } from "./textFit";
 import { nidoTokens } from "./theme/tokens.generated";
 
@@ -29,6 +29,12 @@ describe("el primer arranque, con cualquier letra", () => {
       expect(stepLabelsFit({ width: 411, fontSize: caption, fontScale: 2, labels: steps(l) }), l).toBe(false);
       expect(setupEntriesFit({ width: 411, fontSize: body, fontScale: 2, labels: entries(l) }), l).toBe(false);
     }
+  });
+  it("los idiomas van en tercios con la letra normal y uno por fila con la doble", () => {
+    const o = { gap: 8, flagSize: 15, fontSize: 13, labels: ["English", "Español", "Português"] };
+    for (const width of [311, 329, 700]) expect(languagesFit({ ...o, width, fontScale: 1 }), String(width)).toBe(true);
+    for (const width of [278, 311, 329]) expect(languagesFit({ ...o, width, fontScale: 2 }), String(width)).toBe(false);
+    expect(languagesFit({ ...o, width: 700, fontScale: 2 })).toBe(true);
   });
   it("cuando dice que caben, caben; y si no, el paso en curso y cada acceso caben enteros en su fila", () => {
     for (const l of ["es", "en", "pt"] as const) for (const width of [320, 360, 393, 411, 600, 800]) for (const fontScale of [0.85, 1, 1.15, 1.3, 1.5, 1.8, 2]) {

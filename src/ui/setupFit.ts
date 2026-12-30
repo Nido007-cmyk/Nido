@@ -28,3 +28,11 @@ export function setupEntriesFit(o: { width: number; fontSize: number; fontScale:
   const room = o.width / o.labels.length - 2 * ENTRY.pad - ENTRY.icon - ENTRY.gap;
   return o.labels.every((l) => roughWidth(l, o.fontSize, o.fontScale, "bold") <= room);
 }
+
+/** ¿Caben los idiomas en tercios, cada uno con su bandera y su nombre entero? */
+export function languagesFit(o: { width: number; gap: number; flagSize: number; fontSize: number; fontScale: number; labels: readonly string[] }): boolean {
+  const third = (o.width - (o.labels.length - 1) * o.gap) / o.labels.length;
+  // La bandera es un emoji: algo más ancha que alta. Después van su hueco y los dos bordes.
+  const room = third - 1.35 * o.flagSize * o.fontScale - 6 - 2;
+  return o.labels.every((l) => roughWidth(l, o.fontSize, o.fontScale, "bold") <= room);
+}
