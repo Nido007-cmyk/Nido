@@ -190,14 +190,23 @@ def errores(n=18):
             if q not in v: v.append(q)
     for q in v[-n:]: print('  !', q)
     if not v: print('  (registro limpio)')
+def pon(ruta):
+    """Instala. En Android 7, «adb install» se queda colgado: se copia y se instala con pm."""
+    try:
+        if SDK >= 26: r = subprocess.run(['adb', 'install', '-r', '-g', ruta], capture_output=True, text=True, timeout=600)
+        else:
+            subprocess.run(['adb', 'push', ruta, '/data/local/tmp/n.apk'], capture_output=True, text=True, timeout=400)
+            r = subprocess.run(['adb', 'shell', 'pm install -r -g /data/local/tmp/n.apk; rm /data/local/tmp/n.apk'], capture_output=True, text=True, timeout=900)
+    except subprocess.TimeoutExpired: return 'la instalación no termina'
+    return (r.stdout + r.stderr)[-300:].strip()
 def monta(idioma=None, apk='nueva'):
     """Instala, pasa el asistente del primer arranque (con la descarga) y llega al chat."""
     idioma = idioma or LANG
     ruta = f'apks/apk-{apk}/app-release.apk'; ruta = ruta if os.path.exists(ruta) else 'apks/app-release.apk'
     ruta = globals().get('ULTIMA') or ruta; print('   apk:', ruta)
     for _ in range(8):
-        r = subprocess.run(['adb', 'install', '-r', '-g', ruta], capture_output=True, text=True); print((r.stdout + r.stderr)[-300:].strip())
-        if 'Success' in r.stdout: break
+        r = pon(ruta); print(r)
+        if 'Success' in r: break
         time.sleep(15)
     raiz(); permisos(); sh('settings', 'put', 'global', 'heads_up_notifications_enabled', '0'); limpia()
     sh('am', 'start', '-n', A); time.sleep(12); N = {'es': 'Español', 'en': 'English', 'pt': 'Português'}[idioma]
