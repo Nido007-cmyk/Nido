@@ -44,6 +44,17 @@ export function talksAboutPets(c: RetrievedChunk): boolean {
   return IN_TITLE.test(title) || VET.test(title) || (body.match(IN_BODY)?.length ?? 0) >= 3;
 }
 
+/**
+ * Con la guía delante, un artículo solo se queda si trata de enfermedades de
+ * animales: el de la especie («Canis familiaris») nombra al perro más que la
+ * guía, y la respuesta citaba su definición (teléfono emulado, 2026-12-30).
+ */
+function helpsASickPet(c: RetrievedChunk): boolean {
+  if (isPetGuideChunk(c) || c.sourceKind === "user") return true;
+  const title = foldText(c.title);
+  return VET.test(title) || (!IN_TITLE.test(title) && / veterinar/.test(foldText(c.body)));
+}
+
 /** Las fuentes de esa respuesta: primero la guía de perros y gatos, si está; luego lo demás que hable de animales. */
 export async function sourcesForPet(
   found: readonly RetrievedChunk[],
@@ -51,8 +62,8 @@ export async function sourcesForPet(
   max: number,
 ): Promise<RetrievedChunk[]> {
   const own = found.filter(talksAboutPets);
-  if (own.some(isPetGuideChunk)) return own.slice(0, max);
+  if (own.some(isPetGuideChunk)) return own.filter(helpsASickPet).slice(0, max);
   // Sin esa guía se contesta con lo que ya había; una guía de menos no deja a nadie sin respuesta.
   const guide = await petGuide().catch(() => []); // silencio-justificado: lo de la línea de arriba
-  return [...guide, ...own].slice(0, max);
+  return guide.length > 0 ? [...guide, ...own.filter(helpsASickPet)].slice(0, max) : own.slice(0, max);
 }
