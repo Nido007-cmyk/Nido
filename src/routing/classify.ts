@@ -136,6 +136,16 @@ const CREATIVE_RE = new RegExp(
     // 2026-12-24: el mensaje o la tarjeta de una ocasión es una creación («escríbeme un mensaje de
     // cumpleaños para mi hermana»); «escribe un mensaje a Ana» no lo es.
     "\\b(?:escr[ií]be(?:me)?|redacta(?:me)?|crea(?:me)?|inv[eé]nta(?:me)?)\\s+(?:un|una)\\s+(?:[^\\s]+\\s+){0,2}?(?:mensaje|tarjeta|nota|texto|discurso)\\s+(?:[^\\s]+\\s+)?(?:de|por|para)\\s+(?:(?:su|tu|mi|el|la|un|una)\\s+)?(?:cumplea[nñ]os|aniversario|boda|navidad|a[nñ]o\\s+nuevo|agradecimiento|felicitaci[oó]n|despedida|bienvenida|graduaci[oó]n|jubilaci[oó]n|p[eé]same|condolencias|san\\s+valent[ií]n|disculpa)\\b",
+    // 2026-12-30 (relevo, prueba rápida): el mensaje corriente CON contenido también es una
+    // creación: «Escribe un mensaje corto y amable para mi vecina: mañana no puedo regar sus
+    // plantas» buscaba en los paquetes y traía «Setas venenosas». La señal de contenido es un
+    // adjetivo que describe el mensaje, o el texto dictado (tras los dos puntos, o con
+    // «diciendo»/«que diga»; el dictado solo vale para «mensaje», para que «escribe una nota:
+    // comprar leche» siga fuera). El mensaje pelado a una persona, sin adjetivo ni contenido,
+    // sigue fuera a propósito (decisión 2026-12-24): «escribe un mensaje a Ana» no entra.
+    "\\b(?:escr[ií]be(?:me)?|redacta(?:me)?|crea(?:me)?)\\s+(?:un|una)\\s+(?:mensaje|texto|correo|nota)\\s+(?:[^\\s]+\\s+){0,2}?(?:corto|corta|breve|amable|cordial|formal|sencillo|sencilla|bonito|bonita|cariñoso|cariñosa|largo|larga)\\b",
+    "\\b(?:escr[ií]be(?:me)?|redacta(?:me)?|crea(?:me)?)\\s+(?:un|una)\\s+mensaje\\b[^:]{0,60}?:\\s*\\S",
+    "\\b(?:escr[ií]be(?:me)?|redacta(?:me)?|crea(?:me)?)\\s+(?:un|una)\\s+mensaje\\s+(?:diciendo|que\\s+diga)\\b",
     // 2026-10-30 (prueba física): «Cuéntame un cuento largo sobre un zorro
     // que vive en un faro» no era creativo para esta lista y la respuesta
     // quedó capturada por un documento del propio usuario. La familia de
@@ -166,6 +176,15 @@ const CREATIVE_RE = new RegExp(
     // el plan de seguridad de crisis y el verificador cambió el mensaje por el «no lo sé» con ese
     // extracto. Un mensaje o una tarjeta de OCASIÓN es una creación; «write a message to Ana», no.
     "\\b(?:write|compose|draft)\\s+(?:me\\s+)?(?:a|an)\\s+(?:[^\\s]+\\s+){0,2}?(?:happy\\s+)?(?:birthday|thank[\\s-]you|congratulations|anniversary|wedding|get[\\s-]well|condolence|sympathy|farewell|goodbye|welcome|holiday|christmas|new[\\s-]year|valentine'?s?|love|apology|retirement|graduation)\\s+(?:message|card|note|wish(?:es)?|speech|text)\\b",
+    // 2026-12-30 (relevo, prueba rápida): the ordinary message WITH content is a creation
+    // too: "Write a short, kind message to my neighbor: I can't water her plants tomorrow"
+    // retrieved guides. The content signal is a describing adjective or the dictated text
+    // (after a colon, or with "saying"/"that says"; dictation counts only for "message",
+    // so "write a note: buy milk" stays out). The bare message to a person, with neither,
+    // stays out on purpose (2026-12-24 decision): "write a message to Ana" does not match.
+    "\\b(?:write|compose|draft)\\s+(?:me\\s+)?(?:a|an)\\s+(?:short|kind|brief|friendly|formal|polite|nice|sweet|simple|long|quick)\\b\\s*(?:[^\\s]+\\s+){0,2}?(?:message|text|email|note)\\b",
+    "\\b(?:write|compose|draft)\\s+(?:me\\s+)?(?:a|an)\\s+(?:[^\\s]+\\s+){0,2}?message\\b[^:]{0,60}?:\\s*\\S",
+    "\\b(?:write|compose|draft)\\s+(?:me\\s+)?(?:a|an)\\s+(?:[^\\s]+\\s+){0,2}?message\\s+(?:saying|that\\s+says)\\b",
     // pt
     "\\b(?:me\\s+d[aáê]|sugira|sugere)\\s+(?:\\d+\\s+|algumas\\s+|umas\\s+|duas\\s+|tr[eê]s\\s+)?ideias?\\b",
     "\\b(?:me\\s+d[aáê]|sugira|sugere)\\s+(?:\\d+\\s+|alguns\\s+|algumas\\s+|uns\\s+|umas\\s+|dois\\s+|duas\\s+|tr[eê]s\\s+)?(?:jogos|atividades)\\s+(?:para|de|com)\\b",
@@ -173,6 +192,16 @@ const CREATIVE_RE = new RegExp(
     "\\b(?:escreva|escreve|crie|cria)\\s+(?:um|uma)\\s+(?:[^\\s]+\\s+){0,2}?(?:poema|hist[oó]ria|can[cç][aã]o|carta|dedicat[oó]ria|brinde)\\b",
     // 2026-12-24: mensagem ou cartão de uma ocasião é uma criação; «escreva uma mensagem para a Ana», não.
     "\\b(?:escreva|escreve|crie|cria)(?:-me)?\\s+(?:um|uma)\\s+(?:[^\\s]+\\s+){0,2}?(?:mensagem|cart[aã]o|nota|texto|discurso)\\s+(?:[^\\s]+\\s+)?(?:de|para\\s+o|para\\s+a)\\s+(?:anivers[aá]rio|casamento|natal|ano\\s+novo|agradecimento|parab[eé]ns|despedida|boas[\\s-]vindas|formatura|aposentadoria|p[eê]sames|condol[eê]ncias|dia\\s+dos\\s+namorados|desculpas)\\b",
+    // 2026-12-30 (relevo, prueba rápida): a mensagem corrente COM conteúdo também é uma
+    // criação: «Escreva uma mensagem curta e gentil para minha vizinha: amanhã não posso
+    // regar as plantas dela» buscava nos pacotes. O sinal de conteúdo é um adjetivo que
+    // descreve a mensagem, ou o texto ditado (depois dos dois pontos, ou com «dizendo»;
+    // o ditado só vale para «mensagem»). A mensagem pelada a uma pessoa, sem adjetivo nem
+    // conteúdo, fica fora de propósito (decisão 2026-12-24): «escreva uma mensagem para a
+    // Ana» não entra.
+    "\\b(?:escreva|escreve|crie|cria|redija)(?:-me)?\\s+(?:um|uma)\\s+(?:mensagem|texto|e-mail|nota)\\s+(?:[^\\s]+\\s+){0,2}?(?:curta|curto|breve|gentil|am[aá]vel|formal|simples|carinhosa|carinhoso|longa|longo)\\b",
+    "\\b(?:escreva|escreve|crie|cria|redija)(?:-me)?\\s+(?:um|uma)\\s+mensagem\\b[^:]{0,60}?:\\s*\\S",
+    "\\b(?:escreva|escreve|crie|cria|redija)(?:-me)?\\s+(?:um|uma)\\s+mensagem\\s+(?:dizendo|explicando)\\b",
     // N-07 (pt): el infinitivo tras la cortesía («Podes escrever um
     // poema…?» → false; la forma «Você me escreve…» ya entraba por
     // subcadena de escreve). Mismo guarda: objeto creado de la lista.
