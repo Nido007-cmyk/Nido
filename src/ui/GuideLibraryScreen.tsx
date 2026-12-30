@@ -32,6 +32,7 @@ import { useReadAloud } from "./useReadAloud";
 import type { Colors } from "./theme/colors";
 import type { Typography } from "./theme/typography";
 import { calmSpacing, calmRadii } from "./theme/calm";
+import { guideSourceLine } from "../rag/packSource";
 import { readPackGuide } from "../rag/packs";
 import { catalogName } from "../models/catalogName";
 import { collectionName } from "./library/collections";
@@ -180,7 +181,7 @@ export function GuideLibraryScreen({ onClose, catalogOnly = false, initial }: Pr
             {/* Sin «selectable»: sería lo único que Android puede enfocar, y al enfocarlo la guía se abría por el final. */}
             {doc.source ? (
               <Text style={styles.source}>
-                {t("sourceReader.source", { source: doc.source })}
+                {t("sourceReader.source", { source: guideSourceLine(doc.source, i18n.language) })}
               </Text>
             ) : null}
           </ScrollView>

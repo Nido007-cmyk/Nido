@@ -19,7 +19,7 @@ import { TopBar } from "../kit/TopBar";
 import type { Colors } from "../theme/colors";
 import type { Typography } from "../theme/typography";
 import { radii, spacing } from "../theme/spacing";
-import type { PackSourceDoc } from "../../rag/packSource";
+import { guideSourceLine, type PackSourceDoc } from "../../rag/packSource";
 import { useReadingGutter } from "../useReadingGutter";
 import { displaySourceTitle } from "../sourceTitle";
 import { guideMarkdown } from "../guideText";
@@ -45,7 +45,7 @@ export function SourceReader({ chunkId, onClose, used = true }: Props) {
   const insets = useSafeAreaInsets();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => getStyles(colors, typography), [colors, typography]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [doc, setDoc] = useState<PackSourceDoc | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
   const { reading, toggle, stop } = useReadAloud();
@@ -91,7 +91,7 @@ export function SourceReader({ chunkId, onClose, used = true }: Props) {
             {/* Sin «selectable»: sería lo único que Android puede enfocar, y al enfocarlo la guía se abría por el final. */}
             {doc.source ? (
               <Text style={styles.source}>
-                {t("sourceReader.source", { source: doc.source })}
+                {t("sourceReader.source", { source: guideSourceLine(doc.source, i18n.language) })}
               </Text>
             ) : null}
           </ScrollView>
