@@ -66,6 +66,7 @@ import {
 import { speakAloud, stopSpeaking, type VoiceUsed } from "../voice/tts";
 import { createListenToggle, type ListenToggle } from "./chat/listenToggle";
 import { useVoiceAvailable } from "./chat/useVoiceAvailable";
+import { canTalkOrSayWhy } from "./chat/voiceMissing";
 import { takeVoiceNotice } from "../voice/voiceNotice";
 import { showSecureAlert } from "nido-secure-dialog";
 // NIDO agent: loop agéntico local con herramientas (Fase A).
@@ -1659,10 +1660,15 @@ export function ChatScreen({
   }, [chatOnScreen, endHandsFreeSession]);
   // V-9 y VN-14: si se puede dictar, mirado otra vez cada vez que vuelve el chat.
   const voiceAvailable = useVoiceAvailable(chatOnScreen);
+  const openVoiceSettings = useStable(() => {
+    setSettingsSearch(t("modelSetupScreen.sections.voice"));
+    selectTab("settings");
+  });
   const startTalking = useStable(() => {
-    if (voiceInputEnabled && voiceAvailable) handsFree.start();
-    // Sin forma de dictar, se escribe.
-    else inputRef.current?.focus();
+    // Con el dictado apagado en Ajustes, se escribe.
+    if (!voiceInputEnabled) inputRef.current?.focus();
+    else if (voiceAvailable) handsFree.start();
+    else void canTalkOrSayWhy(t, openVoiceSettings).then((can) => can && handsFree.start());
   });
   useEffect(() => {
     if (!voiceWanted || !ready || !chatOnScreen) return;
@@ -1722,10 +1728,7 @@ export function ChatScreen({
     startHandsFree: useStable(() => handsFree.start()),
     endHandsFree: useStable(() => handsFree.end()),
     showNotice: useStable((text: string) => setToast(text)),
-    openVoiceSettings: useStable(() => {
-      setSettingsSearch(t("modelSetupScreen.sections.voice"));
-      selectTab("settings");
-    }),
+    openVoiceSettings,
   };
   // 0.1.55 (auditoría): «Atrás» de Android cierra lo que está abierto y luego
   // vuelve al Chat; antes salía de la app desde cualquier pantalla. Las

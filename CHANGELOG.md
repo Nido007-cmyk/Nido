@@ -35,6 +35,9 @@ All notable changes to NIDO are recorded here. Versions follow
   not "em domingo".
 - **The widget no longer cuts its text.** Where "Ask NIDO" does not fit, only
   NIDO is shown; TalkBack still reads the full name.
+- **"Talk to NIDO" says why when the phone cannot listen.** On phones without
+  speech recognition the widget and the assistant opened the chat and nothing
+  else; now it explains it and offers NIDO's own dictation.
 - **The whole side menu scrolls.** Swiping or tapping its lower part also
   touched the writing box behind it and brought up the keyboard. With the
   menu open, TalkBack no longer reads the chat behind it.
