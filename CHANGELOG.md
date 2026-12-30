@@ -28,6 +28,9 @@ All notable changes to NIDO are recorded here. Versions follow
 - **"My moms name is Carmen" is remembered**, with any apostrophe or none.
 - **"My toddler ate grandmas pills" opens the poisoning guide at once**, also
   without the apostrophe.
+- **Getting NIDO from another phone explains the browser's warning.** Chrome
+  says the file can't be downloaded securely; the page now says what to tap.
+- **Out of free memory, NIDO no longer suggests the model already in use.**
 - **Android 7 and 8 can read photos.** "Explain this paper" and documents in
   pictures always failed on those versions.
 - **Android 7 can receive NIDO from another phone.** It always failed there,

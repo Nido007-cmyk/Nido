@@ -3815,7 +3815,7 @@
       "intro": "NIDO is an assistant that works without internet. You are getting it from the phone next to you.",
       "download": "Download NIDO {{version}} ({{size}})",
       "noApp": "That phone can't give you the app. If you already have NIDO, go to step 3.",
-      "step1": "Download NIDO and open the file.",
+      "step1": "Download NIDO and open the file. If the browser says it can't be downloaded securely, tap \"Keep\": it comes from that phone, not from the internet.",
       "step2": "If Android asks, allow your browser to install apps. Install it only if you know the person giving it to you.",
       "step3": "Open NIDO, still on this Wi-Fi, and tap \"{{button}}\".",
       "trouble": "Some phones need internet to check who made an app. If yours doesn't let you install it, go online for a moment and open the file again."
