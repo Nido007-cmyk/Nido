@@ -183,7 +183,7 @@ describe("cableado — ChatScreen ya no carga el modelo al pulsar enviar", () =>
       expect(at, marker).toBeLessThan(firstRequire);
     }
     // En la ruta fija: guía literal y texto seguro de salud antes de pedir el modelo.
-    const guideAt = send.indexOf("await answerFromGuide(query, uiLang, retrievalQuery)");
+    const guideAt = send.indexOf("await answerFromGuide(topic, uiLang, retrievalQuery)");
     const safeAt = send.indexOf("const safe = healthSafeText(uiLang);");
     const fixedRequire = send.indexOf("await requireChatModel();\n          // Detener durante");
     expect(guideAt).toBeGreaterThan(-1);

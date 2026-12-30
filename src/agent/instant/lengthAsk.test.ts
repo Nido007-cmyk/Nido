@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { instantAnswer } from "./index";
-import { firstSentences, splitLengthAsk } from "./lengthAsk";
+import { firstSentences, splitLengthAsk, withoutSentenceCount } from "./lengthAsk";
 import { phone } from "./testkit";
 import type { Lang } from "./text";
 
@@ -21,6 +21,11 @@ describe("respuestas al momento: una petición de largo al final no tapa la resp
     ["es", "¿Por qué el cielo es azul? Sé breve.", 2],
     ["pt", "Por que o céu é azul? Responda em duas frases.", 2],
     ["pt", "Por que o céu é azul? Seja breve.", 2],
+    ["en", "Explain in two sentences why the sky is blue", 2],
+    ["es", "explica en dos frases por que el cielo es azul", 2],
+    ["es", "Explícame por qué el cielo es azul en dos frases", 2],
+    ["es", "dime en una frase por qué el cielo es azul", 1],
+    ["pt", "explique em duas frases por que o ceu e azul", 2],
   ])("%s: %s", (l, q, n) => {
     const hit = instantAnswer(q, phone(l));
     expect(hit?.kind).toBe("known:why:skyBlue");
@@ -43,5 +48,18 @@ describe("respuestas al momento: una petición de largo al final no tapa la resp
     expect(splitLengthAsk("Answer in two sentences.")).toBeNull();
     expect(splitLengthAsk("Sé breve.")).toBeNull();
     expect(splitLengthAsk("Write a poem in four lines")).toEqual({ rest: "Write a poem", sentences: 4 });
+  });
+
+  it("«explícame por qué…» sin pedir largo da la respuesta entera", () => {
+    const full = instantAnswer("¿Por qué el cielo es azul?", phone("es"))!.text;
+    expect(instantAnswer("explícame por qué el cielo es azul", phone("es"))!.text).toBe(full);
+    expect(instantAnswer("tell me why the sky is blue", phone("en"))?.kind).toBe("known:why:skyBlue");
+  });
+
+  it("para buscar, la petición de largo no es parte del tema", () => {
+    expect(withoutSentenceCount("explica en dos frases cómo se forman los volcanes")).toBe("cómo se forman los volcanes");
+    expect(withoutSentenceCount("How do volcanoes form? Answer in two sentences.")).toBe("How do volcanoes form");
+    expect(withoutSentenceCount("explique em uma frase o que é um vulcão")).toBe("o que é um vulcão");
+    for (const same of ["resúmeme la guía de RCP en pocas palabras", "no puede hablar frases enteras", "¿qué hago con una quemadura?", "Responde en dos frases"]) expect(withoutSentenceCount(same)).toBe(same);
   });
 });

@@ -80,6 +80,16 @@ export interface Receiver {
 }
 
 /**
+ * El buscador con el que se queda un teléfono que aún no tiene ninguno: el de su
+ * idioma si está entre los que hay; si no, el que haya. Un teléfono en inglés
+ * que recibía de uno en español no marcaba ninguno, y volvía al primer paso a
+ * pedir una descarga justo donde no hay internet.
+ */
+export function searchModelFrom(ids: readonly string[], preferred: string): string {
+  return ids.includes(preferred) ? preferred : (ids[0] ?? preferred);
+}
+
+/**
  * Lo que sale marcado. Un modelo de chat como mucho: el que le va a este
  * teléfono y, si no lo tienen allí, el más ligero que haya. De los paquetes, los
  * hechos para el buscador de aquí. Lo demás se puede marcar a mano.

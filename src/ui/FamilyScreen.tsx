@@ -12,7 +12,7 @@
  * destinatarios a la vista. Los mensajes van de NIDO a NIDO, así que solo llegan
  * a quien esté cerca o cuando lo esté: la pantalla lo dice y ofrece el SMS.
  */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { formatDay } from "../agent/loop/toolRouter";
@@ -52,6 +52,7 @@ import { Banner } from "./kit/Banner";
 import { Button } from "./kit/Button";
 import { Card } from "./kit/Card";
 import { Checkbox } from "./kit/Checkbox";
+import { Dialog } from "./kit/Dialog";
 import { ListRow } from "./kit/ListRow";
 import { SectionHeader } from "./kit/SectionHeader";
 import { SegmentedControl } from "./kit/SegmentedControl";
@@ -128,10 +129,23 @@ export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
     [t],
   );
 
+  /** Hay algo escrito sin guardar en el formulario abierto. */
+  const unsaved = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  const leave = useCallback(() => {
+    unsaved.current = false;
+    setLeaving(false);
+    setView(view === "item" ? "kit" : "home");
+  }, [view]);
   const back = useCallback(() => {
     if (view === "home") return onClose();
-    setView(view === "item" ? "kit" : "home");
-  }, [view, onClose]);
+    // Volver atrás borraba en silencio una ficha recién escrita.
+    if (unsaved.current) return setLeaving(true);
+    leave();
+  }, [view, onClose, leave]);
+  const onChanged = useCallback((changed: boolean) => {
+    unsaved.current = changed;
+  }, []);
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       back();
@@ -145,9 +159,9 @@ export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
       case "safe":
         return <Safe family={f} contacts={contacts} lang={lang} onRemember={(notify) => void save({ ...f, notify })} onOpenNido={onOpenNido} onTrouble={(text) => setToast({ text, tone: "error" })} />;
       case "card":
-        return <CardForm family={f} onSave={async (card) => { if (await save({ ...f, card }, t("family.saved"))) setView("home"); }} />;
+        return <CardForm family={f} onChanged={onChanged} onSave={async (card) => { if (await save({ ...f, card }, t("family.saved"))) setView("home"); }} />;
       case "plan":
-        return <PlanForm family={f} onSave={async (plan) => { if (await save({ ...f, plan }, t("family.saved"))) setView("home"); }} />;
+        return <PlanForm family={f} onChanged={onChanged} onSave={async (plan) => { if (await save({ ...f, plan }, t("family.saved"))) setView("home"); }} />;
       case "kit":
         return (
           <Kit
@@ -170,6 +184,7 @@ export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
         return (
           <ItemForm
             item={item}
+            onChanged={onChanged}
             lang={lang}
             onDelete={async (k) => {
               if (!(await save({ ...f, kit: f.kit.filter((x) => x.id !== k.id) }, t("family.kit.deleted")))) return;
@@ -204,8 +219,27 @@ export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
         </ScrollView>
       </KeyboardAvoidingView>
       {toast ? <Toast message={toast.text} tone={toast.tone} onHide={() => setToast(null)} /> : null}
+      <Dialog
+        visible={leaving}
+        title={t("family.leave.title")}
+        message={t("family.leave.body")}
+        actions={[
+          { label: t("family.leave.stay"), onPress: () => setLeaving(false), testID: "leave-stay" },
+          { label: t("family.leave.go"), onPress: leave, testID: "leave-go" },
+        ]}
+        onDismiss={() => setLeaving(false)}
+        testID="family-leave"
+      />
     </View>
   );
+}
+
+/** Avisa de si lo escrito difiere de lo guardado; al salir del formulario, deja de contar. */
+function useChanged(now: unknown, onChanged: (changed: boolean) => void): void {
+  const text = JSON.stringify(now);
+  const first = useRef(text);
+  useEffect(() => onChanged(text !== first.current), [text, onChanged]);
+  useEffect(() => () => onChanged(false), [onChanged]);
 }
 
 async function dropReminder(id: string | null): Promise<void> {
@@ -375,10 +409,11 @@ function ContactFields({ value, onChange, idx }: { value: FamilyContact; onChang
   );
 }
 
-function CardForm({ family, onSave }: { family: Family; onSave: (card: Family["card"]) => Promise<void> }) {
+function CardForm({ family, onSave, onChanged }: { family: Family; onChanged: (changed: boolean) => void; onSave: (card: Family["card"]) => Promise<void> }) {
   const kit = useKit();
   const { t } = useTranslation();
   const [card, setCard] = useState(family.card);
+  useChanged(card, onChanged);
   const shown = openPart(card);
   const people = [...card.contacts, ...(card.contacts.length < MAX_CARD_CONTACTS ? [{ name: "", phone: "" }] : [])];
   const hide = (f: Family["card"]["hidden"][number], on: boolean) => setCard((c) => ({ ...c, hidden: on ? c.hidden.filter((x) => x !== f) : [...c.hidden, f] }));
@@ -415,10 +450,11 @@ function CardForm({ family, onSave }: { family: Family; onSave: (card: Family["c
 
 // ------------------------------------------------------------------- plan
 
-function PlanForm({ family, onSave }: { family: Family; onSave: (plan: Family["plan"]) => Promise<void> }) {
+function PlanForm({ family, onSave, onChanged }: { family: Family; onChanged: (changed: boolean) => void; onSave: (plan: Family["plan"]) => Promise<void> }) {
   const kit = useKit();
   const { t } = useTranslation();
   const [plan, setPlan] = useState(family.plan);
+  useChanged(plan, onChanged);
   return (
     <>
       <Text style={[kit.text("body"), { color: kit.c.textSecondary }]}>{t("family.plan.intro")}</Text>
@@ -497,7 +533,7 @@ function Starter({ lang, onStart }: { lang: DisplayLang; onStart: (h: Household)
   );
 }
 
-function ItemForm({ item, lang, onSave, onDelete }: { item: KitItem | null; lang: DisplayLang; onSave: (k: KitItem, remind: boolean) => Promise<void>; onDelete: (k: KitItem) => Promise<void> }) {
+function ItemForm({ item, lang, onSave, onDelete, onChanged }: { item: KitItem | null; onChanged: (changed: boolean) => void; lang: DisplayLang; onSave: (k: KitItem, remind: boolean) => Promise<void>; onDelete: (k: KitItem) => Promise<void> }) {
   const kit = useKit();
   const { t } = useTranslation();
   const [name, setName] = useState(item?.name ?? "");
@@ -509,6 +545,7 @@ function ItemForm({ item, lang, onSave, onDelete }: { item: KitItem | null; lang
   const [remind, setRemind] = useState(item ? item.reminderId !== null || !item.expires : true);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
+  useChanged([name, amount, day, month, year, remind], onChanged);
   const dated = Boolean(day.trim() || month.trim() || year.trim());
   const expires = dated ? expiryFrom(day, month, year) : "";
   const at = expires ? kitReminderAt(expires, new Date()) : null;

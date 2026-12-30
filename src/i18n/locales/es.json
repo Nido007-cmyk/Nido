@@ -73,7 +73,7 @@
     "indexedNote": "En tu base de conocimiento",
     "kind": {
       "corpus": "Conocimiento",
-      "embedding": "Embedding",
+      "embedding": "Búsqueda",
       "llm": "LLM",
       "projector": "Proyector",
       "speech": "Voz",
@@ -452,7 +452,7 @@
       "hint": "Cuando la comprobación de memoria se negó a cargar un modelo, esto es lo que vio: cuánto pedía el modelo, cuánto había disponible y cómo estaba el dispositivo en ese momento. Queda en este dispositivo.",
       "empty": "Ningún rechazo de memoria registrado.",
       "llm": "Modelo",
-      "embedding": "Embeddings",
+      "embedding": "Modelo de búsqueda",
       "needed": "Necesitaba",
       "available": "Disponible",
       "totalRam": "RAM total",
@@ -754,7 +754,7 @@
     "removeConfirmMessage_other": "Esto elimina «{{name}}» ({{count}} fragmentos) de tu base de conocimiento local. No se puede deshacer: expórtala primero si quieres conservar una copia.",
     "removeConfirmTitle": "¿Eliminar esta colección?",
     "stageChunking": "Dividiendo en fragmentos…",
-    "stageEmbedding": "Generando embeddings {{current}}/{{total}}…",
+    "stageEmbedding": "Preparando la búsqueda {{current}}/{{total}}…",
     "stageOcr": "Reconociendo el texto (OCR)…",
     "stageReading": "Leyendo archivos…",
     "emptyTitle": "Tu biblioteca está vacía",
@@ -2607,6 +2607,12 @@
     "unreadable": "No se pudo abrir lo guardado. Cierra NIDO y vuelve a entrar. No se ha borrado nada.",
     "saveFailed": "No se pudo guardar. Prueba otra vez.",
     "saved": "Guardado",
+    "leave": {
+      "title": "¿Salir sin guardar?",
+      "body": "Lo que has escrito aquí se perderá.",
+      "stay": "Seguir aquí",
+      "go": "Salir sin guardar"
+    },
     "save": "Guardar",
     "contactName": "Nombre",
     "contactPhone": "Teléfono",
@@ -4079,5 +4085,9 @@
       "condusef": "CONDUSEF orienta sobre bancos, seguros y despachos de cobranza.",
       "incibe": "El 017 es gratuito y ayuda si crees que es un fraude por internet o por teléfono."
     }
+  },
+  "recommendedModel": {
+    "chip": "Recomendado para tu teléfono",
+    "why": "Te lo recomendamos en este teléfono porque entiende mejor el español. Pesa casi el triple que Qwen2.5 1.5B y escribe más despacio."
   }
 }

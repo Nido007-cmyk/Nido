@@ -169,7 +169,7 @@ describe("el envío (chatSend.ts)", () => {
     const forced = at(body, "await answerFromGuideKey(");
     const wait = at(body, `if (!forcedGuide) ${WAIT}`);
     expect(wait).toBeGreaterThan(forced);
-    expect(wait).toBeLessThan(at(body, "await answerFromGuide(query"));
+    expect(wait).toBeLessThan(at(body, "await answerFromGuide(topic"));
     const photo = body.slice(at(body, "const { askAboutPhoto }"), at(body, "await askAboutPhoto("));
     expect(photo).toContain(WAIT);
     for (const call of ["await runDeepResearch(", "await runAdaptiveChat(", "await llamaEngine.generate(genInput)"]) {

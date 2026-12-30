@@ -62,7 +62,7 @@
     "removeAssetButton": "Remove asset",
     "kind": {
       "llm": "LLM",
-      "embedding": "Embedding",
+      "embedding": "Search",
       "corpus": "Knowledge",
       "speech": "Speech",
       "vision": "Vision",
@@ -359,7 +359,7 @@
     "stageReading": "Reading files…",
     "stageOcr": "Recognizing text (OCR)…",
     "stageChunking": "Splitting into passages…",
-    "stageEmbedding": "Embedding {{current}}/{{total}}…",
+    "stageEmbedding": "Preparing search {{current}}/{{total}}…",
     "noTextWarning_one": "{{count}} document added no text: {{names}}",
     "noTextWarning_other": "{{count}} documents added no text: {{names}}",
     "evictedMessage": "While importing, NIDO deleted the collections that had gone unused the longest to stay within the storage budget: {{names}}.",
@@ -898,7 +898,7 @@
       "hint": "When the memory check refused to load a model, this is what it saw: how much the model needed, how much was available, and the state of the device at that moment. It stays on this device.",
       "empty": "No memory rejections recorded.",
       "llm": "Model",
-      "embedding": "Embeddings",
+      "embedding": "Search model",
       "needed": "Needed",
       "available": "Available",
       "totalRam": "Total RAM",
@@ -2607,6 +2607,12 @@
     "unreadable": "What you saved couldn't be opened. Close NIDO and come back in. Nothing has been deleted.",
     "saveFailed": "Couldn't save. Try again.",
     "saved": "Saved",
+    "leave": {
+      "title": "Leave without saving?",
+      "body": "What you wrote here will be lost.",
+      "stay": "Stay here",
+      "go": "Leave without saving"
+    },
     "save": "Save",
     "contactName": "Name",
     "contactPhone": "Phone",
@@ -4079,5 +4085,9 @@
       "condusef": "CONDUSEF gives guidance on banks, insurance and debt collectors.",
       "incibe": "017 is free and helps if you think it is an online or phone scam."
     }
+  },
+  "recommendedModel": {
+    "chip": "Recommended for your phone",
+    "why": "We recommend it on this phone because it understands Spanish better. It is almost three times the size of Qwen2.5 1.5B and writes more slowly."
   }
 }

@@ -62,7 +62,7 @@
     "removeAssetButton": "Remover recurso",
     "kind": {
       "llm": "LLM",
-      "embedding": "Embedding",
+      "embedding": "Busca",
       "corpus": "Conhecimento",
       "speech": "Voz",
       "vision": "Visão",
@@ -359,7 +359,7 @@
     "stageReading": "Lendo arquivos…",
     "stageOcr": "Reconhecendo o texto (OCR)…",
     "stageChunking": "Dividindo em trechos…",
-    "stageEmbedding": "Gerando embeddings {{current}}/{{total}}…",
+    "stageEmbedding": "Preparando a busca {{current}}/{{total}}…",
     "noTextWarning_one": "{{count}} documento não trouxe texto: {{names}}",
     "noTextWarning_other": "{{count}} documentos não trouxeram texto: {{names}}",
     "evictedMessage": "Ao importar, o NIDO apagou as coleções que estavam há mais tempo sem uso para não passar do orçamento de armazenamento: {{names}}.",
@@ -898,7 +898,7 @@
       "hint": "Quando a verificação de memória se recusou a carregar um modelo, isto é o que ela viu: quanto o modelo pedia, quanto havia disponível e como estava o dispositivo naquele momento. Fica neste dispositivo.",
       "empty": "Nenhuma rejeição de memória registrada.",
       "llm": "Modelo",
-      "embedding": "Embeddings",
+      "embedding": "Modelo de busca",
       "needed": "Precisava",
       "available": "Disponível",
       "totalRam": "RAM total",
@@ -1182,7 +1182,7 @@
   },
   "agentConfirm": {
     "createEventTitle": "Criar evento",
-    "createEventMessage": "Criar “{{title}}” no seu calendário em {{start}}?",
+    "createEventMessage": "Criar “{{title}}” no seu calendário para {{start}}?",
     "createEventMessageWithEnd": "Criar “{{title}}” no seu calendário de {{start}} até {{end}}?",
     "sendMessageTitle": "Enviar mensagem NIDO",
     "sendMessageMessage": "Enviar para “{{to}}” via NIDO (criptografado)?\n\n“{{text}}”",
@@ -2607,6 +2607,12 @@
     "unreadable": "Não foi possível abrir o que estava guardado. Feche o NIDO e entre de novo. Nada foi apagado.",
     "saveFailed": "Não foi possível guardar. Tente de novo.",
     "saved": "Guardado",
+    "leave": {
+      "title": "Sair sem salvar?",
+      "body": "O que você escreveu aqui será perdido.",
+      "stay": "Continuar aqui",
+      "go": "Sair sem salvar"
+    },
     "save": "Guardar",
     "contactName": "Nome",
     "contactPhone": "Telefone",
@@ -4079,5 +4085,9 @@
       "condusef": "A CONDUSEF orienta sobre bancos, seguros e empresas de cobrança.",
       "incibe": "O 017 é gratuito e ajuda se você acha que é um golpe pela internet ou por telefone."
     }
+  },
+  "recommendedModel": {
+    "chip": "Recomendado para o seu celular",
+    "why": "Recomendamos neste celular porque ele entende melhor o espanhol. Ocupa quase o triplo do Qwen2.5 1.5B e escreve mais devagar."
   }
 }
