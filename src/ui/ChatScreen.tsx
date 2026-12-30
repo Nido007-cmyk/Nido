@@ -1676,7 +1676,9 @@ export function ChatScreen({
   const startTalking = useStable(() => {
     // Con el dictado apagado en Ajustes, se escribe.
     if (!voiceInputEnabled) inputRef.current?.focus();
-    else if (voiceAvailable) handsFree.start();
+    // Se comprueba en el momento, siempre: voiceAvailable vale true al
+    // montar, hasta que se mira, y en un teléfono sin dictado la voz se
+    // abría un segundo y se cerraba callada, sin decir por qué (w7).
     else void canTalkOrSayWhy(t, openVoiceSettings).then((can) => can && handsFree.start());
   });
   useEffect(() => {
