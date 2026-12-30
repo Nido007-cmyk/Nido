@@ -6,6 +6,21 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+### Understanding what you mean
+
+- **You don't have to use the right words.** "My chest feels like someone
+  is sitting on it" doesn't say "heart attack", and NIDO's word lists
+  didn't know it. When no guide answers, NIDO now looks at the meaning and
+  offers up to three first aid guides above its answer, with the emergency
+  numbers next to them. You choose; a tap opens the guide at the first step.
+- **A guide always opens at the top.** On some phones a guide opened from
+  the chat or the library could start at its last page.
+- In a test with 120 sentences written without the usual words, the right
+  guide was opened in 5 before. Now it is among the three offered in 97
+  with the multilingual search model and in 50 with the default one.
+- **It adds to what was there.** The word lists, the crisis text and the
+  emergency numbers answer first, as before. It runs on the phone, with the
+  search model you already have, and downloads nothing.
 ### Found by walking through the app on emulated phones
 
 - **What another app shares is not lost behind the lock.** With NIDO
