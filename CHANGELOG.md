@@ -145,6 +145,14 @@ All notable changes to NIDO are recorded here. Versions follow
   guide, whatever the search brings.
 - **A dog or cat with a cough no longer opens a guide for people.**
 
+### Maps
+
+- **The map that suits you best.** Where two maps overlap, NIDO now opens
+  the one where you are farthest from the edge, so the nearest hospital is
+  not left out in the neighboring map.
+- **Maps by country.** With maps for more than one country, the list shows
+  one section per country, and yours is already open.
+
 ## 0.1.160-alpha - 2026-12-24
 
 **NIDO answers in your language, closes less, and reads better on
