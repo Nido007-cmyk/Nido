@@ -20,6 +20,10 @@ OpenStreetMap) y exige:
     de la zona formen una sola cara de agua, y que los símbolos de
     ayuda no se encimen: el que no cabe sin tocar a otro no se dibuja,
     y manda la clase más importante;
+  * (constructor 12) que una zona con una isla entera dentro, sin costa
+    que cruce el borde, se construya: mar alrededor, la isla en tierra; y
+    que una punta de tierra que entra por un solo borde no lo deje dando
+    vueltas;
   * (constructor 10) que cada símbolo salga con el color de su clase, y
     que las carreteras históricas no lleven escudo.
 
@@ -328,6 +332,121 @@ def check_coastline(tmp: str) -> None:
         check(not mod._point_in_ring(mod.project(0.014, 0.002), anillo), "la península al sur de la bahía sale como agua")
 
 
+def check_island_inside(tmp: str) -> None:
+    """Constructor 12: una zona que encierra una isla entera. Ninguna costa
+    cruza el borde, y el constructor 11 se caía con «'float' object is not
+    subscriptable» (Isla de la Juventud, 2026-12-29). El mar es la zona menos
+    las islas, y se mide en las teselas."""
+    spec = importlib.util.spec_from_file_location("build_map_pack_island", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    def costa(*lines):
+        return [{"type": "Feature", "geometry": {"type": "LineString", "coordinates": ln},
+                 "properties": {"natural": "coastline"}} for ln in lines]
+
+    def fichero(nombre, feats):
+        ruta = os.path.join(tmp, nombre)
+        with open(ruta, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(json.dumps(f) for f in feats) + "\n")
+        return ruta
+
+    bbox = (-0.02, 0.0, 0.0, 0.012)
+    # La isla, en dos vías que hay que coser (contra el reloj: la tierra a la
+    # izquierda), con una calle; y un cayo cerrado en una sola vía.
+    sur = [[-0.015, 0.006], [-0.012, 0.003], [-0.007, 0.003], [-0.005, 0.006]]
+    norte = [[-0.005, 0.006], [-0.007, 0.009], [-0.012, 0.009], [-0.015, 0.006]]
+    cayo = [[-0.018, 0.009], [-0.017, 0.009], [-0.017, 0.010], [-0.018, 0.010], [-0.018, 0.009]]
+    calle = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[-0.012, 0.006], [-0.008, 0.006]]},
+             "properties": {"highway": "residential", "name": "Calle de la Isla"}}
+    out = os.path.join(tmp, "isla.mbtiles")
+    res = subprocess.run([sys.executable, BUILDER, "--input", fichero("isla.geojsonseq", costa(sur, norte, cayo) + [calle]),
+                          "--bbox", ",".join(str(v) for v in bbox), "--minzoom", "14", "--maxzoom", "16",
+                          "--name", "Isla Prueba", "--quiet", "--output", out], capture_output=True, text=True)
+    check(res.returncode == 0, f"una zona con una isla entera dentro no se construye: {res.stderr.strip()[-200:]}")
+    if res.returncode == 0:
+        # El mosaico de zoom 16, recortado a la zona: mar en las cuatro
+        # esquinas, tierra en la isla y en el cayo, y el agua justa.
+        z, k = 16, 2 ** 16 * 512
+        x0, y0 = (int(v * k) for v in project(bbox[0], bbox[3]))
+        x1, y1 = (int(v * k) for v in project(bbox[2], bbox[1]))
+        mosaico = Image.new("RGB", (x1 - x0, y1 - y0))
+        db = sqlite3.connect(out)
+        for col, row, data in db.execute("SELECT tile_column, tile_row, tile_data FROM tiles WHERE zoom_level = ?", (z,)):
+            tile = Image.open(io.BytesIO(data)).convert("RGB")
+            mosaico.paste(tile, (col * 512 - x0, (2 ** z - 1 - row) * 512 - y0))
+        db.close()
+        agua = (170, 211, 223)
+        es_agua = lambda px: math.dist(px, agua) < 25
+        w, h = mosaico.size
+        for esquina in ((4, 4), (w - 5, 4), (4, h - 5), (w - 5, h - 5)):
+            check(es_agua(mosaico.getpixel(esquina)), f"la esquina {esquina} de la zona no es mar: {mosaico.getpixel(esquina)}")
+        for lon, lat, que in ((-0.010, 0.0045, "la isla"), (-0.0175, 0.0095, "el cayo")):
+            px, py = (v * k for v in project(lon, lat))
+            color = mosaico.getpixel((int(px - x0), int(py - y0)))
+            check(math.dist(color, mod.LAND) < 25, f"{que} no sale en tierra: {color}")
+        mar = sum(n for n, px in mosaico.getcolors(w * h) if es_agua(px)) / (w * h)
+        # Área de la isla (45 unidades) y del cayo (1), en milésimas de grado al cuadrado, sobre 240.
+        check(abs(mar - (1 - 46 / 240)) < 0.01, f"el mar ocupa el {100 * mar:.1f} % de la zona, no el {100 * (1 - 46 / 240):.1f} %")
+
+    # Una laguna con línea de costa tierra adentro (el agua por dentro, a la
+    # derecha): la tierra de alrededor no se vuelve mar.
+    laguna = mod.sea_features([[tuple(p) for p in reversed(norte)], [tuple(p) for p in reversed(sur)]], bbox)
+    dentro = lambda lon, lat: any(mod._point_in_ring(mod.project(lon, lat), poly[0]) for f in laguna for poly in f.rings)
+    check(dentro(-0.010, 0.006) and not dentro(-0.019, 0.001), "una laguna de costa tierra adentro inunda la tierra")
+    # Una costa rota junto a una isla: no se adivina qué lado es mar.
+    try:
+        mod.sea_features([[(-0.004, 0.0), (-0.004, 0.005)], [tuple(p) for p in cayo]], bbox)
+        check(False, "con la costa rota el constructor se inventa el mar")
+    except SystemExit as err:
+        check("la costa está rota" in str(err), f"mensaje de costa rota: {err}")
+
+
+def check_headland(tmp: str) -> None:
+    """Constructor 12: una punta de tierra que entra por un solo borde, con mar
+    en las cuatro esquinas (la punta de Maisí). El constructor 11 daba vueltas
+    al borde sin parar hasta llenar la memoria, así que la prueba va en un
+    proceso aparte, con tiempo y memoria contados."""
+    casos = {"oeste": "[(-0.02, 0.008), (-0.01, 0.006), (-0.02, 0.004)]",
+             "este": "[(0.0, 0.004), (-0.01, 0.006), (0.0, 0.008)]",
+             "norte": "[(-0.008, 0.012), (-0.010, 0.006), (-0.012, 0.012)]",
+             "sur": "[(-0.012, 0.0), (-0.010, 0.006), (-0.008, 0.0)]"}
+    guion = os.path.join(tmp, "punta.py")
+    with open(guion, "w", encoding="utf-8") as fh:
+        fh.write(f"""
+import importlib.util, json, sys
+try:
+    import resource
+    resource.setrlimit(resource.RLIMIT_AS, (2 ** 30, 2 ** 30))
+except (ImportError, ValueError, OSError):
+    pass
+spec = importlib.util.spec_from_file_location("bmp", {BUILDER!r})
+mod = importlib.util.module_from_spec(spec); sys.modules["bmp"] = mod; spec.loader.exec_module(mod)
+bbox = (-0.02, 0.0, 0.0, 0.012)
+agua = lambda sea, lon, lat: any(mod._point_in_ring(mod.project(lon, lat), p[0]) for f in sea for p in f.rings)
+out = {{}}
+for nombre, costa in {{{", ".join(f"{k!r}: {v}" for k, v in casos.items())}}}.items():
+    # La tierra a la izquierda: la punta es tierra. Al revés, una cala: solo ella es agua.
+    for sentido, linea in (("punta", costa[::-1]), ("cala", costa)):
+        sea = mod.sea_features([linea], bbox)
+        x, y = (sum(p[i] for p in costa) / 3 for i in (0, 1))
+        out[f"{{sentido}} {{nombre}}"] = [agua(sea, x, y)] + [agua(sea, lon, lat) for lon, lat in (
+            (-0.0199, 0.0001), (-0.0001, 0.0001), (-0.0199, 0.0119), (-0.0001, 0.0119))]
+print(json.dumps(out))
+""")
+    try:
+        res = subprocess.run([sys.executable, guion], capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        check(False, "una punta de tierra que entra por un solo borde deja al constructor dando vueltas")
+        return
+    check(res.returncode == 0, f"una punta de tierra que entra por un solo borde: {res.stderr.strip()[-200:]}")
+    if res.returncode == 0:
+        for caso, (dentro, *esquinas) in json.loads(res.stdout).items():
+            punta = caso.startswith("punta")
+            check(dentro != punta and all(e == punta for e in esquinas), f"{caso}: el agua sale donde no es ({dentro}, {esquinas})")
+
+
 def check_label_collisions() -> None:
     """Constructor 8: los símbolos de ayuda no se enciman. Cuando dos
     caen a menos de la separación del zoom, queda el de la clase más
@@ -454,6 +573,8 @@ def main() -> int:
         sa, sb = build(a, 1), build(b, 4)
         check_west_bbox(tmp)
         check_coastline(tmp)
+        check_island_inside(tmp)
+        check_headland(tmp)
         check_label_collisions()
         check_preflight_sur(tmp)
         check_points_unlike_gps_dot()
