@@ -1,4 +1,4 @@
-# j1-u15
+# k1-u16
 cat > /tmp/lib.py <<'PYLIB'
 import subprocess,re,time,sys,html,os
 BOTON=('Buena respuesta','Mala respuesta','Reportar','Escuchar','Copiar respuesta','Ir al final','Esta respuesta','Good response','Bad response','Report','Listen','Copy','Go to the end','This answer','Boa resposta','Resposta ruim','Denunciar','Ouvir','Copiar','Ir para o fim','Esta resposta')
@@ -250,11 +250,13 @@ def abre(k):
     F=[b for n,b in ids() if n.startswith('offered-') and 'emergency' not in n]; print(k,len(F))
     if F: pulsa(*centro(F[0]),e=.5); time.sleep(4); foto(k); print('   ',[x['t'][:40] for x in dump() if x['t'] and x['b'][1]>120][:4]); atras(2)
 
-print([x['t'][:30] for x in dump() if x['t']][:4]); idioma('Español')
-sh('settings','put','system','font_scale','1.5'); time.sleep(3); sh('am','force-stop',P); vuelve(); time.sleep(8)
-menu(T['es']['talk'],'es'); time.sleep(3); foto('t-grande'); print(textos(desde=0,ancho=70)[:14])
-toca('Conversar',calla=True,espera=3); foto('t-oye'); time.sleep(75); foto('t-callado'); print(textos(desde=0,ancho=110)[:16])
-sh('settings','put','system','font_scale','1.0')
+def mide(L,busca,evalua,pre):
+    inicio(); tid('tab-settings',2,1); c=caja()
+    if c: pulsa(*centro(c['b']),e=.8); sh('input','text',busca); time.sleep(1.5); sh('input','keyevent','111'); time.sleep(1)
+    print(pre,[x['t'][:50] for x in dump() if x['t']][:8]); toca(busca,espera=3)
+    foto(pre+'-med'); print([x['t'][:60] for x in dump() if x['t']][:14])
+    toca(evalua,calla=True,espera=3); tid('eval-quick',2,3); foto(pre+'-eval'); print([x['t'][:90] for x in dump() if x['t']][:18]); atras(1); atras(1)
+idioma('Español'); mide('es','Mediciones','Evaluar','es')
 errores()
 PYORD
-echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 420 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('j1-u15')" 2>&1 | tail -3
+echo 'adb exec-out screencap -p > captura.png' > /tmp/foto.sh; mkdir -p /tmp/fs; rm -f /tmp/fs/*; timeout 300 python3 -u /tmp/a.py 2>&1; python3 -c "import sys; sys.path.insert(0,'/tmp'); from lib import *; sube('k1-u16')" 2>&1 | tail -3
