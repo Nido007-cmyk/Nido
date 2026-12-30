@@ -25,6 +25,7 @@
       android:layout_height="36dp"
       android:importantForAccessibility="no" />
     <TextView
+      android:id="@+id/nido_widget_label"
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_marginStart="8dp"
