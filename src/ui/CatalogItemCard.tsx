@@ -265,7 +265,7 @@ export function CatalogItemCard({ item, row, isActive, onDownload, onUse, onRemo
     item.kind === "llm"
       ? deviceRam > 0 && defaultLlmForRam(deviceRam).id === item.id
       : item.required;
-  const isRecommended = item.kind === "llm" && recommendedLlm({ totalBytes: deviceRam, advertisedBytes: advertisedRam })?.id === item.id;
+  const isRecommended = item.kind === "llm" && recommendedLlm({ totalBytes: deviceRam, advertisedBytes: advertisedRam }, lang)?.id === item.id;
   const calculating = t("catalogItemCard.calculating");
 
   // Models added from the Hugging Face browser can be dropped from the list even if never downloaded.
