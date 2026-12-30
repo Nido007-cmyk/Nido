@@ -23,8 +23,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nombre: pareja, api: 35, ancho: 720, alto: 1560, dens: 280, ram: 3584, cuantos: 2 }
-          - { nombre: fono, api: 33, ancho: 720, alto: 1280, dens: 320, ram: 4096, cuantos: 1 }
+          - { nombre: pareja2, api: 35, ancho: 720, alto: 1560, dens: 280, ram: 3584, cuantos: 2 }
+          - { nombre: fono2, api: 33, ancho: 720, alto: 1280, dens: 320, ram: 4096, cuantos: 1 }
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGEN: system-images;android-${{ matrix.api }};google_apis;x86_64
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Textos de la app
         run: |
-          git fetch -q --depth=1 origin 2a292ce24a94af61ec61fe09c01d48053aef434d
+          git fetch -q --depth=1 origin 944a319f1a5e8c39f74fc15a3c6921e2ab5c62b9
           for l in es en pt; do git show FETCH_HEAD:src/i18n/locales/$l.json > /tmp/i18n-$l.json; done
       - name: Aceleración, sitio y herramientas
         run: |
@@ -62,7 +62,7 @@ jobs:
           done
       - name: La app, cuando esté compilada
         run: |
-          for i in $(seq 1 60); do gh run download 52592967210 -R "$GITHUB_REPOSITORY" -n apk-nueva -D apks/apk-nueva && exit 0; sleep 30; done; exit 1
+          for i in $(seq 1 60); do gh run download 52651164419 -R "$GITHUB_REPOSITORY" -n apk-nueva -D apks/apk-nueva && exit 0; sleep 30; done; exit 1
       - name: Órdenes
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
