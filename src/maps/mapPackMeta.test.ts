@@ -6,7 +6,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseMapPackMeta } from "./mapPackMeta";
-import { mapPacks, mapPackBounds, packCovers, rankMapPacks, distanceToBounds } from "./mapPacks";
+import en from "../i18n/locales/en.json";
+import es from "../i18n/locales/es.json";
+import pt from "../i18n/locales/pt.json";
+import { depthInside, groupMapPacks, mapCountry, mapPacks, mapPackBounds, packCovers, rankMapPacks, distanceToBounds } from "./mapPacks";
 import type { CatalogModel } from "../models/manifest";
 
 const GOOD: Record<string, string> = {
@@ -134,13 +137,52 @@ describe("packs de mapa del catálogo", () => {
     expect(packCovers(entry("sin-zona"), 0, 0)).toBe(false);
   });
 
-  it("primero lo que te cubre, el más pequeño delante; luego por cercanía", () => {
-    expect(rankMapPacks([spain, lima, madrid], { lat: 40.42, lon: -3.7 }).map((m) => m.id)).toEqual([
-      "map-madrid",
+  it("primero lo que te cubre, y de eso donde quedas más adentro; luego por cercanía", () => {
+    expect(rankMapPacks([lima, madrid, spain], { lat: 40.42, lon: -3.7 }).map((m) => m.id)).toEqual([
       "map-spain",
+      "map-madrid",
       "map-lima",
     ]);
     expect(rankMapPacks([spain, lima, madrid], null).map((m) => m.id)).toEqual(["map-spain", "map-lima", "map-madrid"]);
+  });
+
+  it("entre dos vecinos que se solapan gana el que te deja lejos del borde, aunque sea el más grande", () => {
+    // Dos cajas de la lista de Cuba: Pinar del Río (ciudad) está en las dos, a 5 km del borde de la pequeña.
+    const guane = entry("map-cuba-guane", [-84.48, 22.02, -83.64, 22.78]);
+    const pinar = entry("map-cuba-pinar", [-83.86, 22.08, -82.7, 23.06]);
+    const first = (lat: number, lon: number) => rankMapPacks([guane, pinar], { lat, lon })[0]!.id;
+    expect(first(22.417, -83.698)).toBe("map-cuba-pinar");
+    expect(first(22.4, -83.82)).toBe("map-cuba-guane");
+  });
+
+  it("a la misma distancia del borde, el más pequeño", () => {
+    const big = entry("map-grande", [-1, -1, 5, 1]);
+    const small = entry("map-pequeno", [-1, -1, 1, 1]);
+    expect(rankMapPacks([big, small], { lat: 0, lon: 0 })[0]!.id).toBe("map-pequeno");
+  });
+
+  it("depthInside mide hasta el borde más cercano, y es 0 fuera", () => {
+    const b = { west: -1, south: -1, east: 1, north: 1 };
+    expect(depthInside(b, 0.9, 0)).toBeGreaterThan(11_000);
+    expect(depthInside(b, 0.9, 0)).toBeLessThan(11_300);
+    expect(depthInside(b, 2, 0)).toBe(0);
+  });
+
+  it("los mapas salen agrupados por país, en el orden en que llegan", () => {
+    const packs = ["map-cuba-moa-sagua-de-tanamo", "map-tucson", "map-cuba-guantanamo-baracoa", "map-san-diego", "map-lima"].map((id) => entry(id));
+    expect(groupMapPacks(packs).map((g) => [g.country, g.packs.map((p) => p.id)])).toEqual([
+      ["cu", ["map-cuba-moa-sagua-de-tanamo", "map-cuba-guantanamo-baracoa"]],
+      ["us", ["map-tucson", "map-san-diego"]],
+      ["other", ["map-lima"]],
+    ]);
+  });
+
+  it("todo mapa del catálogo tiene su país, y el país su nombre en los tres idiomas", () => {
+    for (const p of mapPacks()) {
+      const country = mapCountry(p.id);
+      expect(country, `${p.id}: falta su línea en COUNTRY_BY_ID`).not.toBe("other");
+      for (const dict of [en, es, pt]) expect(dict.mapScreen.packs.country[country]).toBeTruthy();
+    }
   });
 
   it("la distancia al borde es 0 dentro", () => {

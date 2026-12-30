@@ -48,6 +48,16 @@ const SHORT = new RegExp(
   "iu",
 );
 
+// La misma petición, delante: «Explica en dos frases por qué el cielo es azul».
+const LEADING = new RegExp(
+  "^[\\s¿¡]*(?:(?:por favor|please)[,\\s]+)?(?:" +
+    "(?:explain|tell me|answer|say|describe|summari[sz]e)\\s+(?:to me\\s+)?(?:in|with|using)\\s+(?:just\\s+|only\\s+)?" + N + "\\s+(?:short\\s+)?(?:sentences?|lines?)" +
+    "|(?:expl[ií]ca(?:me)?|dime|cu[eé]nta(?:me)?|responde(?:me)?|contesta(?:me)?|describe(?:me)?|resume(?:me)?)\\s+(?:en|con)\\s+(?:solo\\s+)?" + N + "\\s+(?:frases?|oraciones?|l[ií]neas?)" +
+    "|(?:me\\s+)?(?:explique|explica|diga|conte|responda|responde|descreva|resuma)\\s+(?:em|com)\\s+(?:s[oó]\\s+|apenas\\s+)?" + N + "\\s+(?:frases?|linhas?)" +
+  ")[\\s,:]+(?=\\S)",
+  "iu",
+);
+
 export interface LengthAsk {
   /** La pregunta sin la petición de largo, con su signo de cierre. */
   rest: string;
@@ -55,8 +65,18 @@ export interface LengthAsk {
   sentences: number;
 }
 
+/** La pregunta sin cuántas frases pide: para buscar, «frases» no es un tema («hablar frases enteras» es del asma). */
+export function withoutSentenceCount(text: string): string {
+  return (text ?? "").trim() && COUNTED.test(text) && splitLengthAsk(text)?.rest || (text ?? "").replace(LEADING, "") || text;
+}
+
 export function splitLengthAsk(text: string): LengthAsk | null {
   const t = (text ?? "").trim();
+  const l = LEADING.exec(t);
+  if (l) {
+    const n = NUM[(l[1] ?? l[2] ?? l[3] ?? "").toLowerCase().replace(/^a single$/, "single")];
+    if (n) return { rest: t.slice(l[0].length).trim(), sentences: n };
+  }
   const c = COUNTED.exec(t);
   if (c && c.index > 0) {
     const word = (c[1] ?? c[2] ?? c[3] ?? "").toLowerCase().replace(/^a single$/, "single");

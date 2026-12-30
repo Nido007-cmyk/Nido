@@ -45,6 +45,8 @@ export function normalizeForRouting(text: string): string {
   const original = text ?? "";
   const t = original
     .replace(/[ \t ]+/g, " ")
+    // El teclado escribe «I’m» y «what’s» con el apóstrofo curvo; las reglas llevan el recto.
+    .replace(/(?<=\p{L})[’‘](?=\p{L})/gu, "'")
     .trim()
     .replace(/(?<!\s)\s+([?!.]+)$/, "$1");
   const stripped = t.replace(LEAD_FILLER_RE, "").trim();

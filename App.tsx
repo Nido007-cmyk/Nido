@@ -819,6 +819,7 @@ function AppContent() {
           return void lookForUsb();
         }
         lockNow();
+        holdLaunchActions(true);
         dismissAlerts();
         if (screenRef.current === "chat" || screenRef.current === "required-setup" || screenRef.current === "usb-import") {
           setScreen("locked");

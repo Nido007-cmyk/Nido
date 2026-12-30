@@ -47,6 +47,12 @@ export function isAllAboutIt(query: string, names: GuideNames): boolean {
   return of > 0 && (most === of || health());
 }
 
+/** No es de salud ni de urgencia, y la guía no nombra ni una palabra de lo que se pregunta. */
+export function hasNothingToDoWithIt(query: string, names: GuideNames): boolean {
+  if (isHealthQuestion(query) || isEmergencySituation(query)) return false;
+  return named(query, names).most === 0;
+}
+
 export function fitsWithoutStandingOut(query: string, names: GuideNames): boolean {
   if (isHealthQuestion(query) || isEmergencySituation(query)) return true;
   const { of, most } = named(query, names);

@@ -23,7 +23,7 @@
 
 import { extractDateISO } from "./rememberRouter";
 import { toSecondPerson } from "./secondPerson";
-import { formatDay } from "./toolRouter";
+import { formatDay, onDay } from "./toolRouter";
 import { mentionsTerm } from "./memoryEquiv";
 
 export type MemoryQueryLang = "es" | "en" | "pt";
@@ -122,14 +122,14 @@ const STR: Record<string, Record<MemoryQueryLang, string>> = {
   },
   selfName: { es: "Te llamas {{name}}.", en: "Your name is {{name}}.", pt: "Você se chama {{name}}." },
   birthday: {
-    es: "El cumpleaños de {{who}} es el {{day}}.",
-    en: "{{who}}'s birthday is on {{day}}.",
-    pt: "O aniversário de {{who}} é em {{day}}.",
+    es: "El cumpleaños de {{who}} es {{day}}.",
+    en: "{{who}}'s birthday is {{day}}.",
+    pt: "O aniversário de {{who}} é {{day}}.",
   },
   yourBirthday: {
-    es: "Tu cumpleaños es el {{day}}.",
-    en: "Your birthday is on {{day}}.",
-    pt: "Seu aniversário é em {{day}}.",
+    es: "Tu cumpleaños es {{day}}.",
+    en: "Your birthday is {{day}}.",
+    pt: "Seu aniversário é {{day}}.",
   },
   factQuote: {
     es: "Según lo que me contaste: «{{fact}}».",
@@ -180,6 +180,12 @@ const PT_MASC_REL = new Set([
   "pai", "irmao", "tio", "filho", "esposo", "marido", "sogro",
   "neto", "sobrinho", "primo", "cunhado", "namorado", "amigo",
 ]);
+/** «como se llama mi mama?»: si lo guardado es la misma palabra con su acento, se responde con él. */
+function accentedRel(stored: string | undefined, asked: string): string {
+  const kept = stored?.trim().toLowerCase();
+  return kept && fold(asked) === asked.toLowerCase() && fold(kept) === asked.toLowerCase() ? kept : asked;
+}
+
 function ptPossessive(rel: string): "Seu" | "Sua" {
   const low = rel.trim().toLowerCase();
   if (low === "avô") return "Seu";
@@ -875,7 +881,7 @@ function factAnswer(fact: string, lang: MemoryQueryLang): string {
 function birthdayAnswer(fact: string, who: string | null, lang: MemoryQueryLang): string {
   const iso = extractDateISO(fact, lang);
   if (iso) {
-    const day = formatDay(new Date(iso), lang);
+    const day = onDay(new Date(iso), lang);
     return who
       ? msg("birthday", lang, { who, day })
       : msg("yourBirthday", lang, { day });
@@ -1377,6 +1383,26 @@ const ES_FEM_COUNT_WORDS = new Set([
   "filhas", "irmas", "netas", "amigas", "sobrinhas", "pessoas",
 ]);
 
+/**
+ * Preguntas que solo la memoria puede contestar: ninguna fuente sabe cuál es
+ * tu color favorito ni dónde vives. Sin el dato guardado iban al modelo, que
+ * recitaba el artículo «Color» (teléfono emulado, 2026-12-29, tras olvidar el
+ * recuerdo). Ahora se dice que no está en lo contado.
+ */
+const ONLY_YOU_KNOW_RES = [
+  /^[¿¡]?(?:sabes |dime )?cu[aá]l(?:es)? (?:es|son|era) mis? (?:[\p{L}]+ ){1,3}(?:favorit|preferid)[oa]s?[?!.]*$/iu,
+  /^[¿¡]?(?:sabes |dime )?(?:d[oó]nde vivo|cu[aá]ntos a[nñ]os tengo|qu[eé] edad tengo|en qu[eé] trabajo|d[oó]nde trabajo)[?!.]*$/iu,
+  /^(?:do you know |tell me )?what(?:'?s|’s| is| are| was) my favou?rite (?:[\p{L}]+ ?){1,3}[?!.]*$/iu,
+  /^(?:do you know |tell me )?(?:where do i (?:live|work)|how old am i)[?!.]*$/iu,
+  /^(?:sabe |me diga )?qua(?:l|is) (?:[ée]|s[aã]o|era) (?:[oa]s? )?(?:meus?|minhas?) (?:[\p{L}]+ ){1,3}(?:favorit|preferid)[oa]s?[?!.]*$/iu,
+  /^(?:sabe )?(?:onde (?:eu )?(?:moro|trabalho)|quantos anos (?:eu )?tenho|que idade (?:eu )?tenho)[?!.]*$/iu,
+];
+
+export function onlyYouKnow(userText: string): boolean {
+  const t = (userText ?? "").trim();
+  return ONLY_YOU_KNOW_RES.some((re) => re.test(t));
+}
+
 export function isMemoryStyleQuery(userText: string): boolean {
   const t = unfuseMi((userText ?? "").trim()).replace(/(?<!\s)\s+([?!.]+)$/, "$1").replace(/(?<![.!])[.!]+$/, "");
   if (!t) return false;
@@ -1406,7 +1432,7 @@ export function answerMemoryQuery(
   if (relNameQ) {
     const rel = relNameQ[1].trim();
     const person = findPersonByRel(mem, rel);
-    if (person) return msg("personName", lang, { rel, name: person.name, poss: ptPossessive(ptServingRel(person.relationship, rel)) });
+    if (person) return msg("personName", lang, { rel: accentedRel(person.relationship, rel), name: person.name, poss: ptPossessive(ptServingRel(person.relationship, rel)) });
     // Puede estar como hecho («mi mamá se llama Marta» con gatillo).
     // B8 (barrido «revisa todo», clase 1; semilla 2 de la adversaria
     // de G-M1-R1): la cláusula que trae el nombre se reconoce en la
@@ -1436,7 +1462,7 @@ export function answerMemoryQuery(
       const served = nameServingSlice(fact.content, rel);
       if (served) {
         return msg("personName", lang, {
-          rel,
+          rel: accentedRel(served.word ?? undefined, rel),
           name: served.name,
           poss: ptPossessive(ptServingRel(served.word, rel)),
         });
@@ -1609,6 +1635,7 @@ export function answerMemoryQuery(
     const { fact } = scoreMemoryFacts(mem, t);
     if (fact) return factAnswer(fact, lang);
   }
+  if (ONLY_YOU_KNOW_RES.some((re) => re.test(t))) return msg("notKnown", lang);
 
   return null;
 }
