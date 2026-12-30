@@ -10,7 +10,7 @@
  * Solo ofrece avisos que todavía llegan a tiempo, y nunca pone uno sin que la
  * persona toque cuál quiere. Puro.
  */
-import { formatDay } from "../agent/loop/toolRouter";
+import { formatDay, onDay } from "../agent/loop/toolRouter";
 import { formatClock, type DisplayLang } from "../utils/safeFormat";
 import { addDays, type CalendarDay, type PaperDate } from "./readPaper";
 
@@ -42,6 +42,12 @@ export function reminderChoices(date: PaperDate, day: CalendarDay, now: Date): R
 /** «viernes, 15 de enero de 2027». El año siempre: en un papel importa. */
 export function dayLabel(c: CalendarDay, lang: DisplayLang): string {
   const text = formatDay(new Date(c.y, c.m - 1, c.d), lang);
+  return lang === "en" ? `${text}, ${c.y}` : `${text} de ${c.y}`;
+}
+
+/** Con su artículo: «el viernes, 15 de…», «on Friday…», «na sexta-feira…», «no domingo…». */
+export function onDayLabel(c: CalendarDay, lang: DisplayLang): string {
+  const text = onDay(new Date(c.y, c.m - 1, c.d), lang);
   return lang === "en" ? `${text}, ${c.y}` : `${text} de ${c.y}`;
 }
 

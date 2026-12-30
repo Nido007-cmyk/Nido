@@ -15,7 +15,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { formatDay } from "../agent/loop/toolRouter";
+import { formatDay, onDay } from "../agent/loop/toolRouter";
 import { deleteReminder, saveReminderWithStatus } from "../agent/memory/memoryStore";
 import {
   CARD_FIELDS,
@@ -83,6 +83,12 @@ async function readContacts(): Promise<P2PContact[] | null> {
 const longDay = (isoDay: string, lang: DisplayLang) => {
   const d = dayOf(isoDay);
   return `${formatDay(d, lang)}${lang === "en" ? "," : " de"} ${d.getFullYear()}`;
+};
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/** Con su artículo: «el domingo, 27 de…», «on Sunday…», «no domingo…», «na sexta-feira…». */
+const onLongDay = (isoDay: string, lang: DisplayLang) => {
+  const d = dayOf(isoDay);
+  return `${onDay(d, lang)}${lang === "en" ? "," : " de"} ${d.getFullYear()}`;
 };
 
 export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
@@ -193,11 +199,11 @@ export function FamilyScreen({ onClose, onOpenNido }: FamilyScreenProps) {
             }}
             onSave={async (k, remind) => {
               const at = remind && k.expires ? kitReminderAt(k.expires, new Date()) : null;
-              const reminder = at ? await setReminder(t("family.kit.reminderText", { name: k.name, day: longDay(k.expires, lang) }), at) : null;
+              const reminder = at ? await setReminder(t("family.kit.reminderText", { name: k.name, onDay: onLongDay(k.expires, lang) }), at) : null;
               const next = { ...k, reminderId: reminder?.id ?? null };
               const others = f.kit.filter((x) => x.id !== k.id);
               const how = !reminder ? "savedNoReminder" : reminder.rings ? "savedRings" : "savedSilent";
-              const said = at ? t(`family.kit.${how}`, { day: formatDay(at, lang) }) : t("family.saved");
+              const said = at ? t(`family.kit.${how}`, { day: formatDay(at, lang), onDay: onDay(at, lang) }) : t("family.saved");
               const saved = await save({ ...f, kit: [...others, next] }, said);
               // El aviso viejo se quita al final, y si no se guardó, el nuevo: que nunca queden dos ni ninguno.
               await dropReminder(saved ? k.reminderId : next.reminderId);
@@ -484,7 +490,7 @@ function Kit({ family, lang, onOpen, onStart }: { family: Family; lang: DisplayL
     const day = k.expires ? longDay(k.expires, lang) : "";
     const left = k.expires ? daysLeft(k.expires, now) : 0;
     if (state === "soon") return left === 0 ? t("family.kit.state.today") : left === 1 ? t("family.kit.state.tomorrow") : t("family.kit.state.soon", { n: left, day });
-    return t(`family.kit.state.${state}`, { day });
+    return t(`family.kit.state.${state}`, { day, onDay: k.expires ? onLongDay(k.expires, lang) : "" });
   };
   return (
     <>
@@ -528,7 +534,7 @@ function Starter({ lang, onStart }: { lang: DisplayLang; onStart: (h: Household)
         <Checkbox key={k} label={t(`family.kit.${k}`)} checked={home[k]} onChange={(on) => setHome((h) => ({ ...h, [k]: on }))} testID={`kit-${k}`} />
       ))}
       <Button label={t("family.kit.addBasics")} variant="secondary" disabled={n < 1} onPress={() => onStart({ ...home, people: n })} fullWidth testID="kit-basics" />
-      <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("family.kit.source", { page: KIT_SOURCE.page, day: longDay(KIT_SOURCE.read, lang), days: KIT_DAYS })}</Text>
+      <Text style={[kit.text("caption"), { color: kit.c.textSecondary }]}>{t("family.kit.source", { page: KIT_SOURCE.page, onDay: onLongDay(KIT_SOURCE.read, lang), days: KIT_DAYS })}</Text>
     </>
   );
 }
@@ -576,7 +582,7 @@ function ItemForm({ item, lang, onSave, onDelete, onChanged }: { item: KitItem |
         <ListRow
           icon="bell"
           title={t("family.item.remind")}
-          subtitle={at ? t("family.item.remindOn", { day: formatDay(at, lang) }) : t("family.item.tooLate")}
+          subtitle={at ? capital(t("family.item.remindOn", { onDay: onDay(at, lang) })) : t("family.item.tooLate")}
           toggle={{ value: remind && at !== null, onValueChange: setRemind }}
           disabled={at === null}
           divider={false}

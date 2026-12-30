@@ -2702,7 +2702,7 @@
       "baby": "Há um bebê",
       "children": "Há crianças",
       "pets": "Há animais",
-      "source": "É a lista oficial de {{page}}, lida em {{day}}. Água: um galão (quase 4 litros) por pessoa por dia. O NIDO conta {{days}} dias, até 12 pessoas. Tire o que não fizer falta.",
+      "source": "É a lista oficial de {{page}}, lida {{onDay}}. Água: um galão (quase 4 litros) por pessoa por dia. O NIDO conta {{days}} dias, até 12 pessoas. Tire o que não fizer falta.",
       "amounts": {
         "litres": "{{n}} litros",
         "meals": "{{days}} dias para {{n}}",
@@ -2737,7 +2737,7 @@
         "petFood": "Comida e água para os animais"
       },
       "state": {
-        "expired": "Venceu em {{day}}",
+        "expired": "Venceu {{onDay}}",
         "tomorrow": "Vence amanhã",
         "today": "Vence hoje",
         "soon": "Faltam {{n}} dias, até {{day}}",
@@ -2745,8 +2745,8 @@
         "undated": "Sem data"
       },
       "deleted": "Tirado da lista",
-      "reminderText": "Confira a mochila: {{name}} vence em {{day}}",
-      "savedRings": "Guardado. Aviso você em {{day}}.",
+      "reminderText": "Confira a mochila: {{name}} vence {{onDay}}",
+      "savedRings": "Guardado. Aviso você {{onDay}}.",
       "savedNoReminder": "Salvo, mas não deu para criar o lembrete. Tente de novo.",
       "savedSilent": "Guardado, com um lembrete para {{day}}. As notificações do NIDO estão desligadas, então não vai tocar."
     },
@@ -2763,7 +2763,7 @@
       "dateHint": "Como está na embalagem. Se só tem mês e ano, deixe o dia vazio.",
       "badDate": "Essa data não existe. Ponha pelo menos o mês e o ano.",
       "remind": "Avisar antes",
-      "remindOn": "Em {{day}}, às 9",
+      "remindOn": "{{onDay}}, às 9",
       "tooLate": "Já não dá tempo de avisar antes.",
       "delete": "Tirar da lista"
     }
@@ -4089,7 +4089,7 @@
     "footer": "O NIDO lê letra impressa e pode errar. Antes de pagar ou assinar, compare os números com o papel. Ao fechar esta tela, o texto é apagado.",
     "help": {
       "title": "Ajuda oficial",
-      "from": "Fonte: {{source}}, lida em {{day}}",
+      "from": "Fonte: {{source}}, lida {{onDay}}",
       "scamTitle": "Cuidado: pode ser um golpe",
       "scam": "Este papel pede o pagamento de um jeito muito comum em golpes. Não pague ainda nem dê seus dados. Procure por conta própria o número do órgão e pergunte se é verdade.",
       "cp14": "CP14 é o primeiro aviso de que você deve impostos. Costumam dar 21 dias; vale a data que está na sua carta. Se você não puder pagar tudo, pode pedir um parcelamento.",
