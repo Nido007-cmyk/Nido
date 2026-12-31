@@ -6,6 +6,32 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## 0.1.162-alpha - 2026-12-30
+
+**The complete encyclopedia of Cuba is in the catalog now.** The
+whole text of 23,149 Spanish Wikipedia articles about Cuba, ready to
+download and to search with no internet. If something doesn't work
+as described here, tell us and we will fix it:
+<https://github.com/Nido007-cmyk/Nido/issues>.
+
+### Cuba, complete
+
+- **Full text, not just introductions.** The catalog in Settings now
+  offers "Wikipedia Cuba Completa": every article whole, from the
+  first line to the last. The Wikipedia Cuba pack that was already
+  in the catalog carries the introductions of 10,929 articles; this
+  one carries the complete text of 23,149: history, geography,
+  provinces and municipalities, culture, nature and people.
+- **Two variants, as with the other packs.** One with the standard
+  search and one for multilingual search, so it can be searched in
+  Spanish, Portuguese and English like the rest of the catalog.
+  NIDO offers the one that matches your search setting.
+- **A download, not part of the app.** Each variant is about
+  356 MB, so it does not come inside NIDO: you take it from the
+  catalog only if you want it, and you can delete it whenever you
+  like. Once downloaded it works fully offline, like everything
+  in NIDO.
+
 ## 0.1.161-alpha - 2026-12-30
 
 **NIDO translates face to face, answers faster, and brings Cuba
