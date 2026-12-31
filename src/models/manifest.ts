@@ -1208,6 +1208,39 @@ export const MODEL_CATALOG: CatalogModel[] = [
     required: false,
   },
   {
+    // Multilingual search: the same text as wiki-cuba-completa, with vectors from multilingual-e5-small. Offered instead of wiki-cuba-completa when multilingual search is on.
+    id: "wiki-cuba-completa-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "Wikipedia Cuba Completa: articles about Cuba in Spanish (full text, multilingual search)",
+    filename: "corpus/wiki-cuba-completa-e5.sqlite",
+    sizeBytes: 373010432,
+    sha256: "6fd9c4cd2a21459e352e324942549b2d6f22addc2d1a2ab336455aae258e895a",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v23/wiki-cuba-completa-e5.sqlite",
+    license: "CC BY-SA 4.0 (Wikipedia)",
+    description:
+      "Full text of 23,149 Spanish Wikipedia articles about Cuba: geography, provinces and municipalities, history, culture, nature and people, searchable offline. ~356MB.",
+    required: false,
+  },
+  {
+    // Wikipedia Cuba Completa (Spanish): the full text, not just the
+    // introductions, of the Spanish Wikipedia articles about Cuba (the
+    // Category:Cuba tree walked deeper than wiki-cuba: depth 5 unfiltered
+    // in the Cuban branches, depth 6 in History and Geography).
+    id: "wiki-cuba-completa",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "Wikipedia Cuba Completa: articles about Cuba in Spanish (full text)",
+    filename: "corpus/wiki-cuba-completa.sqlite",
+    sizeBytes: 373010432,
+    sha256: "d33074a63131ef3c5463d8da0048005d5e14db69e2471560f8b22393b8d94a0b",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v23/wiki-cuba-completa.sqlite",
+    license: "CC BY-SA 4.0 (Wikipedia)",
+    description:
+      "Full text of 23,149 Spanish Wikipedia articles about Cuba: geography, provinces and municipalities, history, culture, nature and people, searchable offline. ~356MB.",
+    required: false,
+  },
+  {
     // NIDO Esencial: 58 guides in each of Spanish, English and Portuguese
     // (first aid, health
     // at home, disasters, survival) written by NIDO from IFRC, Red Cross, AHA,

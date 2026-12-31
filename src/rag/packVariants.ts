@@ -75,6 +75,11 @@ const PACK_VARIANTS: Record<string, Record<string, string>> = {
     [DEFAULT_EMBEDDING_ID]: "wiki-cuba",
     [MULTILINGUAL_EMBEDDING_ID]: "wiki-cuba-e5",
   },
+  // 0.1.162: la enciclopedia completa de Cuba, la misma regla.
+  "wiki-cuba-completa": {
+    [DEFAULT_EMBEDDING_ID]: "wiki-cuba-completa",
+    [MULTILINGUAL_EMBEDDING_ID]: "wiki-cuba-completa-e5",
+  },
 };
 
 export function embeddingModelById(id: string): CatalogModel | undefined {
