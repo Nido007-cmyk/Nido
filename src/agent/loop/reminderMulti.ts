@@ -21,6 +21,7 @@
  */
 import { extractReminderAction, parseReminderDateTime, type ReminderAction } from "./actionRouter";
 import { nthWeekday, plainWhen } from "./cuandoLlano";
+import { plainBefore, splitDoses } from "./antesYDosis";
 import { cachedRe } from "../../utils/cachedRe";
 
 type Lang = "es" | "en" | "pt";
@@ -650,7 +651,14 @@ function withLimits(lim: Limits, now: Date): ReminderAction[] | null {
 /** Los avisos que pide la frase cuando son más de uno, o null. */
 export function expandReminders(userText: string, now: Date = new Date()): ReminderAction[] | null {
   if (userText.trim().length > 400) return null;
-  const raw = plainWhen(userText.trim(), now);
+  const said = plainBefore(userText.trim(), now);
+  // Dos cantidades son dos tomas: cada una con la suya, y las dos o ninguna.
+  const doses = splitDoses(said);
+  if (doses) {
+    const each = doses.map((d) => expandReminders(d, now) ?? [extractReminderAction(d, now)]);
+    if (each.every((l) => l.every((x) => x?.dueAt))) return (each.flat() as ReminderAction[]).sort((x, y) => x.dueAt!.localeCompare(y.dueAt!));
+  }
+  const raw = plainWhen(said, now);
   const lim = readLimits(raw, now);
   const out = (lim ? withLimits(lim, now) : null) ?? expandPlain(raw, now);
   return out ? out.sort((a, b) => a.dueAt!.localeCompare(b.dueAt!)) : null;
