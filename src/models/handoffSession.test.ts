@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   failOn: "",
   asked: [] as unknown[][],
   log: [] as string[],
+  starting: undefined as Promise<void> | undefined,
 }));
 const err = (code: string) => Object.assign(new Error(code), { code });
 vi.mock("expo-file-system/legacy", () => ({ getFreeDiskStorageAsync: async () => 9e9, documentDirectory: "file:///doc/" }));
@@ -33,6 +34,7 @@ vi.mock("../../modules/nido-p2p/src/handoff", () => ({
     appSize: () => 100,
     openHotspot: async () => {
       if (h.fail) throw err(h.fail);
+      await h.starting;
       return { name: "AndroidShare_1", password: "abcd1234", address: "192.168.49.1" };
     },
     wifiAddress: async () => null,
@@ -60,7 +62,7 @@ vi.mock("./modelTrust", () => ({ assetPath: (a: { filename: string }) => `file:/
 vi.mock("../privacy/networkAudit", () => ({ networkAudit: { log: (e: { kind: string; endpoint: string }) => h.log.push(`${e.kind} ${e.endpoint}`) } }));
 
 import { buildIndex } from "./handoff";
-import { findGiver, forgetOldHandoff, HANDOFF_MARK, receive, startGiving, whatToGive } from "./handoffSession";
+import { findGiver, forgetOldHandoff, HANDOFF_MARK, receive, startGiving, stopGiving, whatToGive } from "./handoffSession";
 import { MODEL_CATALOG } from "./manifest";
 import { parseUsbNote, USB_NOTE } from "./usbImport";
 
@@ -143,5 +145,25 @@ describe("recibir", () => {
     h.files.set(name(LIGHT), "x");
     await forgetOldHandoff(Date.now() + 1e12);
     expect(h.files.has(name(LIGHT))).toBe(true);
+  });
+});
+
+describe("salir mientras la Wi-Fi enciende", () => {
+  it("no sirve nada ni deja un error, y la vuelta siguiente funciona", async () => {
+    let on = () => {};
+    h.starting = new Promise<void>((r) => (on = r));
+    const giving = await whatToGive();
+    const first = startGiving(giving, true, { es: text });
+    const left = expect(first).rejects.toMatchObject({ why: "stopped" });
+    await stopGiving();
+    const stopped = h.stopped;
+    on();
+    await left;
+    expect(h.served).toHaveLength(0);
+    // Lo que ya apagó la persona no se vuelve a apagar: podría ser de otra vuelta.
+    expect(h.stopped).toBe(stopped);
+    h.starting = undefined;
+    await startGiving(giving, true, { es: text });
+    expect(h.served).toHaveLength(1);
   });
 });

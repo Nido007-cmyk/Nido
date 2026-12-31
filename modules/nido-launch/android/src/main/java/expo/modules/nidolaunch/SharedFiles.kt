@@ -36,7 +36,7 @@ internal object SharedFiles {
     for ((i, uri) in uris.take(MAX_FILES).withIndex()) {
       // Solo contenido que otra app presta de verdad. Con file:// o con los
       // propios ficheros de NIDO, otra app podría hacerle abrir lo suyo.
-      if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority.orEmpty().startsWith(context.packageName)) continue
+      if (uri.scheme != ContentResolver.SCHEME_CONTENT || ownAuthority(uri.authority.orEmpty(), context.packageName)) continue
       val target = File(dir, "compartido-$stamp-$i")
       try {
         val mime = context.contentResolver.getType(uri).orEmpty().lowercase()
@@ -65,6 +65,13 @@ internal object SharedFiles {
     }
     return mapOf("files" to done, "failed" to (uris.size - done.size))
   }
+
+  /**
+   * ¿Es de NIDO? Android admite el usuario delante («0@team.nido.app.files») y abre
+   * el mismo proveedor: se mira lo que va detrás de la última arroba.
+   */
+  internal fun ownAuthority(authority: String, own: String): Boolean =
+    authority.isBlank() || authority.substringAfterLast('@').trim().startsWith(own, ignoreCase = true)
 
   private fun nameOf(context: Context, uri: Uri): String = try {
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
