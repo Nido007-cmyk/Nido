@@ -1724,6 +1724,273 @@ export const MODEL_CATALOG: CatalogModel[] = [
     mapBounds: [-82.45, 21.5, -80.95, 21.92],
   },
   {
+    // Tanda 2 (16 más, 21 de 22): la casa repitió la misma lectura
+    // contra la release y la lista sellada antes de firmar. Camagüey
+    // sur (mapa 13) queda fuera de esta tanda: aún no ha aterrizado.
+    // Mapa 2 de la lista sellada: el noroeste de Pinar del Río.
+    id: "map-cuba-pinar-noroeste",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Pinar del Río (northwest), Cuba (offline map)",
+    filename: "maps/map-cuba-pinar-noroeste.mbtiles",
+    sizeBytes: 82853888,
+    sha256: "2f4d1a64502bd5eb77912fdc436f26c0fc36da3ce578d418d4ad90dd8f8cfe2d",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-pinar-noroeste.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Pinar del Río (northwest), Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~83MB.",
+    required: false,
+    mapBounds: [-84.477, 22.025, -83.797, 22.78],
+  },
+  {
+    // Mapa 11 de la lista sellada: el golfo, los Jardines de la Reina y
+    // las costas que lo rodean (sin poblaciones city/town dentro; el pack
+    // trae un solo punto de ayuda y las calles de las orillas, y su
+    // descripción no promete ni rutas ni puntos de ayuda).
+    id: "map-cuba-golfo-de-guacanayabo",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Gulf of Guacanayabo, Cuba (offline map)",
+    filename: "maps/map-cuba-golfo-de-guacanayabo.mbtiles",
+    sizeBytes: 27623424,
+    sha256: "67a777993bfb07cd15be8d5558c93af1e3c0de57f9c3d78c93623b11d3542c3d",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-golfo-de-guacanayabo.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of the Gulf of Guacanayabo, Cuba: the gulf, its cays and the coasts around it, with places by name, zooms 10 to 16. ~28MB.",
+    required: false,
+    mapBounds: [-79.61, 20.621, -78.53, 21.656],
+  },
+  {
+    // Mapa 16 de la lista sellada: Holguín, de Gibara a Mayarí.
+    id: "map-cuba-holguin",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Holguín, Cuba (offline map)",
+    filename: "maps/map-cuba-holguin.mbtiles",
+    sizeBytes: 220426240,
+    sha256: "0b7d1367ee9b7791aba5c8175c916424c865fb4dcd3ab8c8c70dd76c2bd43ff9",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-holguin.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Holguín, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~220MB.",
+    required: false,
+    mapBounds: [-76.43, 20.436, -75.51, 21.308],
+  },
+  {
+    // Mapa 20 de la lista sellada: Guantánamo, hasta Baracoa.
+    id: "map-cuba-guantanamo",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Guantánamo, Cuba (offline map)",
+    filename: "maps/map-cuba-guantanamo.mbtiles",
+    sizeBytes: 192425984,
+    sha256: "a1fec4e3ccd9f27dd7a6d52aa2dbef28f0a4146e519795158ef10a3ada49cad7",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-guantanamo.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Guantánamo, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~192MB.",
+    required: false,
+    mapBounds: [-75.672, 19.848, -74.102, 20.496],
+  },
+  {
+    // Mapa 21 de la lista sellada: la Isla de la Juventud entera,
+    // sin partirla.
+    id: "map-cuba-isla-de-la-juventud",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Isle of Youth, Cuba (offline map)",
+    filename: "maps/map-cuba-isla-de-la-juventud.mbtiles",
+    sizeBytes: 49459200,
+    sha256: "bf8947b4970d569c884bcd9bf55212bcc7dd390f4a4cfc39ce2b6ee103435059",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-isla-de-la-juventud.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of the Isle of Youth, Cuba: streets, places by name and help points, with offline routes on foot and by car, zooms 10 to 16. ~49MB.",
+    required: false,
+    mapBounds: [-83.24, 21.4, -82.4, 22.12],
+  },
+  {
+    // Mapa 5 de la lista sellada: La Habana, con Artemisa y Mayabeque.
+    id: "map-cuba-la-habana",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Havana, Cuba (offline map)",
+    filename: "maps/map-cuba-la-habana.mbtiles",
+    sizeBytes: 340115456,
+    sha256: "8019d82c87f631f33072cc9cbd16a29d0d19ca90b693f7786a1f7525e6baf5cc",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-la-habana.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Havana, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~340MB.",
+    required: false,
+    mapBounds: [-82.861, 22.521, -81.661, 23.218],
+  },
+  {
+    // Mapa 3 de la lista sellada: Pinar del Río.
+    id: "map-cuba-pinar-del-rio",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Pinar del Río, Cuba (offline map)",
+    filename: "maps/map-cuba-pinar-del-rio.mbtiles",
+    sizeBytes: 208547840,
+    sha256: "302d5bdca8947933acefa2e442f8afe37cd647276b13afe4b485427b52223f00",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-pinar-del-rio.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Pinar del Río, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~209MB.",
+    required: false,
+    mapBounds: [-83.857, 22.087, -82.801, 23.054],
+  },
+  {
+    // Mapa 6 de la lista sellada: Matanzas, con Cárdenas y Varadero.
+    id: "map-cuba-matanzas",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Matanzas, Cuba (offline map)",
+    filename: "maps/map-cuba-matanzas.mbtiles",
+    sizeBytes: 192598016,
+    sha256: "5b406b6e36fcb760766d1e9489efafbde320a44840a5a5c7bb1101a940ef0ba7",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-matanzas.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Matanzas, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~193MB.",
+    required: false,
+    mapBounds: [-81.721, 22.595, -80.321, 23.306],
+  },
+  {
+    // Mapa 7 de la lista sellada: Cienfuegos.
+    id: "map-cuba-cienfuegos",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Cienfuegos, Cuba (offline map)",
+    filename: "maps/map-cuba-cienfuegos.mbtiles",
+    sizeBytes: 157245440,
+    sha256: "5abef0a23675fe2eae9958bc30fb3189f9ab950a711e4b6b6692be7fd9d60e08",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-cienfuegos.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Cienfuegos, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~157MB.",
+    required: false,
+    mapBounds: [-81.721, 21.935, -80.321, 22.655],
+  },
+  {
+    // Mapa 8 de la lista sellada: Villa Clara, con los cayos del
+    // norte (Cayo Santa María, Ensenachos y Las Brujas).
+    id: "map-cuba-villa-clara",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Villa Clara, Cuba (offline map)",
+    filename: "maps/map-cuba-villa-clara.mbtiles",
+    sizeBytes: 219561984,
+    sha256: "2130024b3c441740609dcfbb3fb4f3b614497d704700e601df4af65ea6fc5c7e",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-villa-clara.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Villa Clara, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~220MB.",
+    required: false,
+    mapBounds: [-80.381, 22.196, -79.301, 23.176],
+  },
+  {
+    // Mapa 9 de la lista sellada: Sancti Spíritus, con Trinidad.
+    id: "map-cuba-sancti-spiritus",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Sancti Spíritus, Cuba (offline map)",
+    filename: "maps/map-cuba-sancti-spiritus.mbtiles",
+    sizeBytes: 159580160,
+    sha256: "eef34a29a04de61e94eac0eb2c66193eeed5eb92458545c08235be118d91cc47",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-sancti-spiritus.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Sancti Spíritus, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~160MB.",
+    required: false,
+    mapBounds: [-80.381, 21.58, -79.301, 22.256],
+  },
+  {
+    // Mapa 10 de la lista sellada: Ciego de Ávila, con Cayo Coco.
+    id: "map-cuba-ciego-de-avila",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Ciego de Ávila, Cuba (offline map)",
+    filename: "maps/map-cuba-ciego-de-avila.mbtiles",
+    sizeBytes: 205795328,
+    sha256: "5105bd883ad27116d4a745b10f09b232b3b8f3b1f5a4a1f3a5d1003e552e0e8c",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-ciego-de-avila.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Ciego de Ávila, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~206MB.",
+    required: false,
+    mapBounds: [-79.361, 21.596, -78.521, 22.72],
+  },
+  {
+    // Mapa 12 de la lista sellada: el norte de Camagüey (la caja
+    // mayor de la lista: 57.509 teselas).
+    id: "map-cuba-camaguey-norte",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Camagüey (north), Cuba (offline map)",
+    filename: "maps/map-cuba-camaguey-norte.mbtiles",
+    sizeBytes: 123785216,
+    sha256: "800879059b45b1bdca2631fe010099f76468c1c8de5f2819207f1705d7233905",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-camaguey-norte.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Camagüey (north), Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~124MB.",
+    required: false,
+    mapBounds: [-78.581, 21.596, -77.581, 22.78],
+  },
+  {
+    // Mapa 14 de la lista sellada: el noreste de Camagüey, de
+    // Nuevitas a Amancio.
+    id: "map-cuba-camaguey-noreste",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Camagüey (northeast), Cuba (offline map)",
+    filename: "maps/map-cuba-camaguey-noreste.mbtiles",
+    sizeBytes: 164859904,
+    sha256: "03aeae1d306d41f1017eb328555047de4facde6e27b351b10e57af4171578a57",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-camaguey-noreste.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Camagüey (northeast), Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~165MB.",
+    required: false,
+    mapBounds: [-77.79, 20.473, -77.108, 21.966],
+  },
+  {
+    // Mapa 15 de la lista sellada: Las Tunas.
+    id: "map-cuba-las-tunas",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Las Tunas, Cuba (offline map)",
+    filename: "maps/map-cuba-las-tunas.mbtiles",
+    sizeBytes: 200876032,
+    sha256: "78ce0d3db7ffb21e0f85034461cf6d5b1e7832c78271fb5963a3533ac539a55e",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-las-tunas.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Las Tunas, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~201MB.",
+    required: false,
+    mapBounds: [-77.21, 20.436, -76.37, 21.656],
+  },
+  {
+    // Mapa 19 de la lista sellada: Santiago de Cuba y Granma, con
+    // Bayamo y Manzanillo.
+    id: "map-cuba-santiago-y-granma",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Santiago de Cuba and Granma, Cuba (offline map)",
+    filename: "maps/map-cuba-santiago-y-granma.mbtiles",
+    sizeBytes: 281661440,
+    sha256: "86682c5938bc5a2e9d242a646420810a7888e2608e5a88b935f9f0615ce5fbee",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-santiago-y-granma.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Santiago de Cuba and Granma, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~282MB.",
+    required: false,
+    mapBounds: [-77.232, 19.855, -75.612, 20.496],
+  },
+  {
     // Complementos de la mascota (2026-12-30): sombreros, cosas para la
     // mano y lugares que no vienen con la app. El paquete es el JSON que
     // construye scripts/mascot3d (guardado en scripts/mascot3d/paquete/)
