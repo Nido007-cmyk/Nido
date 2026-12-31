@@ -6,6 +6,15 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## 0.1.161-alpha - 2026-12-30
+
+**NIDO translates face to face, answers faster, and brings Cuba
+inside.** Two people can talk through one phone with no internet, the
+chat starts answering much sooner, and the guides that come inside
+the app now include Cuba, with more of Cuba to download. If something
+doesn't work as described here, tell us and we will fix it:
+<https://github.com/Nido007-cmyk/Nido/issues>.
+
 ### New in the catalog
 
 - **LFM3 1.7B**, a newer model of the same size as the recommended one,
@@ -13,7 +22,7 @@ All notable changes to NIDO are recorded here. Versions follow
   recommended model stays the same while we measure both on real phones.
 - **Hy-MT3 1.8B**, a model that only translates, for the face-to-face
   translator and the "Translate" button in NIDO messages. Optional, 1.35 GB.
-  In 516 test sentences between Spanish, English and Portuguese, NIDO gets
+  In a set of 516 sentences between Spanish, English and Portuguese, NIDO gets
   499 right with it, and 384 with the chat model.
 - **Parakeet v3** by NVIDIA, for dictation and for the translator's ear.
   Optional, 416 MB. With recordings of people it writes about 3 words out of
@@ -247,6 +256,40 @@ All notable changes to NIDO are recorded here. Versions follow
   not left out in the neighboring map.
 - **Maps by country.** With maps for more than one country, the list shows
   one section per country, and yours is already open.
+
+### Cuba, inside the app and in the catalog
+
+- **Guides about Cuba come inside NIDO now**, ready from the first
+  start, in Spanish, English and Portuguese, and the signed catalog
+  also offers the Cuba collections to download: the SALVORA Cuba
+  guides and the Wikipedia articles about Cuba.
+- **Essentials speaks the way families speak**: ten of its guides now
+  address you the way people actually talk to each other, in the new
+  edition of the pack that comes inside the app.
+- **Extras for the mascot**: a first set of complements for NIDO's
+  mascot joins the catalog as its own download.
+
+### Safer, in the words people use
+
+- **A strange smell at home with a headache is treated as possible
+  gas or carbon monoxide.** "It smells odd in the kitchen and my head
+  hurts" now brings the warning to get out and call for help, in
+  Spanish, English and Portuguese, instead of an unrelated guide.
+- **Turning purple while eating is choking.** "He turned purple while
+  eating" now opens the choking guide first, in the three languages.
+- **"Explain it in simple words" no longer searches for those
+  words.** Asking for a plain-words explanation of why iron rusts
+  used to bring an unrelated guide; the framing words are not part of
+  the search any more, and a short, kind message you dictate is
+  written as a message, not searched.
+
+### Faster answers
+
+- **The first word comes much sooner.** On an emulated tablet the
+  first message used to take about a minute to start answering; now
+  it starts in about ten seconds, and follow-ups in about the same.
+  A button under Measurements, "Find the fastest way", tunes the
+  chat on your own phone.
 
 ## 0.1.160-alpha - 2026-12-24
 

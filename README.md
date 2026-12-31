@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.160-alpha"><img alt="Version: 0.1.160-alpha" src="https://img.shields.io/badge/version-0.1.160--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.161-alpha"><img alt="Version: 0.1.161-alpha" src="https://img.shields.io/badge/version-0.1.161--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -186,6 +186,13 @@ going.
   false alarms on everyday sayings. Checked against a list of more than
   13,000 phrases on every change. Plus safer downloads of large models
   and safer restores.
+- **A translator on the phone, faster answers, and Cuba inside** (0.1.161): two
+  people can talk face to face through one phone, each in their own
+  language, with an optional model that only translates; the chat
+  starts answering much sooner; a strange smell at home with a
+  headache now warns about gas and carbon monoxide, and turning
+  purple while eating opens the choking guide; and the guides that
+  come inside the app include Cuba, with more of Cuba in the catalog.
 - **Your language, and the small things** (0.1.160): when you write in
   Spanish or Portuguese, NIDO tells the model to answer in your
   language, creative requests included, and a birthday message is
@@ -543,7 +550,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.160-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.160-alpha).
+   [v0.1.161-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.161-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
