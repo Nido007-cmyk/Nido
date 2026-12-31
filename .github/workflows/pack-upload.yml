@@ -1,0 +1,83 @@
+name: Pack upload from Drive
+
+# Herramienta permanente de la casa para packs grandes: descarga un
+# fichero compartido con enlace desde Google Drive, verifica su
+# tamaño y su sha256 contra los esperados, y SOLO si casan lo sube
+# como activo a la release indicada. Si la huella no casa, el flujo
+# falla y no sube nada.
+#
+# Se despacha a mano (workflow_dispatch) con los datos del pack:
+#   drive_id      id del fichero en Google Drive
+#   file_name     nombre con el que se sube a la release
+#   expected_size tamaño exacto en bytes
+#   expected_sha256 sha256 exacto esperado
+#   release_tag   tag de la release destino (puede ser borrador)
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_id:
+        description: "Google Drive file id"
+        required: true
+        type: string
+      file_name:
+        description: "Asset file name"
+        required: true
+        type: string
+      expected_size:
+        description: "Expected size in bytes"
+        required: true
+        type: string
+      expected_sha256:
+        description: "Expected sha256 (hex)"
+        required: true
+        type: string
+      release_tag:
+        description: "Target release tag"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download from Google Drive
+        env:
+          DRIVE_ID: ${{ inputs.drive_id }}
+          FILE_NAME: ${{ inputs.file_name }}
+        run: |
+          python3 -m pip install --quiet gdown
+          python3 -m gdown "https://drive.google.com/uc?id=${DRIVE_ID}" -O "${FILE_NAME}"
+          ls -l "${FILE_NAME}"
+
+      - name: Verify size and sha256
+        env:
+          FILE_NAME: ${{ inputs.file_name }}
+          EXPECTED_SIZE: ${{ inputs.expected_size }}
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+        run: |
+          ACTUAL_SIZE=$(stat -c %s "${FILE_NAME}")
+          echo "size: actual=${ACTUAL_SIZE} expected=${EXPECTED_SIZE}"
+          if [ "${ACTUAL_SIZE}" != "${EXPECTED_SIZE}" ]; then
+            echo "SIZE MISMATCH: refusing to upload"
+            exit 1
+          fi
+          ACTUAL_SHA256=$(sha256sum "${FILE_NAME}" | awk '{print $1}')
+          echo "sha256: actual=${ACTUAL_SHA256} expected=${EXPECTED_SHA256}"
+          if [ "${ACTUAL_SHA256}" != "${EXPECTED_SHA256}" ]; then
+            echo "SHA256 MISMATCH: refusing to upload"
+            exit 1
+          fi
+          echo "verified: ${FILE_NAME} matches size and sha256"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE_NAME: ${{ inputs.file_name }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release upload "${RELEASE_TAG}" "${FILE_NAME}" --repo "${GITHUB_REPOSITORY}" --clobber
+          gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[] | "\(.name) \(.size)"'
