@@ -97,6 +97,8 @@ export function paperLines(text: string): string[] {
     .replace(/\r/g, "\n")
     .split(/\n+/)
     .map((l) => l.replace(/[\t\u00a0 ]+/g, " ").trim())
+    // En la foto, «R$» sale a menudo «RS». Solo con céntimos detrás: «RS» también es un estado.
+    .map((l) => l.replace(/(?<!\p{L})RS(?= ?\d[\d.]*,\d{2}(?!\d))/gu, "R$"))
     .filter((l) => /[\p{L}\d]/u.test(l));
 }
 
@@ -160,6 +162,8 @@ interface RawDate {
   y?: number;
   /** Solo el día del mes y el de la semana (0, domingo). */
   week?: { d: number; dow: number };
+  /** La fecha sigue en la línea de abajo, hasta esta letra. */
+  next?: number;
 }
 
 export function realDay(y: number, m: number, d: number): CalendarDay | null {
@@ -208,6 +212,23 @@ function rawDates(line: string): RawDate[] {
     if (d >= 1 && d <= 31) add({ at: m.index!, end: m.index! + m[0].length, week: { d, dow } });
   }
   return out.sort((x, y) => x.at - y.at);
+}
+
+/**
+ * «…a más tardar el 10 de» y, debajo, «febrero de 2027»: el renglón parte la
+ * fecha y ninguna de las dos líneas la tiene entera. En una foto pasa a menudo, y
+ * lo que se perdía era la fecha límite. Se apunta en la línea donde empieza.
+ */
+function joinSplitDates(lines: readonly string[], raw: RawDate[][]): void {
+  for (let i = 0; i + 1 < lines.length; i++) {
+    const line = lines[i]!;
+    // Un rótulo o una celda suelta no sigue abajo.
+    if (line.split(" ").length < 4) continue;
+    const cut = line.length + 1;
+    const r = rawDates(`${line} ${lines[i + 1]!}`).find((d) => d.at < line.length && d.end > cut);
+    if (!r || raw[i + 1]!.some((o) => o.at < r.end - cut)) continue;
+    raw[i] = [...raw[i]!.filter((o) => o.end <= r.at), { ...r, end: line.length, next: r.end - cut }];
+  }
 }
 
 /** ¿El papel escribe mes/día? Lo dicen sus propias fechas que solo se leen de una manera. */
@@ -307,7 +328,7 @@ const DATE_CUES = [
 function endsWithCue(tail: string): DateCue | null {
   for (const [role, re] of DATE_CUES) {
     const last = [...tail.matchAll(new RegExp(re.source, "g" + re.flags.replace("g", "")))].at(-1);
-    if (last && /^(?: (?:el|la|dia|o|a|no|on|is|es|e))*$/.test(tail.slice(last.index! + last[0].length))) return role;
+    if (last && /^(?: (?:date|el|la|dia|o|a|no|on|is|es|e))*$/.test(tail.slice(last.index! + last[0].length))) return role;
   }
   return null;
 }
@@ -327,6 +348,7 @@ const num = (c: CalendarDay): number => c.y * 10000 + c.m * 100 + c.d;
 
 function readDates(lines: readonly string[], lang: PaperLang, today: CalendarDay): PaperDate[] {
   const raw = lines.map((l) => rawDates(l));
+  joinSplitDates(lines, raw);
   const order = numericOrder(raw.flat());
   const out: (PaperDate & { cue: DateCue | null; week?: RawDate["week"] })[] = [];
 
@@ -348,11 +370,17 @@ function readDates(lines: readonly string[], lang: PaperLang, today: CalendarDay
         const above = fold(lines[i - 1]!);
         if (above.split(" ").length <= 6) cue = nearest<DateCue>(above, "", DATE_CUES);
       }
+      // En una casilla de la derecha, el rótulo acaba la línea de arriba y la fecha, la suya: «Due date» / «Account number 4471 Jan 23, 2027».
+      if (!cue && i > 0 && raw[i - 1]!.length === 0 && r.end >= s.trimEnd().length) cue = endsWithCue(fold(lines[i - 1]!).trimEnd().split(" ").slice(-5).join(" "));
       // Una fecha suelta arriba del todo es la de la carta.
       if (!cue && i < Math.max(8, lines.length * 0.25) && s.replace(/[^\p{L}\d]/gu, "").length - (r.end - r.at) < 4) cue = "issued";
       // «…el 12 de enero a las» y, en la línea de abajo, «10:30 a. m.».
-      const cutHere = i + 1 < lines.length && raw[i + 1]!.length === 0 && /^[,.]?\s*(?:a las?|as|at)?$/.test(fold(s.slice(r.end)).trim());
-      const time = timeIn(line) ?? (cutHere && /^\d/.test(lines[i + 1]!.trim()) && (TIME.exec(lines[i + 1]!.trim())?.index === 0 || DAYPART.exec(fold(lines[i + 1]!.trim()))?.index === 0) ? timeIn(lines[i + 1]!) : null);
+      const cutHere = i + 1 < lines.length && raw[i + 1]!.length === 0 && /^[,.]?\s*(?:a(?: las?)?|as|at)?$/.test(fold(s.slice(r.end)).trim());
+      const below = (lines[i + 1] ?? "").slice(r.next ?? 0).trim().replace(/^(?:(?:a )?las? |[àa]s |at )/i, "");
+      const startsWithTime = /^\d/.test(below) && (TIME.exec(below)?.index === 0 || DAYPART.exec(fold(below))?.index === 0);
+      // «Date and time of appointment», debajo la fecha y debajo la hora, cada una al final de su línea.
+      const boxed = cue === "appointment" && i > 0 && /\b(?:time|hora|horario)\b/.test(fold(lines[i - 1]!)) && raw[i + 1]?.length === 0 ? /(?:^|\s)\d{1,2}[:.h]\d{2}(?: ?[ap]\.? ?m\.?)?$/i.exec(below)?.[0] : undefined;
+      const time = timeIn(line) ?? ((cutHere || r.next !== undefined) && startsWithTime ? timeIn(below) : boxed ? timeIn(boxed) : null);
       if (!cue && time !== null) cue = "appointment";
       let days: CalendarDay[] = [];
       if (r.pair) {
@@ -553,6 +581,7 @@ const KINDS: readonly (readonly [Exclude<PaperKind, "other">, readonly (readonly
   ["bill", [
     [/\b(?:electric\w*|power company|gas (?:company|bill)|water (?:bill|service)|internet service|utility|utilities|luz|energia|agua y saneamiento|telefon[oi]a?)\b/, 1],
     [/\b(?:bill|invoice|statement|factura|recibo|fatura|boleto|conta de)\b/, 2],
+    [/\b(?:kwh|(?:no\.?|num\.?|numero) de servicio|periodo facturado|iluminacao publica|bandeira tarifaria|fornecimento de (?:energia|agua))\b/, 2],
     [/\bcompan(?:hia|ia) (?:de|del) (?:energia|electricidad|eletricidade|luz|agua|gas|saneamento)\b/, 2],
     [/\b(?:amount due|payment due|due date|total a pagar|vencimiento|vencimento|fecha limite de pago)\b/, 1],
   ]],
