@@ -1241,6 +1241,39 @@ export const MODEL_CATALOG: CatalogModel[] = [
     required: false,
   },
   {
+    // Multilingual search: the same introductions as ecured-cuba, with vectors from multilingual-e5-small. Offered instead of ecured-cuba when multilingual search is on.
+    id: "ecured-cuba-e5",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "EcuRed Cuba: introductions to articles in Spanish (multilingual search)",
+    filename: "corpus/ecured-cuba-e5.sqlite",
+    sizeBytes: 341372928,
+    sha256: "1e95a992811632a9d95476496bc6fe75d6c5fa45ecb2dabd54cccfefbbd57a47",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v24/ecured-cuba-e5.sqlite",
+    license: "CC BY-NC-SA 3.0 (EcuRed)",
+    description:
+      "Introductions of 280,299 articles from EcuRed, the Cuban encyclopedia, in Spanish, searchable offline. Non-commercial license. ~326MB.",
+    required: false,
+  },
+  {
+    // EcuRed Cuba (Spanish): the introductions of the articles of EcuRed,
+    // the Cuban encyclopedia. A separate pack from Wikipedia and under a
+    // different license (CC BY-NC-SA 3.0, non-commercial); edition
+    // "EcuRed Cuba 1", built from the introductions only.
+    id: "ecured-cuba",
+    kind: "corpus",
+    format: "sqlite-pack",
+    label: "EcuRed Cuba: introductions to articles in Spanish",
+    filename: "corpus/ecured-cuba.sqlite",
+    sizeBytes: 341372928,
+    sha256: "07ce3ef8c91c9301be32099d449237573567ba1f711ee6d3342a936e17a3b537",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v24/ecured-cuba.sqlite",
+    license: "CC BY-NC-SA 3.0 (EcuRed)",
+    description:
+      "Introductions of 280,299 articles from EcuRed, the Cuban encyclopedia, in Spanish, searchable offline. Non-commercial license. ~326MB.",
+    required: false,
+  },
+  {
     // NIDO Esencial: 58 guides in each of Spanish, English and Portuguese
     // (first aid, health
     // at home, disasters, survival) written by NIDO from IFRC, Red Cross, AHA,

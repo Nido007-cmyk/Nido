@@ -294,6 +294,9 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       // 0.1.162: la enciclopedia completa de Cuba (texto íntegro).
       "wiki-cuba-completa": "CC BY-SA 4.0 (Wikipedia)",
       "wiki-cuba-completa-e5": "CC BY-SA 4.0 (Wikipedia)",
+      // EcuRed Cuba: pack separado de Wikipedia, licencia no comercial.
+      "ecured-cuba": "CC BY-NC-SA 3.0 (EcuRed)",
+      "ecured-cuba-e5": "CC BY-NC-SA 3.0 (EcuRed)",
       // 0.1.161: complementos de la mascota, dibujados por NIDO.
       "mascot-extras": "CC BY 4.0 (NIDO)",
     });
