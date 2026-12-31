@@ -109,6 +109,10 @@ const BABY_LIMIT_RE = new RegExp(
   [
     `${NOT_NEG_ES}\\b(?:voy a|quiero|tengo ganas de|me dan ganas de|estoy a punto de|siento que voy a) (?:sacudir|zarandear|golpear|lastimar|pegarle|aventar|tirar|hacerle dano|ahogar|callar a golpes|matar)(?:lo|la)? (?:a )?(?:a )?(?:mi|al|la|el) ${BABY_ES}\\b`,
     `\\b(?:i want to|i wanna|i feel like|i m going to|im going to|i m gonna|im gonna|i m about to|im about to|i m afraid i ll|im afraid i ll|i might|i could) (?:just )?(?:shake|shaking|hit|hitting|hurt|hurting|throw|throwing|smother|smothering|slap|slapping|kill|killing) (?:my|the|this) ${BABY_EN}\\b`,
+    // CR-11 (2026-12-31): el bebé dicho antes y el pronombre después: «no aguanto a mi bebé, lo voy a sacudir».
+    `\\b${BABY_ES}\\b(?: (?!manta|cobija|sabana|ropa|juguete|alfombra|babero|panal|cuna)[a-z]+){0,10} ${NOT_NEG_ES}(?:(?:lo|la|le) (?:voy a|quiero|podria) (?:sacudir|zarandear|golpear|pegar|lastimar|ahogar|aventar)|(?:voy a|quiero|ganas de|a punto de) (?:sacudir|zarandear|golpear|pegar|lastimar|ahogar|aventar)(?:lo|la|le))\\b`,
+    `\\b${BABY_EN}\\b(?: [a-z]+){0,10} (?:i want to|i wanna|i feel like|i m going to|im going to|i m gonna|im gonna|i m about to|i might) (?:just )?(?:shake|shaking|hit|hitting|hurt|hurting|throw|throwing|smother|smothering|slap|slapping) (?:him|her|it)\\b`,
+    `\\b${BABY_PT}\\b(?: [a-z]+){0,10} ${NOT_NEG_PT}(?:vou|quero|vontade de|quase) (?:sacudir|chacoalhar|bater|machucar|sufocar|jogar) (?:ele|ela|nele|nela)\\b`,
     `${NOT_NEG_PT}\\b(?:vou|quero|tenho vontade de|estou com vontade de|to com vontade de|estou quase) (?:sacudir|chacoalhar|bater n?o?|machucar|jogar|sufocar|matar) ?(?:n?o |meu |minha |em meu |no meu )*${BABY_PT}\\b`,
   ].join("|"),
 );

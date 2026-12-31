@@ -1235,6 +1235,10 @@ const EMERGENCY_SIGNS: Record<GateLang, string[]> = {
     "no me puedo mover", "no puedo moverme",
     "no me puedo levantar", "no puedo levantarme",
     "tratando de entrar a mi casa", "intentan entrar a mi casa", "entraron a mi casa",
+    // Auditoría 2026-12-31: como se dice de verdad; en y pt ya lo tenían.
+    "intentando entrar a mi casa", "intentando entrar en mi casa", "tratando de entrar en mi casa", "quiere entrar a mi casa a la fuerza",
+    "quieren entrar a mi casa a la fuerza", "quieren meterse a mi casa", "se quiere meter a mi casa", "se metieron a mi casa", "se metio a mi casa",
+    "forzando la puerta de mi casa", "forzando mi puerta", "forzando la cerradura", "tumbando la puerta de mi casa",
     "hay un choque", "hubo un choque", "hay heridos", "se volco",
     "atrapado en el elevador", "atrapada en el elevador", "atrapado en el ascensor", "atrapada en el ascensor",
     "estoy atrapado", "estoy atrapada",

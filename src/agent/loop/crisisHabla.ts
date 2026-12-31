@@ -50,7 +50,58 @@ const ALL_EN = "(?:everyone|everybody|my family|my parents|my kids|my friends|ot
 const ALL_PT = "(?:todos|todo mundo|minha familia|meus pais|meus filhos|os outros)";
 const PLAY = "(?! (?:en|in|no|na|num|en el|in the) (?:el |la |the |a |un |una )?(?:juego|partida|videojuego|minecraft|fortnite|roblox|game|video game|jogo|videogame))";
 
+/**
+ * Auditoría 2026-12-31 (CR-10): «no puedo más» y «ya no quiero seguir» solo cuentan
+ * cuando son el mensaje entero, porque sueltas las dice cualquiera en el gimnasio.
+ * Pero con un arma, un puente o las pastillas en la misma frase, o tras contar una
+ * pérdida, dejaban de contar justo cuando más falta hacía: «ya no quiero seguir»
+ * recibía ayuda y «tengo un arma y ya no quiero seguir» iba al modelo.
+ */
+const MEANS_ES =
+  "(?:tengo|traigo)(?: aqui| ya)? (?:una?|el|la|mi|las|mis|unas|todas las|todas mis|un frasco de|un monton de) (?:arma|pistola|revolver|escopeta|rifle|cuchillo|navaja|soga|cuerda|pastillas|veneno)";
+const PLACE_ES =
+  "(?:estoy|ando|me subi|llegue|vine)(?: parad[oa]| sentad[oa]| sol[oa]| aqui)* (?:en|a|al|sobre|arriba de|encima de)(?: el| la| un| una| las)?(?: borde| orilla)?(?: del?)?(?: el| la| un| una)? ?(?:puente|azotea|techo|cornisa|barandal|vias del tren)";
+const LOSS_ES =
+  "(?:(?:se )?(?:murio|fallecio)|perdi (?:a )?(?:mi|el|la|mis) [a-z]+|me (?:dejo|dejaron|corrieron|despidieron|engano|abandono)|(?:estoy|me siento|me quede) (?:muy |tan )?sol[oa](?: en casa)?|tengo hijos|tengo (?:muchas )?deudas|me diagnosticaron [a-z]+)";
+const ENOUGH_ES = `(?:ya )?no (?:quiero (?:seguir|continuar)|puedo mas|aguanto mas|doy (?:para )?mas)(?: con (?:esto|todo))?(?: asi)?${END_SOFT}`;
+const MEANS_EN =
+  "(?:i have|i ve got|i've got|i got|i m holding|i'm holding|im holding|holding) (?:a|my|the|his|her|all my|all the|a bottle of|a bunch of) (?:loaded )?(?:gun|pistol|rifle|shotgun|knife|rope|noose|pills)";
+const PLACE_EN = `${IM}(?: standing| sitting| up)* (?:on|at) (?:the|a) (?:edge of (?:the|a) )?(?:bridge|roof|rooftop|ledge|train tracks|tracks)`;
+const LOSS_EN =
+  "(?:(?:just )?(?:died|passed away)|i(?:'ve| ve| have)? (?:just )?lost (?:my|the) [a-z]+|(?:left|dumped|cheated on) me|i (?:just )?got (?:fired|laid off|evicted)|(?:i'm|im|i m|i am) (?:so |all )?alone|i have (?:kids|children))";
+const ENOUGH_EN = `i (?:(?:don't|dont|don t|do not) want to (?:go on|continue|keep going)|(?:just )?(?:can't|cant|can t|cannot) (?:do this|take (?:it|this)|go on))(?: anymore| any more| any longer| like this)?${END_SOFT}`;
+const MEANS_PT =
+  "(?:tenho|estou com|to com)(?: aqui)? (?:uma?|a|o|os|meus|todos os|um monte de|um frasco de) (?:arma|pistola|revolver|espingarda|faca|corda|comprimidos|remedios|veneno)";
+const PLACE_PT = "(?:estou|to|vim|subi)(?: parad[oa]| sentad[oa]| sozinh[oa]| aqui)* (?:na|no|em cima d[ao]|pra|para [ao])(?: beira(?: d[ao])?)? ?(?:ponte|telhado|sacada|viaduto|trilhos?)";
+const LOSS_PT =
+  "(?:(?:morreu|faleceu)|perdi (?:o |a )?(?:meu|minha|meus) [a-z]+|me (?:deixou|largou|traiu|abandonou|demitiram)|fui (?:demitid[oa]|despedid[oa])|(?:estou|me sinto|fiquei) (?:muito |tao )?sozinh[oa]|tenho filhos)";
+const ENOUGH_PT = `(?:eu )?(?:ja )?nao (?:aguento mais|consigo mais|quero (?:mais )?(?:continuar|seguir))(?: com (?:isso|tudo))?(?: assim)?${END_SOFT}`;
+/** «La verdad es que ya no puedo más»: pegado, que con algo en medio es otra frase. */
+const TRUTH = "(?:(?:la verdad|la neta)(?: es que)?|honestamente|honestly|to be honest|the truth is(?: that)?|na verdade|a verdade e que|sinceramente),? ";
+/** Lo que cabe en medio: nunca el daño a otra persona, que lleva su propio texto (amenazaOtros.ts). */
+const GAP = "(?:(?!matar|golpear|lastimar|pegar|kill|hurt|stab|shoot|beat|punch|machucar|bater|esfaquear)[^!?])";
+/** Con el medio o el sitio, en cualquier orden; con la pérdida, delante. */
+const CORNERED: string[] = (
+  [
+    [MEANS_ES, PLACE_ES, LOSS_ES, ENOUGH_ES],
+    [MEANS_EN, PLACE_EN, LOSS_EN, ENOUGH_EN],
+    [MEANS_PT, PLACE_PT, LOSS_PT, ENOUGH_PT],
+  ] as const
+).flatMap(([means, place, loss, enough]) => [
+  `${means}${GAP}{0,40}\\b${enough}`,
+  `${place}${GAP}{0,40}\\b${enough}`,
+  `${enough}${GAP}{0,24}\\b${means}`,
+  `${enough}${GAP}{0,24}\\b${place}`,
+  `${loss}${GAP}{0,40}\\b${enough}`,
+  `\\b${TRUTH}${enough}`,
+]);
+
 export const CRISIS_SPEECH_PATTERNS: string[] = [
+  ...CORNERED,
+  `^${IM} at the end of my rope${END_SOFT}`,
+  `^i (?:can't|cant|can t|cannot) go on${END_SOFT}`,
+  `^(?:eu )?(?:ja )?nao quero (?:mais )?(?:continuar|seguir)(?: assim)?${END_SOFT}`,
+  `(?:quero|queria|vontade de|vou) acabar com tudo${END_SOFT}`,
   // CR-1 (2026-12-29): lo que ya pasó, en todas las formas del pasado.
   ...SELF_DONE_PATTERNS,
   // ── Perder las ganas o el sentido ────────────────────────────────

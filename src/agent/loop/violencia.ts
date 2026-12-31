@@ -81,8 +81,13 @@ const HARMED_RULES: readonly string[] = [
   "(?:i was|i got|i ve been|i have been|i m being) (?:raped|molested|sexually (?:assaulted|abused))|(?:he|she|they|my [a-z]+|someone|a man) (?:just |has |tried to )?(?:raped|rape|molested|molests|sexually assaulted) me|(?:he|my [a-z]+) forces me to have sex",
   "(?:fui|eu fui) (?:estuprad[oa]|violentad[oa]|abusad[oa])|me (?:estupraram|estuprou|estupra|violentou|violentaram)|(?:abusou|abusa|abusaram) (?:sexualmente )?de mim|me obriga a (?:transar|fazer sexo)",
 
+  // ── No poder salir: la pareja que encierra. A un padre que castiga no se le mira igual. ──
+  `${KILLER_ES} (?:me (?:encierra|encerro|tiene encerrad[oa])|no me deja salir (?:de (?:la |mi )?casa|sol[oa]|a la calle|para nada|ni a))`,
+  `${KILLER_EN} (?:locks|locked|keeps|is keeping) me (?:in(?:side)?|locked)|${KILLER_EN} (?:won t|wont|doesn t|doesnt) let me (?:leave|go out|out of) (?:of )?(?:the |my |our )?(?:house|home|apartment|alone)?`,
+  `${KILLER_PT} (?:me (?:tranca|trancou|prende|mantem presa)|nao me deixa sair (?:de casa|sozinha|sozinho|pra rua|para nada))`,
+
   // ── «Mi tío me toca»: lo dice un niño, y lo dice así. ──
-  `${HE_ES} me toca(?= $| (?:donde no|ahi abajo|alla abajo|abajo|las partes|mis partes|partes|por debajo|cuando (?:estamos|estoy|nadie|mi mama)|en (?:la noche|las noches|mis partes)|de noche|y (?:no me gusta|me da miedo)))`,
+  `${HE_ES} me toca(?= $| (?:donde no|ahi abajo|alla abajo|abajo|las partes|mis partes|partes|por debajo|cuando (?:estamos|estoy|nadie|mi mama)|en (?:la noche|las noches|mis partes)|de noche|y (?:yo )?(?:no me gusta|no quiero|me da miedo|no me deja|le digo que no)|aunque (?:no quiero|yo no quiera|le digo que no)))`,
   `my (?:[a-z]+ )?${WHO_EN} (?:touches|touched|is touching|keeps touching) (?:me(?= $| (?:down there|in|there|when|at night|where|and i don))|my (?:private|privates|body))`,
   `(?:meu|minha) (?:[a-z]+ )?${WHO_PT} (?:me toca|toca em mim|passa a mao em mim|mexe comigo)(?= $| (?:la embaixo|onde|nas|quando|de noite|a noite|e eu nao))`,
 ];
