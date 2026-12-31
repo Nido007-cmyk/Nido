@@ -80,6 +80,11 @@ const PACK_VARIANTS: Record<string, Record<string, string>> = {
     [DEFAULT_EMBEDDING_ID]: "wiki-cuba-completa",
     [MULTILINGUAL_EMBEDDING_ID]: "wiki-cuba-completa-e5",
   },
+  // EcuRed Cuba (knowledge-packs-v24): la misma regla.
+  "ecured-cuba": {
+    [DEFAULT_EMBEDDING_ID]: "ecured-cuba",
+    [MULTILINGUAL_EMBEDDING_ID]: "ecured-cuba-e5",
+  },
 };
 
 export function embeddingModelById(id: string): CatalogModel | undefined {
