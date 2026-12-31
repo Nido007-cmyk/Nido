@@ -58,6 +58,9 @@ const CASES: Array<[string, Array<[string, RegExp]>]> = [
   ["recuérdame tomar 2 pastillas a las 8 y 1 por la noche", [["2027-01-01 08:00", /2 pastillas y 1(?: por la noche)?$/i]]],
   ["recuérdame levantarme mañana a las 6 y media", [["2027-01-01 06:30", /^levantarme$/i]]],
   ["recuérdame 15 minutos antes de la reunión de las 10 llevar los papeles", [["2027-01-01 09:45", /^llevar los papeles \(la reunión\)$/i]]],
+  // «toMAR 2 pastillas» no es el 2 de marzo.
+  ["recuérdame tomar 2 pastillas a las 20", [["2026-12-31 20:00", /^tomar 2 pastillas$/i]]],
+  ["me lembre de tomar 2 comprimidos às 20", [["2026-12-31 20:00", /^tomar 2 comprimidos$/i]]],
   // Lo que ya iba bien sigue igual.
   ["recuérdame mañana a las 7 llamar a Rosa", [["2027-01-01 19:00", /^llamar a Rosa$/i]]],
   ["recuérdame recoger a los niños de la escuela mañana a las 4", [["2027-01-01 16:00", /recoger a los ni[ñn]os/i]]],
