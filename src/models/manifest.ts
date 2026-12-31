@@ -1991,6 +1991,25 @@ export const MODEL_CATALOG: CatalogModel[] = [
     mapBounds: [-77.232, 19.855, -75.612, 20.496],
   },
   {
+    // Tanda 3 (el mapa que faltaba, 22 de 22): con este la cadena
+    // queda completa y preparada, en espera de la palabra del dueño.
+    // Mapa 13 de la lista sellada: el sur de Camagüey, con la ciudad
+    // de Camagüey, Florida y Vertientes.
+    id: "map-cuba-camaguey-sur",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Camagüey (south), Cuba (offline map)",
+    filename: "maps/map-cuba-camaguey-sur.mbtiles",
+    sizeBytes: 177283072,
+    sha256: "108bb4b4be84c8b1677a3e9280905a9ad8d61db9594ecb0453dfbe781324b9fc",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-camaguey-sur.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Camagüey (south), Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~177MB.",
+    required: false,
+    mapBounds: [-78.59, 20.444, -77.73, 21.656],
+  },
+  {
     // Complementos de la mascota (2026-12-30): sombreros, cosas para la
     // mano y lugares que no vienen con la app. El paquete es el JSON que
     // construye scripts/mascot3d (guardado en scripts/mascot3d/paquete/)

@@ -285,6 +285,7 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       "map-cuba-camaguey-noreste": "ODbL 1.0 (OpenStreetMap contributors)",
       "map-cuba-las-tunas": "ODbL 1.0 (OpenStreetMap contributors)",
       "map-cuba-santiago-y-granma": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-camaguey-sur": "ODbL 1.0 (OpenStreetMap contributors)",
       // 0.1.161: packs de Cuba (guías SALVORA Cuba de NIDO y Wikipedia Cuba).
       "nido-cuba": "CC BY 4.0 (NIDO)",
       "nido-cuba-e5": "CC BY 4.0 (NIDO)",
