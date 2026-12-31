@@ -6,6 +6,59 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## 0.1.164-alpha - 2026-12-31
+
+**22 offline maps of Cuba, and NIDO reads your photos, scans and
+papers much better.** If something doesn't work as described here,
+tell us and we will fix it:
+<https://github.com/Nido007-cmyk/Nido/issues>.
+
+### Maps
+
+- **22 maps of Cuba to download**, from Guanahacabibes to Guantánamo,
+  with streets, places by name, help points and routes on foot and by
+  car. Each one is between 11 and 340 MB; all of them, about 3.2 GB.
+- **The nearest hospital may be on the next map.** NIDO looked only in
+  the open one. It now looks in the other maps on your phone too, up
+  to 100 km away, in the chat and in the list of nearby places.
+- **Reservoirs and lagoons on islands are drawn**, and so are the cays
+  inside a bay, in maps made from now on.
+
+### EcuRed
+
+- **EcuRed joins the catalog in Settings**: the introductions of
+  280,299 articles from the Cuban encyclopedia, in Spanish, searchable
+  offline. It comes in two variants, one of them for multilingual
+  search, about 326 MB each. Introductions only, without images.
+  License: CC BY-NC-SA 3.0, credited to EcuRed.
+- **For questions in Spanish, choose the multilingual one.** It found
+  the right article more often in our tests, though a question asked in
+  other words can still miss it.
+
+### Documents and papers
+
+- **A new reader for photos and scanned pages**, all on the phone. In
+  our 48 test photos it got between 99.3 and 99.9 % of the words
+  exactly right; the old one, between 92.0 and 97.3 %. The app grows
+  about 16 MB.
+- **A PDF in columns is read in order**, one column after the other.
+- **A scanned PDF with more than 30 pages says it was cut.** NIDO reads
+  the first 30, and used to keep quiet about the rest.
+- **Text and CSV files made on Windows keep their accents**, and a CSV
+  with semicolons or quotes is split right.
+- **"Explain this paper" no longer loses a deadline split across two
+  lines**, a date printed under its label, or the time of an
+  appointment.
+
+### Translator
+
+- **It warns you when the meaning flips**: once for twice, stop for
+  keep, increase for reduce, positive for negative, or who owes whom.
+- **Long text is translated whole**, in parts. Past 600 letters it was
+  cut without saying so.
+- **Fewer false warnings** on amounts such as $1,200 and on "twice a
+  day".
+
 ## 0.1.163-alpha - 2026-12-31
 
 **Reminders keep the day and the dose you said, and NIDO recognizes
