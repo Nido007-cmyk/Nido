@@ -1,0 +1,26 @@
+name: EcuRed vara (pruebas)
+on: { push: { branches: ['pruebas/ecured-e5'], paths: ['pruebas/ecured/VARA'] } }
+permissions: { contents: write }
+jobs:
+  vara:
+    runs-on: ubuntu-24.04
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: |
+          gh release download knowledge-packs-v23 --repo "$GITHUB_REPOSITORY"; gh release download ecured-handoff-v1 --repo "$GITHUB_REPOSITORY" -p 'final-*.sqlite' -p '*checks.json'
+          curl -fsSL --retry 5 -o bge.gguf https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/main/bge-small-en-v1.5-q8_0.gguf; curl -fsSL -o e5.gguf https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf
+          for t in 3 10; do for p in "wiki-cuba-completa-e5 e5.gguf" "wiki-cuba-completa bge.gguf" "final-ecured-cuba-e5 e5.gguf" "final-ecured-cuba bge.gguf"; do set -- $p; for c in wiki-cuba-completa ecured-cuba; do node scripts/check-pack-retrieval.mjs $1.sqlite $c-checks.json --model $2 --top $t --min 0.01 | grep found | sed "s/^/::notice::$c /"; done; done; done
+          python3 - <<'P'
+          import sqlite3,json
+          for p,c in (('final-ecured-cuba-e5','ecured-cuba'),('wiki-cuba-completa-e5','wiki-cuba-completa')):
+              d=sqlite3.connect(p+'.sqlite'); n=[]
+              for q in json.load(open(c+'-checks.json')):
+                  r=d.execute('select count(*),min(substr(body,1,90)) from chunks where title=?',(q['expect'],)).fetchone()
+                  print(p,q['expect'],r)
+                  if not r[0]: n.append(q['expect'])
+              print('::notice::'+p+' títulos esperados que no están:',n)
+          P
