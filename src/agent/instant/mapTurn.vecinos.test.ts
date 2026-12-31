@@ -6,8 +6,8 @@
 
 /**
  * Dos mapas vecinos que se solapan, como los de Cuba: «el hospital más
- * cercano» se busca en uno solo, así que tiene que ser el que deja a la
- * persona más lejos del borde. Con el más pequeño, en Pinar del Río salía
+ * cercano» se busca primero en el que deja a la persona más lejos del borde, y
+ * después en los demás que haya en el teléfono (neighbourPlaces). Con el más pequeño, en Pinar del Río salía
  * uno a kilómetros teniendo otro al lado, en el mapa vecino.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,7 +48,9 @@ describe("el hospital más cercano entre dos mapas que se solapan", () => {
   it("con los dos en el teléfono, busca en el que deja a la persona más adentro", async () => {
     const d = deps([PEQUENO.id, GRANDE.id]);
     expect((await ask(d)).text).toContain("Hospital de map-cuba-grande");
-    expect(d.opened).toEqual([GRANDE.id]);
+    // El vecino se mira después, por si trae uno más cerca; el mismo hospital no sale dos veces.
+    expect(d.opened).toEqual([GRANDE.id, PEQUENO.id]);
+    expect((await ask(d)).text).not.toContain("Hospital de map-cuba-pequeno");
   });
   it("con uno solo, busca en el que hay", async () => {
     const d = deps([PEQUENO.id]);

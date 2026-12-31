@@ -179,6 +179,12 @@ last heading, so it does not swing at a traffic light. The screen stays on
 while you move. **See the steps** lists every turn of the route.
 `src/maps/navMath.ts`, `src/ui/maps/NavigationView.tsx`.
 
+**The nearest place may be on the next map.** Near the edge of a map, the
+closest hospital can belong to its neighbour. The chat and the list of nearby
+places also look in the other maps on the phone, up to 100 km away, and only
+in those that can hold something closer. Choosing one opens its map with the
+place marked. `src/maps/neighbourPlaces.ts`.
+
 **Search and pick on the map.** The search box above the map finds, offline, the pack's help points by name or by kind ("hospital", "water") and its streets by name, without accents or capitals, nearest first among equal matches. Tapping the map picks the help point under your finger (from zoom 14, where they are drawn) or that very spot, and the strip under the map says what it is and offers **Go here**. Pressing and holding (half a second, without moving) goes straight there. Either way, the guidance starts as with **Go**. Without a GPS position on this map, distances are measured from the centre of what you see, and the card says so.
 
 **Meeting points.** **Share**, under the map and in the navigation, sends
