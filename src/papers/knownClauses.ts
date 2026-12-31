@@ -158,11 +158,11 @@ const RULES: readonly Rule[] = [
   { id: "dispute", is: /\b(?:dispute|contest)\b.*\b(?:debt|validity|amount|charge)\b|\b(?:disputar|impugnar|objetar)\b.*\b(?:deuda|cargo|monto)\b|\bcontestar\b.*\b(?:divida|valor|cobranca)\b/, only: ["debt", "bank", "medical", "tax", "bill"] },
   {
     id: "appeal",
-    is: /\b(?:right to (?:an? )?(?:appeal|fair hearing|hearing|reconsideration)|(?:request|ask for) (?:an? )?hearing|(?:may|can|request|ask for|file) (?:an? )?(?:appeal|fair hearing|reconsideration)|(?:derecho a|puede|presentar) (?:una )?apela\w*|solicitar una audiencia|direito a? ?recurso|pode recorrer|entrar com recurso)\b/,
+    is: /\b(?:right to (?:an? )?(?:appeal|fair hearing|hearing|reconsideration)|(?:request|ask for) (?:an? )?hearing|(?:may|can|request|ask for|file) (?:an? )?(?:appeal|fair hearing|reconsideration)|(?:derecho a|puede|presentar) (?:una )?apela\w*|(?:solicitar|pedir) una audiencia|direito a? ?recurso|pode recorrer|entrar com recurso)\b/,
   },
   {
     id: "sendPapers",
-    is: /\b(?:complete|fill out|return|submit|send|provide|mail)\b.*\b(?:forms?|documents?|proof|verification|renewal|application|paperwork|copies)\b|\b(?:complete|llene|devuelva|envie|mande|presente|entregue)\b.*\b(?:formularios?|documentos?|comprobantes?|solicitud|papeles)\b|\b(?:preencha|devolva|envie|apresente|entregue)\b.*\b(?:formularios?|documentos?|comprovantes?)\b/,
+    is: /\b(?:complete|fill out|return|submit|send|provide|mail)\b.*\b(?:forms?|documents?|proof|verification|renewal|application|paperwork|copies)\b|\b(?:complete|llene|devuelva|envie|mande|presente|entregue)\b.*\b(?:formularios?|documentos?|comprobantes?|solicitud|papeles)\b|\b(?:debe|debera|tiene que|necesita|favor de) (?:enviar|entregar|presentar|mandar|completar|llenar|devolver)\b.*\b(?:formularios?|documentos?|comprobantes?|solicitud|papeles)\b|\b(?:preencha|devolva|envie|apresente|entregue)\b.*\b(?:formularios?|documentos?|comprovantes?)\b/,
   },
   { id: "bring", is: /\b(?:bring|traer|traiga|lleve|trazer|traga|leve)\b/ },
   {

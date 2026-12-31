@@ -138,3 +138,22 @@ document exactly (APK 153,683,550 B, sha256
 debug-signed as local builds here are). NOT verified: OCR
 running on a real phone with real scans — that is the owner's
 physical round, and nothing in this addendum claims it.
+
+## PP-OCRv6 is the reader (2026-12-31)
+
+`PaperReader.kt` runs PP-OCRv6 small (PaddleOCR, Apache-2.0) with the
+ONNX Runtime already in the app. Tesseract stays as the spare: it
+reads when the models can't open or memory runs out.
+
+- `assets/ppocr/det.onnx` finds the lines, `rec.onnx` reads them. They
+  are the files of the RapidOCR 3.10.1 package on PyPI (sha256
+  `090f04ab…` and `6f327246…`) with the weights stored in 16 bits
+  (15.7 MB instead of 31.2); their own SHA-256 are in `PaperReader.kt`.
+- `PaperReaderCore.kt` holds the steps around them, without Android;
+  `scripts/check-native-cores.mjs` tests it in CI.
+- Measured on twelve made-up letters (en, es, pt) as phone photos,
+  running that same Kotlin on a computer. Exact words, Tesseract then
+  PP-OCRv6: normal 97.3 / 99.8 %, from far 95.9 / 99.9, dark and
+  blurred 92.0 / 99.3, tilted 92.6 / 99.8.
+- `findScannedPdfPages` returns every scanned page; the cap of 30 is
+  applied afterwards, so the warning about pages left out can appear.

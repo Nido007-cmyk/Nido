@@ -60,7 +60,7 @@ export const OCR_PROVENANCE_NOTE: Record<OcrLang, string> = {
 interface NidoOcrNative {
   recognize(uri: string, tessdataLang: string): Promise<string>;
   recognizePdfPages?: (uri: string, pages: number[], tessdataLang: string) => Promise<string>;
-  /** Índices 0-based de las páginas escaneadas (capa de texto vacía), con el tope del nativo. */
+  /** Índices 0-based de las páginas escaneadas (capa de texto vacía), todas: el tope lo pone sanitizeOcrPages, y así se sabe cuántas quedan fuera. */
   findScannedPdfPages?: (uri: string) => Promise<number[]>;
 }
 

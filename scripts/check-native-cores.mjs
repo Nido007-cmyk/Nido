@@ -60,10 +60,21 @@ const SUITES = [
     name: "check-ocr-core",
     sources: [
       "modules/nido-ocr/android/src/main/java/expo/modules/nidoocr/NidoOcrCore.kt",
+      "modules/nido-ocr/android/src/main/java/expo/modules/nidoocr/PaperReaderCore.kt",
       "modules/nido-ocr/jvm-check/NidoOcrCoreCheck.kt",
     ],
     main: "expo.modules.nidoocr.NidoOcrCoreCheckKt",
     args: [join(ROOT, "modules/nido-ocr/android/src/main/assets/tessdata")],
+  },
+  {
+    // En qué orden se lee una página de PDF (2026-12-31).
+    name: "check-pdf-order",
+    sources: [
+      "modules/nido-pdf-text/android/src/main/java/expo/modules/nidopdftext/NidoPdfOrder.kt",
+      "modules/nido-pdf-text/jvm-check/NidoPdfOrderCheck.kt",
+    ],
+    main: "expo.modules.nidopdftext.NidoPdfOrderCheckKt",
+    args: [],
   },
   {
     // S-3 reducida (lote de la casa): el cuarto módulo de la
