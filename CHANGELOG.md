@@ -29,7 +29,7 @@ tell us and we will fix it:
 - **EcuRed joins the catalog in Settings**: the introductions of
   280,299 articles from the Cuban encyclopedia, in Spanish, searchable
   offline. It comes in two variants, one of them for multilingual
-  search, about 341 MB each. Introductions only, without images.
+  search, about 326 MB each. Introductions only, without images.
   License: CC BY-NC-SA 3.0, credited to EcuRed.
 - **For questions in Spanish, choose the multilingual one.** It found
   the right article more often in our tests, though a question asked in

@@ -220,7 +220,7 @@ ayudar a que siga.
   busca también en los demás mapas del teléfono; y un lector nuevo de
   fotos y escaneados acierta muchas más palabras. EcuRed, la
   enciclopedia cubana, entra también en el catálogo: las introducciones
-  de 280.299 artículos en español (CC BY-NC-SA 3.0), unos 341 MB.
+  de 280.299 artículos en español (CC BY-NC-SA 3.0), unos 326 MB.
 - **Recordatorios y dosis más exactos, y más ayuda en una urgencia**
   (0.1.163): «dos días antes del 14 de febrero» avisa el 12, dos dosis
   distintas son dos avisos, y NIDO reconoce más formas de pedir ayuda.
