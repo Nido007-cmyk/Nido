@@ -189,12 +189,30 @@ function chunkText(text: string): string[] {
   return chunks;
 }
 
-function csvToText(raw: string, separator: string = ","): string {
-  return raw
-    .split(/\r?\n/)
-    .filter((line) => line.trim().length > 0)
-    .map((line) => line.split(separator).join(" | "))
-    .join("\n");
+/** Una fila de CSV en sus casillas: lo que va entre comillas no se parte. */
+function csvCells(line: string, separator: string): string[] {
+  if (!line.includes('"')) return line.split(separator);
+  const out: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"' && quoted && line[i + 1] === '"') cell += line[++i];
+    else if (c === '"') quoted = !quoted;
+    else if (c === separator && !quoted) {
+      out.push(cell);
+      cell = "";
+    } else cell += c;
+  }
+  return [...out, cell];
+}
+
+function csvToText(raw: string, separator?: string): string {
+  const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
+  // Excel en español separa con punto y coma: manda el que más sale en la primera fila.
+  const first = lines[0] ?? "";
+  const by = separator ?? (first.split(";").length > first.split(",").length ? ";" : ",");
+  return lines.map((line) => csvCells(line, by).join(" | ")).join("\n");
 }
 
 /** Etiquetas que cortan el texto: detrás va un salto de línea. */
@@ -689,6 +707,60 @@ interface ImportEnv {
   onProgress?: (p: ImportProgress) => void;
 }
 
+/** Lo que Windows-1252 pone donde Latin-1 no tiene letra (0x80 a 0x9f). */
+const WINDOWS_1252 = [
+  0x20ac, 0x81, 0x201a, 0x192, 0x201e, 0x2026, 0x2020, 0x2021, 0x2c6, 0x2030, 0x160, 0x2039, 0x152, 0x8d, 0x17d, 0x8f,
+  0x90, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x2dc, 0x2122, 0x161, 0x203a, 0x153, 0x9d, 0x17e, 0x178,
+];
+
+/** El texto de unos bytes que no son UTF-8: UTF-16 si lo dice su marca; si no, el de Windows. */
+export function decodeLegacyText(bytes: Uint8Array): string {
+  const little = bytes[0] === 0xff && bytes[1] === 0xfe;
+  const big = bytes[0] === 0xfe && bytes[1] === 0xff;
+  const parts: string[] = [];
+  const step = little || big ? 2 : 1;
+  for (let from = step === 2 ? 2 : 0; from < bytes.length; from += 8192) {
+    const codes: number[] = [];
+    for (let i = from; i + step <= Math.min(from + 8192, bytes.length); i += step) {
+      const b = bytes[i]!;
+      if (step === 2) codes.push(little ? b | (bytes[i + 1]! << 8) : (b << 8) | bytes[i + 1]!);
+      else codes.push(b >= 0x80 && b < 0xa0 ? WINDOWS_1252[b - 0x80]! : b);
+    }
+    parts.push(String.fromCharCode(...codes));
+  }
+  return parts.join("");
+}
+
+/**
+ * Un fichero de texto, con sus letras. Android lo lee como UTF-8 y donde no lo es
+ * pone «\ufffd»: un CSV de Excel o un .txt del Bloc de notas perdía las tildes y
+ * las eñes, y ya no se encontraba nada al buscar. Entonces se leen los bytes.
+ */
+async function readTextFile(uri: string): Promise<string> {
+  const text = await FileSystem.readAsStringAsync(uri);
+  if (text.includes("\ufffd")) {
+    const raw = await FileSystem.readAsStringAsync(uri, { encoding: "base64" as FileSystem.EncodingType });
+    if (BASE64_SHAPE.test(raw)) {
+      const bytes = base64ToBytes(raw);
+      // Un UTF-8 correcto puede llevar ese signo escrito de verdad: ese se queda como está.
+      if (!validUtf8(bytes)) return decodeLegacyText(bytes);
+    }
+  }
+  // La marca del principio no es texto, y con ella un JSON no se abre.
+  return text.replace(/^\ufeff/, "");
+}
+
+function validUtf8(b: Uint8Array): boolean {
+  for (let i = 0; i < b.length; ) {
+    const c = b[i]!;
+    const more = c < 0x80 ? 0 : c >= 0xc2 && c < 0xe0 ? 1 : c >= 0xe0 && c < 0xf0 ? 2 : c >= 0xf0 && c < 0xf5 ? 3 : -1;
+    if (more < 0 || i + more >= b.length) return false;
+    for (let k = 1; k <= more; k++) if ((b[i + k]! & 0xc0) !== 0x80) return false;
+    i += more + 1;
+  }
+  return true;
+}
+
 const BASE64_SHAPE = /^[A-Za-z0-9+/=\s]+$/;
 
 function base64ToBytes(b64: string): Uint8Array {
@@ -933,7 +1005,7 @@ async function parseFileContent(
     return [{ title: fallbackTitle, source: filename, body: "" }];
   }
 
-  const raw = await FileSystem.readAsStringAsync(file.uri);
+  const raw = await readTextFile(file.uri);
   // The picker doesn't always know the size: check what was actually read.
   if (raw.length > MAX_IMPORT_TEXT_FILE_BYTES) {
     throw new DocImportError("tooLarge", `"${filename}" is too large (${raw.length} chars).`, {

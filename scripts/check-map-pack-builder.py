@@ -403,6 +403,38 @@ def check_island_inside(tmp: str) -> None:
         check("la costa está rota" in str(err), f"mensaje de costa rota: {err}")
 
 
+def check_island_water(tmp: str) -> None:
+    """Constructor 13: el embalse de una isla no se borra con el hueco que la
+    isla deja en el mar (Isla de la Juventud salía sin un solo embalse), y una
+    bahía dibujada sin recortar sus cayos no los tapa (Golfo de Batabanó). Un
+    lago con su isla sigue teniendo la isla en tierra."""
+    spec = importlib.util.spec_from_file_location("build_map_pack_island_water", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    caja = lambda w, s, e, n: [[w, s], [e, s], [e, n], [w, n], [w, s]]
+    ent = lambda tipo, coords, props: {"type": "Feature", "geometry": {"type": tipo, "coordinates": coords}, "properties": props}
+    ruta = os.path.join(tmp, "isla-agua.geojsonseq")
+    with open(ruta, "w", encoding="utf-8") as fh:
+        for f in (ent("Polygon", [caja(-0.012, 0.004, -0.008, 0.008), caja(-0.0105, 0.0055, -0.0095, 0.0065)], {"natural": "water"}),
+                  ent("Polygon", [caja(-0.0199, 0.0005, -0.0001, 0.0115)], {"natural": "bay", "name": "Golfo"}),
+                  ent("LineString", caja(-0.015, 0.002, -0.005, 0.010), {"natural": "coastline"}),
+                  ent("LineString", caja(-0.018, 0.009, -0.017, 0.010), {"natural": "coastline"})):
+            fh.write(json.dumps(f) + "\n")
+    bbox = (-0.02, 0.0, 0.0, 0.012)
+    agua = (170, 211, 223)
+    # Sin el mar detrás (el borde de la zona), la bahía sola tampoco tapa la isla.
+    for con_mar in (True, False):
+        feats = [f for f in mod.load_features(ruta, bbox) if con_mar or f.kind != "sea"]
+        idx = mod.GridIndex(feats)
+        for lon, lat, que, es_agua in ((-0.0115, 0.0045, "el embalse de la isla", True), (-0.010, 0.006, "la isla del embalse", False),
+                                       (-0.0135, 0.003, "la isla", False), (-0.0175, 0.0095, "el cayo", False), (-0.0165, 0.006, "la bahía", True)):
+            x, y = (v * 2 ** 16 for v in mod.project(lon, lat))
+            tile = Image.open(io.BytesIO(mod.render_tile(16, int(x), int(y), feats, idx, [], ""))).convert("RGB")
+            px = tile.getpixel((int(x % 1 * 512), int(y % 1 * 512)))
+            check((math.dist(px, agua) < 25) == es_agua, f"{que} sale mal ({'con' if con_mar else 'sin'} mar): {px}")
+
+
 def check_headland(tmp: str) -> None:
     """Constructor 12: una punta de tierra que entra por un solo borde, con mar
     en las cuatro esquinas (la punta de Maisí). El constructor 11 daba vueltas
@@ -574,6 +606,7 @@ def main() -> int:
         check_west_bbox(tmp)
         check_coastline(tmp)
         check_island_inside(tmp)
+        check_island_water(tmp)
         check_headland(tmp)
         check_label_collisions()
         check_preflight_sur(tmp)

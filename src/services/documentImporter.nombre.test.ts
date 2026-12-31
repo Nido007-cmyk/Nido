@@ -12,7 +12,8 @@ vi.mock("expo-file-system/legacy", () => ({ cacheDirectory: "file:///cache/", do
 vi.mock("../rag/db", () => ({}));
 vi.mock("../rag/embed", () => ({ embeddingEngine: {} }));
 
-import { defaultCollectionName, htmlToText, SUPPORTED_MIME_TYPES } from "./documentImporter";
+import { attachmentKind } from "./attachmentPolicy";
+import { decodeLegacyText, defaultCollectionName, htmlToText, SUPPORTED_MIME_TYPES } from "./documentImporter";
 
 describe("defaultCollectionName", () => {
   it.each([
@@ -90,5 +91,30 @@ describe("IN-8: cada tipo que la app sabe leer se puede elegir", () => {
       htmlToText(text);
       expect(performance.now() - t0).toBeLessThan(500);
     }
+  });
+});
+
+describe("un texto que no es UTF-8 conserva sus letras", () => {
+  const win = (s: string) => Uint8Array.from(Buffer.from(s, "latin1"));
+  it("el .txt y el .csv de Windows", () => {
+    expect(decodeLegacyText(win("Año;Garantía;Ñandú"))).toBe("Año;Garantía;Ñandú");
+    expect(decodeLegacyText(Uint8Array.of(0x80, 0x31, 0x32, 0x93, 0x61, 0x94, 0x85))).toBe("€12“a”…");
+  });
+  it("UTF-16, como lo guarda el Bloc de notas con «Unicode»", () => {
+    const text = "Información médica 😀";
+    const le = Uint8Array.from(Buffer.from(`\ufeff${text}`, "utf16le"));
+    expect(decodeLegacyText(le)).toBe(text);
+    expect(decodeLegacyText(Uint8Array.from(Buffer.from(le).swap16()))).toBe(text);
+  });
+  it("uno largo sale entero", () => {
+    expect(decodeLegacyText(win("ñ".repeat(20_000)))).toBe("ñ".repeat(20_000));
+  });
+});
+
+describe("una letra partida por el final de la muestra", () => {
+  it("sigue siendo texto, caiga donde caiga", () => {
+    const bytes = Uint8Array.from(Buffer.from("Información médica: número de teléfono 😀 y más", "utf8"));
+    for (let from = 0; from < 30; from++) if ((bytes[from]! & 0xc0) !== 0x80) expect(attachmentKind("nota.sinext", bytes.slice(from, from + 16)), String(from)).toEqual({ kind: "text" });
+    expect(attachmentKind("x.bin", Uint8Array.of(0x61, 0xff, 0x62)).kind).toBe("unsupported");
   });
 });

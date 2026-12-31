@@ -31,7 +31,7 @@ const SURE: Record<TalkLang, Record<Person, RegExp>> = {
     3: any("he|him|his|hes|hell|she|her|hers|shes|shell|they|them|their|theyre|theyll|theyve"),
   },
   es: {
-    1: any("yo|me|mí|mi|mis|mío|mía|míos|mías|conmigo|nosotros|nosotras|nos|nuestr[oa]s?|soy|estoy|voy|doy|tengo|vengo|pongo|hago|digo|salgo|traigo|puedo|quiero|debo|necesito|quisiera|vivo|creo|siento|entiendo|veo|vuelvo|conozco|sé|pago|ayudo|espero|busco|pido|fui|tuve|hice|dije|pude|quise|vine|puse|\\p{L}{2,}(?:aré|eré|iré)|(?!(?:mili|kilo|centi)?gramos |(?:últ|próx|máx|mín|pr|mism|legít)imos |extremos |ramos |tramos )\\p{L}{2,}(?:amos|emos|imos)|dámelo|\\p{L}{2,}(?:rme|rnos|dme)".replace(/\\p\{L\}/g, "[a-zñáéíóúü]")),
+    1: any("yo|me|mí|mi|mis|mío|mía|míos|mías|conmigo|nosotros|nosotras|nos|nuestr[oa]s?|soy|estoy|voy|doy|tengo|vengo|pongo|hago|digo|salgo|traigo|puedo|quiero|debo|necesito|quisiera|vivo|creo|siento|entiendo|veo|vuelvo|conozco|sé|pago|ayudo|espero|busco|pido|fui|tuve|hice|dije|pude|quise|vine|puse|\\p{L}{2,}(?:aré|eré|iré)|(?!(?:mili|kilo|centi)?gramos |(?:últ|próx|máx|mín|pr|mism|legít)imos |extremos |ramos |tramos )\\p{L}{2,}(?:amos|emos|imos)|dámelo|(?!(?:con|a|re)?firme |(?:con|in|uni|de)?forme |(?:norme|enorme|duerme|alarme|merme|arme) )\\p{L}{2,}(?:rme|rnos|dme)".replace(/\\p\{L\}/g, "[a-zñáéíóúü]")),
     2: any("tú|tu|tus|te|ti|tuy[oa]s?|contigo|usted|ustedes|vos|tienes|quieres|puedes|debes|eres|estás|vas|has|necesitas|[a-zñáéíóúü]{2,}(?:aste|iste)"),
     3: any("él|ella|ellos|ellas"),
   },
@@ -76,8 +76,8 @@ const SOMEONE: Record<TalkLang, RegExp> = {
  * Preguntando no vale, que «¿tiene fiebre?» casi siempre es a quien escucha.
  */
 const LONE_VERB: Partial<Record<TalkLang, RegExp>> = {
-  es: / (?:es|está|tiene|lleva|va|puede|quiere|dice|sabe|necesita|viene|vino|fue|era|estaba|tenía|tuvo|ha|había|[a-zñáéíóúü]{2,}ó) /,
-  pt: / (?:é|está|tá|tem|vai|pode|quer|diz|sabe|precisa|vem|veio|foi|era|estava|tinha|teve|[a-zãõáéíóúâêôç]{2,}(?:ou|eu|iu)) /,
+  es: / (?:es|está|tiene|lleva|va|puede|quiere|dice|sabe|necesita|come|bebe|duerme|respira|habla|contesta|sangra|vomita|orina|camina|viene|vino|fue|era|estaba|tenía|tuvo|ha|había|[a-zñáéíóúü]{2,}ó) /,
+  pt: / (?:é|está|tá|tem|vai|pode|quer|diz|sabe|precisa|come|bebe|dorme|respira|fala|responde|sangra|vomita|urina|anda|vem|veio|foi|era|estava|tinha|teve|[a-zãõáéíóúâêôç]{2,}(?:ou|eu|iu)) /,
 };
 
 export interface PersonCheck {
