@@ -21,6 +21,7 @@ import { cardinal } from "../voice/kokoro/numbers";
 import { datesDiffer, repairDates } from "./calendar";
 import { plainTimes } from "./clockWords";
 import { termsIn } from "./glossary";
+import { lookalikeChanged } from "./lookalikes";
 import { plainNumbers } from "./numberWords";
 import { checkPersons } from "./persons";
 import { URGENT_PHRASES } from "./urgentPhrases";
@@ -29,7 +30,7 @@ export type TalkLang = "es" | "en" | "pt";
 export const TALK_LANGS: readonly TalkLang[] = ["es", "en", "pt"];
 
 /** Por qué una traducción puede estar mal. */
-export type Doubt = "person" | "whose" | "numbers" | "date" | "side" | "negation" | "question" | "language" | "length";
+export type Doubt = "person" | "whose" | "numbers" | "date" | "side" | "word" | "negation" | "question" | "language" | "length";
 
 export interface Translation {
   text: string;
@@ -161,6 +162,7 @@ export function doubtsOf(source: string, target: string, from: TalkLang, to: Tal
   if (datesDiffer(source, target, from, to)) out.push("date");
 
   if (sideChanged(source, target, from, to)) out.push("side");
+  if (lookalikeChanged(source, target, from, to)) out.push("word");
   if (negationChanged(source, target, from, to)) out.push("negation");
 
   if (asks(source) !== asks(target)) out.push("question");
@@ -285,7 +287,7 @@ export const SMALL_TRANSLATOR_BYTES = 700_000_000;
 export const MAX_AGAIN = 3;
 
 /** Lo que cambia lo que se hace: el sí por el no, cuánto, cuándo, o que no salga en la lengua. */
-const SERIOUS: ReadonlySet<Doubt> = new Set<Doubt>(["negation", "numbers", "date", "side", "language"]);
+const SERIOUS: ReadonlySet<Doubt> = new Set<Doubt>(["negation", "numbers", "date", "side", "word", "language"]);
 
 /** Lo que cabe en un turno de palabra. */
 export const MAX_TALK_CHARS = 600;
