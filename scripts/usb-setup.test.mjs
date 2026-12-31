@@ -209,9 +209,10 @@ describe("el programa entero, con Node a secas y un adb de mentira", () => {
     expect(stopped({ versionName: "versionName=0.1.156-alpha" })).toContain(t.tooOld("0.1.156-alpha"));
     const full = stopped({ "df -k": "/dev/fuse 110000000 10000 1000 99% /storage/emulated" });
     expect(full).toContain(t.signed);
-    // 1.234 MB por mandar (la enciclopedia completa de Cuba suma 373 MB
-    // desde la 0.1.162), 398 MB de la copia más grande y 524 MB de margen.
-    expect(full).toContain(t.noRoom("2,2 GB"));
+    // 1.575 MB por mandar (la enciclopedia completa de Cuba suma 373 MB
+    // desde la 0.1.162 y EcuRed Cuba 341 MB desde la knowledge-packs-v24),
+    // 398 MB de la copia más grande y 524 MB de margen.
+    expect(full).toContain(t.noRoom("2,5 GB"));
   }, 90_000);
 
   it("un NIDO firmado por otro se avisa y se sigue; si la descarga falla, no manda nada", () => {

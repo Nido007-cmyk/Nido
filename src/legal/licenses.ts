@@ -31,6 +31,12 @@ const CC_BY_SA: LicenseInfo = {
   noteKey: "licenses.notes.ccBySa",
 };
 
+const CC_BY_NC_SA: LicenseInfo = {
+  name: "Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported (CC BY-NC-SA 3.0)",
+  url: "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+  noteKey: "licenses.notes.ccByNcSa",
+};
+
 export const LICENSES: Readonly<Record<string, LicenseInfo>> = {
   MIT: { name: "MIT License", url: "https://opensource.org/license/mit" },
   "Apache-2.0": { name: "Apache License 2.0", url: "https://www.apache.org/licenses/LICENSE-2.0" },
@@ -41,6 +47,9 @@ export const LICENSES: Readonly<Record<string, LicenseInfo>> = {
   },
   "CC BY-SA 4.0 (Wikipedia)": CC_BY_SA,
   "CC BY-SA 4.0 (Wikipedia; compiled by NIDO)": CC_BY_SA,
+  // EcuRed Cuba (knowledge-packs-v24): la enciclopedia cubana, en pack
+  // separado de Wikipedia y con licencia no comercial.
+  "CC BY-NC-SA 3.0 (EcuRed)": CC_BY_NC_SA,
   // Parakeet TDT 0.6B v3 (dictado): CC BY 4.0, con el nombre de NVIDIA.
   "CC-BY-4.0 (NVIDIA)": {
     name: "Creative Commons Attribution 4.0 International (CC BY 4.0)",

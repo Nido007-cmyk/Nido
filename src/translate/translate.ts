@@ -93,6 +93,13 @@ const sameClock = (s: string): string =>
   s
     .replace(/\b([01]?\d|2[0-3])(?::|h)([0-5]\d)\b/gi, (_a, h: string, m: string) => `${Number(h) % 12 || 12}${m === "00" ? "" : ` ${m}`}`)
     .replace(/\b(1\d|2[0-3])\s?h(?:oras|rs|s)?\b/gi, (_a, h: string) => String(Number(h) % 12 || 12));
+/** «$1,200», «1.200 dólares» y «1200» son lo mismo. «0.250» no lleva miles. */
+const ungrouped = (s: string): string => s.replace(/(?<![\d.,])[1-9]\d{0,2}([.,])\d{3}(?:\1\d{3})*(?!\d)/g, (m) => m.replace(/[.,]/g, ""));
+/** «Twice a day» son dos veces. «Twice as much» es el doble, y se dice de otra manera. */
+const counted = (s: string, l: TalkLang): string =>
+  l === "en" ? s.replace(/\btwice\b(?! (?:as|the|that)\b)/gi, "2 times") : l === "es" ? s.replace(/\b(\d+)000 millones\b/gi, "$1 billion") : s;
+/** «Quince días» y «two weeks» son el mismo plazo. */
+const FORTNIGHT = /\b(?:15 d[ií]as|2 weeks|2 semanas)\b/gi;
 const digits = (s: string): string[] => (s.match(/\d+/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
 
 const LEFT: Record<TalkLang, RegExp> = { es: /\bizquierd[ao]s?\b/, en: /\bleft\b/, pt: /\besquerd[ao]s?\b/ };
@@ -155,14 +162,18 @@ function says(n: string, text: string, runs: ReadonlySet<string>, lang: TalkLang
 
 export function doubtsOf(source: string, target: string, from: TalkLang, to: TalkLang): Doubt[] {
   const out: Doubt[] = [];
-  const src = new Set(digits(sameClock(plainNumbers(source, from))));
-  const dst = new Set(digits(sameClock(plainNumbers(target, to))));
+  const figures = (text: string, l: TalkLang): string => sameClock(ungrouped(counted(plainNumbers(text, l), l)));
+  let [x, y] = [figures(source, from), figures(target, to)];
+  const fortnight = x.search(FORTNIGHT) >= 0 && y.search(FORTNIGHT) >= 0;
+  if (fortnight) [x, y] = [x.replace(FORTNIGHT, " "), y.replace(FORTNIGHT, " ")];
+  const src = new Set(digits(x));
+  const dst = new Set(digits(y));
   const half = halves(source, from) !== halves(target, to) && !HALF_IN_FIGURES.test(source) && !HALF_IN_FIGURES.test(target);
   if (half || halfOfDayChanged(source, target, from, to) || ![...src].every((n) => says(n, target, dst, to)) || ![...dst].every((n) => says(n, source, src, from))) out.push("numbers");
   if (datesDiffer(source, target, from, to)) out.push("date");
 
   if (sideChanged(source, target, from, to)) out.push("side");
-  if (lookalikeChanged(source, target, from, to)) out.push("word");
+  if (!fortnight && lookalikeChanged(source, target, from, to)) out.push("word");
   if (negationChanged(source, target, from, to)) out.push("negation");
 
   if (asks(source) !== asks(target)) out.push("question");
@@ -341,7 +352,9 @@ export async function translateTalk(
   style: TranslatorStyle = "chat",
   more: Omit<TranslatorHints, "terms"> & { onPartial?: (text: string) => void } = {},
 ): Promise<Translation> {
-  const said = text.trim().slice(0, MAX_TALK_CHARS);
+  // Más largo que un turno: por partes y entero. Antes se cortaba en la letra 600 y nadie lo decía.
+  if (text.trim().length > MAX_TALK_CHARS) return translateLong(engine, text, from, to, signal, style, more.onPartial);
+  const said = text.trim();
   const written = writtenTranslation(said, from, to);
   if (written) return { text: written, by: "phrase", doubts: [] };
   // Las horas y los números dichos van en cifras: ahí es donde más se equivoca un modelo.
