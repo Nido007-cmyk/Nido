@@ -3,6 +3,7 @@ on: { push: { branches: ['pruebas/ecured-e5'], paths: ['pruebas/ecured/cayos.py'
 permissions: { contents: read }
 jobs:
   cayos:
+    strategy: { fail-fast: false, matrix: { z: ["cuba-guanahacabibes", "cuba-pinar-del-rio", "cuba-golfo-de-batabano", "cuba-matanzas", "cuba-villa-clara", "cuba-sancti-spiritus", "cuba-golfo-de-guacanayabo", "cuba-camaguey-norte", "cuba-camaguey-sur", "cuba-camaguey-noreste", "cuba-las-tunas", "cuba-holguin", "cuba-moa-sagua", "cuba-santiago-y-granma", "cuba-cayo-largo-canarreos", "cuba-pinar-noroeste", "cuba-la-habana", "cuba-cienfuegos", "cuba-ciego-de-avila", "cuba-granma-costa-sur", "cuba-guantanamo", "cuba-isla-de-la-juventud"] } }
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -10,6 +11,4 @@ jobs:
           sudo apt-get update -q; sudo apt-get install -y --no-install-recommends osmium-tool; python3 -m pip install --quiet pillow==13.0.0
           curl -fsSL --retry 40 --retry-delay 20 --retry-all-errors -o c.pbf https://download.geofabrik.de/central-america/cuba/cuba-261228.osm.pbf
           echo "ca46e24eff922d927fc0cd34611c9a31d847879355c2218efa4df529c1d3926e  c.pbf" | sha256sum -c -
-          osmium tags-filter -o k.pbf c.pbf a/natural a/landuse a/leisure a/place a/boundary=protected_area
-          osmium export -u type_id -f geojsonseq -o areas.geojsonseq k.pbf
-          python3 pruebas/ecured/cayos.py
+          python3 pruebas/ecured/cayos.py ${{ matrix.z }}
