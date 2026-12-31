@@ -186,6 +186,12 @@ conserva el último rumbo para no bailar en un semáforo. La pantalla no se
 apaga mientras avanzas. **Ver los pasos** enseña todos los giros de la
 ruta. `src/maps/navMath.ts`, `src/ui/maps/NavigationView.tsx`.
 
+**Lo más cercano puede estar en el mapa de al lado.** Junto al borde de un
+mapa, el hospital más próximo puede ser del vecino. El chat y la lista de
+lugares cerca miran también en los demás mapas que hay en el teléfono, hasta
+100 km, y solo en los que pueden tener algo más cerca. Al elegir uno se abre
+su mapa con el lugar marcado. `src/maps/neighbourPlaces.ts`.
+
 **Buscar y elegir en el mapa.** La caja de búsqueda sobre el mapa encuentra, sin red, los puntos de ayuda del pack por su nombre o su clase («hospital», «agua») y sus calles por nombre, sin acentos ni mayúsculas, el más cercano primero entre los que casan igual. Tocar el mapa elige el punto de ayuda que queda bajo el dedo (desde el zoom 14, que es cuando se dibujan) o ese mismo punto, y la franja de debajo dice qué es y ofrece **Ir aquí**. Mantener pulsado (medio segundo, sin mover) lleva directamente allí. En los dos casos la guía empieza como con **Ir**. Sin posición del GPS en ese mapa, las distancias se miden desde el centro de lo que ves, y la tarjeta lo dice.
 
 **Puntos de encuentro.** **Compartir**, bajo el mapa y en la navegación,

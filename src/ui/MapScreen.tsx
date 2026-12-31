@@ -49,6 +49,7 @@ import { useGuideAwake } from "./maps/useGuideAwake";
 import { fixIsStale, useNavigation } from "./maps/useNavigation";
 import type { GeoPoint, TravelMode } from "../maps/routing";
 import { speakAloud, stopSpeaking } from "../voice/tts";
+import { NEIGHBOUR_REACH_M, placesAround } from "../maps/neighbourPlaces";
 import { arrived, builderVersionOf, distanceM, nearestPlaces, type Place } from "../maps/places";
 
 /**
@@ -170,6 +171,8 @@ export function MapScreen({
   // 0.1.151, «Lugares cerca»: los puntos del pack abierto, el lugar al que
   // se va y la señal para encuadrarlo en el mapa.
   const [places, setPlaces] = useState<Place[]>([]);
+  /** Los de los mapas vecinos que hay en el teléfono: el hospital más cercano puede estar en el de al lado. */
+  const [around, setAround] = useState<Place[]>([]);
   const [target, setTarget] = useState<Place | null>(null);
   const [focus, setFocus] = useState(0);
   const [travelMode, setTravelMode] = useState<TravelMode>("foot");
@@ -579,6 +582,38 @@ export function MapScreen({
     setTarget(place);
     setFocus((n) => n + 1);
   }, []);
+  // Un lugar que está en el mapa de al lado: se abre ese mapa y queda marcado, con su «Ir aquí».
+  const goAnywhere = useCallback(
+    (place: Place) => {
+      if (pack && !boundsContain(pack.meta.bounds, place.lon, place.lat)) setAsked(place);
+      else goTo(place);
+    },
+    [goTo, pack]
+  );
+  const aroundLat = here ? Math.round(here.lat * 100) / 100 : null;
+  const aroundLon = here ? Math.round(here.lon * 100) / 100 : null;
+  useEffect(() => {
+    let cancelled = false;
+    setAround([]);
+    if (!pack || aroundLat === null || aroundLon === null) return;
+    const zone = pack.meta.bounds;
+    void placesAround(pack.id, { lat: aroundLat, lon: aroundLon }, (p) => boundsContain(zone, p.lon, p.lat), NEIGHBOUR_REACH_M, {
+      packs: catalog,
+      installed: async (p) => present[p.id] === true,
+      openPack: async (p) => {
+        const r = await openMapPack(p);
+        return r.ok ? r.pack : null;
+      },
+    }).then(
+      (list) => {
+        if (!cancelled) setAround(list);
+      },
+      (e: unknown) => console.warn(`[maps] lugares de los mapas vecinos: ${e instanceof Error ? e.message : String(e)}`)
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [pack, aroundLat, aroundLon, catalog, present]);
   const mapCenter = useCallback(() => centerRef.current?.() ?? null, []);
   // MN-2: un pack que trae red de calles y devuelve null es que no se pudo leer.
   const streetsOf = useCallback(async () => {
@@ -863,7 +898,7 @@ export function MapScreen({
         ) : null}
         {pack && (pack.meta.poiCount != null || pack.meta.graphVersion != null) ? (
           <DestinationCard
-            places={places}
+            places={around.length > 0 ? [...places, ...around] : places}
             hasIndex={pack.meta.graphVersion != null || pack.meta.namedCount != null}
             here={hereInMap}
             mapCenter={mapCenter}
@@ -871,7 +906,7 @@ export function MapScreen({
             lang={lang}
             searchPack={searchPack}
             onTyping={warmStreets}
-            onGo={goTo}
+            onGo={goAnywhere}
           />
         ) : null}
         {noMap ? packsCard : (
