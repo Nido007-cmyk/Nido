@@ -263,7 +263,7 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       // 0.1.150: mapa sin red de Tucson (datos de OpenStreetMap, ODbL).
       "map-san-diego": "ODbL 1.0 (OpenStreetMap contributors)",
       "map-tucson": "ODbL 1.0 (OpenStreetMap contributors)",
-      // Mapas de Cuba por regiones (map-packs-v6): datos de OpenStreetMap, ODbL.
+      // Mapas de Cuba por regiones (map-packs-v7): datos de OpenStreetMap, ODbL.
       "map-cuba-guanahacabibes": "ODbL 1.0 (OpenStreetMap contributors)",
       "map-cuba-golfo-de-batabano": "ODbL 1.0 (OpenStreetMap contributors)",
       "map-cuba-moa-sagua": "ODbL 1.0 (OpenStreetMap contributors)",

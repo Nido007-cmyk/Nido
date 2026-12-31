@@ -1630,25 +1630,26 @@ export const MODEL_CATALOG: CatalogModel[] = [
     // Mapas sin red de Cuba por regiones: la lista sellada por el dueño
     // (22 mapas, mapas-cuba-propuesta.json) reparte la isla sin partir
     // ninguna ciudad, cada cual descarga el suyo. Packs MBTiles del
-    // constructor 12 (scripts/build-map-pack.py), zooms 10 a 16, con los
+    // constructor 13 (scripts/build-map-pack.py), zooms 10 a 16, con los
     // datos de OpenStreetMap del extracto congelado del 2026-12-28
     // (cuba-261228.osm.pbf; su huella va en los metadatos de cada pack),
     // bajo ODbL-1.0 y con la atribución dentro del propio pack. La app
     // comprueba el SHA-256 contra esta entrada firmada antes de abrirlo
-    // (src/maps/). Esta es la tanda 1 (5 de 22): la casa leyó de la
-    // release map-packs-v6 el digest, el tamaño y los metadatos de cada
-    // asset servido y casó teselas y caja contra la lista sellada antes
-    // de firmar. La release queda en borrador hasta que el dueño la
-    // publique; las entradas se firman conforme cada mapa aterriza y se
-    // verifica, por su orden.
+    // (src/maps/). La casa leyó de la release map-packs-v7 el digest, el
+    // tamaño y los metadatos de cada asset servido y casó teselas y caja
+    // contra la lista sellada antes de firmar. Esta firma sustituye a la
+    // de la build descartada del constructor 12 (map-packs-v6). La
+    // release queda en borrador hasta que el dueño la publique; las
+    // entradas se firman conforme cada mapa aterriza y se verifica, por
+    // su orden.
     id: "map-cuba-guanahacabibes",
     kind: "map",
     format: "mbtiles-raster",
     label: "Guanahacabibes, Cuba (offline map)",
     filename: "maps/map-cuba-guanahacabibes.mbtiles",
-    sizeBytes: 27140096,
-    sha256: "75bcdde04c1d9e908da4b07c30118b3deae9d9bc7a57c97a9151f2fb14e43ed4",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-guanahacabibes.mbtiles",
+    sizeBytes: 27213824,
+    sha256: "a0e682b1a8034041b384e74dfaba8b81537138d5cc9baeec8e17691222d5c579",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-guanahacabibes.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Guanahacabibes, Cuba: streets, places by name and help points, with offline routes on foot and by car, zooms 10 to 16. ~27MB.",
@@ -1664,9 +1665,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Gulf of Batabanó, Cuba (offline map)",
     filename: "maps/map-cuba-golfo-de-batabano.mbtiles",
-    sizeBytes: 11149312,
-    sha256: "badaff2885409440e450eba60e483f50931903b33812205b745d08877591f906",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-golfo-de-batabano.mbtiles",
+    sizeBytes: 11378688,
+    sha256: "7822ff43b5233561008e8f6768638f6cf7d09d5680758ffcb5513a7285217c65",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-golfo-de-batabano.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of the Gulf of Batabanó, Cuba: the gulf, its cays and the coasts around it, with places by name, zooms 10 to 16. ~11MB.",
@@ -1680,9 +1681,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Moa and Sagua de Tánamo, Cuba (offline map)",
     filename: "maps/map-cuba-moa-sagua.mbtiles",
-    sizeBytes: 63516672,
-    sha256: "935eaae947ff4059a65a16372cdc1920db73ca1feaec28933c7f22b1250ccdd3",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-moa-sagua.mbtiles",
+    sizeBytes: 63533056,
+    sha256: "43ea109406e30ea4590b46535012b730697dea1b788fb2dbb506db0fdd661eb1",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-moa-sagua.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Moa and Sagua de Tánamo, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~64MB.",
@@ -1697,9 +1698,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Granma (south coast), Cuba (offline map)",
     filename: "maps/map-cuba-granma-costa-sur.mbtiles",
-    sizeBytes: 51978240,
-    sha256: "bfd04c6ab34ae1109e939ae56a8c42a71b3504bb0be9eccc48a8c1afa294df9b",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-granma-costa-sur.mbtiles",
+    sizeBytes: 52060160,
+    sha256: "b53ae8df7f65f5c51918735108d8b51d17b1bc48e98608f299c588ecbf1961d3",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-granma-costa-sur.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of the south coast of Granma, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~52MB.",
@@ -1714,9 +1715,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Cayo Largo and the Canarreos, Cuba (offline map)",
     filename: "maps/map-cuba-cayo-largo-canarreos.mbtiles",
-    sizeBytes: 13733888,
-    sha256: "4e744fff112560327ca8e8e7741e325969ea74090570d428f2beea9e2367e8b4",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-cayo-largo-canarreos.mbtiles",
+    sizeBytes: 14495744,
+    sha256: "8ba878bf452366cfedfaa98dbfeac070fecbbd05746779606b0aa60453c7d88b",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-cayo-largo-canarreos.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Cayo Largo and the Canarreos, Cuba: the cays, their streets and places by name, with offline routes on foot and by car, zooms 10 to 16. ~14MB.",
@@ -1733,9 +1734,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Pinar del Río (northwest), Cuba (offline map)",
     filename: "maps/map-cuba-pinar-noroeste.mbtiles",
-    sizeBytes: 82853888,
-    sha256: "2f4d1a64502bd5eb77912fdc436f26c0fc36da3ce578d418d4ad90dd8f8cfe2d",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-pinar-noroeste.mbtiles",
+    sizeBytes: 82911232,
+    sha256: "4b38f79179ffc6911e6c16bf5eecd1286ffb64d77f4315096003e48c232fdaf0",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-pinar-noroeste.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Pinar del Río (northwest), Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~83MB.",
@@ -1752,9 +1753,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Gulf of Guacanayabo, Cuba (offline map)",
     filename: "maps/map-cuba-golfo-de-guacanayabo.mbtiles",
-    sizeBytes: 27623424,
-    sha256: "67a777993bfb07cd15be8d5558c93af1e3c0de57f9c3d78c93623b11d3542c3d",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-golfo-de-guacanayabo.mbtiles",
+    sizeBytes: 28049408,
+    sha256: "68afdf594146a869ca22037da0bca2c52c22c2d27e562b7e386ab51889949667",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-golfo-de-guacanayabo.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of the Gulf of Guacanayabo, Cuba: the gulf, its cays and the coasts around it, with places by name, zooms 10 to 16. ~28MB.",
@@ -1768,12 +1769,12 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Holguín, Cuba (offline map)",
     filename: "maps/map-cuba-holguin.mbtiles",
-    sizeBytes: 220426240,
-    sha256: "0b7d1367ee9b7791aba5c8175c916424c865fb4dcd3ab8c8c70dd76c2bd43ff9",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-holguin.mbtiles",
+    sizeBytes: 220504064,
+    sha256: "88dee2c90e3bbef5e7c03fef04940fd62e92792bffe43f979b31ad449358a41f",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-holguin.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
-      "Offline map of Holguín, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~220MB.",
+      "Offline map of Holguín, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~221MB.",
     required: false,
     mapBounds: [-76.43, 20.436, -75.51, 21.308],
   },
@@ -1784,9 +1785,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Guantánamo, Cuba (offline map)",
     filename: "maps/map-cuba-guantanamo.mbtiles",
-    sizeBytes: 192425984,
-    sha256: "a1fec4e3ccd9f27dd7a6d52aa2dbef28f0a4146e519795158ef10a3ada49cad7",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-guantanamo.mbtiles",
+    sizeBytes: 192462848,
+    sha256: "a34c5cac5dfdaa29b005e7711afc48bc60d74ba160051fbcee1d8313c0dec192",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-guantanamo.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Guantánamo, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~192MB.",
@@ -1801,12 +1802,12 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Isle of Youth, Cuba (offline map)",
     filename: "maps/map-cuba-isla-de-la-juventud.mbtiles",
-    sizeBytes: 49459200,
-    sha256: "bf8947b4970d569c884bcd9bf55212bcc7dd390f4a4cfc39ce2b6ee103435059",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-isla-de-la-juventud.mbtiles",
+    sizeBytes: 51568640,
+    sha256: "0813b6d74c83cdfaf3f437129d7f58ce827e16e59106f072e9fcc4f7843ad054",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-isla-de-la-juventud.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
-      "Offline map of the Isle of Youth, Cuba: streets, places by name and help points, with offline routes on foot and by car, zooms 10 to 16. ~49MB.",
+      "Offline map of the Isle of Youth, Cuba: streets, places by name and help points, with offline routes on foot and by car, zooms 10 to 16. ~52MB.",
     required: false,
     mapBounds: [-83.24, 21.4, -82.4, 22.12],
   },
@@ -1817,9 +1818,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Havana, Cuba (offline map)",
     filename: "maps/map-cuba-la-habana.mbtiles",
-    sizeBytes: 340115456,
-    sha256: "8019d82c87f631f33072cc9cbd16a29d0d19ca90b693f7786a1f7525e6baf5cc",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-la-habana.mbtiles",
+    sizeBytes: 339968000,
+    sha256: "bcc2af989b6e2d16756579ac39550aa5fc0d0841b9f91ebac7b69a8fa9038433",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-la-habana.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Havana, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~340MB.",
@@ -1833,9 +1834,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Pinar del Río, Cuba (offline map)",
     filename: "maps/map-cuba-pinar-del-rio.mbtiles",
-    sizeBytes: 208547840,
-    sha256: "302d5bdca8947933acefa2e442f8afe37cd647276b13afe4b485427b52223f00",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-pinar-del-rio.mbtiles",
+    sizeBytes: 208543744,
+    sha256: "c49cfe99681b0b9c318847708822f61d9cec10637d0b1aeb83535eebde3add0f",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-pinar-del-rio.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Pinar del Río, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~209MB.",
@@ -1849,9 +1850,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Matanzas, Cuba (offline map)",
     filename: "maps/map-cuba-matanzas.mbtiles",
-    sizeBytes: 192598016,
-    sha256: "5b406b6e36fcb760766d1e9489efafbde320a44840a5a5c7bb1101a940ef0ba7",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-matanzas.mbtiles",
+    sizeBytes: 192610304,
+    sha256: "f4e79de49021f9cb72ceabf8bd0d14ef6e0280943adcaf59cd1eefe971b8a7d7",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-matanzas.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Matanzas, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~193MB.",
@@ -1865,12 +1866,12 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Cienfuegos, Cuba (offline map)",
     filename: "maps/map-cuba-cienfuegos.mbtiles",
-    sizeBytes: 157245440,
-    sha256: "5abef0a23675fe2eae9958bc30fb3189f9ab950a711e4b6b6692be7fd9d60e08",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-cienfuegos.mbtiles",
+    sizeBytes: 157581312,
+    sha256: "ad8bae178ce87f3834a0df64eeb6684485625bff6b1f2e644d9987f3ae494224",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-cienfuegos.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
-      "Offline map of Cienfuegos, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~157MB.",
+      "Offline map of Cienfuegos, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~158MB.",
     required: false,
     mapBounds: [-81.721, 21.935, -80.321, 22.655],
   },
@@ -1882,9 +1883,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Villa Clara, Cuba (offline map)",
     filename: "maps/map-cuba-villa-clara.mbtiles",
-    sizeBytes: 219561984,
-    sha256: "2130024b3c441740609dcfbb3fb4f3b614497d704700e601df4af65ea6fc5c7e",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-villa-clara.mbtiles",
+    sizeBytes: 219717632,
+    sha256: "68cf230ddb736f5e4061fc1dcb1e3eab7ad45a670b4a1afee750f8a039ef55d1",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-villa-clara.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Villa Clara, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~220MB.",
@@ -1898,9 +1899,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Sancti Spíritus, Cuba (offline map)",
     filename: "maps/map-cuba-sancti-spiritus.mbtiles",
-    sizeBytes: 159580160,
-    sha256: "eef34a29a04de61e94eac0eb2c66193eeed5eb92458545c08235be118d91cc47",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-sancti-spiritus.mbtiles",
+    sizeBytes: 159571968,
+    sha256: "b989a2b8c5211c1827e6ec81a2f9c3155e2d0dfd5bd1afc6dd9e003a23da65e9",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-sancti-spiritus.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Sancti Spíritus, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~160MB.",
@@ -1914,9 +1915,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Ciego de Ávila, Cuba (offline map)",
     filename: "maps/map-cuba-ciego-de-avila.mbtiles",
-    sizeBytes: 205795328,
-    sha256: "5105bd883ad27116d4a745b10f09b232b3b8f3b1f5a4a1f3a5d1003e552e0e8c",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-ciego-de-avila.mbtiles",
+    sizeBytes: 206008320,
+    sha256: "a01773511cd7b418615acdbc76948f972ec0a6e6e9bd4bf29b7cf2401b0a7dce",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-ciego-de-avila.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Ciego de Ávila, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~206MB.",
@@ -1931,9 +1932,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Camagüey (north), Cuba (offline map)",
     filename: "maps/map-cuba-camaguey-norte.mbtiles",
-    sizeBytes: 123785216,
-    sha256: "800879059b45b1bdca2631fe010099f76468c1c8de5f2819207f1705d7233905",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-camaguey-norte.mbtiles",
+    sizeBytes: 123830272,
+    sha256: "d453b2d17a9a2b861af0a13004640803a81c5be5937f6fc6cfc40444af94866a",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-camaguey-norte.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Camagüey (north), Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~124MB.",
@@ -1948,9 +1949,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Camagüey (northeast), Cuba (offline map)",
     filename: "maps/map-cuba-camaguey-noreste.mbtiles",
-    sizeBytes: 164859904,
-    sha256: "03aeae1d306d41f1017eb328555047de4facde6e27b351b10e57af4171578a57",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-camaguey-noreste.mbtiles",
+    sizeBytes: 164548608,
+    sha256: "6bdc1e6912a7daa2eefbd5f8ddd1e4d108a0d6268480ac15627dbc7897c9d548",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-camaguey-noreste.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Camagüey (northeast), Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~165MB.",
@@ -1964,9 +1965,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Las Tunas, Cuba (offline map)",
     filename: "maps/map-cuba-las-tunas.mbtiles",
-    sizeBytes: 200876032,
-    sha256: "78ce0d3db7ffb21e0f85034461cf6d5b1e7832c78271fb5963a3533ac539a55e",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-las-tunas.mbtiles",
+    sizeBytes: 200769536,
+    sha256: "52b2106f1ee39c556431666a6535a53d8d7007695131e9e129b78223947ca2d3",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-las-tunas.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Las Tunas, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~201MB.",
@@ -1981,9 +1982,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Santiago de Cuba and Granma, Cuba (offline map)",
     filename: "maps/map-cuba-santiago-y-granma.mbtiles",
-    sizeBytes: 281661440,
-    sha256: "86682c5938bc5a2e9d242a646420810a7888e2608e5a88b935f9f0615ce5fbee",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-santiago-y-granma.mbtiles",
+    sizeBytes: 281710592,
+    sha256: "a3f06e9d106b139ab2b19f9ec64f9a04e600c9d50797e459b5a70968f9bf83ab",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-santiago-y-granma.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Santiago de Cuba and Granma, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~282MB.",
@@ -2000,9 +2001,9 @@ export const MODEL_CATALOG: CatalogModel[] = [
     format: "mbtiles-raster",
     label: "Camagüey (south), Cuba (offline map)",
     filename: "maps/map-cuba-camaguey-sur.mbtiles",
-    sizeBytes: 177283072,
-    sha256: "108bb4b4be84c8b1677a3e9280905a9ad8d61db9594ecb0453dfbe781324b9fc",
-    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-camaguey-sur.mbtiles",
+    sizeBytes: 177152000,
+    sha256: "9f9ad00c4517086b45abdeff7235d5da42e1741cc0048bd0dcc1b53606df524b",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v7/map-cuba-camaguey-sur.mbtiles",
     license: "ODbL 1.0 (OpenStreetMap contributors)",
     description:
       "Offline map of Camagüey (south), Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~177MB.",
