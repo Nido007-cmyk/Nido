@@ -70,6 +70,7 @@ const AT: Record<TalkLang, string> = { es: "[Aa] las?", en: "[Aa]t", pt: "[ÀàA
 const ORDINALS = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split(" ");
 /** «March fourteenth», «June twenty-first»: el día, en cifra, solo detrás de un mes («they may first call» no lo es). */
 const DAY = new RegExp(`\\b(january|february|march|april|(?<=\\b(?:on|by|until|before|after|since|and|for) )may|june|july|august|september|october|november|december) (?:(twenty|thirty|20|30)[ -])?(${ORDINALS.join("|")}|thirtieth)\\b`, "gi");
+const YEAR = /(?<=\b(?:in|since|until|from|by|year|(?:january|february|march|april|may|june|july|august|september|october|november|december)(?: \d{1,2}(?:st|nd|rd|th)?)?),? )(19|20) ([1-9]\d)(?!\d| ?(?:%|percent|dollars|pills|tablets|people|minutes|days))/gi;
 const dayOf = (_: string, month: string, tens: string | undefined, nth: string): string => {
   const n = nth.toLowerCase() === "thirtieth" ? 30 : ORDINALS.indexOf(nth.toLowerCase()) + 1;
   return `${month} ${n + (!tens ? 0 : /^(?:30|thirty)$/i.test(tens) ? 30 : 20)}`;
@@ -87,7 +88,19 @@ function joinFigures(text: string, lang: TalkLang): string {
     before = out;
     out = out.replace(zero, "0");
   }
-  if (lang === "en") out = out.replace(DAY, dayOf).replace(/\b(1[1-9]) hundred(?:(?: and)? (\d{1,2}))?\b/gi, (_, c: string, r?: string) => String(Number(c) * 100 + Number(r ?? 0)));
+  // «Nine one one», «nueve uno uno»: se marca entero, no son tres cifras.
+  out = out.replace(/(?<!\d[ ,.-]?)([2-9]) 1 1(?! ?\d)/g, "$111");
+  if (lang === "es") out = out.replace(/\buno 1 2\b(?! \d)/gi, "112");
+  if (lang === "pt") out = out.replace(/\b1 9 (\d)(?! ?\d)/g, "19$1");
+  if (lang === "en")
+    out = out
+      // «Nineteen ninety two» y «January 5 twenty twenty seven» son años, si lo de delante lo pide.
+      .replace(YEAR, "$1$2")
+      // «Ten thirty in the morning», sin «at» delante.
+      .replace(/(?<![\d:.,] ?)\b(1[0-2]|[1-9]) ([0-5]\d)(?= (?:in the (?:morning|afternoon|evening)|at night|[ap]\.? ?m\b))/gi, "$1:$2")
+      // «One twenty over eighty»: la presión.
+      .replace(/\bone (\d{2})(?= over \d)/gi, "1$1")
+      .replace(DAY, dayOf).replace(/\b(1[1-9]) hundred(?:(?: and)? (\d{1,2}))?\b/gi, (_, c: string, r?: string) => String(Number(c) * 100 + Number(r ?? 0)));
   return out
     .replace(/(?<![\d.,:]|(?<!\d)\d )\d(?: \d){3,}(?!\d)/g, (m) => m.replace(/ /g, ""))
     .replace(POINT[lang], lang === "pt" ? "$1,$2" : "$1.$2")
@@ -128,6 +141,11 @@ export function plainNumbers(text: string, lang: TalkLang): string {
   };
 
   const whole = (i: number): [number, number] | null => {
+    // «A thousand two hundred».
+    if (lang === "en" && words[i]!.key === "a" && i + 1 < words.length && joined(i + 1) && words[i + 1]!.key === "thousand") {
+      const rest = i + 2 < words.length && joined(i + 2) ? small(words[i + 2]!.key === "and" && i + 3 < words.length && joined(i + 3) ? i + 3 : i + 2) : null;
+      return rest ? [1000 + rest[0], rest[1]] : [1000, i + 2];
+    }
     const first = small(i);
     const k = first ? first[1] : i;
     if ((k === i || joined(k)) && words[k]?.key === THOUSAND[lang]) {

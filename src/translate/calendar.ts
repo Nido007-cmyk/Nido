@@ -42,7 +42,9 @@ const RULES: Record<TalkLang, readonly Rule[]> = {
     ...each("enero febrero marzo abril mayo junio julio agosto sep?tiembre octubre noviembre diciembre", MONTHS),
   ],
   en: [
-    sure("(?:the )?day after tomorrow|in (?:two|2) days", "day+2"),
+    sure("(?:the )?day after tomorrow", "day+2"),
+    // «Come back in two days» y «he hasn't eaten in two days»: puede ser pasado mañana, o un plazo.
+    maybe("in (?:two|2) days", "day+2"),
     sure("(?:the )?day before yesterday", "day-2"),
     sure("today|tonight", "today"),
     maybe("this (?:morning|afternoon|evening)|now", "today"),

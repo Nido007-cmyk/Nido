@@ -64,9 +64,9 @@ describe("los números dichos, en cifras", () => {
     ] as const) expect(n(s, l)).toBe(s);
   });
   it("una ristra de cifras, con sus unos", () => {
-    expect(n("Llame al nueve uno uno", "es")).toBe("Llame al 9 1 1");
-    expect(n("Call nine one one", "en")).toBe("Call 9 1 1");
-    expect(n("Ligue para um nove dois", "pt")).toBe("Ligue para 1 9 2");
+    expect(n("Llame al nueve uno uno", "es")).toBe("Llame al 911");
+    expect(n("Call nine one one", "en")).toBe("Call 911");
+    expect(n("Ligue para um nove dois", "pt")).toBe("Ligue para 192");
   });
   it("«y» y «e» que no son del número no se comen", () => {
     expect(n("treinta y un", "es")).toBe("31");
