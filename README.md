@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.163-alpha"><img alt="Version: 0.1.163-alpha" src="https://img.shields.io/badge/version-0.1.163--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.164-alpha"><img alt="Version: 0.1.164-alpha" src="https://img.shields.io/badge/version-0.1.164--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -190,6 +190,11 @@ going.
   text of 23,149 Spanish Wikipedia articles about Cuba (not just the
   introductions) joins the catalog in Settings, in two variants, one
   of them for multilingual search; about 356 MB each, fully offline.
+- **22 maps of Cuba, and NIDO reads your papers better** (0.1.164):
+  offline maps from Guanahacabibes to Guantánamo with streets, routes
+  and help points, from 11 to 340 MB each; the nearest hospital is also
+  looked for in the other maps on your phone; and a new reader for
+  photos and scans gets far more words right.
 - **More exact reminders and doses, and more help in an emergency**
   (0.1.163): "two days before February 14" reminds you on the 12th, two
   different doses are two reminders, and NIDO recognizes more ways of
@@ -558,7 +563,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.163-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.163-alpha).
+   [v0.1.164-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.164-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
