@@ -182,6 +182,8 @@ class NotForMeError extends Error {}
 const LAN_RE = /LAN:(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})/i;
 const HELLO_TIMEOUT_MS = 15_000;
 /** Esperas entre llamadas a un NIDO que se ve en la Wi-Fi y aún no contesta como contacto. */
+/** Tras una caída, un respiro antes de llamar: la Wi-Fi que parpadeó aún está volviendo. */
+const LAN_AFTER_DROP_MS = 3_000;
 const LAN_REDIAL_MS = [8_000, 15_000, 30_000, 60_000, 120_000, 300_000];
 /**
  * Cooldown anti-spam: si ya hay una ruta viva con el peer y su handshake
@@ -1109,7 +1111,7 @@ export class NidoBluetoothTransport implements P2PTransport {
   /** Direcciones que marcó este teléfono por su cuenta: si fallan, nadie pidió nada y no hay error que enseñar. */
   private selfDialed = new Set<string>();
   /** NIDO vistos en la Wi-Fi: cuántas veces se les ha llamado y cuándo toca otra vez. */
-  private lanSeen = new Map<string, { tries: number; timer: ReturnType<typeof setTimeout> | null }>();
+  private lanSeen = new Map<string, { tries: number; timer: ReturnType<typeof setTimeout> | null; at: number; hushed?: boolean }>();
   private lanRedialChain: Promise<void> = Promise.resolve();
 
   private linkError(message: string, mac: string): void {
@@ -1131,14 +1133,35 @@ export class NidoBluetoothTransport implements P2PTransport {
    */
   private queueLanRedial(address: string, again = false): void {
     let seen = this.lanSeen.get(address);
-    if (seen && !again) return;
+    // Se anunció otra vez cuando ya se había dejado de llamar: volvió, y se le llama.
+    const back = seen && !seen.hushed && !seen.timer && !this.macToPk.has(address) && Date.now() - seen.at >= LAN_REDIAL_MS[LAN_REDIAL_MS.length - 1]!;
+    if (seen && !again && !back) return;
     if (seen?.timer) clearTimeout(seen.timer);
-    seen = { tries: 0, timer: null };
+    seen = { tries: 0, timer: null, at: Date.now() };
     this.lanSeen.set(address, seen);
     this.runLanRedial(address, seen);
   }
 
-  private runLanRedial(address: string, seen: { tries: number; timer: ReturnType<typeof setTimeout> | null }): void {
+  /**
+   * Se cayó una conexión por la Wi-Fi que nadie cortó: se vuelve a llamar a los NIDO
+   * que se veían, con la misma espera creciente. El otro teléfono no se anuncia otra
+   * vez si su Wi-Fi solo parpadeó, y sin esto no se le llamaba nunca más.
+   */
+  private lanDropped(): void {
+    for (const [address, old] of this.lanSeen) {
+      if (this.macToPk.has(address) || old.hushed) continue;
+      if (old.timer) clearTimeout(old.timer);
+      const seen: typeof old = { tries: 0, timer: null, at: Date.now() };
+      this.lanSeen.set(address, seen);
+      seen.timer = setTimeout(() => {
+        seen.timer = null;
+        this.runLanRedial(address, seen);
+      }, LAN_AFTER_DROP_MS);
+    }
+  }
+
+  private runLanRedial(address: string, seen: { tries: number; timer: ReturnType<typeof setTimeout> | null; at: number }): void {
+    seen.at = Date.now();
     this.lanRedialChain = this.lanRedialChain
       .then(() => this.redialLan(address))
       .catch(() => {
@@ -1165,6 +1188,7 @@ export class NidoBluetoothTransport implements P2PTransport {
       if (seen.timer) clearTimeout(seen.timer);
       seen.timer = null;
       seen.tries = LAN_REDIAL_MS.length;
+      seen.hushed = true;
     }
   }
 
@@ -2540,10 +2564,11 @@ export class NidoBluetoothTransport implements P2PTransport {
   private scheduleReconnect(mac: string, pkHex: string): void {
     // Wi-Fi local: la dirección de una conexión entrante es un puerto
     // efímero y la del peer puede cambiar; reconectar a ella no sirve. La
-    // reconexión la hace el barrido de la UI con los peers redescubiertos.
+    // reconexión llama a los NIDO que se ven en la red (lanDropped).
     if (isLanAddress(mac)) {
-      this.manualDisconnectMacs.delete(mac);
+      const cut = this.manualDisconnectMacs.delete(mac);
       this.reconnectAttempts.delete(mac);
+      if (!cut && !this.stopped) this.lanDropped();
       return;
     }
     if (this.manualDisconnectMacs.has(mac)) {

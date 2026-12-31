@@ -185,7 +185,8 @@ function Give() {
       // El idioma de quien da va primero: es el que sale si el navegador pide otro.
       setOffering(await startGiving(giving, ownWifi, { [lang]: pages[lang]!, ...pages }));
     } catch (e) {
-      setError(e instanceof HandoffError ? (e.why as GiveError) : "failed");
+      // «stopped»: la persona salió mientras encendía; no hay error que enseñar.
+      if (!(e instanceof HandoffError && e.why === "stopped")) setError(e instanceof HandoffError ? (e.why as GiveError) : "failed");
     } finally {
       setStarting(false);
     }
