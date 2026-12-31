@@ -2848,6 +2848,7 @@
     "notes": {
       "lfm": "Não é Apache nem MIT: o uso comercial só é permitido a entidades com menos de 10 milhões de USD de receita anual, e quem o redistribuir deve entregar uma cópia da licença.",
       "ccBySa": "Você pode compartilhar e adaptar dando crédito à Wikipédia (e ao NIDO como compilador dos pacotes), com um link para a licença, indicando as mudanças e mantendo CC BY-SA 4.0.",
+      "ccByNcSa": "Você pode compartilhar e adaptar dando crédito à EcuRed, com um link para a licença, indicando as mudanças e mantendo CC BY-NC-SA 3.0. O uso comercial não é permitido.",
       "ccByNido": "Guias escritos pelo NIDO a partir das recomendações públicas da Cruz Vermelha, da AHA, da OMS e de outras organizações, que não os revisaram nem endossam o NIDO. Você pode compartilhá-los e adaptá-los citando o NIDO. Informação geral: não substitui um curso de primeiros socorros; em uma emergência, ligue para o número de emergência.",
       "odbl": "Mapas desenhados pelo NIDO com dados do OpenStreetMap (© colaboradores do OpenStreetMap). Você pode usá-los e compartilhá-los citando o OpenStreetMap; a base de dados continua sob a ODbL."
     }
