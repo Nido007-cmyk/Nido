@@ -24,6 +24,17 @@ tell us and we will fix it:
 - **Reservoirs and lagoons on islands are drawn**, and so are the cays
   inside a bay, in maps made from now on.
 
+### EcuRed
+
+- **EcuRed joins the catalog in Settings**: the introductions of
+  280,299 articles from the Cuban encyclopedia, in Spanish, searchable
+  offline. It comes in two variants, one of them for multilingual
+  search, about 341 MB each. Introductions only, without images.
+  License: CC BY-NC-SA 3.0, credited to EcuRed.
+- **For questions in Spanish, choose the multilingual one.** It found
+  the right article more often in our tests, though a question asked in
+  other words can still miss it.
+
 ### Documents and papers
 
 - **A new reader for photos and scanned pages**, all on the phone. In

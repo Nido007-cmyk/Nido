@@ -194,7 +194,9 @@ going.
   offline maps from Guanahacabibes to Guantánamo with streets, routes
   and help points, from 11 to 340 MB each; the nearest hospital is also
   looked for in the other maps on your phone; and a new reader for
-  photos and scans gets far more words right.
+  photos and scans gets far more words right. EcuRed, the Cuban
+  encyclopedia, joins the catalog too: the introductions of 280,299
+  articles in Spanish (CC BY-NC-SA 3.0), about 341 MB.
 - **More exact reminders and doses, and more help in an emergency**
   (0.1.163): "two days before February 14" reminds you on the 12th, two
   different doses are two reminders, and NIDO recognizes more ways of
