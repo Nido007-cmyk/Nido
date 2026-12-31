@@ -22,7 +22,7 @@ doesn't work as described here, tell us and we will fix it:
   recommended model stays the same while we measure both on real phones.
 - **Hy-MT3 1.8B**, a model that only translates, for the face-to-face
   translator and the "Translate" button in NIDO messages. Optional, 1.35 GB.
-  In 516 test sentences between Spanish, English and Portuguese, NIDO gets
+  In a set of 516 sentences between Spanish, English and Portuguese, NIDO gets
   499 right with it, and 384 with the chat model.
 - **Parakeet v3** by NVIDIA, for dictation and for the translator's ear.
   Optional, 416 MB. With recordings of people it writes about 3 words out of
