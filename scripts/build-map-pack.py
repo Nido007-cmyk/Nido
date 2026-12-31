@@ -94,7 +94,7 @@ from array import array
 from types import MappingProxyType
 
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageChops, ImageDraw, ImageFont
     import PIL
 except ImportError:  # pragma: no cover - el mensaje es la ayuda
     sys.exit("build-map-pack: hace falta Pillow (python3 -m pip install pillow==13.0.0)")
@@ -110,7 +110,7 @@ ATTRIBUTION = "© OpenStreetMap contributors"
 LICENSE = ("Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0: "
            "https://www.openstreetmap.org/copyright")
 MAX_LAT = 85.05112878
-BUILDER_VERSION = "12"
+BUILDER_VERSION = "13"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.join(HERE, "..", "assets", "fonts", "AtkinsonHyperlegibleNextSemiBold.ttf")
@@ -855,6 +855,32 @@ def sea_features(coast_lines: list, bbox: tuple) -> list:
     return feats
 
 
+def coast_islands(coast_lines: list) -> list:
+    """Las islas enteras de la costa: anillos cerrados, con la tierra dentro."""
+    out = []
+    for pts, vote in _stitch_chains(coast_lines):
+        if len(pts) >= 4 and _same_point(pts[0], pts[-1]) and _signed_area(pts) * (1 if vote >= 0 else -1) > 0:
+            out.append(_ring(pts[:-1]))
+    return out
+
+
+def cut_islands(feats: list, islands: list) -> None:
+    """Constructor 13: una bahía de OpenStreetMap suele dibujarse sin recortar
+    sus cayos, y al rellenarla de agua los tapaba (Golfo de Batabanó). Cada
+    isla que cae entera dentro de un área de agua entra como hueco suyo."""
+    boxes = [(r, min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)) for r in islands]
+    for i, f in enumerate(feats):
+        if f.layer != "water":
+            continue
+        x0, y0, x1, y1 = f.bbox
+        dentro = [r for r, a, b, c, d in boxes if a >= x0 and b >= y0 and c <= x1 and d <= y1]
+        rings = f.rings
+        if not dentro or not isinstance(rings[0][0], list):
+            continue
+        rings = [list(poly) + [r for r in dentro if _point_in_ring(r[0], poly[0])] for poly in rings]
+        feats[i] = Feature(f.layer, f.kind, rings, f.bbox, f.name, f.rank, f.extra)
+
+
 def load_features(path: str, bbox: tuple, named: list | None = None) -> list:
     """Lee GeoJSON-seq (una entidad por línea, con o sin el separador RS).
     En `named` deja, de paso, lo que tiene nombre (constructor 11)."""
@@ -960,6 +986,7 @@ def load_features(path: str, bbox: tuple, named: list | None = None) -> list:
                             lparts = [[_ring(r) for r in poly] for poly in coords]
                     out.append(Feature("landuse", lu, lparts, fb, name, 0.0))
     if coast:
+        cut_islands(out, coast_islands(coast))
         sea = sea_features(coast, bbox)
         out.extend(sea)
         if sea:
@@ -1550,11 +1577,20 @@ def render_tile(z: int, tx: int, ty: int, feats: list, idx: GridIndex, labels: l
             for poly in f.rings:
                 if len(poly[0]) < 3:
                     continue
-                md.polygon(pts(poly[0]), fill=255)
+                any_drawn = True
+                if len(poly) == 1:
+                    md.polygon(pts(poly[0]), fill=255)
+                    continue
+                # Constructor 13: un hueco quita solo lo de su polígono. Antes
+                # borraba también lo ya pintado debajo, y el hueco que una isla
+                # deja en el mar se llevaba los embalses de la isla.
+                own = Image.new("L", (size, size), 0)
+                od = ImageDraw.Draw(own)
+                od.polygon(pts(poly[0]), fill=255)
                 for hole in poly[1:]:
                     if len(hole) >= 3:
-                        md.polygon(pts(hole), fill=0)
-                any_drawn = True
+                        od.polygon(pts(hole), fill=0)
+                mask.paste(ImageChops.lighter(mask, own))
         if any_drawn:
             img.paste(color, (0, 0, size, size), mask)
             if outline:
