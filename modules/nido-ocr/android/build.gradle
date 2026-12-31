@@ -34,6 +34,9 @@ dependencies {
   // Tesseract 5.5.1 + Leptonica (Apache-2.0), pinned as Field Atlas
   // pins it; AAR SHA-256 recorded in docs/OCR_DESIGN.md.
   implementation 'cz.adaptech.tesseract4android:tesseract4android:4.9.0'
+  // ONNX Runtime (MIT), the same version as modules/nido-kokoro: it runs
+  // PP-OCRv6 (assets/ppocr), the reader. Tesseract stays as the spare one.
+  implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.32.0'
   // Same PDF engine and version as modules/nido-pdf-text: here it
   // only reads each page's text layer to find the scanned pages.
   implementation 'com.tom-roush:pdfbox-android:2.0.27.0'

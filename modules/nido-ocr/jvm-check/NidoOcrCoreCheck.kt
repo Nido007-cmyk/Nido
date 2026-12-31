@@ -64,6 +64,40 @@ fun main(args: Array<String>) {
     check("$lang.traineddata coincide con su hash", f.isFile && C.sha256Hex(f.readBytes()) == expected)
   }
 
+  // PP-OCRv6 (2026-12-31): los dos modelos son los fijados.
+  val ppocr = File(dir.parentFile, "ppocr")
+  val reader = File("modules/nido-ocr/android/src/main/java/expo/modules/nidoocr/PaperReader.kt").readText()
+  for ((name, const) in listOf("det" to "DET_SHA256", "rec" to "REC_SHA256")) {
+    val expected = Regex("$const = \"([0-9a-f]{64})\"").find(reader)?.groupValues?.get(1)
+    val f = File(ppocr, "$name.onnx")
+    check("$name.onnx coincide con su hash", f.isFile && C.sha256Hex(f.readBytes()) == expected)
+  }
+
+  val R = PaperReaderCore
+  check("detector: lado largo 1600, de 32 en 32", R.detectSize(1732, 2309).let { (a, b) -> b == 1600 && a % 32 == 0 && a in 1184..1216 })
+  check("detector: lo pequeño no crece", R.detectSize(640, 480) == (640 to 480))
+  check("detector: una tira no da 0", R.detectSize(3000, 5).second == 32)
+  // Dos renglones y una mota en un mapa de 200×100.
+  val map = FloatArray(200 * 100)
+  fun paint(x0: Int, x1: Int, y0: Int, y1: Int, v: Float) { for (y in y0..y1) for (x in x0..x1) map[y * 200 + x] = v }
+  paint(20, 179, 20, 27, .9f); paint(20, 99, 60, 67, .9f); paint(150, 150, 60, 60, .9f); paint(120, 160, 80, 90, .35f)
+  val found = R.boxes(map, 200, 100, 400, 200).sortedBy { it.cy }
+  check("dos renglones, sin motas ni dudas", found.size == 2)
+  check("en su sitio y a su tamaño", found.isNotEmpty() && kotlin.math.abs(found[0].cx - 201f) < 3 && kotlin.math.abs(found[0].cy - 49f) < 3 && found[0].w > 330 && found[0].h in 18f..45f && kotlin.math.abs(found[0].angle) < .02f)
+  check("un mapa vacío no da nada", R.boxes(FloatArray(100), 10, 10, 10, 10).isEmpty())
+  // Un renglón inclinado diez grados.
+  val tilted = FloatArray(300 * 200)
+  for (u in 0..220) for (v in -5..5) { val a = Math.toRadians(10.0); tilted[(80 + u * Math.sin(a) + v * Math.cos(a)).toInt() * 300 + (30 + u * Math.cos(a) - v * Math.sin(a)).toInt()] = 1f }
+  check("la inclinación", R.boxes(tilted, 300, 200, 300, 200).singleOrNull()?.let { kotlin.math.abs(Math.toDegrees(it.angle.toDouble()) - 10) < 1.5 } == true)
+  // Lo que sale de la segunda red: a, a, blanco, a, b.
+  val probs = FloatArray(5 * 4) { .01f }; intArrayOf(1, 1, 0, 1, 2).forEachIndexed { t, k -> probs[t * 4 + k] = .97f }
+  check("letras sin repetidas ni blancos", R.decode(probs, 5, 4, listOf("a", "b")) == "aab")
+  check("sin seguridad, nada", R.decode(FloatArray(5 * 4) { if (it % 4 == 1) .3f else .2f }, 5, 4, listOf("a", "b")) == null)
+  fun box(x: Float, y: Float, w: Float = 100f) = TextBox(x, y, w, 20f, 0f)
+  check("orden de lectura", R.assemble(listOf(box(300f, 52f) to "$97.10", box(100f, 50f) to "Total", box(100f, 90f) to "Gracias")) == "Total $97.10\nGracias")
+  val (line, width) = R.lineInput(Pixels(100, 40, IntArray(4000) { -1 }), TextBox(50f, 20f, 90f, 20f, 0f))
+  check("un renglón blanco, en 48 de alto", width == 320 && line.size == 3 * 48 * 320 && line[0] > .99f && line[319] == 0f)
+
   if (failures == 0) println("check-ocr-core: PASS ($checks comprobaciones)")
   else println("check-ocr-core: FAIL ($failures de $checks)")
 }

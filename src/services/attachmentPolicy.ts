@@ -62,6 +62,15 @@ function startsWith(bytes: Uint8Array, ...magic: number[]): boolean {
   return bytes.length >= magic.length && magic.every((b, i) => bytes[i] === b);
 }
 
+/** Hasta dónde llega la última letra entera: la muestra puede partir una «ó» por la mitad, y eso no la hace menos texto. */
+function wholeLetters(b: Uint8Array): number {
+  let i = b.length - 1;
+  while (i > 0 && b.length - i < 4 && (b[i]! & 0xc0) === 0x80) i--;
+  const lead = b[i] ?? 0;
+  const size = lead >= 0xf0 ? 4 : lead >= 0xe0 ? 3 : lead >= 0xc0 ? 2 : 1;
+  return b.length - i < size ? i : b.length;
+}
+
 /**
  * ¿La muestra es texto limpio? UTF-8 válido (o ASCII) sin más
  * controles que el tabulador y los saltos de línea habituales. Es
@@ -69,7 +78,7 @@ function startsWith(bytes: Uint8Array, ...magic: number[]): boolean {
  */
 export function looksLikeText(sample: Uint8Array): boolean {
   try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(sample);
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(sample.subarray(0, wholeLetters(sample)));
     for (let i = 0; i < text.length; i++) {
       const c = text.charCodeAt(i);
       if (c < 0x20 && c !== 0x09 && c !== 0x0a && c !== 0x0d) return false;
