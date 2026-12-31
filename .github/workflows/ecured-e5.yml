@@ -1,0 +1,31 @@
+name: EcuRed e5 (pruebas)
+on: { push: { branches: ['pruebas/ecured-e5'], paths: ['pruebas/ecured/LANZAR'] } }
+permissions: { contents: read }
+jobs:
+  prepara:
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - run: |
+          set -euo pipefail
+          gh release download ecured-handoff-v1 --repo "$GITHUB_REPOSITORY" -p ecured-cuba-e5-workdir.tar.gz
+          echo "23caa47f58dd63da6f1d2ade0bacf9fcac0f10c855964d24feeae09d6f7fdb6c  ecured-cuba-e5-workdir.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 5 -o e5.gguf https://github.com/Nido007-cmyk/Nido/releases/download/knowledge-packs-v2/multilingual-e5-small-q8_0.gguf
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: entrada, path: "ecured-cuba-e5-workdir.tar.gz\ne5.gguf", retention-days: 2, compression-level: 0 }
+  parte:
+    needs: prepara
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy: { fail-fast: false, matrix: { i: [0,1,2,3,4,5,6,7,8,9,10,11] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { name: entrada }
+      - run: mkdir -p assets/models && mv e5.gguf assets/models/embedding-multilingual.gguf && tar xzf ecured-cuba-e5-workdir.tar.gz && node pruebas/ecured/parte.mjs ecured-cuba-e5 ${{ matrix.i }} 12
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: 'parte-${{ matrix.i }}', path: 'parte-*.f32', retention-days: 5, compression-level: 0 }
