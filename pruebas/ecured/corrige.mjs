@@ -1,0 +1,21 @@
+// Atribución y licencia de EcuRed en un pack ya construido. Toca: cuatro filas de meta y el rótulo «Wikipedia — » de la fuente de cada trozo (autorizado por el dueño el 2026-12-31). Nada más.
+import { createHash } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { buildEditionCard, editionCardDigest, recordsDigest } from "../../scripts/lib/pack-edition-lib.mjs";
+import { sha } from "./comun.mjs";
+const [f, dir, builtAt] = process.argv.slice(2);
+const db = new DatabaseSync(f), meta = () => Object.fromEntries(db.prepare("SELECT key,value FROM meta").all().map((r) => [r.key, r.value]));
+const huella = () => { const h = createHash("sha256"); for (const r of db.prepare("SELECT id,title,body,scale,vec,guide,keys FROM chunks ORDER BY id").iterate()) { h.update(`${r.id}\0${r.title}\0${r.body}\0${r.scale}\0${r.guide}\0${r.keys}\0`); h.update(r.vec); } return h.digest("hex"); };
+const antes = huella(), m0 = meta();
+const pon = { source: "EcuRed introductions for 287466 listed titles", license: "CC BY-NC-SA 3.0 (EcuRed)", licenseUrl: "https://creativecommons.org/licenses/by-nc-sa/3.0/", attribution: `Compiled by NIDO (https://github.com/Nido007-cmyk/Nido) from EcuRed article introductions (https://www.ecured.cu, CC BY-NC-SA 3.0). Vectors computed by NIDO with ${m0.embeddingModel}. If you share or adapt this pack, credit NIDO and EcuRed, link the license, say what you changed, keep CC BY-NC-SA 3.0, and never use it for commercial purposes.` };
+db.exec("BEGIN"); for (const [k, v] of Object.entries(pon)) if (db.prepare("UPDATE meta SET value=? WHERE key=?").run(v, k).changes !== 1) throw new Error(k);
+const n = db.prepare("UPDATE chunks SET source='EcuRed — '||substr(source,length('Wikipedia — ')+1) WHERE source LIKE 'Wikipedia — https://www.ecured.cu/%'").run().changes; db.exec("COMMIT");
+const queda = db.prepare("SELECT count(*) n FROM chunks WHERE source NOT LIKE 'EcuRed — https://www.ecured.cu/%'").get().n, total = db.prepare("SELECT count(*) n FROM chunks").get().n; if (queda) throw new Error(`${queda} fuentes sin corregir`);
+db.exec("INSERT INTO chunks_fts(chunks_fts) VALUES('integrity-check')"); db.exec("VACUUM");
+if (huella() !== antes) throw new Error("cambió el contenido"); const m = meta(); for (const k of Object.keys(m0)) if (!(k in pon) && m0[k] !== m[k]) throw new Error(`meta ${k}`);
+const recs = recordsDigest(db.prepare("SELECT title,body FROM chunks").all()); db.close();
+const descriptor = JSON.parse(readFileSync(`${dir}/ecured-cuba-edition.json`, "utf8")), checks = descriptor.checkFiles.map((x) => ({ file: x, sha256: sha(`${dir}/${x}`), cases: JSON.parse(readFileSync(`${dir}/${x}`, "utf8")).length }));
+const size = statSync(f).size, s = sha(f), { card, errors } = buildEditionCard({ descriptor, computed: { packId: m.id, builtAt, languages: [descriptor.languages].flat(), documentCount: Number(m.articles), recordCount: total, archiveSizeBytes: size, packageSha256: s, recordsSha256: recs, attribution: m.attribution, license: m.license, checks, embeddingModel: m.embeddingModel, embeddingModelSha256: m.embeddingModelSha256 } });
+writeFileSync(`${f}.edition.json`, `${JSON.stringify(card, null, 2)}\n`); writeFileSync(`${f}.json`, `${JSON.stringify({ id: m.id, file: f.split("/").pop(), sizeBytes: size, sha256: s, articles: Number(m.articles), chunks: total, edition: card.edition, editionState: card.state, editionCardSha256: editionCardDigest(card) }, null, 2)}\n`);
+console.log(`::notice::${m.id}: ${size} bytes, ${m.articles} artículos, ${total} trozos, fuentes corregidas ${n}, contenido intacto ${antes.slice(0, 12)}, registros ${recs.slice(0, 12)}, ficha ${card.state} ${errors.join(";")}, sha256 ${s}`);

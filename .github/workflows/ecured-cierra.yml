@@ -1,0 +1,48 @@
+name: EcuRed cierre (pruebas)
+on: { push: { branches: ['pruebas/ecured-e5'], paths: ['pruebas/ecured/CERRAR'] } }
+permissions: { contents: write, actions: read }
+jobs:
+  cierra:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env: { GH_TOKEN: '${{ github.token }}', RUN: '53002244414' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { path: art, run-id: '${{ env.RUN }}', github-token: '${{ github.token }}' }
+      - name: Construye la e5 con el constructor
+        run: |
+          set -euo pipefail
+          mkdir -p assets/models build/knowledge-pack doc
+          mv art/entrada/e5.gguf assets/models/embedding-multilingual.gguf
+          tar xzf art/entrada/ecured-cuba-e5-workdir.tar.gz -C build/knowledge-pack
+          W=build/knowledge-pack/ecured-cuba-e5; F=$W/embeddings-802c868f57cc-1e883d4f8cb25e69-317426.f32
+          for i in $(seq 0 11); do cat art/parte-$i/parte-*.f32 >> $F; done
+          test "$(stat -c %s $F)" = "$((317426*1536))"
+          for f in ecured-cuba.sqlite ecured-cuba.sqlite.json ecured-cuba.sqlite.edition.json ecured-cuba-checks.json wiki-cuba-completa-checks.json ecured-cuba-edition.json; do gh release download ecured-handoff-v1 --repo "$GITHUB_REPOSITORY" -p "$f" -D doc; done
+          echo "d84c5f7b64bf8f98de3f3f56d82f42ae67291676aeb189b959b770a2f42d012d  doc/ecured-cuba.sqlite" | sha256sum -c -
+          node -e 'const fs=require("fs");fs.writeFileSync("doc/titulos.txt",JSON.parse(fs.readFileSync("build/knowledge-pack/ecured-cuba-e5/titles.json","utf8")).join("\n"))'
+          node pruebas/ecured/antes.mjs $W
+          node scripts/build-knowledge-pack.mjs --titles doc/titulos.txt --id ecured-cuba-e5 --name "EcuRed Cuba: enciclopedia cubana en línea (introducciones)" --embedding e5 --max-chunks 120 --edition doc/ecured-cuba-edition.json 2>&1 | tee doc/construccion.log
+          grep -q " 0 to fetch" doc/construccion.log; grep -q " 0 to compute" doc/construccion.log
+      - name: Licencia y fuente
+        run: |
+          set -euo pipefail
+          B5=$(node -p 'JSON.parse(require("fs").readFileSync("build/knowledge-pack/ecured-cuba-e5.sqlite.edition.json","utf8")).builtAt')
+          BB=$(node -p 'JSON.parse(require("fs").readFileSync("doc/ecured-cuba.sqlite.edition.json","utf8")).builtAt')
+          mkdir -p fin; cp build/knowledge-pack/ecured-cuba-e5.sqlite doc/ecured-cuba.sqlite fin/
+          node pruebas/ecured/corrige.mjs fin/ecured-cuba-e5.sqlite doc "$B5"
+          node pruebas/ecured/corrige.mjs fin/ecured-cuba.sqlite doc "$BB"
+          cd fin; sha256sum *.sqlite; cat *.json
+      - name: Sube a la borradora de traspaso
+        run: cd fin; for f in *; do cp "$f" "../final-$f"; done; cd ..; gh release upload ecured-handoff-v1 --repo "$GITHUB_REPOSITORY" --clobber final-*
+      - name: Recuperación
+        run: |
+          cd fin; cp ../doc/*checks.json .; curl -fsSL --retry 5 -o ../bge.gguf https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/main/bge-small-en-v1.5-q8_0.gguf; cd ..
+          for c in ecured-cuba wiki-cuba-completa; do for p in "ecured-cuba-e5 assets/models/embedding-multilingual.gguf" "ecured-cuba bge.gguf"; do set -- $p; echo "== $1 $c"; node scripts/check-pack-retrieval.mjs fin/$1.sqlite fin/$c-checks.json --model $2 --top 3 --min 0.01 | sed 's/^/R /' | tee -a rec.txt; done; done
+          grep "questions found" rec.txt | sed 's/^R /::notice::/'
+      - name: Verificación
+        run: cd fin && python3 ../pruebas/ecured/verifica.py
