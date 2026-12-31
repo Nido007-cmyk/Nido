@@ -19,6 +19,9 @@ type Words = Record<TalkLang, string>;
 const w = (es: string, en: string, pt: string): Words => ({ es, en, pt });
 
 /** Sin acentos ni apóstrofos y en minúsculas: así llega el texto. */
+const SPAN: Words = w("(?:minutos?|horas?|dias?|semanas?|mes|meses|anos?)", "(?:minutes?|hours?|days?|weeks?|months?|years?)", "(?:minutos?|horas?|dias?|semanas?|mes|meses|anos?)");
+const SOME: Words = w("(?:\\d+|un|una|dos|tres|cuatro|cinco|seis)", "(?:\\d+|a|an|one|two|three|four|five|six|a few)", "(?:\\d+|um|uma|dois|duas|tres|quatro|cinco|seis)");
+
 const FAMILIES: readonly (readonly Words[])[] = [
   // Lo que dura o lo que falta.
   [
@@ -66,6 +69,32 @@ const FAMILIES: readonly (readonly Words[])[] = [
   [w("caliente", "hot", "quente"), w("fri[oa]", "cold", "fri[oa]")],
   [w("arriba", "up|upstairs|above", "em cima|acima|para cima"), w("abajo", "down|downstairs|below", "embaixo|abaixo|para baixo")],
   [w("abiert[oa]s?|abre", "open|opens", "abert[oa]s?|abre"), w("cerrad[oa]s?|cierra", "closed|closes|shut", "fechad[oa]s?|fecha")],
+  // Lo contrario de lo que se mandó: con una medicina, es la diferencia.
+  [
+    w("dej(?:e|a|ar|en) de|suspend\\w+", "stop(?:ped)? (?:\\w+ing|it)|quit \\w+ing|discontinue", "(?:pare|parar|deixe|deixar) de|suspend\\w+"),
+    w("sig(?:a|ue|an) \\w+ndo\\w*|continu\\w+", "keep \\w+ing|continu\\w+", "continu\\w+"),
+  ],
+  [
+    w("aument\\w+|sub(?:a|ir) (?:la|el) (?:dosis|temperatura|volumen)", "increas\\w+|rais(?:e|ed|ing)", "aument\\w+"),
+    w("baj(?:e|ar) (?:la|el) (?:dosis|temperatura|volumen)|redu(?:zca|cir|jo|ce)|disminu\\w+", "lower(?:s|ed|ing)? (?:the|your|his|her)|reduc\\w+|decreas\\w+", "baix(?:e|ar) a|redu(?:za|zir|ziu)|diminu\\w+"),
+  ],
+  [w("positiv[oa]s?", "positive", "positiv[oa]s?"), w("negativ[oa]s?", "negative", "negativ[oa]s?")],
+  [w("mas de(?= (?:\\d|un|una|dos|tres))", "more than|older than", "mais de(?= (?:\\d|um|uma|dois|duas|tres))"), w("menos de(?= (?:\\d|un|una|dos|tres))", "less than|fewer than|younger than", "menos de(?= (?:\\d|um|uma|dois|duas|tres))")],
+  // «Hace dos años» no es «dentro de dos años». «Hace dos días que no come» sí puede ser «in two days».
+  [
+    w(`(?<!desde )hace (?:unos |unas )?${SOME.es} ${SPAN.es}(?! que)`, "ago", `(?:ha|faz) (?:uns |umas )?${SOME.pt} ${SPAN.pt}(?! que)|atras`),
+    w(`(?:en|dentro de) ${SOME.es} ${SPAN.es}`, `in ${SOME.en} ${SPAN.en}`, `(?:em|dentro de|daqui a) ${SOME.pt} ${SPAN.pt}`),
+  ],
+  [w("(?<!mil |\\d000 )millon(?:es)?", "millions?", "milh(?:ao|oes)"), w("(?:mil|\\d+000) millones", "billions?", "bilh(?:ao|oes)")],
+  [w("encendid[oa]s?|prendid[oa]s?", "(?:is|are|left|turned) on(?! \\w)", "aces[oa]s?|ligad[oa]s?"), w("apagad[oa]s?", "(?:is|are|turned) off", "apagad[oa]s?|desligad[oa]s?")],
+  [w("estan? viv[oa]s?|con vida", "alive", "(?:esta|estao) viv[oa]s?|com vida"), w("muert[oa]s?|murio|fallec\\w+", "dead|died|deceased|passed away", "mort[oa]s?|morreu|falec\\w+")],
+  // De quién se habla.
+  [w("hermano", "brother", "irmao"), w("hermana", "sister", "irma")],
+  [w("hijo", "son", "filho"), w("hija", "daughter", "filha")],
+  [w("padre|papa", "father|dad", "pai"), w("madre|mama", "mother|mom|mum", "mae")],
+  [w("esposo|marido", "husband", "esposo|marido"), w("esposa", "wife", "esposa")],
+  // Quién debe a quién.
+  [w("(?:le|te|les) deb(?:o|emos)", "(?:i|we) owe (?:you|him|her|them)", "(?:lhe|te) dev(?:o|emos)|dev(?:o|emos) (?:a |para )?voces?"), w("(?:me|nos) deben?", "owes? (?:me|us)", "(?:me|nos) deve[m]?")],
   [w("empuj(?:e|a|en|ar)", "push", "empurr(?:e|a|ar)"), w("jal(?:e|a|ar)|tir(?:e|a) de", "pull", "pux(?:e|a|ar)")],
 ];
 

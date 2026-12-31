@@ -263,6 +263,29 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       // 0.1.150: mapa sin red de Tucson (datos de OpenStreetMap, ODbL).
       "map-san-diego": "ODbL 1.0 (OpenStreetMap contributors)",
       "map-tucson": "ODbL 1.0 (OpenStreetMap contributors)",
+      // Mapas de Cuba por regiones (map-packs-v7): datos de OpenStreetMap, ODbL.
+      "map-cuba-guanahacabibes": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-golfo-de-batabano": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-moa-sagua": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-granma-costa-sur": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-cayo-largo-canarreos": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-pinar-noroeste": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-golfo-de-guacanayabo": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-holguin": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-guantanamo": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-isla-de-la-juventud": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-la-habana": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-pinar-del-rio": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-matanzas": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-cienfuegos": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-villa-clara": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-sancti-spiritus": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-ciego-de-avila": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-camaguey-norte": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-camaguey-noreste": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-las-tunas": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-santiago-y-granma": "ODbL 1.0 (OpenStreetMap contributors)",
+      "map-cuba-camaguey-sur": "ODbL 1.0 (OpenStreetMap contributors)",
       // 0.1.161: packs de Cuba (guías SALVORA Cuba de NIDO y Wikipedia Cuba).
       "nido-cuba": "CC BY 4.0 (NIDO)",
       "nido-cuba-e5": "CC BY 4.0 (NIDO)",
@@ -271,6 +294,9 @@ describe("real MODEL_CATALOG — every entry passes the pre-network gate", () =>
       // 0.1.162: la enciclopedia completa de Cuba (texto íntegro).
       "wiki-cuba-completa": "CC BY-SA 4.0 (Wikipedia)",
       "wiki-cuba-completa-e5": "CC BY-SA 4.0 (Wikipedia)",
+      // EcuRed Cuba: pack separado de Wikipedia, licencia no comercial.
+      "ecured-cuba": "CC BY-NC-SA 3.0 (EcuRed)",
+      "ecured-cuba-e5": "CC BY-NC-SA 3.0 (EcuRed)",
       // 0.1.161: complementos de la mascota, dibujados por NIDO.
       "mascot-extras": "CC BY 4.0 (NIDO)",
     });
