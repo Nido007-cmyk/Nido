@@ -12,6 +12,7 @@ import { formatDistance, formatShortLength, formatTravelTime } from "../../maps/
 import { mapPacks, packCovers, rankMapPacks } from "../../maps/mapPacks";
 import { boundsContain } from "../../maps/tileMath";
 import type { OpenMapPack } from "../../maps/mbtiles";
+import { nearestAcross } from "../../maps/neighbourPlaces";
 import { bearingDeg, distanceM, nearestPlaces, type Place } from "../../maps/places";
 import { orderHits, searchScored } from "../../maps/search";
 import type { CatalogModel } from "../../models/manifest";
@@ -70,8 +71,10 @@ const found = (p: Place, at: { lat: number; lon: number }): FoundPlace => ({
   bearingDeg: bearingDeg(at.lat, at.lon, p.lat, p.lon),
 });
 
-async function nearest(pack: OpenMapPack, poi: string, at: { lat: number; lon: number }, deps: MapDeps, l: Lang): Promise<FoundPlace[]> {
-  const near = nearestPlaces(await pack.places(), at.lat, at.lon, { kind: poi, limit: FEW });
+async function nearest(pack: OpenMapPack, openId: string, poi: string, at: { lat: number; lon: number }, deps: MapDeps, l: Lang): Promise<FoundPlace[]> {
+  // Lo más cercano puede estar en el mapa de al lado.
+  const opts = { kind: poi, limit: FEW };
+  const near = await nearestAcross(nearestPlaces(await pack.places(), at.lat, at.lon, opts), openId, at, opts, { packs: mapPacks(), installed: deps.installed, openPack: deps.openPack });
   if (near.length > 0) return near;
   // Las clases que no son de ayuda (hoteles, bancos, restaurantes) están en el índice de nombres.
   const label = (k: string) => deps.label(k, l);
@@ -94,6 +97,8 @@ async function named(pack: OpenMapPack, name: string, at: { lat: number; lon: nu
 
 /** «Por la calle: 3 km, 38 min a pie o 9 min en coche.» */
 async function byStreet(pack: OpenMapPack, at: { lat: number; lon: number }, to: Place, l: Lang): Promise<string> {
+  // Un destino del mapa vecino no tiene calles en este.
+  if (pack.meta?.bounds && !boundsContain(pack.meta.bounds, to.lon, to.lat)) return "";
   const router = await pack.router().catch(() => null); // silencio-justificado: sin rutas se da la distancia en línea recta
   if (!router) return "";
   const foot = await router.route(at, to, "foot").catch(() => null); // silencio-justificado: la ruta es un añadido a la respuesta
@@ -164,7 +169,7 @@ export async function answerMapQuestion(q: MapQuestion, deps: MapDeps): Promise<
     if (q.kind === "nearest" || q.poi) {
       const poi = q.poi!;
       const label = deps.label(poi, l);
-      const hits = await nearest(pack, poi, at, deps, l);
+      const hits = await nearest(pack, asset!.id, poi, at, deps, l);
       if (hits.length === 0) return { lang: l, text: tr(l, `En ${deps.mapName(asset!, l)} no hay nada marcado como «${label}» cerca de ti.`, `${deps.mapName(asset!, l)} has nothing marked as “${label}” near you.`, `Em ${deps.mapName(asset!, l)} não há nada marcado como «${label}» perto de você.`), map: { at: null } };
       const urgent = poi === "hospital" ? tr(l, "Si es una emergencia, llama primero: el número está en la pestaña Emergencia.", "If this is an emergency, call first: the number is in the Emergency tab.", "Se for uma emergência, ligue primeiro: o número está na aba Emergência.") : "";
       if (q.kind === "go") {
