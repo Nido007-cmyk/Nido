@@ -52,6 +52,9 @@ class HandoffModule : Module() {
   private var hotspot: WifiManager.LocalOnlyHotspotReservation? = null
   @Volatile private var stopReceiving = false
 
+  /** Sube cada vez que se apaga. La Wi-Fi tarda en encender: si al llegar no es la misma vuelta, ya nadie la espera. */
+  private var round = 0
+
   private val wifi: WifiManager
     get() = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
   private val connectivity: ConnectivityManager
@@ -91,12 +94,16 @@ class HandoffModule : Module() {
     return File(info.sourceDir).takeIf { it.isFile }
   }
 
-  private fun stopServing() = synchronized(lock) {
+  private fun stopServing(): Int = synchronized(lock) {
+    round++
     server?.close()
     server = null
     if (Build.VERSION.SDK_INT >= 26) hotspot?.close()
     hotspot = null
+    round
   }
+
+  private fun current(mine: Int): Boolean = synchronized(lock) { round == mine }
 
   override fun definition() = ModuleDefinition {
     Name("NidoHandoff")
@@ -115,15 +122,23 @@ class HandoffModule : Module() {
         promise.reject("permission", "not granted", null)
         return@AsyncFunction
       }
-      stopServing()
+      val mine = stopServing()
       val before = localAddresses()
       val callback = object : WifiManager.LocalOnlyHotspotCallback() {
         override fun onStarted(reservation: WifiManager.LocalOnlyHotspotReservation) {
-          synchronized(lock) { hotspot = reservation }
+          val wanted = synchronized(lock) { (round == mine).also { if (it) hotspot = reservation } }
+          if (!wanted) {
+            // Se salió de la pantalla mientras encendía: se apaga aquí mismo.
+            reservation.close()
+            promise.reject("stopped", "left while starting", null)
+            return
+          }
           io.execute {
             val address = waitForAddress(before)
             val (name, password) = credentials(reservation)
-            if (address == null || name == null) {
+            if (!current(mine)) {
+              promise.reject("stopped", "left while starting", null)
+            } else if (address == null || name == null) {
               stopServing()
               promise.reject("failed", "no address for the hotspot", null)
             } else {
@@ -134,6 +149,7 @@ class HandoffModule : Module() {
 
         /** El sistema lo cerró (otra app, el modo avión): la pantalla lo dice. */
         override fun onStopped() {
+          if (!current(mine)) return
           stopServing()
           sendEvent("onStopped", emptyMap<String, Any>())
         }
@@ -178,7 +194,10 @@ class HandoffModule : Module() {
       }
     }
 
-    AsyncFunction("stop") { stopServing() }
+    AsyncFunction("stop") {
+      stopServing()
+      Unit
+    }
 
     /**
      * Busca el NIDO que ofrece: el que creó la Wi-Fi a la que está conectado este

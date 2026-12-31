@@ -45,8 +45,8 @@ export async function whatToGive(): Promise<Giving> {
   return { assets, index: buildIndex(appConfig.expo.version, handoffNative?.appSize() ?? 0, assets) };
 }
 
-export type GiveError = "unsupported" | "permission" | "location-off" | "busy" | "no-wifi" | "failed";
-const GIVE_ERRORS: readonly string[] = ["unsupported", "permission", "location-off", "busy", "no-wifi"];
+export type GiveError = "unsupported" | "permission" | "location-off" | "busy" | "no-wifi" | "failed" | "stopped";
+const GIVE_ERRORS: readonly string[] = ["unsupported", "permission", "location-off", "busy", "no-wifi", "stopped"];
 
 export class HandoffError<T extends string> extends Error {
   constructor(readonly why: T) {
@@ -60,13 +60,18 @@ export interface Offering {
   url: string;
 }
 
+/** Cuenta las veces que se paró: encender la Wi-Fi tarda, y en ese rato la persona puede haberse ido. */
+let stops = 0;
+
 /** Empieza a ofrecer. `ownWifi`: crea la red; si no, usa la que ya tiene el teléfono. */
 export async function startGiving(giving: Giving, ownWifi: boolean, pages: Record<string, PageText>): Promise<Offering> {
   const native = handoffNative!;
+  const mine = stops;
   try {
     const hotspot = ownWifi ? await native.openHotspot() : null;
     const address = hotspot?.address ?? (await native.wifiAddress());
     if (!address) throw new HandoffError<GiveError>("no-wifi");
+    if (stops !== mine) throw new HandoffError<GiveError>("stopped");
     const port = await native.serve(
       address,
       Object.fromEntries(Object.entries(pages).map(([lang, text]) => [lang, handoffPage(lang, text, giving.index.app)])),
@@ -77,6 +82,8 @@ export async function startGiving(giving: Giving, ownWifi: boolean, pages: Recor
     audit(`${address}:${port}`, true);
     return { hotspot, url: `http://${address}:${port}/` };
   } catch (e) {
+    // Si ya se paró, lo que haya encendido ahora es de otra vuelta: no se toca.
+    if (stops !== mine) throw new HandoffError<GiveError>("stopped");
     await stopGiving();
     if (e instanceof HandoffError) throw e;
     console.warn(`[mano en mano] ${codeOf(e)} ${e instanceof Error ? e.message : String(e)}`);
@@ -85,6 +92,7 @@ export async function startGiving(giving: Giving, ownWifi: boolean, pages: Recor
 }
 
 export async function stopGiving(): Promise<void> {
+  stops++;
   await handoffNative?.stop().catch((e: unknown) => console.warn(`[mano en mano] al parar: ${String(e)}`));
 }
 

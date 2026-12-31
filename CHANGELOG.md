@@ -6,6 +6,51 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## 0.1.163-alpha - 2026-12-31
+
+**Reminders keep the day and the dose you said, and NIDO recognizes
+more ways of asking for help.** This version comes from checking
+everything added in the last ones and fixing what we found. If
+something doesn't work as described here, tell us and we will fix it:
+<https://github.com/Nido007-cmyk/Nido/issues>.
+
+### Asking for help
+
+- **More ways of saying it reach the crisis lines**, in Spanish,
+  English and Portuguese, when "I can't go on" comes with a loss, a
+  place or something dangerous at hand.
+- **"He touches me and I don't want him to" and "he won't let me leave
+  the house" get their own answer**, with numbers and safe steps. So
+  does wanting to shake a baby who won't stop crying.
+- **More emergencies open their guide**: signs of a stroke, a severe
+  allergic reaction, labor, a baby who was shaken and someone
+  breaking into the house.
+
+### Reminders
+
+- **"Two days before February 14" reminds you on the 12th.** NIDO kept
+  the date and dropped the "before". It now counts days, weeks,
+  months, hours and minutes, before and after.
+- **Different doses are different reminders.** "2 pills at 8 and 1 at
+  20" makes two, each with its amount. The second one used to get
+  lost.
+- **"5 ml at 8 and 10 ml at 20" is no longer 8:10.**
+- **"Tomorrow at 7, take the kids to school" is in the morning.**
+
+### Translator, voice and nearby
+
+- **The translator warns you when a measure or a time span changed**:
+  a teaspoon for a tablespoon, weeks for months, before for after,
+  peanuts for almonds.
+- **The voice says short forms in full**: "No. 5", "c/u", "s/n" and
+  "Capítulo IV".
+- **Two phones on the same Wi-Fi reconnect by themselves** after a
+  short drop, unless you ended the connection.
+- **Leaving "Give NIDO to another phone" while its Wi-Fi is starting
+  turns that Wi-Fi off.** It could stay on.
+- **Another app can no longer make NIDO open one of its own files**
+  through the share menu.
+
 ## 0.1.162-alpha - 2026-12-30
 
 **The complete encyclopedia of Cuba is in the catalog now.** The

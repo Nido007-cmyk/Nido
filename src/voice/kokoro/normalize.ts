@@ -204,6 +204,26 @@ const ABBREVIATIONS: Record<KokoroLang, Array<[RegExp, string]>> = {
   ],
 };
 
+const NUMBER_WORD: Record<KokoroLang, string> = { es: "número", en: "number", pt: "número" };
+/** «Capítulo IV»: detrás de estas palabras, las letras son un número y no una vía de inyección. */
+const ROMAN_AFTER = /(?<![\p{L}])((?:cap[ií]tulo|tomo|siglo|s[ée]culo|parte|fase|etapa|grado|tipo|chapter|volume|part|phase|stage|grade|type)s?)\s+([IVX]{1,6})(?![\p{L}\d])/giu;
+const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10 };
+function romanValue(r: string): number | null {
+  if (!/^X{0,3}(?:IX|IV|V?I{0,3})$/.test(r) || !r) return null;
+  return [...r].reduce((sum, c, i) => sum + (ROMAN[c]! < (ROMAN[r[i + 1]!] ?? 0) ? -ROMAN[c]! : ROMAN[c]!), 0);
+}
+/** «N.º 7», «c/u», «s/n», «tel.»: lo que se escribe corto y se dice entero. */
+function shortForms(text: string, lang: KokoroLang): string {
+  let s = text
+    .replace(/(?<![\p{L}\d])(?:N\.?\s?[º°]|[Nn]ros?\.|#)\s?(?=\d)/gu, `${NUMBER_WORD[lang]} `)
+    // «No. 5» solo tras un nombre («paquete No. 5»): «No. 5 mg es mucho» es un «no» y un punto.
+    .replace(/(?<=\p{L}\s)No\.\s?(?=\d+(?:\s*(?:$|[,.;:)])))/gu, `${NUMBER_WORD[lang]} `)
+    .replace(ROMAN_AFTER, (m, w: string, r: string) => (r === r.toUpperCase() && romanValue(r) ? `${w} ${romanValue(r)}` : m));
+  if (lang === "en") return s.replace(/\b[Tt]el\.\s?(?=[+(\d])/g, "telephone ");
+  s = s.replace(/(?<![\p{L}\d])c\/u(?![\p{L}\d])/giu, lang === "es" ? "cada uno" : "cada um").replace(/(?<![\p{L}\d])s\/n(?![\p{L}\d])/giu, lang === "es" ? "sin número" : "sem número");
+  return s.replace(/\b([Tt])el\.\s?(?=[+(\d])/g, (_m, c: string) => `${c === "T" ? "Teléfono" : "teléfono"} `.replace("é", lang === "pt" ? "e" : "é")).replace(/\b([Tt])emp\.(?=\s)/g, "$1emperatura");
+}
+
 const LETTER_NAMES: Record<"es" | "pt", Record<string, string>> = {
   es: {
     A: "a", B: "be", C: "ce", D: "de", E: "e", F: "efe", G: "ge", H: "hache", I: "i", J: "jota", K: "ka",
@@ -768,6 +788,7 @@ export function normalizeForKokoro(text: string, lang: KokoroLang): string {
   // VN-10: una dirección web se ve en pantalla; leída no sirve.
   let s = stripWebAddresses(text);
   for (const [re, w] of ABBREVIATIONS[lang]) s = s.replace(re, w);
+  s = shortForms(s, lang);
   s = decadesToWords(s, lang);
   s = versionsToWords(s, lang);
   s = powersToWords(s, lang);

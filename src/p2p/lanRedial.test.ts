@@ -252,4 +252,67 @@ describe("un NIDO que aparece en la Wi-Fi", () => {
     expect(f.sent).toHaveLength(0);
     expect(ev.errors).toEqual([]);
   });
+
+  /** Una ruta ya hecha con el contacto; el saludo entero se prueba en nativeTransport.lan.test.ts. */
+  const conectado = () => {
+    const x = t as unknown as { macToPk: Map<string, string>; pkToMac: Map<string, string> };
+    x.macToPk.set(LAN, PEER);
+    x.pkToMac.set(PEER, LAN);
+  };
+
+  it("si la Wi-Fi parpadea y la conexión se cae, se vuelve a llamar", async () => {
+    vi.useFakeTimers();
+    try {
+      f.emit("onDeviceFound", { address: LAN, name: "NIDO Wi-Fi" } as never);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(f.sent).toHaveLength(1);
+      conectado();
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(f.sent).toHaveLength(1);
+      f.emit("onDisconnected", { address: LAN } as never);
+      await vi.advanceTimersByTimeAsync(4_000);
+      expect(f.sent).toHaveLength(2);
+      f.emit("onDisconnected", { address: LAN } as never);
+      await vi.advanceTimersByTimeAsync(7_200_000);
+      // Insiste cada vez más espaciado, y no para siempre.
+      expect(f.sent.length).toBeGreaterThan(2);
+      expect(f.sent.length).toBeLessThanOrEqual(9);
+      expect(ev.errors).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("si la conexión la cortó la persona, la caída no vuelve a llamar", async () => {
+    vi.useFakeTimers();
+    try {
+      f.emit("onDeviceFound", { address: LAN, name: "NIDO Wi-Fi" } as never);
+      await vi.advanceTimersByTimeAsync(100);
+      conectado();
+      await t.disconnect(PEER);
+      f.emit("onDisconnected", { address: LAN } as never);
+      f.emit("onDeviceFound", { address: LAN, name: "NIDO Wi-Fi" } as never);
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(f.sent).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("quien vuelve a anunciarse cuando ya no se le llamaba recibe otra llamada", async () => {
+    vi.useFakeTimers();
+    try {
+      f.emit("onDeviceFound", { address: LAN, name: "NIDO Wi-Fi" } as never);
+      for (let i = 0; i < 20; i++) {
+        await vi.advanceTimersByTimeAsync(360_000);
+        f.emit("onDisconnected", { address: LAN } as never);
+      }
+      const before = f.sent.length;
+      f.emit("onDeviceFound", { address: LAN, name: "NIDO Wi-Fi" } as never);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(f.sent).toHaveLength(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

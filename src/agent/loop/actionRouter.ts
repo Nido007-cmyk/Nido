@@ -16,6 +16,7 @@
  */
 
 import { plainWhen } from "./cuandoLlano";
+import { plainBefore } from "./antesYDosis";
 import { classifyPeelingCourtesy } from "./courtesy";
 import { nextOccurrence, type ReminderRepeat } from "../memory/reminderRepeat";
 import { CalcError, evaluateExpression } from "../tools/calc";
@@ -1083,7 +1084,7 @@ function isMorningRoutine(text: string): boolean {
 }
 
 function extractReminderActionCore(rawText: string, now: Date): ReminderAction | null {
-  const userText = plainWhen(normalizeReminderForms(rawText), now);
+  const userText = plainWhen(plainBefore(normalizeReminderForms(rawText), now), now);
   lastMissingText = null;
   lastInvalidWhen = null;
   // 0.1.37: un intervalo no soportado manda: una sola vez y aviso honesto,

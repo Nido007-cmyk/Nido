@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.162-alpha"><img alt="Versión: 0.1.162-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.162--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.163-alpha"><img alt="Versión: 0.1.163-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.163--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -214,6 +214,9 @@ ayudar a que siga.
   (no solo las introducciones) entra en el catálogo de Ajustes, en dos
   variantes, una de ellas para la búsqueda multilingüe; unos 356 MB
   cada una, por completo sin conexión.
+- **Recordatorios y dosis más exactos, y más ayuda en una urgencia**
+  (0.1.163): «dos días antes del 14 de febrero» avisa el 12, dos dosis
+  distintas son dos avisos, y NIDO reconoce más formas de pedir ayuda.
 - **Un traductor en el teléfono, respuestas más rápidas y Cuba dentro** (0.1.161):
   dos personas pueden hablar cara a cara con un solo teléfono, cada
   una en su idioma, con un modelo opcional que solo traduce; el chat
@@ -591,7 +594,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.162-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.162-alpha).
+   [versión v0.1.163-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.163-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
