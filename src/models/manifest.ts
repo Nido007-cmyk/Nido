@@ -1627,6 +1627,103 @@ export const MODEL_CATALOG: CatalogModel[] = [
     mapBounds: [-117.3, 32.4, -116.88, 33.15],
   },
   {
+    // Mapas sin red de Cuba por regiones: la lista sellada por el dueño
+    // (22 mapas, mapas-cuba-propuesta.json) reparte la isla sin partir
+    // ninguna ciudad, cada cual descarga el suyo. Packs MBTiles del
+    // constructor 12 (scripts/build-map-pack.py), zooms 10 a 16, con los
+    // datos de OpenStreetMap del extracto congelado del 2026-12-28
+    // (cuba-261228.osm.pbf; su huella va en los metadatos de cada pack),
+    // bajo ODbL-1.0 y con la atribución dentro del propio pack. La app
+    // comprueba el SHA-256 contra esta entrada firmada antes de abrirlo
+    // (src/maps/). Esta es la tanda 1 (5 de 22): la casa leyó de la
+    // release map-packs-v6 el digest, el tamaño y los metadatos de cada
+    // asset servido y casó teselas y caja contra la lista sellada antes
+    // de firmar. La release queda en borrador hasta que el dueño la
+    // publique; las entradas se firman conforme cada mapa aterriza y se
+    // verifica, por su orden.
+    id: "map-cuba-guanahacabibes",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Guanahacabibes, Cuba (offline map)",
+    filename: "maps/map-cuba-guanahacabibes.mbtiles",
+    sizeBytes: 27140096,
+    sha256: "75bcdde04c1d9e908da4b07c30118b3deae9d9bc7a57c97a9151f2fb14e43ed4",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-guanahacabibes.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Guanahacabibes, Cuba: streets, places by name and help points, with offline routes on foot and by car, zooms 10 to 16. ~27MB.",
+    required: false,
+    mapBounds: [-84.981, 21.725, -83.302, 22.085],
+  },
+  {
+    // Mapa 4 de la lista sellada: el golfo, sus cayos y las costas que lo
+    // rodean (sin poblaciones city/town dentro; el pack no trae puntos de
+    // ayuda ni red de calles, y su descripción lo dice tal cual).
+    id: "map-cuba-golfo-de-batabano",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Gulf of Batabanó, Cuba (offline map)",
+    filename: "maps/map-cuba-golfo-de-batabano.mbtiles",
+    sizeBytes: 11149312,
+    sha256: "badaff2885409440e450eba60e483f50931903b33812205b745d08877591f906",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-golfo-de-batabano.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of the Gulf of Batabanó, Cuba: the gulf, its cays and the coasts around it, with places by name, zooms 10 to 16. ~11MB.",
+    required: false,
+    mapBounds: [-82.855, 22.073, -81.661, 22.55],
+  },
+  {
+    // Mapa 17 de la lista sellada: Moa y Sagua de Tánamo.
+    id: "map-cuba-moa-sagua",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Moa and Sagua de Tánamo, Cuba (offline map)",
+    filename: "maps/map-cuba-moa-sagua.mbtiles",
+    sizeBytes: 63516672,
+    sha256: "935eaae947ff4059a65a16372cdc1920db73ca1feaec28933c7f22b1250ccdd3",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-moa-sagua.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Moa and Sagua de Tánamo, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~64MB.",
+    required: false,
+    mapBounds: [-75.57, 20.436, -74.555, 20.822],
+  },
+  {
+    // Mapa 18 de la lista sellada: la costa sur de Granma, de Cabo Cruz
+    // a Manzanillo.
+    id: "map-cuba-granma-costa-sur",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Granma (south coast), Cuba (offline map)",
+    filename: "maps/map-cuba-granma-costa-sur.mbtiles",
+    sizeBytes: 51978240,
+    sha256: "bfd04c6ab34ae1109e939ae56a8c42a71b3504bb0be9eccc48a8c1afa294df9b",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-granma-costa-sur.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of the south coast of Granma, Cuba: streets, places by name, hospitals and other help points, with offline routes on foot and by car, zooms 10 to 16. ~52MB.",
+    required: false,
+    mapBounds: [-78.02, 19.796, -77.172, 20.45],
+  },
+  {
+    // Mapa 22 de la lista sellada: Cayo Largo y el archipiélago de los
+    // Canarreos, sin partir ningún cayo.
+    id: "map-cuba-cayo-largo-canarreos",
+    kind: "map",
+    format: "mbtiles-raster",
+    label: "Cayo Largo and the Canarreos, Cuba (offline map)",
+    filename: "maps/map-cuba-cayo-largo-canarreos.mbtiles",
+    sizeBytes: 13733888,
+    sha256: "4e744fff112560327ca8e8e7741e325969ea74090570d428f2beea9e2367e8b4",
+    sourceUrl: "https://github.com/Nido007-cmyk/Nido/releases/download/map-packs-v6/map-cuba-cayo-largo-canarreos.mbtiles",
+    license: "ODbL 1.0 (OpenStreetMap contributors)",
+    description:
+      "Offline map of Cayo Largo and the Canarreos, Cuba: the cays, their streets and places by name, with offline routes on foot and by car, zooms 10 to 16. ~14MB.",
+    required: false,
+    mapBounds: [-82.45, 21.5, -80.95, 21.92],
+  },
+  {
     // Complementos de la mascota (2026-12-30): sombreros, cosas para la
     // mano y lugares que no vienen con la app. El paquete es el JSON que
     // construye scripts/mascot3d (guardado en scripts/mascot3d/paquete/)
