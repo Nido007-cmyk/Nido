@@ -12,7 +12,7 @@ def datos(k):
     a(['bash','-c',FILTRO],check=True); a(['osmium','export','-f','geojsonseq','-o','a.geojsonseq','w/filtered.osm.pbf'],check=True)
     F=m.load_features('a.geojsonseq',bb); hechos.clear(); hechos[k]=(F,m.GridIndex(F)); return hechos[k]
 z=14;n=2**z
-for par in sys.argv[1:]:
+for par in sys.argv[1].split():
     A,B=par.split('|'); p,q=Z[A],Z[B]; w,s,e,t=max(p[0],q[0]),max(p[1],q[1]),min(p[2],q[2]),min(p[3],q[3])
     if w>=e or s>=t: print(f'::notice::{par}: sin zona común'); continue
     x0,y0=m.project(w,t);x1,y1=m.project(e,s); T=[(x,y) for x in range(int(x0*n),int(x1*n)+1) for y in range(int(y0*n),int(y1*n)+1)]
