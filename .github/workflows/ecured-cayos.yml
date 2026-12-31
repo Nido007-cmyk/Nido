@@ -10,7 +10,6 @@ jobs:
           sudo apt-get update -q; sudo apt-get install -y --no-install-recommends osmium-tool; python3 -m pip install --quiet pillow==13.0.0
           curl -fsSL --retry 40 --retry-delay 20 --retry-all-errors -o c.pbf https://download.geofabrik.de/central-america/cuba/cuba-261228.osm.pbf
           echo "ca46e24eff922d927fc0cd34611c9a31d847879355c2218efa4df529c1d3926e  c.pbf" | sha256sum -c -
-          osmium tags-filter -o k.pbf c.pbf w/natural=coastline; osmium export -u type_id -f geojsonseq --linear-tags='{"natural":"any"}' -o costa.geojsonseq k.pbf 2>/dev/null || osmium export -u type_id -f geojsonseq -o costa.geojsonseq k.pbf
-          head -c 200 costa.geojsonseq; python3 pruebas/ecured/cayos.py
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with: { name: costa, path: costa.geojsonseq, retention-days: 3 }
+          osmium tags-filter -o k.pbf c.pbf a/natural a/landuse a/leisure a/place a/boundary=protected_area
+          osmium export -u type_id -f geojsonseq -o areas.geojsonseq k.pbf
+          python3 pruebas/ecured/cayos.py
