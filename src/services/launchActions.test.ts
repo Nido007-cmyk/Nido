@@ -145,7 +145,9 @@ describe("la puerta de Android", () => {
 
   it("solo se copia lo que otra app presta, nunca un fichero de NIDO", () => {
     const shared = readFileSync(`${dir}java/expo/modules/nidolaunch/SharedFiles.kt`, "utf8");
-    expect(shared).toMatch(/uri\.scheme != ContentResolver\.SCHEME_CONTENT \|\| uri\.authority\.orEmpty\(\)\.startsWith\(context\.packageName\)\) continue/);
+    expect(shared).toContain("uri.scheme != ContentResolver.SCHEME_CONTENT || ownAuthority(uri.authority.orEmpty(), context.packageName)) continue");
+    // Android admite el usuario delante («0@team.nido.app.files») y abre el mismo proveedor.
+    expect(shared).toMatch(/authority\.substringAfterLast\('@'\)\.trim\(\)\.startsWith\(own, ignoreCase = true\)/);
     expect(shared).toMatch(/DIR = "DocumentPicker"/);
   });
 
