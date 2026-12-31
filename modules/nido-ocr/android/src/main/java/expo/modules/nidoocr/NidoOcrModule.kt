@@ -22,6 +22,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import android.util.Log
 import com.googlecode.tesseract.android.TessBaseAPI
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
@@ -215,16 +216,45 @@ class NidoOcrModule : Module() {
   private fun recognizeImage(uri: String, lang: String): String {
     val bitmap = decode(uri)
     try {
-      val tess = newEngine(lang)
-      try {
-        tess.setImage(bitmap)
-        return tess.utF8Text.orEmpty()
-      } finally {
-        tess.clear()
-        tess.recycle()
-      }
+      return withReader(lang) { it(bitmap) }
     } finally {
       bitmap.recycle()
+    }
+  }
+
+  /**
+   * Reads with PP-OCRv6 (PaperReader), which sees bad photos far better. If it
+   * can't open or runs out of memory, on that image or from the start, Tesseract
+   * reads it as before.
+   */
+  private fun <T> withReader(lang: String, work: ((Bitmap) -> String) -> T): T {
+    var reader = try {
+      PaperReader(context)
+    } catch (e: Throwable) {
+      Log.w(TAG, "PP-OCRv6 not available, reading with Tesseract: ${e.message}")
+      null
+    }
+    var tess: TessBaseAPI? = null
+    try {
+      return work { bitmap ->
+        val text = reader?.let {
+          try {
+            it.read(bitmap)
+          } catch (e: Throwable) {
+            Log.w(TAG, "PP-OCRv6 stopped, going on with Tesseract: ${e.message}")
+            it.close()
+            reader = null
+            null
+          }
+        }
+        text ?: (tess ?: newEngine(lang).also { tess = it }).let {
+          it.setImage(bitmap)
+          it.utF8Text.orEmpty().also { _ -> it.clear() }
+        }
+      }
+    } finally {
+      reader?.close()
+      tess?.recycle()
     }
   }
 
@@ -289,20 +319,19 @@ class NidoOcrModule : Module() {
     val targets = if (pages.isNotEmpty()) {
       pages.filter { it in 0 until pageCount }.distinct().sorted().take(MAX_OCR_PAGES)
     } else {
-      scannedPages(uri, pageCount, memory)
+      scannedPages(uri, pageCount, memory, MAX_OCR_PAGES)
     }
     if (targets.isEmpty()) return ""
 
-    val tess = newEngine(lang)
-    try {
-      return renderAndRecognize(uri, targets, tess)
-    } finally {
-      tess.clear()
-      tess.recycle()
-    }
+    return withReader(lang) { read -> renderAndRecognize(uri, targets, read) }
   }
 
-  /** 0-based indices of the scanned pages (empty text layer), capped at [MAX_OCR_PAGES]. */
+  /**
+   * 0-based indices of every scanned page (empty text layer), without a cap: the
+   * TS side reads [MAX_OCR_PAGES] of them and says how many there were. With the
+   * cap here it always counted 30 at most, and a scan of 45 pages came in short
+   * without a word (2026-12-31).
+   */
   private fun findScanned(uri: String): List<Int> {
     try {
       PDFBoxResourceLoader.init(context)
@@ -314,11 +343,11 @@ class NidoOcrModule : Module() {
       PDDocument.load(stream, "", memory).use { it.numberOfPages }
     }
     if (pageCount <= 0) return emptyList()
-    return scannedPages(uri, pageCount, memory)
+    return scannedPages(uri, pageCount, memory, pageCount)
   }
 
-  /** Pages whose text layer is empty or nearly empty (a header over a scan), in order, capped. */
-  private fun scannedPages(uri: String, pageCount: Int, memory: MemoryUsageSetting): List<Int> {
+  /** Pages whose text layer is empty or nearly empty (a header over a scan), in order, up to [limit]. */
+  private fun scannedPages(uri: String, pageCount: Int, memory: MemoryUsageSetting, limit: Int): List<Int> {
     val found = mutableListOf<Int>()
     openStream(uri).use { stream ->
       PDDocument.load(stream, "", memory).use { document ->
@@ -329,7 +358,7 @@ class NidoOcrModule : Module() {
           val text = stripper.getText(document)
           if (NidoOcrCore.isScannedText(text)) {
             found += page - 1
-            if (found.size >= MAX_OCR_PAGES) break
+            if (found.size >= limit) break
           }
         }
       }
@@ -337,7 +366,7 @@ class NidoOcrModule : Module() {
     return found
   }
 
-  private fun renderAndRecognize(uri: String, targets: List<Int>, tess: TessBaseAPI): String {
+  private fun renderAndRecognize(uri: String, targets: List<Int>, read: (Bitmap) -> String): String {
     val out = StringBuilder()
     openDescriptor(uri).use { fd ->
       PdfRenderer(fd).use { renderer ->
@@ -346,9 +375,7 @@ class NidoOcrModule : Module() {
           renderer.openPage(pageIndex).use { page ->
             val bitmap = render(page)
             try {
-              tess.setImage(bitmap)
-              val text = tess.utF8Text.orEmpty()
-              tess.clear()
+              val text = read(bitmap)
               if (text.isNotBlank()) {
                 if (out.isNotEmpty()) out.append("\n\n")
                 out.append(text.trim())
@@ -394,6 +421,7 @@ class NidoOcrModule : Module() {
   }
 
   companion object {
+    private const val TAG = "NidoOcr"
     private const val TAKE_PHOTO_CODE = 4381
 
     /** Scanned PDF pages that go through OCR (attachmentPolicy.ts: Field Atlas's cap; OCR is slow). */
