@@ -220,7 +220,7 @@ rest of those Spanish phrases reworded: 3 in `nido-esencial`,
 2 in `nido-viaje`. Every other passage, and every question,
 source and fact, is identical to the edition before it. What
 each guide says to do does not change. The signed catalog on
-`main` offers them from the app after 0.1.165.
+`main` offers them from the 0.1.166 app.
 
 ### Format v2: indexed questions and verified facts (0.1.55)
 
