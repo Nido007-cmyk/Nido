@@ -6,6 +6,37 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+## 0.1.165-alpha - 2026-12-31
+
+**NIDO can tell you there is a newer version, and EcuRed finds the
+article you mean much more often.** If something doesn't work as
+described here, tell us and we will fix it:
+<https://github.com/Nido007-cmyk/Nido/issues>.
+
+### New version notice
+
+- **"Look for a new version" in Settings.** If there is one, NIDO says
+  so and takes you to its page. "Not now" hides it until an even newer
+  one comes out.
+- **Only when you ask.** NIDO looks when you tap that button or start a
+  download in Settings. Never when you open the app, on a schedule or
+  in the background. Nothing about your phone is sent, not even the
+  version you have.
+- The answer is signed by NIDO, and the request shows up in the network
+  log.
+
+### EcuRed
+
+- **It finds the article you name.** In our 72 test questions that name
+  a person, a place or a thing, the right article was among the sources
+  70 times with multilingual search (32 before) and 66 times without it
+  (45 before).
+- **It does better when you describe it in other words**, though it
+  still misses more than half: 19 of 41 with multilingual search (7
+  before), 17 of 41 without it (6 before).
+- **Fewer unrelated sources** on questions an encyclopedia can't
+  answer, such as "what is my phone number".
+
 ## 0.1.164-alpha - 2026-12-31
 
 **22 offline maps of Cuba, and NIDO reads your photos, scans and
