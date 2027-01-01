@@ -2,7 +2,7 @@
 
 *Política de privacidad — versión en español más abajo.*
 
-Last updated: 2026-12-23 (with 0.1.157). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/
+Last updated: 2026-12-31 (new version check). Applies to the NIDO Android app built from this repository. This page is also published at https://nido007-cmyk.github.io/Nido/
 
 ## Summary
 
@@ -22,10 +22,11 @@ Your chats, memory, documents and settings are stored in an encrypted database (
 
 ## When NIDO uses the network
 
-NIDO itself never uses the internet except when you start a download (the phone's own speech services are a separate case, covered under "Voice input" below):
+NIDO itself never uses the internet except when you start a download or look for a new version (the phone's own speech services are a separate case, covered under "Voice input" below):
 
 - **AI models**, fetched from Hugging Face, with two exceptions that come from GitHub releases: the Kokoro reading voice model, from the kokoro-onnx project (its voices come from Hugging Face), and the multilingual search model (multilingual e5), from NIDO's own releases.
 - **Knowledge packs, offline maps, the built-in corpus and the mascot extras**, fetched from GitHub (NIDO's own releases and repository).
+- **The newest version's number**: a signed two-line file (`latest-version.json`), fetched from NIDO's repository on GitHub when you tap "Look for a new version" or a download in Settings. Never when you open the app, on a schedule or in the background. It doesn't say which version you have: your phone compares them. If there is a newer one, NIDO tells you there and you decide whether to open its page.
 
 Those services see your IP address and which file you requested, as with any download, and apply their own privacy policies. NIDO sends no account, identifier or content with the request. Every download is recorded in the network log inside the app (Settings › Security and privacy › Security check and network log), so you can check this yourself. The log is kept in the encrypted database and survives restarts (the latest 500 entries); up to 0.1.61 it was only kept until the app closed. It never contains your content: only the server and path the app asked for, size, time and result. One limit worth knowing: those services hand large files over to a delivery server through a redirect that happens inside the phone's download library, so the delivery server sees your IP address too, and NIDO cannot see the address the download lands on. The log shows the address that was requested, not the delivery server's.
 
@@ -58,7 +59,7 @@ Read aloud uses the Kokoro voice if you download it (Settings › Voice: the Kok
 ## Permissions
 
 - **Bluetooth and nearby devices**: pairing and messaging between phones.
-- **Internet**: the downloads you start (AI models, knowledge packs and offline maps). This is the permission that lets NIDO reach the internet at all, and those downloads are the only thing it is used for. Android grants it at install, with no dialog.
+- **Internet**: the downloads you start (AI models, knowledge packs and offline maps) and the new version check, on your tap. This is the permission that lets NIDO reach the internet at all, and those are the only things it is used for. Android grants it at install, with no dialog.
 - **Network state and local Wi-Fi**: reading the state of the network and joining the local multicast group, so two NIDOs on the same Wi-Fi or hotspot can find each other for the backup route above. Android grants these at install too, with no dialog.
 - **Display over other apps is blocked**: on Android 12 and later NIDO asks the system to hide other apps' overlays while it is on screen, so nobody can draw a fake button over a confirmation.
 - **Location, only while Map and compass is open or when you ask for it in the chat** ("where am I", "nearest hospital", "take me to the pharmacy"): to show where you are on a map you downloaded. NIDO uses the phone's GPS by satellite only: it asks for no network location and no assisted-GPS data. Your position stays in memory on the phone while that screen is open: it is not sent anywhere, not saved and not written to any log. In the chat NIDO reads it once, and only the answer you asked for stays in that conversation, encrypted on your phone like the rest. Searching the map, the place you are going to and the route to it are worked out on the phone too, and stay in memory only while the guidance is on: nothing is sent or saved. You can refuse it and still use the downloaded maps and the compass. On older Android versions (10 and 11, and earlier), Android also requires this permission to scan for Bluetooth devices; there NIDO does not read your location for Bluetooth.
@@ -123,10 +124,11 @@ Tus chats, tu memoria, tus documentos y tus ajustes se guardan en una base de da
 
 ## Cuándo usa NIDO la red
 
-NIDO por su cuenta nunca usa internet salvo cuando tú inicias una descarga (los servicios de voz del propio teléfono son otro caso, explicado abajo en «Entrada por voz»):
+NIDO por su cuenta nunca usa internet salvo cuando tú inicias una descarga o buscas una versión nueva (los servicios de voz del propio teléfono son otro caso, explicado abajo en «Entrada por voz»):
 
 - **Modelos de IA**, desde Hugging Face, con dos excepciones que bajan de releases de GitHub: el modelo de la voz de lectura Kokoro, del proyecto kokoro-onnx (sus voces, de Hugging Face), y el modelo de búsqueda multilingüe (el e5 multilingüe), de las releases del propio NIDO.
 - **Paquetes de conocimiento, mapas sin red, el corpus integrado y los complementos de la mascota**, desde GitHub (las releases y el repositorio del propio NIDO).
+- **El número de la versión más nueva**: un fichero firmado de dos líneas (`latest-version.json`), desde el repositorio de NIDO en GitHub, cuando tocas «Buscar versión nueva» o una descarga en Ajustes. Nunca al abrir la app, por horario ni en segundo plano. No dice qué versión tienes tú: las compara tu teléfono. Si hay una más nueva, NIDO te lo dice ahí y tú decides si abres su página.
 
 Esos servicios ven tu dirección IP y qué archivo pediste, como en cualquier descarga, y aplican sus propias políticas de privacidad. NIDO no envía ninguna cuenta, identificador ni contenido con la petición. Cada conexión queda anotada en el registro de red dentro de la app (Ajustes › Seguridad y privacidad › Comprobación de seguridad y registro de red), para que puedas comprobarlo. El registro se guarda en la base cifrada y sobrevive a los reinicios (las últimas 500 entradas); hasta 0.1.61 solo duraba hasta cerrar la app. Nunca contiene tu contenido: solo el servidor y la ruta, el tamaño, la hora y el resultado.
 
@@ -159,7 +161,7 @@ La lectura en voz alta usa la voz Kokoro si la descargas (Ajustes › Voz: el mo
 ## Permisos
 
 - **Bluetooth y dispositivos cercanos**: emparejar y enviar mensajes entre teléfonos.
-- **Internet**: las descargas que inicias (modelos de IA, paquetes de conocimiento y mapas sin red). Es el permiso que permite a NIDO llegar a internet, y solo se usa para esas descargas. Android lo concede al instalar, sin diálogo.
+- **Internet**: las descargas que inicias (modelos de IA, paquetes de conocimiento y mapas sin red) y la consulta de versión nueva, cuando la tocas. Es el permiso que permite a NIDO llegar a internet, y solo se usa para eso. Android lo concede al instalar, sin diálogo.
 - **Estado de la red y Wi-Fi local**: leer el estado de la red y unirse al grupo multicast local, para que dos NIDO en el mismo Wi-Fi o punto de acceso puedan encontrarse por la ruta de respaldo. Android también los concede al instalar, sin diálogo.
 - **Superposiciones bloqueadas**: en Android 12 y posteriores NIDO pide al sistema ocultar las capas de otras apps mientras está en pantalla, para que nadie pueda dibujar un botón falso sobre una confirmación.
 - **Ubicación, solo con Mapa y brújula abierto o cuando la pides en el chat** («¿dónde estoy?», «el hospital más cercano», «llévame a la farmacia»): para mostrar dónde estás en un mapa que descargaste. NIDO usa el GPS del teléfono solo por satélites: no pide ubicación por red ni datos de GPS asistido. Tu posición se queda en la memoria del teléfono mientras esa pantalla está abierta: no se envía a ningún sitio, no se guarda y no se escribe en ningún registro. En el chat, NIDO la lee una sola vez y solo queda la respuesta que pediste en esa conversación, cifrada en tu teléfono como el resto. Buscar en el mapa, el lugar al que vas y la ruta hasta él también se calculan en el teléfono y solo están en la memoria mientras la guía está activa: no se envía ni se guarda nada. Puedes negarla y seguir usando los mapas descargados y la brújula. En versiones antiguas de Android (10 y 11, y anteriores), Android además exige este permiso para buscar dispositivos Bluetooth; ahí NIDO no lee tu ubicación para el Bluetooth.

@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.164-alpha"><img alt="Version: 0.1.164-alpha" src="https://img.shields.io/badge/version-0.1.164--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.165-alpha"><img alt="Version: 0.1.165-alpha" src="https://img.shields.io/badge/version-0.1.165--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -190,6 +190,10 @@ going.
   text of 23,149 Spanish Wikipedia articles about Cuba (not just the
   introductions) joins the catalog in Settings, in two variants, one
   of them for multilingual search; about 356 MB each, fully offline.
+- **NIDO tells you when there is a newer version, and EcuRed finds the
+  right article** (0.1.165): "Look for a new version" in Settings asks
+  only when you tap it; and a question about a person or a place now
+  reaches its own article much more often.
 - **22 maps of Cuba, and NIDO reads your papers better** (0.1.164):
   offline maps from Guanahacabibes to Guantánamo with streets, routes
   and help points, from 11 to 340 MB each; the nearest hospital is also
@@ -565,7 +569,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.164-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.164-alpha).
+   [v0.1.165-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.165-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4
@@ -573,8 +577,10 @@ reading column instead of stretching across the whole width.
    only download it needs. After it, NIDO works offline and only goes
    back to the internet when you choose to download something more:
    another chat model, the voice or photo models, or a knowledge pack.
-   There is no automatic update check: an update is a new APK you
-   install. The emergency numbers and the first-aid guides already work
+   It doesn't look for updates on its own: in Settings, **Look for a
+   new version** asks when you tap it (so does starting a download
+   there) and tells you if there is a newer one. An update is a new
+   APK you install. The emergency numbers and the first-aid guides already work
    before that first download, offline.
 
 ## NIDO on your computer

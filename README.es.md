@@ -10,7 +10,7 @@
 Un asistente de IA privado que funciona por completo en tu teléfono Android.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.164-alpha"><img alt="Versión: 0.1.164-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.164--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.165-alpha"><img alt="Versión: 0.1.165-alpha" src="https://img.shields.io/badge/versi%C3%B3n-0.1.165--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
   <img alt="Plataforma: Android" src="https://img.shields.io/badge/plataforma-Android-3A563F">
@@ -214,6 +214,10 @@ ayudar a que siga.
   (no solo las introducciones) entra en el catálogo de Ajustes, en dos
   variantes, una de ellas para la búsqueda multilingüe; unos 356 MB
   cada una, por completo sin conexión.
+- **NIDO te dice si hay una versión más nueva, y EcuRed encuentra el
+  artículo que buscas** (0.1.165): «Buscar versión nueva», en Ajustes,
+  pregunta solo cuando lo tocas; y una pregunta sobre una persona o un
+  lugar llega mucho más a su propio artículo.
 - **22 mapas de Cuba, y NIDO lee mejor tus papeles** (0.1.164):
   mapas sin conexión de Guanahacabibes a Guantánamo con calles, rutas y
   puntos de ayuda, de 11 a 340 MB cada uno; el hospital más cercano se
@@ -601,7 +605,7 @@ una columna de lectura en vez de estirarse a todo el ancho.
 ## Instalación
 
 1. Descarga `app-release.apk` desde la
-   [versión v0.1.164-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.164-alpha).
+   [versión v0.1.165-alpha](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.165-alpha).
 2. Compruébalo con el archivo `app-release.apk.sha256` publicado a su lado.
 3. Instálalo en un teléfono Android (arm64).
 4. En el primer arranque NIDO descarga su modelo de lenguaje, entre 0,4 y
@@ -609,7 +613,9 @@ una columna de lectura en vez de estirarse a todo el ancho.
    única descarga que necesita. Después funciona sin conexión y solo
    vuelve a internet cuando eliges descargar algo más: otro modelo de
    chat, los modelos de voz o de fotos, o un paquete de conocimiento. No
-   busca actualizaciones solo: una actualización es un APK nuevo que
+   busca actualizaciones solo: en Ajustes, **Buscar versión nueva**
+   pregunta cuando lo tocas (y también al empezar allí una descarga) y te
+   dice si hay una más nueva. Una actualización es un APK nuevo que
    instalas tú. Los números de emergencia y las guías de primeros auxilios
    ya funcionan antes de esa primera descarga, sin red.
 

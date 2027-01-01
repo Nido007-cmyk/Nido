@@ -105,7 +105,9 @@ afterEach(() => {
   rmSync(fx.dir, { recursive: true, force: true });
 });
 
-describe("la siembra de la enciclopedia", () => {
+// Siembra miles de textos de verdad: aquí tarda uno o dos segundos, pero una máquina
+// cargada de la CI pasó de los 5 de fábrica (2026-12-31, main en rojo sin fallo).
+describe("la siembra de la enciclopedia", { timeout: 30_000 }, () => {
   it("un teléfono nuevo: los textos de su idioma con su vector, buscables también por sus otros nombres; la segunda vez no hace nada", async () => {
     const seen: number[] = [];
     const off = onSeedProgress((p) => seen.push(p.done));

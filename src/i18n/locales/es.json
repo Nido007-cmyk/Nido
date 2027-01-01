@@ -1990,6 +1990,19 @@
     "strictEnable": "Activar",
     "strictConfirm": "NIDO se cerrará por completo cuando salgas de la app más del tiempo elegido y tendrás que desbloquearlo de nuevo. Mientras esté cerrado no recibirás Mensajes NIDO (llegarán al abrirlo)."
   },
+  "versionNotice": {
+    "title": "Hay una versión más nueva de NIDO",
+    "body": "Ya salió la {{latest}}. Tú tienes la {{installed}}.",
+    "open": "Ver la versión nueva",
+    "dismiss": "Ahora no",
+    "installed": "Tienes NIDO {{installed}}.",
+    "check": "Buscar versión nueva",
+    "checking": "Buscando…",
+    "current": "Tienes la versión más nueva.",
+    "failed": "No se pudo comprobar. Mira tu conexión y prueba otra vez.",
+    "dismissed": "Hay una más nueva, la que dejaste para otro momento.",
+    "noBrowser": "No se pudo abrir el navegador. La página es {{url}}"
+  },
   "multilingual": {
     "title": "Búsqueda en español y portugués",
     "body": "Entiende preguntas en español y portugués y encuentra los artículos correctos aunque estén escritos en inglés. Descarga un modelo de 132 MB y rehace el índice de búsqueda en segundo plano; mientras tanto la búsqueda por palabras sigue funcionando. Todo esto pasa en este dispositivo.",
