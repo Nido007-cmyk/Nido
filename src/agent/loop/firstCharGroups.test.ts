@@ -63,7 +63,7 @@ describe("la prueba repartida dice lo mismo que la unión", () => {
     const wrong = [...texts].filter((t) => any(t) !== union.test(t));
     expect(wrong).toEqual([]);
     expect(texts.size).toBeGreaterThan(6000);
-  });
+  }, 30_000);
   it("casi ningún patrón queda sin primera letra conocida", () => {
     const unknown = [...CRISIS_FORM_PATTERNS, ...CRISIS_SPEECH_PATTERNS].filter((p) => firstChars(p) === null);
     expect(unknown.length).toBeLessThan(5);

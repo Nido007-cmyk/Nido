@@ -32,7 +32,7 @@ export const COMPRESSIONS_PER_CYCLE = 30;
  * «interrumpe lo menos posible»; las guías AHA piden menos de 10 s.
  */
 export const BREATH_PAUSE_MS = 6000;
-/** La guía: «turnaos cada 2 minutos». */
+/** La guía: «túrnense cada 2 minutos». */
 export const SWITCH_EVERY_MS = 120_000;
 export const BEAT_MS = 60_000 / CPR_BPM;
 
@@ -81,9 +81,9 @@ export const CPR_GUIDE: Record<CprLang, CprGuideText> = {
       "Cuando llegue un desfibrilador (úsalo de inmediato, ver guía del DEA).",
       "Cuando la persona empiece a respirar normal o se mueva.",
       "Cuando lleguen los servicios de emergencia y te releven.",
-      "Si estás agotado o el lugar se vuelve peligroso. Si hay otra persona, turnaos cada 2 minutos.",
+      "Si estás agotado o el lugar se vuelve peligroso. Si hay otra persona, túrnense cada 2 minutos.",
     ],
-    switchLine: "Si hay otra persona, turnaos cada 2 minutos.",
+    switchLine: "Si hay otra persona, túrnense cada 2 minutos.",
   },
   en: {
     title: "CPR for adults and older children",

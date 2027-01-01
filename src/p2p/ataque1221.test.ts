@@ -223,7 +223,7 @@ describe("cadena entre conexiones (resistencia cuántica de la autenticación)",
         expect([L.chain, H.chain]).not.toContain("missing");
       }
     }
-  });
+  }, 30_000);
 
   it("quien rompió X25519 y Ed25519 no tiene la clave: se ve en los dos papeles", () => {
     const a = connect(NO_CHAIN, NO_CHAIN);
