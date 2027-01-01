@@ -958,9 +958,9 @@ export function fuseRetrievalResults(
   const byId = new Map<string, RetrievedChunk>();
   const normalize = (chunks: RetrievedChunk[], weight: number, isSemantic: boolean) => {
     if (chunks.length === 0) return;
-    const max = Math.max(...chunks.map((c) => c.score), 1e-9);
+    const max = Math.max(...chunks.map((c) => c.rankScore ?? c.score), 1e-9);
     for (const c of chunks) {
-      const norm = (c.score / max) * weight;
+      const norm = ((c.rankScore ?? c.score) / max) * weight;
       const existing = byId.get(c.chunkId);
       if (existing) {
         existing.score += norm;
@@ -968,6 +968,7 @@ export function fuseRetrievalResults(
         // Absolute strength wins for hybrids: the semantic cosine is the
         // bounded, interpretable measure; the BM25 component has none.
         if (isSemantic) existing.rawScore = c.score;
+        if (c.rankScore !== undefined) existing.rankScore = c.rankScore;
       } else {
         byId.set(c.chunkId, { ...c, score: norm, rawScore: isSemantic ? c.score : undefined });
       }

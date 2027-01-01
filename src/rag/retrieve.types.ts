@@ -41,6 +41,8 @@ export interface RetrievedChunk extends ChunkRecord {
    * display a weight-scheme-constant "50%".
    */
   rawScore?: number;
+  /** Puesto decidido dentro de su paquete (importance.ts): ordena en la fusión; rawScore sigue siendo el coseno. */
+  rankScore?: number;
   matchType: "lexical" | "semantic" | "hybrid";
   /**
    * 0.1.87: the v2 pack format's indexed real questions for this
