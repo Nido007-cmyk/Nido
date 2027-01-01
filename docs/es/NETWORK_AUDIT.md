@@ -32,7 +32,8 @@ grep -rn "createDownloadResumable" src --include="*.ts" | grep -v test
 
 ## Resultado — cada ruta que sale del teléfono
 
-Hay exactamente **un embudo de descarga**:
+Hay exactamente **un embudo de descarga**, más un fichero de
+dos líneas que dice cuál es la versión más nueva (su fila está abajo):
 `src/models/ModelManager.ts` llama a `createDownloadResumable`
 de expo-file-system (dos sitios), conducido por
 `src/services/downloadManager.ts`. Toda descarga de la app pasa
@@ -55,11 +56,12 @@ orígenes de abajo contra el catálogo).
 | Packs de mapa sin red | `github.com/Nido007-cmyk/Nido/releases` (`map-packs-v2`: Tucson; `map-packs-v4`: San Diego; `map-packs-v7`: Cuba, sus 22 regiones) | El toque de la persona sobre un mapa en Mapa y brújula | SHA-256 por fichero en el catálogo, comprobado otra vez antes de abrir el pack; enseñar el mapa, la posición del GPS y la brújula no hace ninguna llamada de red |
 | Índices de corpus | `raw.githubusercontent.com/Nido007-cmyk/Nido` (`corpus-standard.json`, `corpus-full.json`) | El toque de la persona sobre una descarga de corpus en Ajustes | SHA-256 por entrada en el catálogo |
 | Un modelo que la persona añade desde Hugging Face | `huggingface.co`, en la dirección que la persona aporta | Sus propios gestos de añadir y descargar | La puerta de confianza: la descarga se comprueba contra el SHA-256 que la persona confirma para ese origen antes de que el modelo pueda cargar |
+| Aviso de versión nueva | `raw.githubusercontent.com/Nido007-cmyk/Nido` (`latest-version.json`, dos líneas; `src/services/versionNotice.ts`) | El toque de la persona en **Buscar versión nueva**, o en una descarga de Ajustes. Nunca al abrir, por horario ni en segundo plano | Firma Ed25519 con la clave del catálogo; sin ella no se enseña nada. La petición no lleva nada del teléfono, ni la versión instalada: se compara en él |
 | Abrir un enlace | El navegador del sistema, fuera de la app | El toque de la persona, tras la tarjeta de confirmación | No es una llamada de la app: la app entrega un esquema de la lista permitida al sistema y no trae nada por sí misma |
 
 Nada se descarga en segundo plano, por horario ni al abrir. Si
-la persona nunca toca una descarga, la app no hace ninguna
-petición a internet.
+la persona nunca toca una descarga ni busca una versión nueva,
+la app no hace ninguna petición a internet.
 
 ## Resultado — el cero medido
 
@@ -101,9 +103,9 @@ que la persona puede leer, no peticiones que la app haga.
 ## Conclusión
 
 Tras las descargas que la persona elige, NIDO funciona sin
-conexión. El único tráfico de internet es el embudo de arriba:
-modelos, paquetes y corpus del catálogo desde dos anfitriones,
-cada byte comprobado contra su pin. Sin telemetría, sin
+conexión. El único tráfico de internet es el embudo de arriba
+(modelos, paquetes y corpus del catálogo desde dos anfitriones,
+cada byte comprobado contra su pin) y la consulta de versión nueva. Sin telemetría, sin
 analítica, sin sincronización, sin llamadas ocultas: medido, no
 afirmado.
 

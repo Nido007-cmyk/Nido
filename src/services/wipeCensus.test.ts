@@ -163,6 +163,8 @@ const DIR_SCOPED: Record<string, string> = {
     "eval/ (petición de la captura de sondas de embeddings, embedProbeRequest: EVAL_REQUESTS_DIR cuelga de EVAL_RESULTS_DIR, que appReset borra entero)",
   "index.json": "mascot-extras/ (el índice de los complementos instalados, extras.ts: MASCOT_EXTRAS_DIR, que appReset borra entero y verifica)",
   "resume.json": "models/ (cola de <modelo>.gguf.resume.json, modelTrust)",
+  "latest-version.json":
+    "cache/ (versionNotice la baja a cacheDirectory con la hora en el nombre y la borra al leerla; appReset borra CACHE_DIR entero)",
   "execution_telemetry.json":
     "cache/ (exportExecutionTelemetry lo escribe en cacheDirectory; appReset borra CACHE_DIR entero — SEC-04 lo conserva por nombre en su barrido, pero el borrado total no lo deja)",
 };

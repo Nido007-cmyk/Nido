@@ -68,6 +68,8 @@ import { makeSurfaces } from "./theme/surfaces";
 import { calmSpacing, calmRadii, calmShadows } from "./theme/calm";
 import { backupErrorText, invalidBackupText } from "./backupErrorText";
 import { ExactAlarmCard } from "./ExactAlarmCard";
+import { VersionNoticeCard } from "./VersionNoticeCard";
+import { checkLatestVersion } from "../services/versionNotice";
 import { HandyCard } from "./HandyCard";
 import { DailySummaryCard } from "./DailySummaryCard";
 import { SecurityStatusCard } from "./SecurityStatusCard";
@@ -729,6 +731,8 @@ export function ModelSetupScreen(props: Props) {
   const download = useCallback(
     async (model: CatalogModel) => {
       impact(ImpactFeedbackStyle.Medium);
+      // Ya se va a usar la red porque la persona lo ha tocado: se aprovecha para saber si hay versión nueva.
+      if (!requiredMode) void checkLatestVersion();
       await startDownload(model);
       await refreshStatus();
 
@@ -1030,6 +1034,7 @@ export function ModelSetupScreen(props: Props) {
         <SettingsGroup heading={searching ? null : t("settingsGroups.models")}>
           {match(t("modelSetupScreen.sections.models"), t("settingsSearch.words.models"), t("modelSetupScreen.installedModels"), t("modelSetupScreen.photoTitle"), TRANSLATORS.length > 0 ? t("modelSetupScreen.translatorTitle") : "", t("settings.gpuAccelTitle"), t("settings.npuAccelTitle"), t("modelSetupScreen.benchTitle"), t("modelSetupScreen.benchRun"), t("modelSetupScreen.tuneRun"), namesOf("llm", "embedding"), specDeviceOk ? t("settings.specTitle") : "") && (
             <AccordionSection key={`4-${searchKey}`} defaultOpen={searching} icon="models" title={t("modelSetupScreen.sections.models")}>
+              <VersionNoticeCard />
               <ListRow title={t("settings.gpuAccelTitle")} subtitle={t("settings.gpuAccelDesc")} />
               {npuDevice !== null && (
                 <>
@@ -1221,6 +1226,7 @@ export function ModelSetupScreen(props: Props) {
           )}
           {match(t("modelSetupScreen.sections.knowledgeBase"), t("settingsSearch.words.library"), t("corpusSettingsTab.downloadablePacks"), t("multilingual.title"), t("corpusSettingsTab.yourDocuments"), t("guideLibrary.open")) && (
             <AccordionSection key={`5-${searchKey}`} defaultOpen={searching} icon="knowledge" title={t("modelSetupScreen.sections.knowledgeBase")}>
+              <VersionNoticeCard />
               <CorpusSettingsTab
                 corpusItems={OFFERED_CORPUS}
                 getRow={getRow}

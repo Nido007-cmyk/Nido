@@ -609,7 +609,9 @@ una columna de lectura en vez de estirarse a todo el ancho.
    única descarga que necesita. Después funciona sin conexión y solo
    vuelve a internet cuando eliges descargar algo más: otro modelo de
    chat, los modelos de voz o de fotos, o un paquete de conocimiento. No
-   busca actualizaciones solo: una actualización es un APK nuevo que
+   busca actualizaciones solo: en Ajustes, **Buscar versión nueva**
+   pregunta cuando lo tocas (y también al empezar allí una descarga) y te
+   dice si hay una más nueva. Una actualización es un APK nuevo que
    instalas tú. Los números de emergencia y las guías de primeros auxilios
    ya funcionan antes de esa primera descarga, sin red.
 

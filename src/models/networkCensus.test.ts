@@ -12,7 +12,9 @@
  * (el papel vive en la casa: A-1-CENSO-RED-MOVIL.md). El
  * censo, medido el 2026-12-05 sobre este árbol:
  *
- * - La ÚNICA salida a internet son las descargas de
+ * - Desde el 2026-12-31, también latest-version.json (el
+ *   aviso de versión nueva), con su propia prueba abajo.
+ * - La ÚNICA otra salida a internet son las descargas de
  *   modelos y paquetes: dos llamadas a
  *   FileSystem.createDownloadResumable, las dos en
  *   ModelManager.ts, con URL que solo puede salir del
@@ -43,6 +45,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LATEST_VERSION_URL } from "./latestVersion";
 import { MODEL_CATALOG, PINNED_SOURCE_REPOS } from "./manifest";
 
 const SRC_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -71,10 +74,21 @@ describe("A-1 · censo de red (guarda viva)", () => {
     expect(hallazgos).toEqual([]);
   });
 
-  it("el único sitio de descarga es ModelManager.ts", () => {
-    const sitios = [...srcOf.entries()].filter(([, s]) => s.includes("createDownloadResumable")).map(([p]) => p);
-    expect(sitios).toHaveLength(1);
-    expect(sitios[0]).toContain(join("models", "ModelManager.ts"));
+  it("los únicos sitios de descarga son ModelManager.ts y el aviso de versión nueva", () => {
+    const sitios = [...srcOf.entries()].filter(([, s]) => s.includes("createDownloadResumable")).map(([p]) => p.slice(SRC_ROOT.length + 1)).sort();
+    expect(sitios).toEqual([join("models", "ModelManager.ts"), join("services", "versionNotice.ts")]);
+  });
+
+  // 2026-12-31, aprobado por el dueño: un fichero firmado dice cuál es la
+  // última versión. Se pide solo con un toque, a una dirección fija, sin nada
+  // del teléfono.
+  it("el aviso de versión solo se pide desde un toque en Ajustes, a una dirección fija", () => {
+    const quien = [...srcOf.entries()].filter(([, s]) => /\bcheckLatestVersion\(/.test(s)).map(([p]) => p.slice(SRC_ROOT.length + 1)).sort();
+    expect(quien).toEqual([join("services", "versionNotice.ts"), join("ui", "ModelSetupScreen.tsx"), join("ui", "VersionNoticeCard.tsx")]);
+    const servicio = srcOf.get(join(SRC_ROOT, "services", "versionNotice.ts"))!;
+    expect(servicio.match(/createDownloadResumable\(LATEST_VERSION_URL, file, \{\},/g)).toHaveLength(1);
+    expect(LATEST_VERSION_URL).toBe("https://raw.githubusercontent.com/Nido007-cmyk/Nido/main/latest-version.json");
+    for (const doc of ["docs/NETWORK_AUDIT.md", "docs/es/NETWORK_AUDIT.md", "PRIVACY.md"]) expect(readFileSync(join(REPO_ROOT, doc), "utf8"), doc).toContain("latest-version.json");
   });
 
   it("los orígenes fijados del catálogo son exactamente los del censo", () => {
