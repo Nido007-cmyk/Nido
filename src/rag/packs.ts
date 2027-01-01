@@ -22,11 +22,12 @@ import { CORPUS_CATALOG, MODEL_CATALOG, CatalogModel } from "../models/manifest"
 import { assetPath, fileUriToPath, packFileState } from "../models/modelTrust";
 import { readImportedPacks } from "../models/importedPacksRegistry";
 import { PACK_MAX_CHUNKS, PACK_MAX_FACTS, PACK_MAX_GUIDES, PACK_MAX_REGIONS } from "../models/packImport";
-import { buildLexicalQuery, cosineSimilarityInt8, countMatchedTerms, distinctFloor, DISTINCT_BG_TO, EXACT_SEARCH_MAX_ROWS, exactVectorSearch, dropUnfoundedCorpus, filterByMinScore, filterByTermCoverage, MIN_SEMANTIC_SIMILARITY, MIN_SEMANTIC_SIMILARITY_SINGLE_TERM, normalizeCorpusScores, pruneSemanticByMargin, pruneVectorHits } from "./pure";
+import { buildLexicalQuery, type LexicalTerm, cosineSimilarityInt8, countMatchedTerms, distinctFloor, DISTINCT_BG_TO, EXACT_SEARCH_MAX_ROWS, exactVectorSearch, dropUnfoundedCorpus, filterByMinScore, filterByTermCoverage, MIN_SEMANTIC_SIMILARITY, MIN_SEMANTIC_SIMILARITY_SINGLE_TERM, normalizeCorpusScores, pruneSemanticByMargin, pruneVectorHits } from "./pure";
 import type { RetrievedChunk } from "./retrieve.types";
 import { PACK_LICENCE_KEYS, packLicenceFromMeta, type PackLicence } from "./packLicence";
 import { guideTitleOf, markUsedPart, MAX_SOURCE_PARTS, parsePackChunkId, runAround, sectionLikePattern, type PackSourceDoc } from "./packSource";
 import { BGE_SMALL_EN_PROFILE, packSemanticFloor, type EmbeddingProfile } from "./embeddingProfile";
+import { IMPORTANCE_CANDIDATES, rankByImportance, ranksByImportance, withoutAsking, type Candidate } from "./importance";
 import { packIndexIfReady, releaseAllIndexes, searchPackIndex } from "./vectorIndex";
 import { isNativeGateTaken } from "../inference/nativeGate";
 import { isBackgroundIndexingHeld } from "../diagnostics/nativeSession";
@@ -52,6 +53,8 @@ interface OpenPack {
    * index is (re)built; null when the pack is too big for that.
    */
   exactRows?: Array<{ id: number; vec: Uint8Array }> | null;
+  /** Cuántas veces nombra el paquete cada título ya mirado (importance.ts). */
+  mentions?: Map<string, number>;
   /**
    * 0.1.57: an older verified version of a catalog pack (the app was updated
    * and the new pack isn't downloaded yet). Still used — offline it may be the
@@ -499,6 +502,43 @@ async function exactSearcherFor(
   return async (floor, n) => exactVectorSearch(rows, queryVec, floor, n);
 }
 
+/** Los artículos de una enciclopedia grande que son el tema de la pregunta (importance.ts). */
+async function importantOnes(
+  pack: CatalogModel,
+  open: OpenPack,
+  queryVec: Float32Array,
+  byMeaning: boolean,
+  byWords: readonly PackRow[],
+  terms: LexicalTerm[],
+  profile: EmbeddingProfile,
+  limit: number,
+) {
+  // Sin búsqueda por significado, las palabras traen a todos los candidatos: se quedan los más parecidos.
+  const words = (byMeaning ? byWords.slice(0, IMPORTANCE_CANDIDATES) : byWords)
+    .map((r): Candidate => ({ id: r.id, title: r.title, body: r.body, similarity: cosineSimilarityInt8(queryVec, r.vec) }))
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, IMPORTANCE_CANDIDATES);
+  const found = new Map(words.map((c) => [c.id, c]));
+  const indexUri = byMeaning ? await packIndexIfReady(pack, open.sizeBytes, open.dims) : null;
+  const hits = indexUri ? await searchPackIndex(indexUri, queryVec, profile.packMinSimilarity, IMPORTANCE_CANDIDATES) : null;
+  const more = hits ? hits.ids.map((id, i) => ({ id, score: hits.scores[i] })).filter((h) => !found.has(h.id)) : [];
+  if (more.length > 0) {
+    const texts = await open.db.getAllAsync<{ id: number; title: string; body: string }>(
+      `SELECT id, title, body FROM chunks WHERE id IN (${more.map(() => "?").join(",")})`,
+      more.map((h) => h.id)
+    );
+    const byId = new Map(texts.map((t) => [t.id, t]));
+    for (const h of more) {
+      const t = byId.get(h.id);
+      if (t) found.set(h.id, { id: h.id, title: t.title, body: t.body, similarity: h.score });
+    }
+  }
+  open.mentions ??= new Map();
+  const near = [...found.values()].filter((c) => c.similarity >= profile.packMinSimilarity);
+  const ranked = await rankByImportance(open.db, near, terms, profile.importance, open.mentions);
+  return ranked.slice(0, limit);
+}
+
 /** Lexical and semantic candidates from every installed pack, scored like the built-in ones. */
 /**
  * 2026-12-24 (idea de BOAR, palabras raras): en cuántos pasajes de los
@@ -534,20 +574,21 @@ export async function searchPacks(
 ): Promise<{ lexical: RetrievedChunk[]; semantic: RetrievedChunk[] }> {
   const profile = options.profile ?? BGE_SMALL_EN_PROFILE;
   const modelSha256 = options.modelSha256 ?? REQUIRED_EMBEDDING_SHA256;
-  const lexicalQuery = buildLexicalQuery(query);
+  const wholeQuery = buildLexicalQuery(query);
   const lexical: RetrievedChunk[] = [];
   const semantic: RetrievedChunk[] = [];
   // bge (the original model) keeps the original keyword-first search exactly.
   // Other models (multilingual) need a full vector search: a question in
   // Spanish shares no keywords with an English article.
   const fullVectorSearch = profile.id !== BGE_SMALL_EN_PROFILE.id;
-  if (!lexicalQuery && !(fullVectorSearch && queryVec)) return { lexical, semantic };
+  if (!wholeQuery && !(fullVectorSearch && queryVec)) return { lexical, semantic };
 
   for (const pack of await knowledgePacks()) {
     try {
       const open = await openPack(pack);
       if (!open) continue;
       const { db } = open;
+      const lexicalQuery = ranksByImportance(pack.id) ? buildLexicalQuery(withoutAsking(query)) : wholeQuery;
       // Same model AND same vector size as the question (a pack that
       // declares another size is never scored against it).
       const vectorsMatch = open.modelSha256 === modelSha256 && (!queryVec || queryVec.length === open.dims);
@@ -590,6 +631,13 @@ export async function searchPacks(
         // its own BM25 scale; normalizing over the union of packs (or
         // not at all) would re-create the cross-scale inversion this
         // normalization exists to cure.
+        if (ranksByImportance(pack.id) && queryVec && vectorsMatch) {
+          const picks = await importantOnes(pack, open, queryVec, fullVectorSearch, founded, lexicalQuery.terms, profile, limit);
+          // El orden ya está decidido: va igual en las dos listas para que la fusión lo respete.
+          lexical.push(...normalizeCorpusScores(picks.map((p) => toChunk(p, p.rank, "lexical", p.coverage))));
+          semantic.push(...picks.map((p) => ({ ...toChunk(p, p.similarity, "semantic"), rankScore: p.rank })));
+          continue;
+        }
         const packLexical = founded.slice(0, limit).map((r) =>
           toChunk(
             r,

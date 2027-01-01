@@ -1,0 +1,922 @@
+[
+ {
+  "set": "ajuste",
+  "q": "quién fue el apóstol de la independencia cubana",
+  "expect": "José Martí"
+ },
+ {
+  "set": "ajuste",
+  "q": "la guerra que comenzó en 1868 con el grito de Yara y el alzamiento de Céspedes",
+  "expect": "Guerra de los Diez Años"
+ },
+ {
+  "set": "ajuste",
+  "q": "la protesta de Antonio Maceo contra el pacto del Zanjón",
+  "expect": "Protesta de Baraguá"
+ },
+ {
+  "set": "ajuste",
+  "q": "quién fue el Titán de Bronce de las guerras de independencia",
+  "expect": "Antonio Maceo Grajales"
+ },
+ {
+  "set": "ajuste",
+  "q": "quién proclamó la independencia de Cuba en La Demajagua y liberó a sus esclavos",
+  "expect": "Carlos Manuel de Céspedes"
+ },
+ {
+  "set": "ajuste",
+  "q": "la guerra de independencia que empezó el 24 de febrero de 1895",
+  "expect": "Guerra del 95"
+ },
+ {
+  "set": "ajuste",
+  "q": "el general dominicano que fue generalísimo del ejército libertador cubano",
+  "expect": "Máximo Gómez"
+ },
+ {
+  "set": "ajuste",
+  "q": "la enmienda que permitió a Estados Unidos intervenir en Cuba",
+  "expect": "Enmienda Platt"
+ },
+ {
+  "set": "ajuste",
+  "q": "la revolución que triunfó el 1 de enero de 1959",
+  "expect": "Revolución Cubana"
+ },
+ {
+  "set": "ajuste",
+  "q": "el asalto del 26 de julio de 1953 en Santiago de Cuba",
+  "expect": "Asalto al cuartel Moncada"
+ },
+ {
+  "set": "ajuste",
+  "q": "el yate que trajo a los expedicionarios desde México en 1956",
+  "expect": "Granma"
+ },
+ {
+  "set": "ajuste",
+  "q": "el líder de la revolución cubana que gobernó la isla durante décadas",
+  "expect": "Fidel Castro"
+ },
+ {
+  "set": "ajuste",
+  "q": "el médico argentino que combatió en la Sierra Maestra",
+  "expect": "Ernesto Guevara de la Serna"
+ },
+ {
+  "set": "ajuste",
+  "q": "el comandante rebelde desaparecido en un vuelo en 1959",
+  "expect": "Camilo Cienfuegos"
+ },
+ {
+  "set": "ajuste",
+  "q": "la invasión de exiliados en playa Girón en 1961",
+  "expect": "Invasión por Playa Girón"
+ },
+ {
+  "set": "ajuste",
+  "q": "la crisis de octubre de 1962 por los misiles soviéticos",
+  "expect": "Crisis de Octubre"
+ },
+ {
+  "set": "ajuste",
+  "q": "resumen de la historia de Cuba desde los aborígenes hasta hoy",
+  "expect": "Historia de Cuba"
+ },
+ {
+  "set": "ajuste",
+  "q": "qué es Cuba y dónde queda el archipiélago cubano",
+  "expect": "República de Cuba"
+ },
+ {
+  "set": "ajuste",
+  "q": "la capital de Cuba y su historia",
+  "expect": "La Habana"
+ },
+ {
+  "set": "ajuste",
+  "q": "la segunda ciudad de Cuba fundada por Diego Velázquez",
+  "expect": "Santiago de Cuba"
+ },
+ {
+  "set": "ajuste",
+  "q": "cuál es el río más largo de Cuba",
+  "expect": "Río Cauto"
+ },
+ {
+  "set": "ajuste",
+  "q": "la montaña más alta de Cuba",
+  "expect": "Pico Turquino"
+ },
+ {
+  "set": "ajuste",
+  "q": "el huracán que azotó la costa norte de Cuba en 2017",
+  "expect": "Huracán Irma"
+ },
+ {
+  "set": "ajuste",
+  "q": "el género musical cubano que mezcla lo español y lo africano",
+  "expect": "Son (género musical)"
+ },
+ {
+  "set": "ajuste",
+  "q": "la religión afrocubana de origen yoruba practicada en Cuba",
+  "expect": "Santería"
+ },
+ {
+  "set": "ajuste",
+  "q": "la primera villa fundada por los españoles en Cuba",
+  "expect": "Baracoa"
+ },
+ {
+  "set": "ajuste",
+  "q": "la ciudad donde se cantó por primera vez el himno nacional de Cuba",
+  "expect": "Bayamo"
+ },
+ {
+  "set": "ajuste",
+  "q": "la universidad más antigua de Cuba, fundada en 1728",
+  "expect": "Universidad de La Habana"
+ },
+ {
+  "set": "ajuste",
+  "q": "el ave nacional de Cuba, con los colores de la bandera",
+  "expect": "Tocororo"
+ },
+ {
+  "set": "ajuste",
+  "q": "la cordillera del oriente cubano donde está el Pico Turquino",
+  "expect": "Sierra Maestra (Cuba)"
+ },
+ {
+  "set": "ajuste",
+  "q": "el valle de Pinar del Río famoso por sus mogotes",
+  "expect": "Valle de Viñales"
+ },
+ {
+  "set": "descritas",
+  "q": "poeta nacional de Cuba autor de Sóngoro cosongo",
+  "expect": "Nicolás Guillén"
+ },
+ {
+  "set": "descritas",
+  "q": "el novelista cubano que escribió El siglo de las luces",
+  "expect": "Alejo Carpentier"
+ },
+ {
+  "set": "descritas",
+  "q": "la bailarina que fundó el Ballet Nacional de Cuba",
+  "expect": "Alicia Alonso"
+ },
+ {
+  "set": "descritas",
+  "q": "el médico cubano que descubrió cómo se transmite la fiebre amarilla",
+  "expect": "Carlos J. Finlay"
+ },
+ {
+  "set": "descritas",
+  "q": "el cantante cubano conocido como el Bárbaro del Ritmo",
+  "expect": "Benny Moré"
+ },
+ {
+  "set": "descritas",
+  "q": "el músico que compuso Chan Chan",
+  "expect": "Compay Segundo"
+ },
+ {
+  "set": "descritas",
+  "q": "campeón mundial de ajedrez cubano",
+  "expect": "José Raúl Capablanca"
+ },
+ {
+  "set": "descritas",
+  "q": "el boxeador cubano que ganó tres medallas de oro olímpicas en peso pesado",
+  "expect": "Teófilo Stevenson"
+ },
+ {
+  "set": "descritas",
+  "q": "el dictador que huyó de Cuba el 31 de diciembre de 1958",
+  "expect": "Fulgencio Batista"
+ },
+ {
+  "set": "descritas",
+  "q": "el presidente cubano derrocado en 1933",
+  "expect": "Gerardo Machado"
+ },
+ {
+  "set": "descritas",
+  "q": "el héroe camagüeyano conocido como el Mayor",
+  "expect": "Ignacio Agramonte"
+ },
+ {
+  "set": "descritas",
+  "q": "el general holguinero de las tres guerras de independencia",
+  "expect": "Calixto García"
+ },
+ {
+  "set": "descritas",
+  "q": "la madre de los Maceo",
+  "expect": "Mariana Grajales"
+ },
+ {
+  "set": "descritas",
+  "q": "la heroína de la Sierra Maestra que fue secretaria de Fidel",
+  "expect": "Celia Sánchez"
+ },
+ {
+  "set": "descritas",
+  "q": "la fundadora de la Federación de Mujeres Cubanas",
+  "expect": "Vilma Espín Guillois"
+ },
+ {
+  "set": "descritas",
+  "q": "la directora fundadora de Casa de las Américas",
+  "expect": "Haydée Santamaría"
+ },
+ {
+  "set": "descritas",
+  "q": "el sacerdote que nos enseñó en pensar",
+  "expect": "Félix Varela"
+ },
+ {
+  "set": "descritas",
+  "q": "el líder estudiantil que asaltó Radio Reloj en 1957",
+  "expect": "José Antonio Echeverría"
+ },
+ {
+  "set": "descritas",
+  "q": "el jefe de la lucha clandestina en Santiago de Cuba asesinado en 1957",
+  "expect": "Frank País"
+ },
+ {
+  "set": "descritas",
+  "q": "el cacique quemado en la hoguera por los españoles",
+  "expect": "Hatuey"
+ },
+ {
+  "set": "descritas",
+  "q": "la ciudad colonial del centro de Cuba patrimonio de la humanidad",
+  "expect": "Trinidad"
+ },
+ {
+  "set": "descritas",
+  "q": "el humedal más grande de Cuba",
+  "expect": "Ciénaga de Zapata"
+ },
+ {
+  "set": "descritas",
+  "q": "la segunda isla más grande de Cuba",
+  "expect": "Isla de la Juventud"
+ },
+ {
+  "set": "descritas",
+  "q": "la playa turística más famosa de Matanzas",
+  "expect": "Varadero (Cárdenas)"
+ },
+ {
+  "set": "descritas",
+  "q": "el ave más pequeña del mundo",
+  "expect": "Zunzuncito"
+ },
+ {
+  "set": "descritas",
+  "q": "el pez prehistórico que vive en los ríos de Cuba",
+  "expect": "Manjuarí"
+ },
+ {
+  "set": "descritas",
+  "q": "mamífero insectívoro raro y en peligro del oriente de Cuba",
+  "expect": "Almiquí"
+ },
+ {
+  "set": "descritas",
+  "q": "la sopa cubana con viandas y carnes",
+  "expect": "Ajiaco"
+ },
+ {
+  "set": "descritas",
+  "q": "el baile nacional de Cuba creado por Miguel Faílde",
+  "expect": "Danzón"
+ },
+ {
+  "set": "descritas",
+  "q": "el deporte nacional de Cuba",
+  "expect": "Béisbol"
+ },
+ {
+  "set": "descritas",
+  "q": "el edificio de La Habana que fue sede del congreso",
+  "expect": "Capitolio Nacional de Cuba"
+ },
+ {
+  "set": "descritas",
+  "q": "la fortaleza a la entrada de la bahía de La Habana",
+  "expect": "Castillo de los Tres Reyes del Morro"
+ },
+ {
+  "set": "descritas",
+  "q": "enfermedad que transmite el mosquito Aedes aegypti con fiebre y dolor de huesos",
+  "expect": "Dengue"
+ },
+ {
+  "set": "descritas",
+  "q": "enfermedad con diarrea abundante por agua contaminada",
+  "expect": "Cólera (enfermedad)"
+ },
+ {
+  "set": "descritas",
+  "q": "enfermedad en la que sube el azúcar en la sangre",
+  "expect": "Diabetes mellitus"
+ },
+ {
+  "set": "descritas",
+  "q": "qué es tener la presión alta",
+  "expect": "Hipertensión arterial"
+ },
+ {
+  "set": "descritas",
+  "q": "la planta de hojas nutritivas que se siembra en Cuba",
+  "expect": "Moringa"
+ },
+ {
+  "set": "descritas",
+  "q": "quién formuló la ley de la gravitación universal",
+  "expect": "Isaac Newton"
+ },
+ {
+  "set": "descritas",
+  "q": "el libertador de Venezuela y Colombia",
+  "expect": "Simón Bolívar"
+ },
+ {
+  "set": "descritas",
+  "q": "cómo fabrican las plantas su alimento con la luz",
+  "expect": "Fotosíntesis"
+ },
+ {
+  "set": "descritas",
+  "q": "la guerra mundial que empezó en 1939",
+  "expect": "Segunda Guerra Mundial"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Nicolás Guillén",
+  "expect": "Nicolás Guillén"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Alejo Carpentier",
+  "expect": "Alejo Carpentier"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Alicia Alonso",
+  "expect": "Alicia Alonso"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Carlos J. Finlay",
+  "expect": "Carlos J. Finlay"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Benny Moré",
+  "expect": "Benny Moré"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Compay Segundo",
+  "expect": "Compay Segundo"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de José Raúl Capablanca",
+  "expect": "José Raúl Capablanca"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Teófilo Stevenson",
+  "expect": "Teófilo Stevenson"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Fulgencio Batista",
+  "expect": "Fulgencio Batista"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Gerardo Machado",
+  "expect": "Gerardo Machado"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Ignacio Agramonte",
+  "expect": "Ignacio Agramonte"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Calixto García",
+  "expect": "Calixto García"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Mariana Grajales",
+  "expect": "Mariana Grajales"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Celia Sánchez",
+  "expect": "Celia Sánchez"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Vilma Espín Guillois",
+  "expect": "Vilma Espín Guillois"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Haydée Santamaría",
+  "expect": "Haydée Santamaría"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Félix Varela",
+  "expect": "Félix Varela"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es José Antonio Echeverría",
+  "expect": "José Antonio Echeverría"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Frank País",
+  "expect": "Frank País"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Hatuey",
+  "expect": "Hatuey"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Trinidad",
+  "expect": "Trinidad"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Ciénaga de Zapata",
+  "expect": "Ciénaga de Zapata"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Isla de la Juventud",
+  "expect": "Isla de la Juventud"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Varadero",
+  "expect": "Varadero (Cárdenas)"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Zunzuncito",
+  "expect": "Zunzuncito"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Manjuarí",
+  "expect": "Manjuarí"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Almiquí",
+  "expect": "Almiquí"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Ajiaco",
+  "expect": "Ajiaco"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Danzón",
+  "expect": "Danzón"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Béisbol",
+  "expect": "Béisbol"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Capitolio Nacional de Cuba",
+  "expect": "Capitolio Nacional de Cuba"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Castillo de los Tres Reyes del Morro",
+  "expect": "Castillo de los Tres Reyes del Morro"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Dengue",
+  "expect": "Dengue"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Cólera",
+  "expect": "Cólera (enfermedad)"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Diabetes mellitus",
+  "expect": "Diabetes mellitus"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Hipertensión arterial",
+  "expect": "Hipertensión arterial"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Moringa",
+  "expect": "Moringa"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Isaac Newton",
+  "expect": "Isaac Newton"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Simón Bolívar",
+  "expect": "Simón Bolívar"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Fotosíntesis",
+  "expect": "Fotosíntesis"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Segunda Guerra Mundial",
+  "expect": "Segunda Guerra Mundial"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es José Martí",
+  "expect": "José Martí"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Guerra de los Diez Años",
+  "expect": "Guerra de los Diez Años"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Protesta de Baraguá",
+  "expect": "Protesta de Baraguá"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Antonio Maceo Grajales",
+  "expect": "Antonio Maceo Grajales"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Carlos Manuel de Céspedes",
+  "expect": "Carlos Manuel de Céspedes"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Guerra del 95",
+  "expect": "Guerra del 95"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Máximo Gómez",
+  "expect": "Máximo Gómez"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Enmienda Platt",
+  "expect": "Enmienda Platt"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Revolución Cubana",
+  "expect": "Revolución Cubana"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Asalto al cuartel Moncada",
+  "expect": "Asalto al cuartel Moncada"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Granma",
+  "expect": "Granma"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Fidel Castro",
+  "expect": "Fidel Castro"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Ernesto Guevara de la Serna",
+  "expect": "Ernesto Guevara de la Serna"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Camilo Cienfuegos",
+  "expect": "Camilo Cienfuegos"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Invasión por Playa Girón",
+  "expect": "Invasión por Playa Girón"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Crisis de Octubre",
+  "expect": "Crisis de Octubre"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Historia de Cuba",
+  "expect": "Historia de Cuba"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de República de Cuba",
+  "expect": "República de Cuba"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es La Habana",
+  "expect": "La Habana"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Santiago de Cuba",
+  "expect": "Santiago de Cuba"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Río Cauto",
+  "expect": "Río Cauto"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Pico Turquino",
+  "expect": "Pico Turquino"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Huracán Irma",
+  "expect": "Huracán Irma"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Son",
+  "expect": "Son (género musical)"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Santería",
+  "expect": "Santería"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Baracoa",
+  "expect": "Baracoa"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Bayamo",
+  "expect": "Bayamo"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Universidad de La Habana",
+  "expect": "Universidad de La Habana"
+ },
+ {
+  "set": "nombradas",
+  "q": "qué sabes de Tocororo",
+  "expect": "Tocororo"
+ },
+ {
+  "set": "nombradas",
+  "q": "háblame de Sierra Maestra",
+  "expect": "Sierra Maestra (Cuba)"
+ },
+ {
+  "set": "nombradas",
+  "q": "quién o qué es Valle de Viñales",
+  "expect": "Valle de Viñales"
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "cuál es mi número de teléfono",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "qué me dijo el médico ayer",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "dónde dejé las llaves del carro",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "quién ganó el partido de anoche",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "cuánto cuesta un boleto de avión a Miami",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "cómo cambio la contraseña del wifi",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "qué tiempo hará mañana en Tucson",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "a qué hora cierra la farmacia de la esquina",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "cómo se llama mi vecino",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "recomiéndame una serie de Netflix",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "qué cenar esta noche con lo que tengo en la nevera",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "cómo arreglo la pantalla rota de mi teléfono",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "cuál es el precio del dólar hoy",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "escribe un correo para mi jefe",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "qué regalo le compro a mi hija",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "cómo conecto la impresora por bluetooth",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "cuánto debo de la tarjeta de crédito",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "qué número de zapato uso",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "cuándo vence mi licencia de conducir",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta",
+  "q": "quién me llamó esta mañana",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "a qué hora sale mi vuelo",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "qué escribí en la nota del lunes",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "cuántos pasos llevo hoy",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "dónde queda el banco más cercano",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "qué películas ponen este fin de semana",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "cuál es la clave de mi correo",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "quién viene a la fiesta del sábado",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "cómo quito una mancha de vino de la camisa",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "cuánto pesa el paquete que mandé",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "qué significa el mensaje que me mandó Laura",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "cuándo es la cita con el dentista",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "cómo le digo que no a un amigo",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "cuánto gasté este mes",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "qué me pongo para la boda",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "por qué mi perro no come",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "qué dice el contrato que firmé",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "cuál fue el último mensaje de Pedro",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "dame ideas para el cumpleaños de mi madre",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "cómo bajo el volumen de la tele",
+  "expect": null
+ },
+ {
+  "set": "sin-respuesta-2",
+  "q": "cuántos días faltan para mis vacaciones",
+  "expect": null
+ }
+]
