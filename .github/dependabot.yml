@@ -62,8 +62,16 @@ updates:
       - dependency-name: "node-llama-cpp"
     # Un solo PR semanal para parches y menores; las mayores llegan aparte
     # porque suelen romper la compilación nativa y hay que revisarlas a mano.
+    # La criptografía va en su propio PR, para leerla entera antes de
+    # fusionar: un «parche» puede traer reescrito el código que protege los
+    # mensajes (@noble/post-quantum 0.8.1, en la #922).
     groups:
+      criptografia:
+        patterns: ["@noble/*", "tweetnacl"]
+        update-types: [minor, patch]
       parches-y-menores:
+        patterns: ["*"]
+        exclude-patterns: ["@noble/*", "tweetnacl"]
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /

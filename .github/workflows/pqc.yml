@@ -3,14 +3,16 @@
 # que @noble/post-quantum, solo y a través de Kotlin y JNI como en la app.
 # x86_64 = C portable; arm64 = con el ensamblador AArch64 verificado (el
 # mismo camino que en los teléfonos arm64).
+# También con cada cambio de package-lock.json: la #922 traía una versión de
+# @noble/post-quantum con el hash reescrito y este cruce no se lanzaba.
 name: Native ML-KEM and ML-DSA
 
 on:
   pull_request:
-    paths: ['modules/nido-p2p/android/src/main/cpp/**', 'modules/nido-p2p/**/NidoPq*.kt', 'src/p2p/pq*.ts', 'scripts/pqc-*', '.github/workflows/pqc.yml']
+    paths: ['modules/nido-p2p/android/src/main/cpp/**', 'modules/nido-p2p/**/NidoPq*.kt', 'src/p2p/pq*.ts', 'scripts/pqc-*', 'package-lock.json', '.github/workflows/pqc.yml']
   push:
     branches: [main]
-    paths: ['modules/nido-p2p/android/src/main/cpp/**', 'modules/nido-p2p/**/NidoPq*.kt', 'src/p2p/pq*.ts', 'scripts/pqc-*']
+    paths: ['modules/nido-p2p/android/src/main/cpp/**', 'modules/nido-p2p/**/NidoPq*.kt', 'src/p2p/pq*.ts', 'scripts/pqc-*', 'package-lock.json']
   workflow_dispatch:
 
 permissions:
