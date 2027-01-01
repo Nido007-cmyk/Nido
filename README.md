@@ -573,8 +573,10 @@ reading column instead of stretching across the whole width.
    only download it needs. After it, NIDO works offline and only goes
    back to the internet when you choose to download something more:
    another chat model, the voice or photo models, or a knowledge pack.
-   There is no automatic update check: an update is a new APK you
-   install. The emergency numbers and the first-aid guides already work
+   It doesn't look for updates on its own: in Settings, **Look for a
+   new version** asks when you tap it (so does starting a download
+   there) and tells you if there is a newer one. An update is a new
+   APK you install. The emergency numbers and the first-aid guides already work
    before that first download, offline.
 
 ## NIDO on your computer

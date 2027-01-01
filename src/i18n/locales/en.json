@@ -1990,6 +1990,19 @@
     "strictEnable": "Turn on",
     "strictConfirm": "NIDO will close completely when you leave the app for longer than the chosen time, and you'll need to unlock it again. While closed you won't receive NIDO messages (they arrive when you open it)."
   },
+  "versionNotice": {
+    "title": "There's a newer version of NIDO",
+    "body": "Version {{latest}} is out. You have {{installed}}.",
+    "open": "See the new version",
+    "dismiss": "Not now",
+    "installed": "You have NIDO {{installed}}.",
+    "check": "Look for a new version",
+    "checking": "Looking…",
+    "current": "You have the newest version.",
+    "failed": "Couldn't check. Look at your connection and try again.",
+    "dismissed": "There's a newer one, the one you left for later.",
+    "noBrowser": "Couldn't open the browser. The page is {{url}}"
+  },
   "multilingual": {
     "title": "Spanish and Portuguese search",
     "body": "Understands questions in Spanish and Portuguese and finds the right articles even when they're written in English. Downloads a 132 MB model and rebuilds the search index in the background; keyword search keeps working meanwhile. All of this happens on this device.",
