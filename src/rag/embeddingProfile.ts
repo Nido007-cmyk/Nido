@@ -55,6 +55,8 @@ export interface EmbeddingProfile {
    */
   distinctGap: number;
   packDistinctGap: number;
+  /** Cuánto suben, en la escala de este coseno, las palabras y las menciones (importance.ts). */
+  importance: { coverage: number; mentions: number };
   /**
    * 0.1.87: la vara de la vía literal (guideAnswer.ts) para packs que
    * entran por la puerta firmada, POR PERFIL. Hasta la 0.1.86 la vía
@@ -107,6 +109,7 @@ export const BGE_SMALL_EN_PROFILE: EmbeddingProfile = {
   // bge no se recalibró con esta medida: sin cambios.
   distinctGap: 0,
   packDistinctGap: 0,
+  importance: { coverage: 0.05, mentions: 0.05 },
   // 0.1.87: transmitidos del piso medido de packs de este perfil
   // (packMinSimilarity 0,6 / single-term 0,7); ver el comentario del
   // campo en la interfaz.
@@ -134,6 +137,7 @@ export const MULTILINGUAL_E5_SMALL_PROFILE: EmbeddingProfile = {
   // 33 % → 22 % sin perder recall (en sube 90 % → 100 %); 0.04 ya pierde.
   distinctGap: 0.03,
   packDistinctGap: 0.03,
+  importance: { coverage: 0.02, mentions: 0.02 },
   // 0.1.87: transmitidos del piso medido de packs de este perfil
   // (packMinSimilarity 0,84 / single-term 0,88): en la escala de e5
   // una guía a 0,76 es fondo, no evidencia (ver el comentario del
