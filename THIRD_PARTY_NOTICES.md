@@ -9,7 +9,7 @@ The list covers every package that `package-lock.json` does not mark as developm
 
 AI models are not part of the app: they are downloaded separately and keep their own licenses. NIDO's nine guide collections (CC BY 4.0) and its encyclopedia, with text from Wikipedia (CC BY-SA 4.0), ship inside the APK since 0.1.157; the other packs and the maps are downloaded separately. All of them keep their own licenses (see [ATTRIBUTION.md](ATTRIBUTION.md) and `docs/release/MODEL_LICENSE_AUDIT.md`). Android libraries resolved by Gradle at build time (AndroidX, Kotlin, SQLCipher, ONNX Runtime and their dependencies) do not come from npm: since 0.1.55 the exact list for each build is attached to its GitHub release as `android-runtime-dependencies.txt` (see below).
 
-Source: `package-lock.json sha256:baa76d7af7f5` · 592 packages.
+Source: `package-lock.json sha256:bfdc56155e27` · 590 packages.
 
 ## License elections
 
@@ -144,7 +144,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | @expo/sudo-prompt | 9.3.2 | MIT |
 | @expo/ws-tunnel | 2.1.1 | MIT |
 | @expo/xcpretty | 4.4.7 | MIT |
-| @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 |
+| @isaacs/nonrecursive-glob-match | 1.1.13 | BlueOak-1.0.0 |
 | @isaacs/ttlcache | 1.4.1 | ISC |
 | @istanbuljs/load-nyc-config | 1.1.0 | ISC |
 | @istanbuljs/schema | 0.1.6 | MIT |
@@ -235,7 +235,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | big-integer | 1.6.52 | Unlicense |
 | bplist-creator | 0.1.0 | MIT |
 | bplist-parser | 0.3.1 | MIT |
-| brace-expansion | 5.0.12 | MIT |
+| brace-expansion | 5.1.6 | MIT |
 | braces | 3.0.3 | MIT |
 | browserslist | 4.29.1 | MIT |
 | bser | 2.1.1 | Apache-2.0 |
@@ -342,7 +342,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | get-caller-file | 2.0.5 | ISC |
 | get-package-type | 0.1.0 | MIT |
 | getenv | 2.0.0 | MIT |
-| glob | 14.0.8 | BlueOak-1.0.0 |
+| glob | 15.0.16 | BlueOak-1.0.0 |
 | graceful-fs | 4.2.11 | ISC |
 | has-flag | 3.0.0 | MIT |
 | has-flag | 4.0.0 | MIT |
@@ -358,7 +358,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | html-parse-stringify | 4.0.1 | MIT |
 | http-errors | 2.0.1 | MIT |
 | https-proxy-agent | 7.0.6 | MIT |
-| i18next | 27.2.13 | MIT |
+| i18next | 27.2.17 | MIT |
 | ieee754 | 1.2.1 | BSD-3-Clause |
 | ignore | 5.3.2 | MIT |
 | imurmurhash | 0.1.4 | MIT |
@@ -383,8 +383,8 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | jest-worker | 29.7.0 | MIT |
 | jimp-compact | 0.16.1 | MIT |
 | js-tokens | 4.0.0 | MIT |
-| js-yaml | 3.15.2 | MIT |
-| js-yaml | 4.3.2 | MIT |
+| js-yaml | 3.15.3 | MIT |
+| js-yaml | 4.3.3 | MIT |
 | jsc-safe-url | 0.2.4 | 0BSD |
 | jsesc | 3.1.0 | MIT |
 | json5 | 2.2.3 | MIT |
@@ -411,7 +411,6 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | log-symbols | 2.2.0 | MIT |
 | loose-envify | 1.4.0 | MIT |
 | lru-cache | 10.4.3 | ISC |
-| lru-cache | 11.5.3 | BlueOak-1.0.0 |
 | lru-cache | 5.1.1 | ISC |
 | makeerror | 1.0.12 | BSD-3-Clause |
 | marky | 1.3.0 | Apache-2.0 |
@@ -438,8 +437,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | mime-types | 2.1.35 | MIT |
 | mime-types | 3.0.2 | MIT |
 | mimic-fn | 1.2.0 | MIT |
-| minimatch | 11.0.10 | BlueOak-1.0.0 |
-| minipass | 7.1.3 | BlueOak-1.0.0 |
+| minimatch | 11.0.28 | BlueOak-1.0.0 |
 | mkdirp | 1.0.4 | MIT |
 | modules/bundled-assets | 0.1.0 | MIT (NIDO's own module) |
 | modules/download-wake-lock | 0.1.0 | MIT (NIDO's own module) |
@@ -475,7 +473,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | nido-pdf-text | local | MIT (NIDO's own module) |
 | nido-secure-dialog | local | MIT (NIDO's own module) |
 | nido-vectors | local | MIT (NIDO's own module) |
-| node-forge | 1.4.4 | (BSD-3-Clause OR GPL-2.0) (used under BSD-3-Clause) |
+| node-forge | 1.5.0 | (BSD-3-Clause OR GPL-2.0) (used under BSD-3-Clause) |
 | node-int64 | 0.4.0 | MIT |
 | node-releases | 2.0.57 | MIT |
 | normalize-path | 3.0.0 | MIT |
@@ -497,7 +495,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | path-exists | 4.0.0 | MIT |
 | path-key | 3.1.1 | MIT |
 | path-parse | 1.0.7 | MIT |
-| path-scurry | 3.0.0 | BlueOak-1.0.0 |
+| path-scurry | 4.1.8 | BlueOak-1.0.0 |
 | phonemize | 2.0.1 | MIT |
 | picocolors | 1.1.1 | ISC |
 | picomatch | 2.3.2 | MIT |
@@ -518,7 +516,7 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | range-parser | 1.2.1 | MIT |
 | react | 19.2.3 | MIT |
 | react-devtools-core | 6.1.5 | MIT |
-| react-i18next | 18.0.3 | MIT |
+| react-i18next | 18.0.5 | MIT |
 | react-is | 18.3.1 | MIT |
 | react-native | 0.86.3 | MIT |
 | react-native-safe-area-context | 5.11.1 | MIT |
@@ -610,8 +608,8 @@ AndroidX, Kotlin, SQLCipher (`net.zetetic`), ONNX Runtime (`com.microsoft.onnxru
 | wrap-ansi | 6.2.0 | MIT |
 | wrap-ansi | 7.0.0 | MIT |
 | write-file-atomic | 4.0.2 | ISC |
-| ws | 7.5.14 | MIT |
-| ws | 8.23.1 | MIT |
+| ws | 7.5.16 | MIT |
+| ws | 8.23.4 | MIT |
 | xcode | 4.0.0 | Apache-2.0 |
 | xml2js | 0.6.0 | MIT |
 | xmlbuilder | 11.0.1 | MIT |
@@ -3593,7 +3591,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @isaacs/nonrecursive-glob-match@1.1.0 — LICENSE.md
+### @isaacs/nonrecursive-glob-match@1.1.13 — LICENSE.md
 
 ```text
 # Blue Oak Model License
@@ -5970,7 +5968,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
 OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### brace-expansion@5.0.12 — LICENSE
+### brace-expansion@5.1.6 — LICENSE
 
 ```text
 MIT License
@@ -9494,7 +9492,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### glob@14.0.8 — LICENSE.md
+### glob@15.0.16 — LICENSE.md
 
 ```text
 All packages under `src/` are licensed according to the terms in
@@ -9895,7 +9893,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### i18next@27.2.13 — LICENSE
+### i18next@27.2.17 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -10440,7 +10438,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### js-yaml@3.15.2 — LICENSE
+### js-yaml@3.15.3 — LICENSE
 
 ```text
 (The MIT License)
@@ -10466,7 +10464,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### js-yaml@4.3.2 — LICENSE
+### js-yaml@4.3.3 — LICENSE
 
 ```text
 (The MIT License)
@@ -12466,66 +12464,6 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### lru-cache@11.5.3 — LICENSE.md
-
-```text
-# Blue Oak Model License
-
-Version 1.0.0
-
-## Purpose
-
-This license gives everyone as much permission to work with
-this software as possible, while protecting contributors
-from liability.
-
-## Acceptance
-
-In order to receive this license, you must agree to its
-rules.  The rules of this license are both obligations
-under that agreement and conditions to your license.
-You must not do anything with this software that triggers
-a rule that you cannot or will not follow.
-
-## Copyright
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe that contributor's
-copyright in it.
-
-## Notices
-
-You must ensure that everyone who gets a copy of
-any part of this software from you, with or without
-changes, also gets the text of this license or a link to
-<https://blueoakcouncil.org/license/1.0.0>.
-
-## Excuse
-
-If anyone notifies you in writing that you have not
-complied with [Notices](#notices), you can keep your
-license by taking all practical steps to comply within 30
-days after the notice.  If you do not do so, your license
-ends immediately.
-
-## Patent
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe any patent claims
-they can license or become able to license.
-
-## Reliability
-
-No contributor can revoke this license.
-
-## No Liability
-
-***As far as the law allows, this software comes as is,
-without any warranty or condition, and no contributor
-will be liable to anyone for any damages related to this
-software or this license, under any kind of legal claim.***
-```
-
 ### lru-cache@5.1.1 — LICENSE
 
 ```text
@@ -13078,7 +13016,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### minimatch@11.0.10 — LICENSE.md
+### minimatch@11.0.28 — LICENSE.md
 
 ```text
 # Blue Oak Model License
@@ -13136,66 +13074,6 @@ No contributor can revoke this license.
 without any warranty or condition, and no contributor
 will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim._**
-```
-
-### minipass@7.1.3 — LICENSE.md
-
-```text
-# Blue Oak Model License
-
-Version 1.0.0
-
-## Purpose
-
-This license gives everyone as much permission to work with
-this software as possible, while protecting contributors
-from liability.
-
-## Acceptance
-
-In order to receive this license, you must agree to its
-rules.  The rules of this license are both obligations
-under that agreement and conditions to your license.
-You must not do anything with this software that triggers
-a rule that you cannot or will not follow.
-
-## Copyright
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe that contributor's
-copyright in it.
-
-## Notices
-
-You must ensure that everyone who gets a copy of
-any part of this software from you, with or without
-changes, also gets the text of this license or a link to
-<https://blueoakcouncil.org/license/1.0.0>.
-
-## Excuse
-
-If anyone notifies you in writing that you have not
-complied with [Notices](#notices), you can keep your
-license by taking all practical steps to comply within 30
-days after the notice.  If you do not do so, your license
-ends immediately.
-
-## Patent
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe any patent claims
-they can license or become able to license.
-
-## Reliability
-
-No contributor can revoke this license.
-
-## No Liability
-
-***As far as the law allows, this software comes as is,
-without any warranty or condition, and no contributor
-will be liable to anyone for any damages related to this
-software or this license, under any kind of legal claim.***
 ```
 
 ### mkdirp@1.0.4 — LICENSE
@@ -13415,7 +13293,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### node-forge@1.4.4 — LICENSE
+### node-forge@1.5.0 — LICENSE
 
 ```text
 You may use the Forge project under the terms of either the BSD License or the
@@ -14164,7 +14042,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### path-scurry@3.0.0 — LICENSE.md
+### path-scurry@4.1.8 — LICENSE.md
 
 ```text
 # Blue Oak Model License
@@ -14673,7 +14551,7 @@ SOFTWARE.
 
 Ships no license file; same project, copyright holder and license as `react-native`, whose notice applies (see above).
 
-### react-i18next@18.0.3 — LICENSE
+### react-i18next@18.0.5 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -16795,7 +16673,7 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### ws@7.5.14 — LICENSE
+### ws@7.5.16 — LICENSE
 
 ```text
 The MIT License (MIT)
@@ -16821,7 +16699,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### ws@8.23.1 — LICENSE
+### ws@8.23.4 — LICENSE
 
 ```text
 Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
