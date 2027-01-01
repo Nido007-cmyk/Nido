@@ -49,12 +49,12 @@ jobs:
           for p in $PACKS; do for d in assets/bundled-packs build/knowledge-pack; do
             echo "=== $p · $d"
             c=knowledge-packs/$p/retrieval-checks.json
-            node scripts/check-pack-retrieval.mjs $d/$p.sqlite $c --model assets/models/embedding.gguf --langs en --top 3 --min 0.9 || { [ $d = build/knowledge-pack ] && mal=1; }
-            node scripts/check-pack-retrieval.mjs $d/$p-e5.sqlite $c --model assets/models/embedding-multilingual.gguf --top 3 --min 0.9 || { [ $d = build/knowledge-pack ] && mal=1; }
+            node scripts/check-pack-retrieval.mjs $d/$p.sqlite $c --model assets/models/embedding.gguf --langs en --top 3 --min 0.9 || { [ $d = build/knowledge-pack ] && mal=1 || true; }
+            node scripts/check-pack-retrieval.mjs $d/$p-e5.sqlite $c --model assets/models/embedding-multilingual.gguf --top 3 --min 0.9 || { [ $d = build/knowledge-pack ] && mal=1 || true; }
             fa=knowledge-packs/$p/first-aid-checks.json
             if [ -f $fa ]; then
-              node scripts/check-pack-retrieval.mjs $d/$p.sqlite $fa --model assets/models/embedding.gguf --langs en --top 3 --min 1.0 || { [ $d = build/knowledge-pack ] && mal=1; }
-              node scripts/check-pack-retrieval.mjs $d/$p-e5.sqlite $fa --model assets/models/embedding-multilingual.gguf --top 3 --min 1.0 || { [ $d = build/knowledge-pack ] && mal=1; }
+              node scripts/check-pack-retrieval.mjs $d/$p.sqlite $fa --model assets/models/embedding.gguf --langs en --top 3 --min 1.0 || { [ $d = build/knowledge-pack ] && mal=1 || true; }
+              node scripts/check-pack-retrieval.mjs $d/$p-e5.sqlite $fa --model assets/models/embedding-multilingual.gguf --top 3 --min 1.0 || { [ $d = build/knowledge-pack ] && mal=1 || true; }
             fi
           done; done; exit $mal ) 2>&1 | tee build/preguntas.txt
           exit ${PIPESTATUS[0]}
@@ -65,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           cd build/knowledge-pack
-          f=(); for p in $PACKS; do for x in $p $p-e5; do f+=("$x.sqlite" "$x.sqlite.json"); done; done
+          f=(); for p in $PACKS; do for x in $p $p-e5; do f+=("$x.sqlite" "$x.sqlite.json" "$x.sqlite.edition.json"); done; done
           sha256sum "${f[@]}" | tee ../huellas.txt
           if gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null | grep -qx false; then echo "::error::$RELEASE_TAG ya está publicada"; exit 1; fi
           gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --draft --prerelease --title "Knowledge packs v25" --notes "Draft: four guide packs (Essentials, Disasters, No utilities, Travel) with 17 Spanish sentences reworded from vosotros to tú/ustedes. Wording only. Published with the app version that offers them."
