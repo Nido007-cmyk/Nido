@@ -10,7 +10,7 @@
 A private AI assistant that runs entirely on your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.165-alpha"><img alt="Version: 0.1.165-alpha" src="https://img.shields.io/badge/version-0.1.165--alpha-3A563F"></a>
+  <a href="https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.166-alpha"><img alt="Version: 0.1.166-alpha" src="https://img.shields.io/badge/version-0.1.166--alpha-3A563F"></a>
   <a href="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nido007-cmyk/Nido/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3A563F">
@@ -190,6 +190,9 @@ going.
   text of 23,149 Spanish Wikipedia articles about Cuba (not just the
   introductions) joins the catalog in Settings, in two variants, one
   of them for multilingual search; about 356 MB each, fully offline.
+- **The Spanish guides speak the same way throughout, and `npm audit`
+  is clean** (0.1.166): 17 phrases that still used "vosotros" now
+  use "tú" and "ustedes"; `npm audit` goes from 38 warnings to none.
 - **NIDO tells you when there is a newer version, and EcuRed finds the
   right article** (0.1.165): "Look for a new version" in Settings asks
   only when you tap it; and a question about a person or a place now
@@ -569,7 +572,7 @@ reading column instead of stretching across the whole width.
 ## Install
 
 1. Download `app-release.apk` from the
-   [v0.1.165-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.165-alpha).
+   [v0.1.166-alpha release](https://github.com/Nido007-cmyk/Nido/releases/tag/v0.1.166-alpha).
 2. Check it against the `app-release.apk.sha256` file published next to it.
 3. Install it on an Android phone (arm64).
 4. On first launch NIDO downloads its language model, between about 0.4

@@ -6,10 +6,30 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
-- **The Spanish guides speak the same way throughout.** 17 phrases in the
-  Essentials, Disasters, No utilities and Travel guides still used
-  "vosotros" ("turnaos", "pedid ayuda"). They now use "tú" and "ustedes",
-  like the rest. Only the wording changed, not what to do.
+## 0.1.166-alpha - 2026-12-31
+
+**The Spanish guides speak the same way throughout, and `npm audit`
+lists no security warnings.** If something doesn't work as described here,
+tell us and we will fix it:
+<https://github.com/Nido007-cmyk/Nido/issues>.
+
+### Guides
+
+- **No more "vosotros".** 17 phrases in the Essentials, Disasters, No
+  utilities and Travel guides still used it ("turnaos", "pedid ayuda").
+  They now use "tú" and "ustedes", like the rest, and so does the CPR
+  coach. Only the wording changed, not what to do.
+- **If you import the free Essentials ZIP from the SALVORA store,**
+  download it again: this version accepts only the new edition. The same
+  guides already come inside the app.
+
+### Security and upkeep
+
+- **No open warnings in `npm audit`,** the check for the JavaScript
+  packages NIDO is built with. It listed 38, 4 of them high, in six
+  packages and the ones that use them. All six are updated.
+- The translation library is updated. We compared 51,825 texts in
+  Spanish, English and Portuguese before and after: none changed.
 
 ## 0.1.165-alpha - 2026-12-31
 

@@ -231,7 +231,7 @@ el resto de esas frases en español corregidas: 3 en
 trozos, y todas las preguntas, fuentes y datos, son idénticos
 a la edición anterior. Lo que cada guía dice que hay que
 hacer no cambia. El catálogo firmado en `main` los ofrece
-desde la app siguiente a la 0.1.165.
+desde la app 0.1.166.
 
 ### Formato v2: preguntas indexadas y datos verificados (0.1.55)
 
