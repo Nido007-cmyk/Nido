@@ -1,0 +1,72 @@
+# Construye los cuatro paquetes de guías con la redacción en tú y ustedes, los
+# compara con los que lleva la app y los deja en un borrador de entrega. No se fusiona.
+name: Guías, ustedes
+
+on:
+  push:
+    branches: [pruebas/guias-ustedes]
+    paths: ['knowledge-packs/**', '.github/workflows/guias-prueba.yml', 'pruebas/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: guias-ustedes
+  cancel-in-progress: true
+
+env:
+  PACKS: nido-esencial nido-desastres nido-sin-servicios nido-viaje
+  RELEASE_TAG: knowledge-packs-v25
+  BUILT_AT: '2026-10-28T00:00:00Z'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Construir
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in $PACKS; do
+            n=$p; [ $p = nido-esencial ] && n="NIDO Essentials: first aid, health, disasters and survival"
+            node scripts/build-knowledge-pack.mjs --guides knowledge-packs/$p --id $p --name "$n" --embedding bge --built-at "$BUILT_AT" --threads 4
+            node scripts/build-knowledge-pack.mjs --guides knowledge-packs/$p --id $p-e5 --name "$n (multilingual search)" --embedding e5 --built-at "$BUILT_AT" --threads 4
+          done
+      - name: Comparar con los que lleva la app
+        run: python3 pruebas/comparar.py $PACKS | tee build/comparacion.txt
+      - name: Las preguntas encuentran su guía
+        shell: bash
+        run: |
+          set -uo pipefail
+          ( mal=0
+          for p in $PACKS; do for d in assets/bundled-packs build/knowledge-pack; do
+            echo "=== $p · $d"
+            c=knowledge-packs/$p/retrieval-checks.json
+            node scripts/check-pack-retrieval.mjs $d/$p.sqlite $c --model assets/models/embedding.gguf --langs en --top 3 --min 0.9 || { [ $d = build/knowledge-pack ] && mal=1; }
+            node scripts/check-pack-retrieval.mjs $d/$p-e5.sqlite $c --model assets/models/embedding-multilingual.gguf --top 3 --min 0.9 || { [ $d = build/knowledge-pack ] && mal=1; }
+            fa=knowledge-packs/$p/first-aid-checks.json
+            if [ -f $fa ]; then
+              node scripts/check-pack-retrieval.mjs $d/$p.sqlite $fa --model assets/models/embedding.gguf --langs en --top 3 --min 1.0 || { [ $d = build/knowledge-pack ] && mal=1; }
+              node scripts/check-pack-retrieval.mjs $d/$p-e5.sqlite $fa --model assets/models/embedding-multilingual.gguf --top 3 --min 1.0 || { [ $d = build/knowledge-pack ] && mal=1; }
+            fi
+          done; done; exit $mal ) 2>&1 | tee build/preguntas.txt
+          exit ${PIPESTATUS[0]}
+      - name: Borrador de entrega y huellas
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd build/knowledge-pack
+          f=(); for p in $PACKS; do for x in $p $p-e5; do f+=("$x.sqlite" "$x.sqlite.json"); done; done
+          sha256sum "${f[@]}" | tee ../huellas.txt
+          if gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null | grep -qx false; then echo "::error::$RELEASE_TAG ya está publicada"; exit 1; fi
+          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --draft --prerelease --title "Knowledge packs v25" --notes "Draft: four guide packs (Essentials, Disasters, No utilities, Travel) with 17 Spanish sentences reworded from vosotros to tú/ustedes. Wording only. Published with the app version that offers them."
+          gh release upload "$RELEASE_TAG" --clobber "${f[@]}" ../comparacion.txt ../preguntas.txt ../huellas.txt

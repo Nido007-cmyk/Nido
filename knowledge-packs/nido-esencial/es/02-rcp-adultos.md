@@ -33,7 +33,7 @@ Si una persona se desploma, no responde y no respira normal (o solo boquea), su 
 - Cuando llegue un desfibrilador (úsalo de inmediato, ver guía del DEA).
 - Cuando la persona empiece a respirar normal o se mueva.
 - Cuando lleguen los servicios de emergencia y te releven.
-- Si estás agotado o el lugar se vuelve peligroso. Si hay otra persona, turnaos cada 2 minutos.
+- Si estás agotado o el lugar se vuelve peligroso. Si hay otra persona, túrnense cada 2 minutos.
 
 ## Sobredosis de opioides
 Si sospechas una sobredosis (pupilas muy pequeñas, labios azulados, drogas o medicamentos opioides cerca) y tienes naloxona: llama a emergencias, empieza la RCP y administra la naloxona siguiendo su prospecto.
