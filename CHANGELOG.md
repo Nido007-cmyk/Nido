@@ -8,8 +8,8 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## 0.1.166-alpha - 2026-12-31
 
-**The Spanish guides speak the same way throughout, and NIDO is up to
-date on security fixes.** If something doesn't work as described here,
+**The Spanish guides speak the same way throughout, and `npm audit`
+lists no security warnings.** If something doesn't work as described here,
 tell us and we will fix it:
 <https://github.com/Nido007-cmyk/Nido/issues>.
 
@@ -25,9 +25,9 @@ tell us and we will fix it:
 
 ### Security and upkeep
 
-- **No known vulnerabilities in the third-party code.** `npm audit`
-  listed 38 warnings, 4 of them high, in six packages and the ones that
-  use them. All six are updated and the list is empty.
+- **No open warnings in `npm audit`,** the check for the JavaScript
+  packages NIDO is built with. It listed 38, 4 of them high, in six
+  packages and the ones that use them. All six are updated.
 - The translation library is updated. We compared 51,825 texts in
   Spanish, English and Portuguese before and after: none changed.
 

@@ -190,8 +190,8 @@ going.
   text of 23,149 Spanish Wikipedia articles about Cuba (not just the
   introductions) joins the catalog in Settings, in two variants, one
   of them for multilingual search; about 356 MB each, fully offline.
-- **The Spanish guides speak the same way throughout, and the security
-  updates are in** (0.1.166): 17 phrases that still used "vosotros" now
+- **The Spanish guides speak the same way throughout, and `npm audit`
+  is clean** (0.1.166): 17 phrases that still used "vosotros" now
   use "tú" and "ustedes"; `npm audit` goes from 38 warnings to none.
 - **NIDO tells you when there is a newer version, and EcuRed finds the
   right article** (0.1.165): "Look for a new version" in Settings asks

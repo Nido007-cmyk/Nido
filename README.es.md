@@ -214,8 +214,8 @@ ayudar a que siga.
   (no solo las introducciones) entra en el catálogo de Ajustes, en dos
   variantes, una de ellas para la búsqueda multilingüe; unos 356 MB
   cada una, por completo sin conexión.
-- **Las guías en español hablan siempre igual, y las dependencias están
-  al día en seguridad** (0.1.166): 17 frases que seguían en vosotros
+- **Las guías en español hablan siempre igual, y `npm audit` queda
+  limpio** (0.1.166): 17 frases que seguían en vosotros
   ahora van en tú y en ustedes; `npm audit` pasa de 38 avisos a ninguno.
 - **NIDO te dice si hay una versión más nueva, y EcuRed encuentra el
   artículo que buscas** (0.1.165): «Buscar versión nueva», en Ajustes,
