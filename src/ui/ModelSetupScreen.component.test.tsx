@@ -173,6 +173,7 @@ jest.mock("./MemorySettings", () => nullChild("MemorySettings"));
 jest.mock("./SetupWizardScreen", () => nullChild("SetupWizardScreen"));
 jest.mock("./BackupScreen", () => nullChild("BackupScreen"));
 jest.mock("./HardwareProtectionCard", () => nullChild("HardwareProtectionCard"));
+jest.mock("./VersionNoticeCard", () => nullChild("VersionNoticeCard"));
 jest.mock("./ExactAlarmCard", () => nullChild("ExactAlarmCard"));
 jest.mock("./DailySummaryCard", () => nullChild("DailySummaryCard"));
 jest.mock("./SecurityStatusCard", () => nullChild("SecurityStatusCard"));

@@ -131,3 +131,20 @@ Fingerprint history:
 | Since      | SHA-256 fingerprint (truncated) | Status  |
 |------------|----------------------------------|---------|
 | 2026-10-05 | `4B:D7:3B:2F:…:B5:01:60:CF`      | Active  |
+
+## The newest version's number (`latest-version.json`)
+
+The app compares itself with this file, in the root of `main`, when the
+person taps **Look for a new version** or a download in Settings. It is signed
+with the catalog's key, which only the maintainer holds.
+
+After a release is published, and never before (the notice opens its page):
+
+```bash
+NIDO_MANIFEST_SIGN_KEY=~/path/nido-manifest-sign.key \
+  node scripts/sign-latest-version.mjs v0.1.165-alpha
+node scripts/sign-latest-version.mjs --verify
+```
+
+Then merge the file into `main`. Until it exists, or if its signature is not
+valid, the app shows no notice.

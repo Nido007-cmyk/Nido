@@ -12,7 +12,8 @@
  * - Verified (docs/security/NETWORK_AUDIT.md): exactly ONE initiating API —
  *   ModelManager.downloadCatalogModel() — with THREE destinations (Hugging Face,
  *   raw.githubusercontent.com, and github.com releases for the knowledge-pack
- *   SQLite). This module is the single choke point:
+ *   SQLite). Since 2026-12-31 services/versionNotice.ts also asks for
+ *   latest-version.json, on a tap, and logs it here. This module is the single choke point:
  *   ModelManager (model/corpus downloads) reports here, and any future
  *   network code MUST report here too.
  * - Entries are append-only and never contain user content — only the URL

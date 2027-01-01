@@ -31,7 +31,8 @@ grep -rn "createDownloadResumable" src --include="*.ts" | grep -v test
 
 ## Result — every route that leaves the phone
 
-There is exactly **one download funnel**: `src/models/ModelManager.ts`
+There is exactly **one download funnel**, plus one two-line
+file that says which version is the newest (its row is below): `src/models/ModelManager.ts`
 calls `createDownloadResumable` from expo-file-system (two call
 sites), driven by `src/services/downloadManager.ts`. Every
 download in the app goes through it, and every destination comes
@@ -53,11 +54,12 @@ below against the catalog).
 | Offline map packs | `github.com/Nido007-cmyk/Nido/releases` (`map-packs-v2`: Tucson; `map-packs-v4`: San Diego; `map-packs-v7`: Cuba, its 22 regions) | The person's tap on a map in Map and compass | SHA-256 per file in the catalog, checked again before the pack is opened; showing the map, the GPS position and the compass make no network call at all |
 | Corpus indexes | `raw.githubusercontent.com/Nido007-cmyk/Nido` (`corpus-standard.json`, `corpus-full.json`) | The person's tap on a corpus download in Settings | SHA-256 per entry in the catalog |
 | A model the person adds from Hugging Face | `huggingface.co`, at the address the person supplies | The person's own add and download gestures | The trust gate: the download is checked against the SHA-256 the person confirms for that source before the model can load |
+| New version notice | `raw.githubusercontent.com/Nido007-cmyk/Nido` (`latest-version.json`, two lines; `src/services/versionNotice.ts`) | The person's tap on **Look for a new version**, or on a download in Settings. Never at launch, on a schedule or in the background | Ed25519 signature with the catalog's key; without it, nothing is shown. The request carries nothing from the phone, not even the installed version: the comparison happens on it |
 | Opening a link | The system browser, outside the app | The person's tap, after the confirmation card | Not an app call: the app hands one allow-listed scheme to the OS and fetches nothing itself |
 
 Nothing downloads in the background, on a schedule, or on
-launch. If the person never taps a download, the app makes no
-Internet request at all.
+launch. If the person never taps a download or the new version
+check, the app makes no Internet request at all.
 
 ## Result — the measured zero
 
@@ -97,9 +99,9 @@ are text the person can read, not requests the app makes.
 ## Conclusion
 
 After the downloads the person chooses, NIDO is functionally
-offline. The only Internet traffic is the funnel above: catalog
+offline. The only Internet traffic is the funnel above (catalog
 models, packs and corpora from two hosts, each byte checked
-against its pin. No telemetry, no analytics, no sync, no hidden
+against its pin) and the new version check. No telemetry, no analytics, no sync, no hidden
 calls — measured, not asserted.
 
 Note: Expo adds `android.permission.INTERNET` to the manifest on

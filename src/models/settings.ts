@@ -107,6 +107,8 @@ interface Settings {
   guideVisited?: string[];
   /** 0.1.15: the user said "not now" to the P2P battery hint. */
   p2pBatteryHintDismissed?: boolean;
+  /** La última versión de NIDO que dijo el fichero firmado, y la que la persona descartó. */
+  versionNotice?: { latest?: { latestAppVersion: string; tag: string }; dismissed?: string };
   /** 0.1.51: the hardware-vault offer on the main screen: "never" or snoozed until (epoch ms). */
   vaultOfferNever?: boolean;
   vaultOfferSnoozeUntil?: number;
@@ -1501,6 +1503,22 @@ export async function snoozeVaultOffer(untilMs: number): Promise<void> {
 export async function neverOfferVault(): Promise<void> {
   return mutateSettings((s) => {
     s.vaultOfferNever = true;
+  });
+}
+
+/** Un valor que no es lo que tiene que ser cuenta como si no estuviera. */
+export async function getVersionNotice(): Promise<{ latest: { latestAppVersion: string; tag: string } | null; dismissed: string | null }> {
+  const v = (await readSettings()).versionNotice as { latest?: { latestAppVersion?: unknown; tag?: unknown } | null; dismissed?: unknown } | null | undefined;
+  const l = v?.latest;
+  return {
+    latest: typeof l?.latestAppVersion === "string" && typeof l.tag === "string" ? { latestAppVersion: l.latestAppVersion, tag: l.tag } : null,
+    dismissed: typeof v?.dismissed === "string" ? v.dismissed : null,
+  };
+}
+
+export async function setVersionNotice(patch: { latest?: { latestAppVersion: string; tag: string }; dismissed?: string }): Promise<void> {
+  return mutateSettings((s) => {
+    s.versionNotice = { ...(s.versionNotice && typeof s.versionNotice === "object" ? s.versionNotice : {}), ...patch };
   });
 }
 
