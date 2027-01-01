@@ -1,0 +1,43 @@
+name: Mapas, huecos
+on:
+  push:
+    branches: [pruebas/mapas-huecos]
+permissions:
+  contents: read
+jobs:
+  mide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: tucson, tag: map-packs-v2, bbox: "-111.15,31.95,-110.75,32.35", u1: north-america/us/arizona-latest, u2: "", centro: "32.2217,-110.9690" }
+          - { id: san-diego, tag: map-packs-v4, bbox: "-117.3,32.4,-116.88,33.15", u1: north-america/us/california/socal-latest, u2: north-america/mexico-latest, centro: "32.7000,-117.1750" }
+    env:
+      W: ${{ github.workspace }}/build/map
+      BBOX: ${{ matrix.bbox }}
+      CENTRO: ${{ matrix.centro }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: |
+          sudo apt-get update -q; sudo apt-get install -y --no-install-recommends osmium-tool
+          python3 -m pip install --quiet pillow==13.0.0
+      - name: Datos
+        env:
+          U1: ${{ matrix.u1 }}
+          U2: ${{ matrix.u2 }}
+          TAG: ${{ matrix.tag }}
+          ID: ${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$W"
+          baja() { curl -fsSL --retry 40 --retry-delay 30 --retry-max-time 1200 --retry-all-errors -o "$2" "$1"; }
+          baja "https://download.geofabrik.de/$U1.osm.pbf" "$W/e.osm.pbf"
+          if [ -n "$U2" ]; then baja "https://download.geofabrik.de/$U2.osm.pbf" "$W/e2.osm.pbf"; bash scripts/merge-osm-extracts.sh "$W/e.osm.pbf" "$W/e2.osm.pbf" "$W/m.osm.pbf"; rm "$W/e2.osm.pbf"; mv "$W/m.osm.pbf" "$W/e.osm.pbf"; fi
+          osmium extract -b "$BBOX" --strategy smart -o "$W/a.osm.pbf" "$W/e.osm.pbf"; rm "$W/e.osm.pbf"
+          osmium tags-filter -o "$W/f.osm.pbf" "$W/a.osm.pbf" nwr/highway nwr/railway nwr/waterway nwr/natural nwr/landuse nwr/leisure nwr/building nwr/place nwr/amenity nwr/shop nwr/tourism nwr/historic nwr/aeroway nwr/public_transport=station nwr/healthcare nwr/barrier=border_control nwr/office=government,diplomatic nwr/man_made=lighthouse,pier nwr/boundary=national_park,protected_area nwr/emergency=defibrillator,assembly_point
+          osmium export -f geojsonseq -o "$W/area.geojsonseq" "$W/f.osm.pbf"
+          baja "https://github.com/Nido007-cmyk/Nido/releases/download/$TAG/map-$ID.mbtiles" "$W/pub.mbtiles"
+      - run: python3 pruebas/huecos.py "$W/area.geojsonseq" "$BBOX" "$W/pub.mbtiles"
+      - run: python3 pruebas/fotos.py "$W/area.geojsonseq" "$W/pub.mbtiles"
