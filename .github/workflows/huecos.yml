@@ -12,8 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: tucson, tag: map-packs-v2, bbox: "-111.15,31.95,-110.75,32.35", u1: north-america/us/arizona-latest, u2: "", centro: "32.2217,-110.9690" }
-          - { id: san-diego, tag: map-packs-v4, bbox: "-117.3,32.4,-116.88,33.15", u1: north-america/us/california/socal-latest, u2: north-america/mexico-latest, centro: "32.7000,-117.1750" }
+          # - { id: tucson, tag: map-packs-v2, bbox: "-111.15,31.95,-110.75,32.35", u1: north-america/us/arizona-latest, u2: "", centro: "32.2217,-110.9690" }
+          - { id: san-diego, tag: map-packs-v4, bbox: "-117.3,32.4,-116.88,33.15", u1: north-america/us/california/socal-latest, u2: north-america/mexico/mexico-latest, centro: "32.7000,-117.1750" }
     env:
       W: ${{ github.workspace }}/build/map
       BBOX: ${{ matrix.bbox }}
