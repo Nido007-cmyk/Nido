@@ -218,12 +218,20 @@ release `knowledge-packs-v22`: el texto clínico es el
 texto de la v18, sin cambios, salvo diez correcciones
 de redacción que aprobó el dueño: nueve frases en
 español que hablaban de vosotros ahora hablan de tú y
-de ustedes, y una frase en portugués gana su cedilla
-(«pince»). Lo que cada guía dice que hay que hacer no
+de ustedes, y una frase en portugués pierde una cedilla
+que sobraba («pince»). Lo que cada guía dice que hay que hacer no
 cambia. El catálogo firmado en `main` ofrece esta
 edición desde la app 0.1.161; la app 0.1.160 se queda
 con la edición v18. `nido-local` se queda en su edición
 v9.
+La release `knowledge-packs-v25` lleva cuatro paquetes con
+el resto de esas frases en español corregidas: 3 en
+`nido-esencial`, 7 trozos en `nido-desastres`, 3 en
+`nido-sin-servicios` y 2 en `nido-viaje`. Todos los demás
+trozos, y todas las preguntas, fuentes y datos, son idénticos
+a la edición anterior. Lo que cada guía dice que hay que
+hacer no cambia. El catálogo firmado en `main` los ofrece
+desde la app siguiente a la 0.1.165.
 
 ### Formato v2: preguntas indexadas y datos verificados (0.1.55)
 

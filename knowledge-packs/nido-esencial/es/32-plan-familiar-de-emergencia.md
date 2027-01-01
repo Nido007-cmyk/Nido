@@ -21,7 +21,7 @@ Prepararse antes es lo que más vidas salva en un desastre. Hazlo en familia, en
 - Una lista en papel con los teléfonos importantes (las baterías se acaban).
 - Un contacto fuera de tu región: tras un desastre, a veces es más fácil llamar lejos que cerca. Todos le avisan de cómo están.
 - Los mensajes de texto suelen pasar cuando las llamadas no.
-- Acuerden cómo se comunicarán si no hay red: NIDO funciona por Bluetooth entre teléfonos emparejados, sin internet ni cobertura. Emparejad los teléfonos de la familia antes.
+- Acuerden cómo se comunicarán si no hay red: NIDO funciona por Bluetooth entre teléfonos emparejados, sin internet ni cobertura. Emparejen los teléfonos de la familia antes.
 
 ## 4. Quién necesita ayuda extra
 Bebés, personas mayores, personas con discapacidad o enfermedades, mascotas. Prepara sus medicinas, equipo y cómo los moverán. Conoce a tus vecinos: pueden ayudarte o necesitar ayuda.

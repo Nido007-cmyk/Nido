@@ -208,11 +208,19 @@ release `knowledge-packs-v22`: the clinical text is the
 v18 text, unchanged, except for ten wording fixes the
 owner approved: nine Spanish phrases that spoke of
 «vosotros» now speak of «tú» and «ustedes», and one
-Portuguese phrase gains its missing cedilla («pince»).
+Portuguese phrase loses a cedilla it should not have
+(«pince»).
 What each guide says to do does not change. The signed
 catalog on `main` offers this edition from the 0.1.161
 app; the 0.1.160 app keeps the v18 edition.
 `nido-local` stays at its v9 edition.
+The release `knowledge-packs-v25` carries four packs with the
+rest of those Spanish phrases reworded: 3 in `nido-esencial`,
+7 passages in `nido-desastres`, 3 in `nido-sin-servicios` and
+2 in `nido-viaje`. Every other passage, and every question,
+source and fact, is identical to the edition before it. What
+each guide says to do does not change. The signed catalog on
+`main` offers them from the app after 0.1.165.
 
 ### Format v2: indexed questions and verified facts (0.1.55)
 

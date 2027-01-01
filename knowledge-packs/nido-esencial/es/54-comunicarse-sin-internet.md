@@ -18,7 +18,7 @@ Tras un desastre, las redes de teléfono e internet suelen caerse o saturarse. T
 
 ## Con NIDO (sin internet ni operadora)
 - NIDO puede enviar mensajes cifrados entre teléfonos con NIDO **emparejados por código QR**, por Bluetooth (o por la wifi local como alternativa), sin internet ni servidores.
-- **Emparejad los teléfonos de la familia y vecinos antes de la emergencia**: el emparejamiento se hace en persona.
+- **Emparejen los teléfonos de la familia y vecinos antes de la emergencia**: el emparejamiento se hace en persona.
 - El alcance del Bluetooth es corto (normalmente decenas de metros, menos con paredes). Si el otro teléfono está lejos, el mensaje se queda guardado cifrado y se entrega solo cuando los dos teléfonos vuelven a estar cerca.
 - El asistente de NIDO funciona sin conexión y puede responder con estas guías.
 

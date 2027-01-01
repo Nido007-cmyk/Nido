@@ -6,6 +6,11 @@ All notable changes to NIDO are recorded here. Versions follow
 
 ## Unreleased
 
+- **The Spanish guides speak the same way throughout.** 17 phrases in the
+  Essentials, Disasters, No utilities and Travel guides still used
+  "vosotros" ("turnaos", "pedid ayuda"). They now use "tú" and "ustedes",
+  like the rest. Only the wording changed, not what to do.
+
 ## 0.1.165-alpha - 2026-12-31
 
 **NIDO can tell you there is a newer version, and EcuRed finds the

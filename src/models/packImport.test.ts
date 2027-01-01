@@ -150,8 +150,8 @@ describe("packImport · pure helpers (always run)", () => {
   });
 
   it("the Esencial's real hash is a signed-catalog corpus pin; a random one is not", () => {
-    expect(isCatalogCorpusPin("75da03a40c5a76ff5175419bf130f7f2f732639ec1e7ae6e724a43c15acd182b")).toBe(true);
-    expect(isCatalogCorpusPin("b2d63a3de9bee14fcff35c040f239b8730b545a2e59e66d9e9a51ff2b0b6e37e")).toBe(true);
+    expect(isCatalogCorpusPin("fb8c4793d8a8c02888df45877caf48df501f343cecb9b39c6afeec90070ccf0e")).toBe(true);
+    expect(isCatalogCorpusPin("ec9b41390e8045887786d0eba39abb53a78403af79a009e36e247d97bff7396b")).toBe(true);
     expect(isCatalogCorpusPin("0".repeat(64))).toBe(false);
   });
 

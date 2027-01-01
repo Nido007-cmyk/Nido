@@ -5,7 +5,7 @@
       "idioma": "es",
       "ruta": "knowledge-packs/nido-esencial/es/02-rcp-adultos.md",
       "verified": "2026-11-07",
-      "hashClinico": "4e376773956f3cff3403e3cc76b72516c148bf77927d3a5093ad6b3895388726",
+      "hashClinico": "24259b580c3b15eb9f56f2b1c45570264ba9270364b862c1a6dee6c285773252",
       "preparador": "carril de reconstrucción del re-cotejo Esencial IFRC/ERC 2025 (2026-11-07)",
       "auditor": "auditoría independiente línea por línea del re-cotejo Esencial IFRC/ERC 2025 (2026-11-07), acta auditoria-recotejo-esencial-2026-11-07.md",
       "filas": [
@@ -174,7 +174,7 @@
           "guia": "esencial-rcp-adultos",
           "idioma": "es",
           "afirmacionId": "02-A11",
-          "textoLiteral": "Cuando llegue un desfibrilador (úsalo de inmediato). Cuando la persona empiece a respirar normal o se mueva. Cuando lleguen los servicios de emergencia y te releven. Si estás agotado o el lugar se vuelve peligroso. Si hay otra persona, turnaos cada 2 minutos.",
+          "textoLiteral": "Cuando llegue un desfibrilador (úsalo de inmediato). Cuando la persona empiece a respirar normal o se mueva. Cuando lleguen los servicios de emergencia y te releven. Si estás agotado o el lugar se vuelve peligroso. Si hay otra persona, túrnense cada 2 minutos.",
           "tipo": "paso",
           "institucion": "American Heart Association (AHA)",
           "documento": "2025 American Heart Association Guidelines for Cardiopulmonary Resuscitation and Emergency Cardiovascular Care, Part 7: Adult Basic Life Support",
@@ -201,7 +201,21 @@
           "fechaComprobacion": "2026-11-02",
           "desenlace": "sostenida con contexto"
         }
-      ]
+      ],
+      "correccionDeRedaccion": {
+        "fecha": "2026-12-31",
+        "hashAnterior": "4e376773956f3cff3403e3cc76b72516c148bf77927d3a5093ad6b3895388726",
+        "cambios": [
+          {
+            "antes": "turnaos cada 2 minutos",
+            "despues": "túrnense cada 2 minutos"
+          }
+        ],
+        "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+        "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+        "aprobadoPor": "el dueño, 2026-12-31",
+        "revisionIndependiente": "pendiente"
+      }
     },
     {
       "guideId": "esencial-rcp-adultos",
@@ -6269,7 +6283,7 @@
         "motivo": "Falta de ortografía en portugués: «pince», con ce.",
         "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
         "aprobadoPor": "el dueño, 2026-12-30",
-        "revisionIndependiente": "pendiente"
+        "revisionIndependiente": "la casa, 2026-12-31: las frases, comprobadas una a una en main"
       }
     },
     {
@@ -11595,7 +11609,7 @@
         "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
         "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
         "aprobadoPor": "el dueño, 2026-12-30",
-        "revisionIndependiente": "pendiente"
+        "revisionIndependiente": "la casa, 2026-12-31: las frases, comprobadas una a una en main"
       }
     },
     {
@@ -22952,7 +22966,7 @@
         "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
         "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
         "aprobadoPor": "el dueño, 2026-12-30",
-        "revisionIndependiente": "pendiente"
+        "revisionIndependiente": "la casa, 2026-12-31: las frases, comprobadas una a una en main"
       }
     },
     {
@@ -25941,7 +25955,7 @@
         "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
         "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
         "aprobadoPor": "el dueño, 2026-12-30",
-        "revisionIndependiente": "pendiente"
+        "revisionIndependiente": "la casa, 2026-12-31: las frases, comprobadas una a una en main"
       }
     },
     {
@@ -30164,7 +30178,7 @@
         "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
         "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
         "aprobadoPor": "el dueño, 2026-12-30",
-        "revisionIndependiente": "pendiente"
+        "revisionIndependiente": "la casa, 2026-12-31: las frases, comprobadas una a una en main"
       }
     },
     {
@@ -34053,7 +34067,7 @@
       "idioma": "es",
       "ruta": "knowledge-packs/nido-esencial/es/32-plan-familiar-de-emergencia.md",
       "verified": "2026-11-02",
-      "hashClinico": "04a56c8163c845b292fbeb0df1c3d6016c519b5f6a872bf7c6d997bab62f085d",
+      "hashClinico": "6175eceadaae7e657b77c3f87fa551d0f30d468a625a1be946e01650321ad829",
       "preparador": "nido-prep-tanda-r3-1-2026-11-02.md (preparación R3-1, contraste 2026-11-02)",
       "auditor": "auditoría independiente de la cadena (adversaria del paso 9 de la cola de sellado, temas 24, 31 y 32 de los cuatro del paso), informe nido-adv-paso9-2026-11-02: APTO CON CARGOS — el cargo clínico (33-A16) es ajeno a estos tres temas, y su corrección ya aterrizó y se sostuvo en la adversaria de la corrección; el cargo menor de papel (el textoLiteral truncado de 31-A05) se curó en su commit propio antes de esta pasada; ninguno condiciona la firma de estos temas —, recomendación de firma SÍ para los temas 24, 31 y 32 (las 3 entradas del tema 33 se firman en esta misma pasada, en su propio grupo, con el papel de la adversaria de su corrección); firma asentada por la pasada gemela de firmas previa a R-Final con ese papel como respaldo, 2026-11-03",
       "filas": [
@@ -34186,40 +34200,56 @@
           "desenlace": "sostenida con contexto"
         }
       ],
-      "correccionDeRedaccion": {
-        "fecha": "2026-12-30",
-        "hashAnterior": "0c4cd65a619fd3c0436b1f3ff74c4f0f168c0d3fc0d14df75a92974c39277eee",
-        "cambios": [
-          {
-            "antes": "por si no podéis volver",
-            "despues": "por si no pueden volver"
-          },
-          {
-            "antes": "Acordad cómo os comunicaréis si no hay red",
-            "despues": "Acuerden cómo se comunicarán si no hay red"
-          },
-          {
-            "antes": "cómo los moveréis",
-            "despues": "cómo los moverán"
-          },
-          {
-            "antes": "Practicad",
-            "despues": "Practiquen"
-          },
-          {
-            "antes": "Haced un simulacro al año",
-            "despues": "Hagan un simulacro al año"
-          },
-          {
-            "antes": "Enseñad a los niños",
-            "despues": "Enseñen a los niños"
-          }
-        ],
-        "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
-        "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
-        "aprobadoPor": "el dueño, 2026-12-30",
-        "revisionIndependiente": "pendiente"
-      }
+      "correccionDeRedaccion": [
+        {
+          "fecha": "2026-12-30",
+          "hashAnterior": "0c4cd65a619fd3c0436b1f3ff74c4f0f168c0d3fc0d14df75a92974c39277eee",
+          "cambios": [
+            {
+              "antes": "por si no podéis volver",
+              "despues": "por si no pueden volver"
+            },
+            {
+              "antes": "Acordad cómo os comunicaréis si no hay red",
+              "despues": "Acuerden cómo se comunicarán si no hay red"
+            },
+            {
+              "antes": "cómo los moveréis",
+              "despues": "cómo los moverán"
+            },
+            {
+              "antes": "Practicad",
+              "despues": "Practiquen"
+            },
+            {
+              "antes": "Haced un simulacro al año",
+              "despues": "Hagan un simulacro al año"
+            },
+            {
+              "antes": "Enseñad a los niños",
+              "despues": "Enseñen a los niños"
+            }
+          ],
+          "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+          "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+          "aprobadoPor": "el dueño, 2026-12-30",
+          "revisionIndependiente": "la casa, 2026-12-31: las frases, comprobadas una a una en main"
+        },
+        {
+          "fecha": "2026-12-31",
+          "hashAnterior": "04a56c8163c845b292fbeb0df1c3d6016c519b5f6a872bf7c6d997bab62f085d",
+          "cambios": [
+            {
+              "antes": "Emparejad los teléfonos",
+              "despues": "Emparejen los teléfonos"
+            }
+          ],
+          "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+          "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+          "aprobadoPor": "el dueño, 2026-12-31",
+          "revisionIndependiente": "pendiente"
+        }
+      ]
     },
     {
       "guideId": "esencial-plan-familiar-de-emergencia",
@@ -37948,7 +37978,7 @@
       "idioma": "es",
       "ruta": "knowledge-packs/nido-esencial/es/54-comunicarse-sin-internet.md",
       "verified": "2026-11-02",
-      "hashClinico": "9f9889082cca799d3df4a424a664db5dfdc795a2742d44f474823a3b7ce3afed",
+      "hashClinico": "6533c543ff48a0d50b7a37557f48c45a12ca6a176ecde05e42f04fd552c6a207",
       "preparador": "nido-prep-tanda-r3-2-2026-11-02.md (preparación R3-2, contraste 2026-11-02)",
       "auditor": "auditoría independiente de la cadena (adversaria del paso 10 de la cola de sellado, temas 28, 52, 54 y 58), informe nido-adv-paso10-2026-11-02: APTO, sin cargos, recomendación de firma SÍ; firma asentada por la pasada gemela de firmas previa a R-Final con ese papel como respaldo, 2026-11-03",
       "filas": [
@@ -38069,7 +38099,7 @@
           "guia": "esencial-comunicarse-sin-internet",
           "idioma": "es",
           "afirmacionId": "54-A08",
-          "textoLiteral": "Emparejad los teléfonos de la familia y vecinos antes de la emergencia. el emparejamiento se hace en persona.",
+          "textoLiteral": "Emparejen los teléfonos de la familia y vecinos antes de la emergencia. el emparejamiento se hace en persona.",
           "tipo": "producto",
           "institucion": "NIDO (el propio producto)",
           "documento": "README.md del repo de la app y módulos src/p2p (contraste contra la build, solo lectura)",
@@ -38193,24 +38223,40 @@
           "desenlace": "sostenida"
         }
       ],
-      "correccionDeRedaccion": {
-        "fecha": "2026-12-30",
-        "hashAnterior": "9bd9ec408291333ff6a661cd80a6e685329ad907143362c9686748a2c1ed38fe",
-        "cambios": [
-          {
-            "antes": "acordad un canal",
-            "despues": "acuerden un canal"
-          },
-          {
-            "antes": "a dónde vais",
-            "despues": "a dónde van"
-          }
-        ],
-        "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
-        "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
-        "aprobadoPor": "el dueño, 2026-12-30",
-        "revisionIndependiente": "pendiente"
-      }
+      "correccionDeRedaccion": [
+        {
+          "fecha": "2026-12-30",
+          "hashAnterior": "9bd9ec408291333ff6a661cd80a6e685329ad907143362c9686748a2c1ed38fe",
+          "cambios": [
+            {
+              "antes": "acordad un canal",
+              "despues": "acuerden un canal"
+            },
+            {
+              "antes": "a dónde vais",
+              "despues": "a dónde van"
+            }
+          ],
+          "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+          "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+          "aprobadoPor": "el dueño, 2026-12-30",
+          "revisionIndependiente": "la casa, 2026-12-31: las frases, comprobadas una a una en main"
+        },
+        {
+          "fecha": "2026-12-31",
+          "hashAnterior": "9f9889082cca799d3df4a424a664db5dfdc795a2742d44f474823a3b7ce3afed",
+          "cambios": [
+            {
+              "antes": "Emparejad los teléfonos",
+              "despues": "Emparejen los teléfonos"
+            }
+          ],
+          "motivo": "Las guías hablan de tú y de ustedes, no de vosotros.",
+          "alcance": "Solo la redacción. No cambia lo que hay que hacer ni ninguna cifra; `verified` sigue siendo la fecha de la última comprobación contra las fuentes.",
+          "aprobadoPor": "el dueño, 2026-12-31",
+          "revisionIndependiente": "pendiente"
+        }
+      ]
     },
     {
       "guideId": "esencial-comunicarse-sin-internet",
